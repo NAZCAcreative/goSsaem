@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="us" viewBox="0 0 24 16">
+    <rect width="24" height="16" fill="#fff"/>
+    <path d="M0 .62h24M0 3.08h24M0 5.54h24M0 8h24M0 10.46h24M0 12.92h24M0 15.38h24" stroke="#b52134" stroke-width="1.23"/>
+    <rect width="10" height="8.62" fill="#234078"/>
+    <path d="M1 1.4h8M1.7 2.8h6.6M1 4.2h8M1.7 5.6h6.6M1 7h8" stroke="#fff" stroke-width=".75" stroke-dasharray=".8 .8"/>
+  </symbol>
+  <symbol id="jp" viewBox="0 0 24 16">
+    <rect width="24" height="16" fill="#fff"/><circle cx="12" cy="8" r="4.8" fill="#bc002d"/>
+  </symbol>
+  <symbol id="br" viewBox="0 0 24 16">
+    <rect width="24" height="16" fill="#168443"/><path d="m12 1.5 10.2 6.5L12 14.5 1.8 8Z" fill="#ffdb38"/>
+    <circle cx="12" cy="8" r="3.8" fill="#153a82"/><path d="M8.6 6.4q4 .1 6.8 3.2" fill="none" stroke="#fff" stroke-width=".8"/>
+  </symbol>
+  <symbol id="gb" viewBox="0 0 24 16">
+    <rect width="24" height="16" fill="#15376e"/><path d="m0 0 24 16m0-16L0 16" stroke="#fff" stroke-width="3.4"/>
+    <path d="m0 0 24 16m0-16L0 16" stroke="#c62139" stroke-width="1.1"/>
+    <path d="M12 0v16M0 8h24" stroke="#fff" stroke-width="5.2"/><path d="M12 0v16M0 8h24" stroke="#c62139" stroke-width="3"/>
+  </symbol>
+  <symbol id="fr" viewBox="0 0 24 16">
+    <path fill="#163783" d="M0 0h8v16H0z"/><path fill="#fff" d="M8 0h8v16H8z"/><path fill="#da2338" d="M16 0h8v16h-8z"/>
+  </symbol>
+</svg>

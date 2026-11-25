@@ -9,6 +9,8 @@ import { showError, useAlertState } from '@/components/shared/AlertDialog';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth-store';
 import { GoogleAuthButton } from '@/components/shared/GoogleAuthButton';
+import { AuthPanel } from '@/components/school/AuthPanel';
+import { schoolEnabled } from '@/lib/school-flags';
 
 function LoginContent() {
   const router = useRouter();
@@ -20,11 +22,16 @@ function LoginContent() {
   const authError = useAuthStore((s) => s.authError);
   const isTeacherEntry = searchParams.get('role') === 'teacher' || (searchParams.get('role') !== 'student' && (searchParams.get('next')?.startsWith('/teacher/') ?? false));
   const entryRole = isTeacherEntry ? 'teacher' : 'student';
+  const school = schoolEnabled && !isTeacherEntry;
+  const requestedNext = searchParams.get('next');
+  const destination = requestedNext ?? (school ? '/student/dashboard' : null);
   const teacherAccountMismatch = isTeacherEntry && user?.role !== 'teacher' && (user?.role === 'student' || searchParams.get('error') === 'teacher_account_required');
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [, setErrorMessage] = useAlertState<string | null>(null);
+  const [schoolError, setSchoolError] = useState<string | null>(null);
+  const reportError = school ? setSchoolError : setErrorMessage;
   const callbackError = searchParams.get('error') === 'auth_cancelled'
     ? 'Google 로그인이 취소되었습니다. 다시 시도해주세요.'
     : searchParams.get('error') === 'teacher_account_required'
@@ -34,30 +41,38 @@ function LoginContent() {
     : searchParams.has('error') ? '로그인을 완료하지 못했습니다. 다시 시도해주세요.' : null;
 
   useEffect(() => {
-    if (callbackError && searchParams.get('error') !== 'teacher_account_required') showError(callbackError);
-  }, [callbackError, searchParams]);
+    if (!school && callbackError && searchParams.get('error') !== 'teacher_account_required') showError(callbackError);
+  }, [callbackError, searchParams, school]);
 
   const resolvedTeacherMismatch = isTeacherEntry && user?.role === 'teacher' && searchParams.get('error') === 'teacher_account_required';
   const resumeSession = isHydrated && user?.role === entryRole && (!callbackError || resolvedTeacherMismatch);
   useEffect(() => {
-    if (resumeSession && user) window.location.replace(loginAuthNext(searchParams.get('next'), user.role, entryRole));
-  }, [resumeSession, user, router, searchParams, entryRole]);
+    if (resumeSession && user) window.location.replace(loginAuthNext(destination, user.role, entryRole));
+  }, [resumeSession, user, destination, entryRole]);
 
   const handleSubmit = async () => {
     if (isLoading) return;
-    setErrorMessage(null);
+    reportError(null);
     if (!email.trim() || !password) {
-      setErrorMessage('이메일과 비밀번호를 입력해주세요.');
+      reportError('이메일과 비밀번호를 입력해주세요.');
       return;
     }
     try {
       const profile = await login(email, password);
-      const next = searchParams.get('next');
-      window.location.replace(loginAuthNext(next, profile.role, entryRole));
+      window.location.replace(loginAuthNext(destination, profile.role, entryRole));
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : '로그인에 실패했습니다.');
+      reportError(err instanceof Error ? err.message : '로그인에 실패했습니다.');
     }
   };
+
+  if (school) {
+    const query = requestedNext ? '?' + new URLSearchParams({ next: requestedNext }) : '';
+    return <AuthPanel mode="login" email={email} password={password} onEmail={setEmail} onPassword={setPassword}
+      next={destination!} alternateHref={'/signup/student' + query} checking={!isHydrated} busy={isLoading}
+      error={schoolError || callbackError || authError} onError={reportError} onSubmit={handleSubmit}
+      retryHref={authError ? '/login?' + new URLSearchParams({ role: 'student', next: destination! }) : undefined}
+      resumeHref={resumeSession && user ? loginAuthNext(destination, user.role, entryRole) : undefined} />;
+  }
 
   return (
     <div className="bg-background text-on-background flex min-h-[calc(100dvh-64px)] flex-col items-center justify-center py-8 pb-28 px-container-margin font-body-md">

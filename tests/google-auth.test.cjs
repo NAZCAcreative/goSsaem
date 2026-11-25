@@ -6,13 +6,32 @@ const ts = require('typescript');
 
 function compile(file, imports, globals = {}) {
   if (file === 'src/stores/auth-store.ts') imports = { ...imports, '@/lib/error-message': compile('src/lib/error-message.ts', {}) };
-  const context = { exports: {}, URL, setTimeout, clearTimeout, ...globals, require: name => imports[name] ?? require(name) };
+  const context = { exports: {}, URL, URLSearchParams, setTimeout, clearTimeout, ...globals, require: name => imports[name] ?? require(name) };
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(file, 'utf8'), {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
   }).outputText, context);
   return context.exports;
 }
 const redirects = compile('src/lib/auth-redirect.ts', {});
+const schoolOff = compile('src/lib/school-flags.ts', {}, { process: { env: {} } });
+
+test('campus preview requires both feature flags and a recognized non-production environment', () => {
+  const permits = overrides => compile('src/lib/school-flags.ts', {}, {
+    process: { env: { NEXT_PUBLIC_SCHOOL_V2: 'true', NEXT_PUBLIC_CAMPUS_PREVIEW: 'true', ...overrides } },
+  }).allowCampusPreviewOnServer();
+  assert.equal(permits({ NODE_ENV: 'development' }), true);
+  assert.equal(permits({ NODE_ENV: 'production' }), false);
+  for (const stage of ['development', 'preview']) {
+    assert.equal(permits({ NODE_ENV: 'production', VERCEL_ENV: stage }), true);
+    assert.equal(permits({ NODE_ENV: 'production', NEXT_PUBLIC_VERCEL_ENV: stage }), true);
+  }
+  for (const stage of ['production', 'unknown']) {
+    assert.equal(permits({ NODE_ENV: 'development', VERCEL_ENV: stage, NEXT_PUBLIC_VERCEL_ENV: 'preview' }), false);
+    assert.equal(permits({ NODE_ENV: 'development', VERCEL_ENV: 'preview', NEXT_PUBLIC_VERCEL_ENV: stage }), false);
+  }
+  assert.equal(permits({ NODE_ENV: 'development', NEXT_PUBLIC_SCHOOL_V2: 'false' }), false);
+  assert.equal(permits({ NODE_ENV: 'development', NEXT_PUBLIC_CAMPUS_PREVIEW: 'false' }), false);
+});
 
 test('student landing never sends a teacher session to teacher workspace', () => {
   const React = require('react');
@@ -80,12 +99,15 @@ test('login resumes a matching session only after hydration and preserves role e
   let state = { user: { role: 'teacher' }, isHydrated: false };
   let params = new URLSearchParams('next=/teacher/home');
   let destinations = [];
+  const flags = { ...schoolOff };
   const { default: LoginPage } = compile('src/app/(auth)/login/page.tsx', {
     react: { ...React, useState: value => [value, () => {}], useEffect: effect => effect() },
     'next/image': { default: () => null },
     'next/link': { default: () => null },
     'next/navigation': { useRouter: () => ({ replace: url => destinations.push(url) }), useSearchParams: () => params },
     '@/lib/auth-redirect': redirects,
+    '@/lib/school-flags': flags,
+    '@/components/school/AuthPanel': { AuthPanel: () => null },
     '@/stores/auth-store': { useAuthStore: selector => selector(state) },
     '@/components/shared/PageLoading': { PageLoading: () => null },
     '@/components/shared/GoogleAuthButton': { GoogleAuthButton: () => null },
@@ -114,6 +136,20 @@ test('login resumes a matching session only after hydration and preserves role e
   state.user = { role: 'teacher' };
   render();
   assert.deepEqual(destinations, ['/teacher/home']);
+  flags.schoolEnabled = true;
+  state.user = { role: 'student' };
+  destinations = [];
+  params = new URLSearchParams('role=student');
+  const campus = render();
+  assert.equal(campus.props.next, '/student/dashboard');
+  assert.deepEqual(destinations, ['/student/dashboard']);
+  params = new URLSearchParams({ next: '/student/booking/confirm?lesson=a&teacher=b' });
+  assert.equal(render().props.next, params.get('next'));
+  assert.equal(destinations.at(-1), params.get('next'));
+  params = new URLSearchParams('role=teacher');
+  state.user = { role: 'teacher' };
+  render();
+  assert.equal(destinations.at(-1), '/teacher/home');
 });
 
 test('teacher middleware preserves entry intent for guests, students and teachers', async () => {
@@ -125,6 +161,7 @@ test('teacher middleware preserves entry intent for guests, students and teacher
   const cookieJar = () => ({ getAll: () => [{ name: 'session', value: 'refreshed' }], set() {} });
   const { middleware } = compile('src/middleware.ts', {
     '@/lib/auth-redirect': redirects,
+    '@/lib/school-flags': schoolOff,
     'next/server': { NextResponse: {
       next: () => ({ cookies: cookieJar() }),
       redirect: url => ({ destination: new URL(url), cookies: cookieJar(), headers: new Map() }),
@@ -303,11 +340,23 @@ test('shared navigation follows account role and admin hides participant navigat
   const { renderToStaticMarkup } = require('react-dom/server');
   let pathname = '/support';
   let role = 'teacher';
+  let language = 'en';
+  const flags = { ...schoolOff };
+  const navigation = compile('src/stores/navigation-store.ts', { 'zustand/middleware': { persist: config => config } });
+  const link = { default: props => React.createElement('a', props) };
+  const { default: SchoolMobileNavigation } = compile('src/components/school/SchoolMobileNavigation.tsx', {
+    'next/link': link,
+    './SchoolUI': { useSchoolLanguage: () => ({ lang: language, t: (en, ko) => language === 'ko' ? ko : en }) },
+    './SchoolMobileNavigation.module.css': { default: { nav: 'school-mobile' } },
+    '@/stores/navigation-store': navigation,
+  });
   const { BottomNavigation } = compile('src/components/shared/BottomNavigation.tsx', {
-    'next/link': { default: props => React.createElement('a', props) },
+    '@/lib/school-flags': flags,
+    'next/link': link,
+    'next/dynamic': { default: () => SchoolMobileNavigation },
     'next/navigation': { usePathname: () => pathname },
-    '@/stores/auth-store': { useAuthStore: selector => selector({ user: { role } }) },
-    '@/stores/navigation-store': compile('src/stores/navigation-store.ts', { 'zustand/middleware': { persist: config => config } }),
+    '@/stores/auth-store': { useAuthStore: selector => selector({ user: role ? { role } : null }) },
+    '@/stores/navigation-store': navigation,
   });
   assert.match(renderToStaticMarkup(React.createElement(BottomNavigation)), /href="\/teacher\/profile"/);
   assert.match(renderToStaticMarkup(React.createElement(BottomNavigation)), /href="\/teacher\/home"/);
@@ -326,12 +375,87 @@ test('shared navigation follows account role and admin hides participant navigat
   const markup = renderToStaticMarkup(React.createElement(BottomNavigation));
   assert.equal((markup.match(/aria-current="page"/g) || []).length, 1);
   assert.match(markup, /href="\/teacher\/lessons" aria-current="page"/);
+  flags.schoolEnabled = true;
+  const render = () => renderToStaticMarkup(React.createElement(BottomNavigation));
+  for (pathname of ['/student', '/student/dashboard', '/student/campus']) {
+    assert.match(render(), /aria-label="Mobile navigation"/);
+    assert.equal((render().match(/<svg/g) || []).length, 5);
+    assert.match(render(), /href="\/student\/home"/);
+    assert.doesNotMatch(render(), /material-symbols/);
+  }
+  role = 'student';
+  pathname = '/student/dashboard';
+  assert.match(render(), /href="\/student\/dashboard" aria-current="page"/);
+  pathname = '/student/campus';
+  assert.match(render(), /href="\/student\/dashboard" aria-label="Home"/);
+  assert.doesNotMatch(render(), /aria-current="page"/);
+  role = null;
+  pathname = '/student';
+  assert.match(render(), /href="\/student" aria-current="page"/);
+  const settings = navigation.useNavigationStore.getState();
+  settings.updateItem('student', 's-profile', { label: 'Custom', href: '/account', icon: 'school', order: 0 });
+  settings.toggleItemActive('student', 's-chat');
+  assert.match(render(), /<a href="\/account" aria-label="Custom"/);
+  assert.doesNotMatch(render(), /href="\/student\/chat"/);
+  language = 'ko';
+  assert.match(render(), /aria-label="수업 찾기"/);
+  assert.match(render(), /aria-label="Custom"/);
+  settings.updateItem('student', 's-home', { href: '/guide', label: 'Guide', match: ['/guide'] });
+  role = 'student';
+  pathname = '/student/dashboard';
+  assert.match(render(), /href="\/guide" aria-label="Guide"/);
+  assert.doesNotMatch(render(), /href="\/student\/dashboard"/);
+  pathname = '/student/home';
+  assert.match(render(), /material-symbols/);
+  pathname = '/student/campus/preview';
+  assert.equal(render(), '');
+});
+
+test('student dashboard keeps a class in progress until its actual end and bounds the list', async () => {
+  const now = Date.parse('2030-05-22T10:00:00Z');
+  const id = n => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
+  const row = (n, minutes) => ({
+    id: id(n), title: 'Lesson ' + n, scheduled_at: new Date(now + minutes * 60000).toISOString(),
+    enrollments: [{ id: id(100 + n) }],
+  });
+  const past = row(1, -180), happening = row(2, -5);
+  const upcoming = [row(3, 15), row(4, 45), row(5, 90), row(6, 120)];
+  let rpcLesson = happening;
+  const response = data => Promise.resolve({ data, error: null });
+  const db = {
+    rpc(name) {
+      return name === 'my_next_lesson'
+        ? response({ enrollmentId: rpcLesson.enrollments[0].id, sessionId: rpcLesson.id, title: rpcLesson.title,
+            teacherName: 'Teacher', scheduledAt: rpcLesson.scheduled_at, durationMinutes: 50 })
+        : response({ completed: 0, minutes: 0, upcoming: 4, lessons: [] });
+    },
+    from() {
+      let filtered = [past, happening, ...upcoming];
+      return {
+        select() { return this; }, eq() { return this; }, in() { return this; }, order() { return this; },
+        gte(column, value) { assert.equal(column, 'scheduled_at'); filtered = filtered.filter(item => item.scheduled_at >= value); return this; },
+        limit(count) { return response(filtered.slice(0, count)); }, maybeSingle() { return response(null); },
+      };
+    },
+  };
+  const { readStudentWorkspace } = compile('src/lib/queries/schoolDashboard.ts', {
+    '@/lib/supabase/server': { createClient: async () => db },
+  }, { Date: class extends Date { static now() { return now; } } });
+  const ids = async () => Array.from((await readStudentWorkspace({ id: id(500) })).current.data, lesson => lesson.id);
+  assert.deepEqual(await ids(), [happening.id, ...upcoming.slice(0, 3).map(item => item.id)]);
+  rpcLesson = past;
+  assert.deepEqual(await ids(), upcoming.map(item => item.id));
+  rpcLesson = upcoming[0];
+  assert.deepEqual(await ids(), upcoming.map(item => item.id));
 });
 
 test('dedicated signup pages fix account role and offer Google signup for both roles', () => {
   const React = require('react');
   const { renderToStaticMarkup } = require('react-dom/server');
   const { SignupForm } = compile('src/components/features/auth/SignupForm.tsx', {
+    '@/lib/school-flags': schoolOff,
+    '@/lib/auth-redirect': redirects,
+    '@/components/school/AuthPanel': { AuthPanel: () => null },
     'next/link': { default: props => React.createElement('a', props) },
     'next/navigation': { useRouter: () => ({ push() {} }) },
     '@/components/shared/GoogleAuthButton': { GoogleAuthButton: () => React.createElement('button', { 'data-google-auth': true }, 'Google') },
@@ -360,12 +484,20 @@ test('registration saves the selected role and rejects duplicate email identitie
         return { data: { user: { id: 'new-user', identities: duplicate ? [] : [{}] }, session: null }, error: null };
       },
     } }) },
-  });
+  }, { window: { location: { origin: 'https://vora.example' } } });
   for (const role of ['teacher', 'student']) {
     assert.equal(await store.getState().register({ role, email: ' user@example.com ', password: 'password123', name: 'User', nativeLanguage: 'en', koreanLevel: 'beginner' }), 'verify_email');
     assert.equal(submitted.options.data.role, role);
     assert.equal(submitted.email, 'user@example.com');
+    assert.equal(new URL(submitted.options.emailRedirectTo).searchParams.get('next'), `/${role}/home`);
   }
+  const destination = '/student/bookings?tab=upcoming';
+  await store.getState().register({ role: 'student', email: 'u@example.test', password: 'password123', studentNext: destination });
+  const callback = new URL(submitted.options.emailRedirectTo);
+  assert.equal(callback.searchParams.get('next'), destination);
+  assert.equal(callback.searchParams.get('role'), 'student');
+  await store.getState().register({ role: 'student', email: 'u@example.test', password: 'password123', studentNext: '//outside.example' });
+  assert.equal(new URL(submitted.options.emailRedirectTo).searchParams.get('next'), '/student/home');
   duplicate = true;
   await assert.rejects(store.getState().register({ role: 'teacher', email: 'user@example.com', password: 'password123' }));
   assert.equal(store.getState().isLoading, false);

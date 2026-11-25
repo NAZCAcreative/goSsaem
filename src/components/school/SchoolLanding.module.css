@@ -1,0 +1,43 @@
+.hero { position: relative; isolation: isolate; min-height: clamp(500px, 41vw, 670px); display: flex; align-items: center; border-bottom: 1px solid var(--school-line); }
+.hero :global(.school-art)::after { content: ''; position: absolute; inset: 0; z-index: 0; background: linear-gradient(90deg, #faf7edf7 0%, #faf7edf2 21%, #faf7edc9 36%, #faf7ed42 55%, transparent 74%); }
+.hero :global(.school-art-cast) { z-index: 1; }
+.heroCopy { position: relative; z-index: 1; width: min(100%, 1550px); margin: 0 auto; padding: clamp(48px, 5vw, 94px) clamp(20px, 5vw, 84px); pointer-events: none; }
+.heroCopy a { pointer-events: auto; }
+.hero h1, .campusCopy h2, .directoryHeading h2 { font-family: 'Plus Jakarta Sans', 'Malgun Gothic', system-ui, sans-serif; color: var(--school-forest); font-weight: 800; letter-spacing: -.06em; }
+.hero h1 { font-size: clamp(2.65rem, 4.35vw, 4.85rem); line-height: 1.035; }
+.heroCopy p { margin: 15px 0 23px; font-size: clamp(1rem, 1.4vw, 1.26rem); }
+.heroActions, .directoryHeading, .selector, .directoryState, .footer { display: flex; align-items: center; flex-wrap: wrap; }
+.heroActions { margin-top: 23px; gap: 10px; }
+.schoolLife, .directory, .footer { max-width: 1330px; margin-inline: auto; padding-inline: clamp(20px, 5vw, 72px); }
+.schoolLife { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(24px, 5vw, 80px); padding-block: clamp(40px, 5vw, 76px); }
+.campusImage { position: relative; aspect-ratio: 1.92; overflow: hidden; border-radius: 16px; background: #dfe9cf; }
+.campusImage img { object-fit: cover; }
+.landmark { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: .85rem; color: #456541; }
+.campusCopy h2, .directoryHeading h2 { font-size: clamp(1.8rem, 3.3vw, 3rem); line-height: 1.12; }
+.campusCopy h2 { margin: 9px 0; }
+.campusCopy p { max-width: 49ch; color: var(--school-muted); line-height: 1.6; margin-bottom: 18px; }
+.directory { padding-block: 20px 52px; }
+.directoryHeading { justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.selector { border-radius: 24px; padding: 3px; border: 1px solid var(--school-line); width: fit-content; }
+.selector button { min-height: 40px; border-radius: 20px; padding: 6px 17px; font-weight: 600; }
+.selector [aria-pressed=true] { color: white; background: var(--school-forest); }
+.results { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 230px),1fr)); gap: 14px; }
+.results > a { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; padding: 19px; background: var(--school-paper); border: 1px solid var(--school-line); border-radius: 12px; }
+.results > a:hover { border-color: #768a70; }
+.results span { color: var(--school-muted); }
+.directoryState { padding: 12px 0; gap: 12px; color: var(--school-muted); }
+.textLink, .directoryState button, .footer a:not(:first-child) { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; color: var(--school-forest); text-decoration: underline; text-underline-offset: 4px; }
+.textLink { margin-top: 10px; font-weight: 650; }
+.footer { gap: 24px; padding-block: 25px; border-top: 1px solid var(--school-line); }
+.footer > a:first-child { margin-right: auto; }
+@media (max-width: 720px) {
+  .hero { display: block; min-height: 0; }
+  .heroCopy { padding: 25px 20px clamp(210px, 48vw, 330px); }
+  .hero h1 { font-size: clamp(2.1rem, 7.6vw, 3.65rem); }
+  .heroCopy p { margin: 9px 0 15px; }
+  .heroActions { margin-top: 13px; }
+  .hero :global(.school-art-scene) { object-position: 62% bottom; }
+  .hero :global(.school-art)::after { background: linear-gradient(180deg, #faf7edfa 0%, #faf7edea 30%, #faf7ed90 52%, transparent 72%); }
+  .hero :global(.school-art-cast) { width: min(93%, 640px); bottom: 2.5%; right: 3.5%; }
+  .schoolLife { grid-template-columns: 1fr; gap: 18px; }
+}

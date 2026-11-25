@@ -13,6 +13,7 @@ import { TeacherWorkspaceNavigation } from './TeacherWorkspaceNavigation';
 import { isTeacherWorkspace } from '@/lib/teacher-navigation';
 import { LogoutButton } from './LogoutButton';
 import { StudentNavigation } from './StudentNavigation';
+import { isSchoolWorkspacePath } from '@/lib/school-flags';
 
 
 export function TopNavigation() {
@@ -78,6 +79,7 @@ export function TopNavigation() {
   if (
     pathname === '/' ||
     pathname === '/student' ||
+    isSchoolWorkspacePath(pathname) ||
     (pathname === '/teacher' && user?.role !== 'teacher') ||
     pathname === '/login' ||
     pathname.startsWith('/signup')

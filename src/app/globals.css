@@ -81,7 +81,7 @@ body {
   }
 }
 
-header:not(.global-top-nav):not([data-landing-header]) {
+header:not(.global-top-nav):not([data-landing-header]):not(.school-v2 header) {
   display: none !important;
 }
 

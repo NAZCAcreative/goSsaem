@@ -12,6 +12,7 @@ interface RegisterData {
   name: string;
   nativeLanguage: string;
   koreanLevel: LanguageLevel;
+  studentNext?: string;
 }
 
 let authRevision = 0;
@@ -155,11 +156,13 @@ export const useAuthStore = create<AuthState>()(
         set({ isLoading: true });
         try {
           const supabase = createClient();
+          const schoolNext = data.role === 'student' && data.studentNext ? safeAuthNext(data.studentNext) : null;
+          const confirmationNext = schoolNext ?? `/${data.role}/home`;
           const { data: signUpData, error } = await supabase.auth.signUp({
             email: data.email.trim(),
             password: data.password,
             options: {
-              emailRedirectTo: typeof window === 'undefined' ? undefined : `${window.location.origin}/auth/callback?next=${encodeURIComponent(`/${data.role}/home`)}`,
+              emailRedirectTo: typeof window === 'undefined' ? undefined : `${window.location.origin}/auth/callback?next=${encodeURIComponent(confirmationNext)}${schoolNext ? '&role=student' : ''}`,
               data: {
                 name: data.name,
                 native_language: data.nativeLanguage,

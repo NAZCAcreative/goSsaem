@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { roleAuthNext, teacherLoginNext } from '@/lib/auth-redirect';
+import { allowCampusPreviewOnServer, schoolEnabled, isSchoolWorkspacePath } from '@/lib/school-flags';
 
 // 로그인 없이 접근 가능한 라우트. 그 외 /student/*, /teacher/*, 알림 등은 전부 로그인이 필요하다.
 const PUBLIC_EXACT_PATHS = new Set(['/', '/student', '/student/home', '/teacher', '/login', '/onboarding', '/register', '/signup', '/support', '/student/search', '/student/teachers', '/forgot-password', '/reset-password', '/verify-email', '/guide', '/faq', '/teach', '/robots.txt', '/sitemap.xml']);
@@ -14,6 +15,18 @@ function isPublicPath(pathname: string): boolean {
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
   const pathname = request.nextUrl.pathname;
+  if (isSchoolWorkspacePath(pathname)) {
+    // Return the actual HTTP status before App Router can stream a 200 shell.
+    if (!schoolEnabled || (pathname === '/student/campus/preview' && !allowCampusPreviewOnServer())) {
+      return new NextResponse('Not found', { status: 404, headers: { 'Cache-Control': 'private, no-store' } });
+    }
+    if (pathname === '/student/campus/preview') {
+      const ids = request.nextUrl.searchParams.getAll('room');
+      const { findCampusRoom } = await import('@/lib/campus/rooms');
+      if (ids.length > 1 || !findCampusRoom(ids[0])) return new NextResponse('Not found', { status: 404 });
+    }
+    if (pathname !== '/student/dashboard') return response;
+  }
   // Public auth forms must render without waiting for a remote session lookup.
   if (pathname === '/login' || pathname === '/signup' || pathname.startsWith('/signup/')) return response;
 

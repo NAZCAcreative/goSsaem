@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { ChatLayer } from './ChatLayer';
 import { countUnreadChatMessages } from '@/lib/queries/chat';
 import { useAuthStore } from '@/stores/auth-store';
+import { isSchoolWorkspacePath } from '@/lib/school-flags';
 
 const HIDDEN_PREFIXES = ['/student/chat', '/teacher/chat', '/onboarding', '/signup', '/login', '/register'];
 
@@ -15,7 +16,7 @@ export function ChatFab() {
   const [unreadTotal, setUnreadTotal] = useState(0);
 
   const isTeacher = user?.role === 'teacher';
-  const hidden = ['/', '/student', '/teacher'].includes(pathname) || pathname.startsWith('/admin') || HIDDEN_PREFIXES.some((path) => pathname.startsWith(path));
+  const hidden = isSchoolWorkspacePath(pathname) || ['/', '/student', '/teacher'].includes(pathname) || pathname.startsWith('/admin') || HIDDEN_PREFIXES.some((path) => pathname.startsWith(path));
 
   useEffect(() => {
     if (!user || open) return;

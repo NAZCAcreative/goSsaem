@@ -9,8 +9,11 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { showToast } from '@/components/shared/Toast';
 import { useAuthStore } from '@/stores/auth-store';
+import { schoolEnabled } from '@/lib/school-flags';
+import { loginAuthNext } from '@/lib/auth-redirect';
+import { AuthPanel } from '@/components/school/AuthPanel';
 
-export function SignupForm({ role }: { role: 'student' | 'teacher' }) {
+export function SignupForm({ role, next }: { role: 'student' | 'teacher'; next?: string }) {
   const router = useRouter();
   const register = useAuthStore((s) => s.register);
   const isLoading = useAuthStore((s) => s.isLoading);
@@ -20,29 +23,36 @@ export function SignupForm({ role }: { role: 'student' | 'teacher' }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errorMessage, setErrorMessage] = useAlertState<string | null>(null);
+  const [schoolError, setSchoolError] = useState<string | null>(null);
+  const school = schoolEnabled && role === 'student';
+  const studentNext = school ? next || '/student/dashboard' : undefined;
+  const reportError = school ? setSchoolError : setErrorMessage;
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (language?: 'en' | 'ko') => {
     if (isLoading) return;
-    setErrorMessage(null);
+    reportError(null);
 
     if (!name.trim() || !email.trim() || password.length < 8) {
-      setErrorMessage('이름, 이메일을 입력하고 비밀번호는 8자 이상으로 설정해주세요.');
+      reportError('이름, 이메일을 입력하고 비밀번호는 8자 이상으로 설정해주세요.');
       return;
     }
 
     try {
-      const result = await register({ role, name, email, password, nativeLanguage: 'en', koreanLevel: 'beginner' });
+      const result = await register({ role, name, email, password, nativeLanguage: 'en', koreanLevel: 'beginner', studentNext });
       if (result === 'verify_email') setVerificationSent(true);
       else {
-        showToast('회원가입이 완료되어 로그인되었습니다.');
-        router.replace(role === 'teacher' ? '/teacher/apply' : '/student/home');
+        showToast(school && language === 'en' ? 'Admission complete. Welcome to GO SSAEM!' : school ? '입학을 마쳤어요. 고쌤에 오신 것을 환영해요!' : '회원가입이 완료되어 로그인되었습니다.');
+        router.replace(role === 'teacher' ? '/teacher/apply' : loginAuthNext(studentNext ?? null, role, role));
       }
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : '회원가입에 실패했습니다. 다시 시도해주세요.');
+      reportError(err instanceof Error ? err.message : '회원가입에 실패했습니다. 다시 시도해주세요.');
     }
   };
 
-  const loginHref = `/login?role=${role}&next=${encodeURIComponent(role === 'teacher' ? '/teacher/apply' : '/student/home')}`;
+  const loginHref = `/login?role=${role}&next=${encodeURIComponent(role === 'teacher' ? '/teacher/apply' : studentNext ?? '/student/home')}`;
+  if (school) return <AuthPanel mode="admission" name={name} onName={setName} email={email} onEmail={setEmail}
+    password={password} onPassword={setPassword} busy={isLoading} next={studentNext!} alternateHref={loginHref}
+    error={schoolError} onError={reportError} onSubmit={handleSubmit} verificationSent={verificationSent} />;
   if (verificationSent) return <main className="mx-auto max-w-lg space-y-5 px-5 py-20"><h1 className="text-2xl font-bold">이메일을 확인해주세요</h1><p>{email} 주소로 보낸 인증 링크를 확인한 후 로그인해주세요.</p><Link className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-white" href={loginHref}>로그인으로 이동</Link><Link href="/verify-email" className="block underline">인증 메일 다시 받기</Link></main>;
   return (
     <div className="bg-background text-on-background min-h-screen flex flex-col font-body-md overflow-x-hidden">
