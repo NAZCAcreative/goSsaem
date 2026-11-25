@@ -8,6 +8,7 @@ import { BookOpen, Compass, GraduationCap } from 'lucide-react';
 import { getLessonCatalog, lessonPrice, readCatalogFilters } from '@/lib/queries/lessonCatalog';
 import { searchTeachers } from '@/lib/queries/teachers';
 import { useAuthStore } from '@/stores/auth-store';
+import { LocalStudentEntry } from './LocalStudentEntry';
 import {
   ClassPriceCard, SchoolBrand, SchoolButton, SchoolEmptyState, SchoolHeroArt,
   SchoolLoadingState, SchoolTopBar, StudentAvatar, useSchoolLanguage,
@@ -27,6 +28,7 @@ export function SchoolHero() {
         <SchoolButton href={student ? '/student/dashboard' : '/signup/student'}>{student ? t('My school', '나의 학교') : t('Join our school', '입학하기')}</SchoolButton>
         <SchoolButton href="/student/search" secondary>{t('Find a class', '수업 찾기')}</SchoolButton>
       </div>
+      <LocalStudentEntry />
     </div>
   </section>;
 }

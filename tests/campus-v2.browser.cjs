@@ -1,9 +1,8 @@
 // Exercise the real Next routes and auth forms against a loopback-only Supabase fixture.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const http = require('node:http');
 const path = require('node:path');
-const { randomUUID } = require('node:crypto');
+const { startCampusFixture, student, teacher, operator, lesson, enrollmentId, password } = require('./helpers/campus-fixture.cjs');
 const { spawn } = require('node:child_process');
 const { chromium } = require('playwright');
 
@@ -14,104 +13,7 @@ const fixturePort = appPort + 1;
 const origin = 'http://localhost:' + appPort;
 const api = 'http://127.0.0.1:' + fixturePort;
 const shots = path.resolve('.tmp/gossaem-v2/screenshots');
-const emptyReport = { upcoming: 0, completed: 0, minutes: 0, lessons: [] };
-const password = 'only-for-this-local-fixture';
-const student = { id: '10000000-0000-4000-8000-000000000001', name: 'Test Student', role: 'student', email: 'student@campus.invalid' };
-const teacher = { id: '20000000-0000-4000-8000-000000000002', name: 'Test Teacher', role: 'teacher', email: 'teacher@campus.invalid' };
-const operator = { id: '60000000-0000-4000-8000-000000000006', name: 'Test Operator', role: 'student', email: 'operator@campus.invalid' };
-const enrollmentId = '30000000-0000-4000-8000-000000000003';
-const sessionId = '40000000-0000-4000-8000-000000000004';
-const lesson = {
-  id: '50000000-0000-4000-8000-000000000005', teacher_id: teacher.id, teacher_name: teacher.name,
-  title: '캠퍼스 테스트 수업', type: 'group', level: '초급', category: '회화', description: 'Local fixture',
-  price: 7000, currency: 'KRW', duration_minutes: 50, capacity: 3, supported_languages: ['한국어'],
-  scheduling_mode: 'request', sessions: [], next_start: null, image_url: null,
-};
-const sessionStart = '2030-05-22T09:00:00Z';
 const state = { dashboard: 'populated', registrations: 0 };
-
-function profile(account) {
-  return { ...account, native_language: 'en', korean_level: 'beginner', avatar_url: null, created_at: '2025-01-01T00:00:00Z' };
-}
-
-function authUser(account) {
-  return { id: account.id, email: account.email, aud: 'authenticated', role: 'authenticated', identities: [], app_metadata: {}, user_metadata: {}, created_at: '2025-01-01T00:00:00Z' };
-}
-
-function startFixture() {
-  const sessions = new Map();
-  const server = http.createServer(async (req, res) => {
-    const url = new URL(req.url, api);
-    const headers = {
-      'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'GET, POST, HEAD, OPTIONS',
-      'Access-Control-Allow-Headers': req.headers['access-control-request-headers'] || 'authorization, apikey, content-type, x-client-info',
-      'Access-Control-Expose-Headers': 'content-range', 'Content-Type': 'application/json',
-    };
-    function reply(value, status = 200) {
-      res.writeHead(status, headers);
-      res.end(value === undefined || req.method === 'HEAD' ? undefined : JSON.stringify(value));
-    }
-    if (req.method === 'OPTIONS') return reply(undefined, 204);
-    if (req.headers.origin && req.headers.origin !== origin) return reply({}, 403);
-    let raw = '';
-    for await (const part of req) raw += part;
-    const body = raw ? JSON.parse(raw) : {};
-    const account = sessions.get(req.headers.authorization?.replace(/^Bearer /, ''));
-    if (url.pathname === '/auth/v1/token' && req.method === 'POST') {
-      const login = [student, teacher, operator].find(person => person.email === body.email && body.password === password);
-      if (!login) return reply({ code: 'invalid_credentials', message: 'Invalid login credentials' }, 400);
-      const token = randomUUID();
-      sessions.set(token, login);
-      return reply({ access_token: token, refresh_token: randomUUID(), token_type: 'bearer', expires_in: 3600, user: authUser(login) });
-    }
-    if (url.pathname === '/auth/v1/user') return account ? reply(authUser(account)) : reply({ message: 'No fixture session' }, 401);
-    if (url.pathname === '/auth/v1/logout' && req.method === 'POST') {
-      sessions.delete(req.headers.authorization?.replace(/^Bearer /, ''));
-      return reply(undefined, 204);
-    }
-    if (url.pathname === '/auth/v1/signup' && body.email === 'admission@campus.invalid') {
-      state.registrations++;
-      if (body.data?.role !== 'student') return reply({ message: 'Expected student registration metadata' }, 400);
-      return reply({ ...authUser({ ...student, email: body.email }), identities: [{ id: student.id }] });
-    }
-    if (!url.pathname.startsWith('/rest/v1/')) return reply({}, 404);
-    const name = url.pathname.split('/').pop();
-    if (url.pathname.includes('/rpc/')) {
-      if (name === 'public_lesson_catalog') return reply({ items: [lesson], total: 1, categories: ['회화'], levels: ['초급'] });
-      if (name === 'search_teachers') return reply({ items: [{
-        id: teacher.id, name: teacher.name, avatarUrl: null, avatarIsGenerated: false, headline: '대화 연습',
-        specialties: ['회화'], ratingAvg: 0, ratingCount: 0, minPrice: lesson.price, recentBookings: 0, isVerified: true,
-      }], total: 1 });
-      if (name === 'my_account_restriction') return reply(null);
-      if (name === 'admin_is_authorized') return reply(account?.id === operator.id);
-      if (name === 'admin_list' && account?.id === operator.id) return reply({ rows: [], total: 0, page: 1, pageSize: 20 });
-      if (name === 'my_teacher_application') return reply({ status: 'approved', feedback: '', reviewed_at: sessionStart, updated_at: sessionStart });
-      if (name === 'my_next_lesson') return reply(state.dashboard === 'populated' ? { enrollmentId, sessionId, title: lesson.title, teacherName: teacher.name, scheduledAt: sessionStart, durationMinutes: 50 } : null);
-      if (name === 'my_learning_report') {
-        if (state.dashboard === 'error') return reply({ message: 'Local fixture read failed' }, 503);
-        return reply(state.dashboard === 'empty' ? emptyReport : { upcoming: 1, completed: 1, minutes: 50, lessons: [{ id: lesson.id, title: '완료한 테스트 수업', attendance: 'present', scheduledAt: sessionStart }] });
-      }
-      return reply(null);
-    }
-    if (req.method !== 'GET' && req.method !== 'HEAD') return reply({ message: 'Read-only fixture' }, 405);
-    let rows = [];
-    if (name === 'profiles' && account) rows = [profile(account)];
-    if (name === 'account_preferences' && account) rows = [{ time_zone: 'Asia/Seoul' }];
-    if (name === 'lesson_sessions' && state.dashboard === 'populated' && url.searchParams.has('enrollments.student_id')) {
-      rows = [{ id: sessionId, title: lesson.title, scheduled_at: sessionStart, enrollments: [{ id: enrollmentId }] }];
-    }
-    if (name === 'enrollments' && url.searchParams.get('id') === 'eq.' + enrollmentId && account?.role === 'student') {
-      rows = [{ id: enrollmentId, session_id: sessionId, status: 'pending_payment', reserved_price: lesson.price, reserved_currency: 'KRW',
-        lesson_sessions: { title: lesson.title, duration_minutes: 50, scheduled_at: sessionStart, teacher_id: teacher.id, teacher_lesson_id: lesson.id, teacher_lessons: { price: lesson.price, currency: 'KRW' }, profiles: { name: teacher.name } } }];
-    }
-    headers['Content-Range'] = rows.length ? '0-0/' + rows.length : '*/0';
-    return reply(req.headers.accept?.includes('vnd.pgrst.object') ? rows[0] || null : rows);
-  });
-  return new Promise((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(fixturePort, '127.0.0.1', () => resolve(server));
-  });
-}
 
 async function openApp(port = appPort, hostEnvironment = 'development') {
   fs.mkdirSync(shots, { recursive: true });
@@ -382,7 +284,7 @@ async function verifyBrowser(browser) {
 }
 
 (async () => {
-  const fixture = await startFixture();
+  const fixture = await startCampusFixture({ port: fixturePort, appPort, testMode: true, state });
   let next, browser;
   try {
     next = await openApp();

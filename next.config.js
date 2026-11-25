@@ -40,6 +40,10 @@ const nextConfig = {
 };
 
 module.exports = (phase) => {
+  if (phase === require('next/constants').PHASE_DEVELOPMENT_SERVER && process.env.NEXT_PUBLIC_LOCAL_STUDENT_TEST === 'true') {
+    // The dev overlay would cover the Home button in the local mobile preview.
+    return { ...nextConfig, devIndicators: false };
+  }
   if (phase === require('next/constants').PHASE_PRODUCTION_BUILD) {
     const missing = ['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY']
       .filter((name) => !process.env[name]?.trim());

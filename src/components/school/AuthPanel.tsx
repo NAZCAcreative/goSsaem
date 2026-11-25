@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ArrowRight, Check, Eye, EyeOff, Mail } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { GoogleAuthButton } from '@/components/shared/GoogleAuthButton';
+import { LocalStudentEntry } from './LocalStudentEntry';
 import { SchoolBrand, SchoolHeroArt, SchoolLanguageSelect, SchoolMascot, useSchoolLanguage } from './SchoolUI';
 import styles from './AuthPanel.module.css';
 
@@ -132,6 +133,7 @@ export function AuthPanel(props: AuthPanelProps) {
                   </form>
                   <div className={styles.divider}>{t('or', '또는')}</div>
                   <div className={styles.google}><GoogleAuthButton next={props.next} entryRole="student" onError={props.onError} label={t('Continue with Google', 'Google로 계속하기')} busyLabel={t('Connecting…', '연결 중…')} /></div>
+                  {!admission && <LocalStudentEntry next={props.next} />}
                   <p className={styles.switchMode}>{admission ? t('Already enrolled?', '이미 학생 계정이 있나요?') : t('New to GO SSAEM?', '고쌤이 처음인가요?')} <Link href={props.alternateHref}>{admission ? t('Sign in', '로그인') : t('Join our school', '입학하기')}</Link></p>
                   {admission && <p className={styles.info}>{t('You are joining as a student. Teaching requires a separate account. Character creation will open in Phase 2.', '학생 계정으로 입학합니다. 쌤으로 활동하려면 별도 계정이 필요해요. 캐릭터 꾸미기는 2단계에서 열릴 예정입니다.')}</p>}
                 </>

@@ -15,6 +15,28 @@ function compile(file, imports, globals = {}) {
 const redirects = compile('src/lib/auth-redirect.ts', {});
 const schoolOff = compile('src/lib/school-flags.ts', {}, { process: { env: {} } });
 
+test('one-click test student requires the local development host and its disposable API', () => {
+  const env = {
+    NODE_ENV: 'development', NEXT_PUBLIC_LOCAL_STUDENT_TEST: 'true',
+    NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:33855', NEXT_PUBLIC_SUPABASE_ANON_KEY: 'local-fixture',
+    NEXT_PUBLIC_LOCAL_STUDENT_EMAIL: 'student@campus.invalid', NEXT_PUBLIC_LOCAL_STUDENT_PASSWORD: 'fixture-only',
+  };
+  const account = (origin, changes = {}) => compile('src/lib/local-student-test.ts', {}, {
+    process: { env: { ...env, ...changes } },
+  }).localStudentTestAccount({ origin });
+  const local = 'http://localhost:3005';
+  assert.equal(account(local).email, env.NEXT_PUBLIC_LOCAL_STUDENT_EMAIL);
+  assert.equal(account('http://127.0.0.1:3005').password, env.NEXT_PUBLIC_LOCAL_STUDENT_PASSWORD);
+  for (const origin of ['https://school.example', 'http://localhost:3000', 'http://localhost.example:3005']) {
+    assert.equal(account(origin), null);
+  }
+  for (const change of [
+    { NODE_ENV: 'production' }, { NEXT_PUBLIC_LOCAL_STUDENT_TEST: undefined },
+    { NEXT_PUBLIC_SUPABASE_URL: 'https://example.supabase.co' }, { NEXT_PUBLIC_SUPABASE_ANON_KEY: 'another-project' },
+    { NEXT_PUBLIC_LOCAL_STUDENT_EMAIL: '' }, { NEXT_PUBLIC_LOCAL_STUDENT_PASSWORD: '' },
+  ]) assert.equal(account(local, change), null);
+});
+
 test('campus preview requires both feature flags and a recognized non-production environment', () => {
   const permits = overrides => compile('src/lib/school-flags.ts', {}, {
     process: { env: { NEXT_PUBLIC_SCHOOL_V2: 'true', NEXT_PUBLIC_CAMPUS_PREVIEW: 'true', ...overrides } },

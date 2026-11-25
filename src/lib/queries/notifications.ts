@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/client';
+import { isLocalStudentPreview } from '@/lib/local-student-test';
 
 export type NotificationRow = {
   id: string;
@@ -63,6 +64,8 @@ export async function markAllNotificationsRead(userId: string): Promise<void> {
 }
 
 export function subscribeToNotifications(userId: string, onInsert: (notification: NotificationRow) => void) {
+  // The read-only local fixture has no incoming notifications or Realtime service.
+  if (typeof window !== 'undefined' && isLocalStudentPreview(window.location)) return () => {};
   const supabase = createClient();
   // 채널 이름은 고유해야 한다 — 같은 이름으로 여러 컴포넌트가 동시에 구독하면
   // 두 번째 subscribe() 호출이 "cannot add postgres_changes callbacks after subscribe()" 에러를 낸다.
