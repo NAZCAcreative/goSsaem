@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { MessageCircle } from 'lucide-react';
 import { ChatLayer } from './ChatLayer';
 import { countUnreadChatMessages } from '@/lib/queries/chat';
 import { useAuthStore } from '@/stores/auth-store';
@@ -43,7 +44,7 @@ export function ChatFab() {
         aria-label="채팅 미리보기 열기"
         className="fixed bottom-24 right-4 z-[80] hidden md:flex h-14 w-14 items-center justify-center rounded-full primary-gradient text-white shadow-lg shadow-primary/30 transition-all hover:scale-105 active:scale-95"
       >
-        <span className="material-symbols-outlined text-[26px]">chat_bubble</span>
+        <MessageCircle size={25} aria-hidden />
         {unreadTotal > 0 && (
           <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-error px-1.5 text-xs font-bold text-white ring-2 ring-white">
             {unreadTotal > 9 ? '9+' : unreadTotal}

@@ -22,7 +22,7 @@
 }
 
 .teacher-workspace-frame {
-  --workspace-background: 248 248 252;
+  --workspace-background: var(--color-page-background);
   --color-background: var(--workspace-background);
   background-color: rgb(var(--workspace-background));
 }
@@ -46,6 +46,22 @@ body {
   font-family: 'Be Vietnam Pro', 'Inter', sans-serif;
   font-size: 16px;
   line-height: 1.6;
+}
+
+.school-brand { display: inline-flex; flex: none; align-items: center; gap: 8px; width: max-content; max-width: 100%; color: #214534; text-decoration: none; }
+.school-brand strong, .school-brand small { display: block; }
+.school-brand strong { font: 800 clamp(1.16rem,1.65vw,1.5rem)/1 'Plus Jakarta Sans',system-ui,sans-serif; letter-spacing: -.045em; }
+.school-brand small { margin-top: 4px; font: 700 .57rem/1.2 system-ui,sans-serif; letter-spacing: .12em; }
+.school-crest { display: grid; flex: none; justify-items: center; align-content: center; width: 42px; height: 44px; border: 2px solid currentColor; border-radius: 48% 48% 52% 52% / 42% 42% 68% 68%; }
+.school-crest b { font: bold 1.65rem/.8 Georgia,serif; }
+.school-crest svg { height: 12px; }
+.school-campus-invite { display: flex; align-items: center; gap: 12px; padding: 18px 22px; border: 1px solid #cbd6be; background: linear-gradient(100deg,#e9efdd,#faf7eb); color: #234c3a; border-radius: 16px; }
+.school-campus-invite span { margin-left: auto; font-size: .875rem; }
+@media (max-width: 460px) {
+  .school-crest { width: 31px; height: 35px; }
+  .school-brand { gap: 5px; }
+  .school-brand strong { font-size: 1.05rem; }
+  .school-brand small { font-size: .46rem; }
 }
 
 @layer base {
@@ -192,7 +208,7 @@ main {
 
 /* Gradient headline text */
 .gradient-text {
-  background: linear-gradient(115deg, #ff803c 0%, #ff4949 100%);
+  background: linear-gradient(115deg, #356443, #214c3c);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -206,14 +222,14 @@ html[data-design="classic"] .gradient-text {
 
 /* Primary gradient button / element */
 .primary-gradient-btn {
-  background: linear-gradient(115deg, #ff803c 0%, #ff4949 100%);
+  background: linear-gradient(115deg, #356443, #214c3c);
   color: white;
-  box-shadow: 0 4px 14px rgba(255, 81, 71, 0.25);
+  box-shadow: 0 4px 14px rgba(35, 76, 58, 0.25);
   transition: background-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 }
 .primary-gradient-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(255, 81, 71, 0.35);
+  box-shadow: 0 6px 20px rgba(35, 76, 58, 0.35);
 }
 .primary-gradient-btn:active {
   transform: scale(0.98);
@@ -272,7 +288,7 @@ html[data-design="classic"] .primary-gradient-btn {
 
 /* Alias for gradient bg on non-button elements (pagination dots, etc.) */
 .bg-primary-gradient {
-  background: linear-gradient(115deg, #ff803c 0%, #ff4949 100%);
+  background: linear-gradient(115deg, #356443, #214c3c);
 }
 html[data-design="classic"] .bg-primary-gradient {
   background: linear-gradient(135deg, #5e39e0 0%, #fe4a91 100%);
@@ -281,7 +297,7 @@ html[data-design="classic"] .bg-primary-gradient {
 /* Darker-end variant used on brand icons and CTA buttons */
 .bg-gradient-primary,
 .primary-gradient {
-  background: linear-gradient(115deg, #ff803c 0%, #ff4949 100%);
+  background: linear-gradient(115deg, #356443, #214c3c);
 }
 html[data-design="classic"] .bg-gradient-primary,
 html[data-design="classic"] .primary-gradient {
@@ -290,12 +306,12 @@ html[data-design="classic"] .primary-gradient {
 
 /* Subtle card elevation */
 .soft-card-shadow {
-  box-shadow: 0 4px 16px rgba(18, 29, 100, 0.05);
+  box-shadow: 0 4px 16px rgba(37, 62, 41, 0.07);
 }
 
-/* Hero section soft gradient (warm coral cream -> gentle warm ivory peach) */
+/* Soft daylight across the landing and classroom surfaces. */
 .hero-gradient {
-  background: linear-gradient(135deg, #fee8de 0%, #fff7f2 50%, #fdece2 100%);
+  background: linear-gradient(135deg, #e8efdc, #fff9eb 58%, #f6e6df);
 }
 html[data-design="classic"] .hero-gradient {
   background: linear-gradient(135deg, #e6deff 0%, #ffd9e1 100%);
@@ -374,60 +390,57 @@ html[data-design="classic"] .hero-gradient {
 }
 
 /* Shared color tokens preserve opacity utilities in both design modes. */
-/* GoSsaem Brand Tokens (Navy #121d64, Coral #ff5147, Cream #fffaf8) - Default Theme */
+/* School stationery, timber, blue tile and blossom. Semantic tokens also serve the education tools. */
 :root,
 html[data-design="gossaem"] {
-  --color-primary: 255 81 71;                    /* #ff5147 GoSsaem Coral */
-  --color-on-primary: 255 255 255;
-  --color-primary-container: 255 237 235;          /* #ffedeb Soft coral tint */
-  --color-on-primary-container: 153 27 20;         /* #991b14 Deep coral */
-  --color-primary-fixed: 255 218 214;
-  --color-primary-fixed-dim: 255 179 171;
-  --color-on-primary-fixed: 65 0 2;
-  --color-on-primary-fixed-variant: 147 0 10;
-  --color-inverse-primary: 255 179 171;
-  --color-surface-tint: 255 81 71;
-
-  --color-secondary: 18 29 100;                   /* #121d64 GoSsaem Deep Ink Navy */
+  --color-primary: 35 76 58;
+  --color-on-primary: 255 253 246;
+  --color-primary-container: 226 237 215;
+  --color-on-primary-container: 33 69 48;
+  --color-primary-fixed: 225 237 216;
+  --color-primary-fixed-dim: 181 205 168;
+  --color-on-primary-fixed: 23 49 34;
+  --color-on-primary-fixed-variant: 49 83 56;
+  --color-inverse-primary: 181 205 168;
+  --color-surface-tint: 53 92 65;
+  --color-secondary: 68 91 109;
   --color-on-secondary: 255 255 255;
-  --color-secondary-container: 228 232 254;        /* #e4e8fe Soft periwinkle navy tint */
-  --color-on-secondary-container: 14 24 82;        /* #0e1852 Deep navy */
-  --color-secondary-fixed: 223 228 255;
-  --color-secondary-fixed-dim: 187 197 255;
-  --color-on-secondary-fixed: 0 17 76;
-  --color-on-secondary-fixed-variant: 23 37 122;
-
-  --color-tertiary: 245 158 11;                   /* #f59e0b Warm Gold / Amber */
+  --color-secondary-container: 226 235 238;
+  --color-on-secondary-container: 47 69 80;
+  --color-secondary-fixed: 225 234 235;
+  --color-secondary-fixed-dim: 192 211 215;
+  --color-on-secondary-fixed: 27 49 60;
+  --color-on-secondary-fixed-variant: 55 79 93;
+  --color-tertiary: 137 86 65;
   --color-on-tertiary: 255 255 255;
-  --color-tertiary-container: 254 243 199;        /* #fef3c7 Warm amber tint */
-  --color-on-tertiary-container: 146 64 14;       /* #92400e */
-  --color-tertiary-fixed: 255 237 179;
-  --color-tertiary-fixed-dim: 240 196 90;
-  --color-on-tertiary-fixed: 61 38 0;
-  --color-on-tertiary-fixed-variant: 115 76 0;
-
-  --color-error: 220 38 38;
+  --color-tertiary-container: 249 231 218;
+  --color-on-tertiary-container: 99 58 40;
+  --color-tertiary-fixed: 246 223 208;
+  --color-tertiary-fixed-dim: 227 191 168;
+  --color-on-tertiary-fixed: 66 39 28;
+  --color-on-tertiary-fixed-variant: 102 65 45;
+  --color-error: 178 48 51;
   --color-on-error: 255 255 255;
-  --color-error-container: 254 226 226;
-  --color-on-error-container: 153 27 27;
-
+  --color-error-container: 255 227 223;
+  --color-on-error-container: 127 29 33;
+  --color-page-background: 248 247 237;
   --color-background: var(--color-page-background);
-  --color-on-background: 18 25 56;                /* #121938 Deep Navy Charcoal */
+  --color-on-background: 33 60 47;
   --color-surface: var(--color-page-background);
-  --color-on-surface: 18 25 56;
-  --color-surface-variant: 247 240 235;           /* #f7f0eb Warm cream surface variant */
-  --color-on-surface-variant: 97 94 110;          /* #615e6e Readable soft charcoal */
-  --color-surface-dim: 238 230 224;
-  --color-surface-bright: 255 250 248;
-  --color-surface-container-lowest: 255 255 255;  /* Pure white cards */
-  --color-surface-container-low: 252 246 242;
-  --color-surface-container: 247 240 235;
-  --color-surface-container-high: 241 233 227;
-  --color-surface-container-highest: 235 225 219;
-  --color-inverse-surface: 35 41 68;
-  --color-inverse-on-surface: 248 245 252;
-  --color-outline: 155 146 140;
-  --color-outline-variant: 232 222 215;           /* Subtle warm cream borders */
+  --color-on-surface: 33 60 47;
+  --color-surface-variant: 237 238 224;
+  --color-on-surface-variant: 82 98 85;
+  --color-surface-dim: 230 231 215;
+  --color-surface-bright: 255 252 244;
+  --color-surface-container-lowest: 255 253 246;
+  --color-surface-container-low: 249 248 238;
+  --color-surface-container: 242 242 230;
+  --color-surface-container-high: 235 237 221;
+  --color-surface-container-highest: 225 229 211;
+  --color-inverse-surface: 33 60 47;
+  --color-inverse-on-surface: 251 248 234;
+  --color-outline: 119 133 117;
+  --color-outline-variant: 212 220 200;
 }
 
 /* Classic VORA Theme (Purple #5e39e0 & Pink #fe4a91) */
@@ -494,9 +507,9 @@ html[data-design="classic"] {
 .design-mode-preview-classic i:nth-child(1) { background: #5e39e0; }
 .design-mode-preview-classic i:nth-child(2) { background: #fe4a91; }
 .design-mode-preview-classic i:nth-child(3) { background: #e6deff; }
-.design-mode-preview-gossaem i:nth-child(1) { background: #121d64; }
-.design-mode-preview-gossaem i:nth-child(2) { background: #ff5147; }
-.design-mode-preview-gossaem i:nth-child(3) { background: #fffaf8; }
+.design-mode-preview-gossaem i:nth-child(1) { background: #234c3a; }
+.design-mode-preview-gossaem i:nth-child(2) { background: #e3b0b3; }
+.design-mode-preview-gossaem i:nth-child(3) { background: #fff9e9; }
 .brand-eyebrow { display: none; }
 
 /* Solid brand actions across booking, payments, chat and teacher tools. */

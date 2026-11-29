@@ -9,16 +9,17 @@ import { DiscoveryGateway,DiscoverySwitcher } from '@/components/shared/Discover
 import { TeacherSpotlight } from './TeacherSpotlight';
 import experience from '@/components/shared/StudentExperience.module.css';
 export {LessonCard,LessonCover} from './LessonCard';
-import { BookOpen, Search } from 'lucide-react';
+import { BookOpen, MapPin, Search } from 'lucide-react';
 import { getLessonCatalog, readCatalogFilters, type CatalogResult } from '@/lib/queries/lessonCatalog';
 
-export function StudentCourseHome() {
+export function StudentCourseHome({ plazaOpen = false }: { plazaOpen?: boolean }) {
   const [result,setResult]=useState<CatalogResult|null>(null);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState('');
   const [revision,setRevision]=useState(0);
   useEffect(()=>{let cancelled=false;setLoading(true);setError('');getLessonCatalog(readCatalogFilters(new URLSearchParams())).then(data=>{if(!cancelled)setResult(data);}).catch(cause=>{if(!cancelled)setError(cause.message);}).finally(()=>{if(!cancelled)setLoading(false);});return()=>{cancelled=true;};},[revision]);
   return <main className={`${experience.experience} mx-auto max-w-7xl space-y-8 px-container-margin py-8 pb-28 text-on-surface`}><NextLesson /><section className="rounded-3xl bg-gradient-to-br from-primary/10 via-orange-50 to-secondary/10 p-6 sm:p-10"><p className="text-sm font-semibold text-primary">나의 관심사가 배움이 되는 곳</p><h1 className="mt-3 text-3xl font-bold leading-snug sm:text-4xl">오늘은 어떤 한국어를<br />배워볼까요?</h1><p className="mt-4 text-sm leading-relaxed text-on-surface-variant">좋아하는 주제로 함께 이야기하고, 새로운 표현을 배워보세요.</p><Link href="/student/search" className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-on-primary"><Search size={18} />수업 찾기</Link></section><nav aria-label="배우는 방법" className="grid grid-cols-2 gap-3 sm:grid-cols-4">{[['group','그룹수업','같은 관심사로 함께'],['1on1','1:1 수업','나의 목표에 맞게'],['free_trial','무료 체험','부담 없이 첫 만남'],['all','전체 수업','등록된 수업 둘러보기']].map(([type,label,description])=><Link key={type} href={`/student/search?type=${type}`} className="rounded-2xl border border-outline-variant/25 bg-white p-5"><strong className="text-sm">{label}</strong><span className="mt-2 block text-xs text-on-surface-variant">{description}</span></Link>)}</nav>
+    {plazaOpen && <Link href="/student/campus/plaza?from=home" prefetch={false} className="school-campus-invite"><MapPin size={22} /><strong>캠퍼스 입장</strong><span>Campus Plaza</span></Link>}
     <DiscoveryGateway />
     <LessonRecommendations />
     {!!result?.categories.length && <section><h2 className="text-lg font-bold">어떤 주제에 관심 있나요?</h2><div className="mt-4 flex flex-wrap gap-2">{result.categories.map(category=><Link key={category} href={`/student/search?type=all&category=${encodeURIComponent(category)}`} className="inline-flex min-h-11 items-center rounded-full border border-primary/20 bg-white px-5 text-sm text-primary">{category}</Link>)}</div></section>}
@@ -48,7 +49,7 @@ export function LessonDiscovery({ home = false }: { home?: boolean }) {
     router.push(`/student/search${next.size ? `?${next}` : ''}`, { scroll: !!changes.page });
   };
   const selectClass = 'mt-2 min-h-11 w-full rounded-xl border border-outline-variant/30 bg-white px-3 text-sm text-on-surface';
-  return <main className={`${experience.experience} mx-auto max-w-7xl px-container-margin py-8 pb-28 text-on-surface`}><DiscoverySwitcher active="lessons" query={filters.q}/><section className="rounded-3xl border border-[#e8deef] bg-gradient-to-br from-[#f3edf9] to-[#fff8f1] p-6 sm:p-9"><p className="text-xs font-bold tracking-wide text-primary">관심사로 만나는 한국어</p><h1 className="mt-3 text-2xl font-bold leading-snug sm:text-4xl">{home ? '오늘은 어떤 한국어를 배워볼까요?' : '배우고 싶은 주제로 수업을 찾아보세요'}</h1><p className="mt-3 text-sm leading-relaxed text-on-surface-variant">음악·드라마·여행부터 일상 회화까지. 쌤이 직접 등록한 수업을 비교하고 나에게 맞는 배움을 선택하세요.</p>
+  return <main className={`${experience.experience} mx-auto max-w-7xl px-container-margin py-8 pb-28 text-on-surface`}><DiscoverySwitcher active="lessons" query={filters.q}/><section className="rounded-3xl border border-outline-variant bg-gradient-to-br from-primary-container/70 to-surface-bright p-6 sm:p-9"><p className="text-xs font-bold tracking-wide text-primary">관심사로 만나는 한국어</p><h1 className="mt-3 text-2xl font-bold leading-snug sm:text-4xl">{home ? '오늘은 어떤 한국어를 배워볼까요?' : '배우고 싶은 주제로 수업을 찾아보세요'}</h1><p className="mt-3 text-sm leading-relaxed text-on-surface-variant">음악·드라마·여행부터 일상 회화까지. 쌤이 직접 등록한 수업을 비교하고 나에게 맞는 배움을 선택하세요.</p>
       <form role="search" action="/student/search" className="mt-6 flex gap-2" onSubmit={event => { event.preventDefault(); update({ q: String(new FormData(event.currentTarget).get('q') || '').trim() }); }}><input key={filters.q} defaultValue={filters.q} name="q" maxLength={200} type="search" aria-label="수업명, 주제 또는 배우고 싶은 내용 검색" placeholder="예: 여행 회화, 노래 가사, 면접 준비" className="min-h-14 min-w-0 flex-1 rounded-xl border border-white bg-white px-4 text-sm shadow-sm" /><button aria-label="수업 검색" className="flex min-h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-primary text-on-primary"><Search size={22} /></button></form>
     </section>
     <nav aria-label="수업 유형" className="my-6 flex flex-wrap gap-2">{[['group','그룹수업'],['1on1','1:1 수업'],['free_trial','무료 체험'],['all','전체 수업']].map(([value,label]) => <button key={value} aria-pressed={filters.type===value} onClick={() => update({ type:value })} className={`min-h-11 rounded-full border px-5 text-sm font-semibold ${filters.type===value ? 'border-primary bg-primary text-on-primary' : 'border-outline-variant/30 bg-white text-on-surface-variant'}`}>{label}</button>)}</nav>

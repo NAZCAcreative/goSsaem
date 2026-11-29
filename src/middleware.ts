@@ -17,7 +17,8 @@ export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   if (isSchoolWorkspacePath(pathname)) {
     // Return the actual HTTP status before App Router can stream a 200 shell.
-    if (!schoolEnabled || (pathname === '/student/campus/preview' && !allowCampusPreviewOnServer())) {
+    const developmentMap = pathname === '/student/campus/preview' || pathname === '/student/campus/plaza';
+    if (!schoolEnabled || (developmentMap && !allowCampusPreviewOnServer())) {
       return new NextResponse('Not found', { status: 404, headers: { 'Cache-Control': 'private, no-store' } });
     }
     if (pathname === '/student/campus/preview') {
@@ -25,7 +26,7 @@ export async function middleware(request: NextRequest) {
       const { findCampusRoom } = await import('@/lib/campus/rooms');
       if (ids.length > 1 || !findCampusRoom(ids[0])) return new NextResponse('Not found', { status: 404 });
     }
-    if (pathname !== '/student/dashboard') return response;
+    if (pathname !== '/student/dashboard' && pathname !== '/student/campus/plaza') return response;
   }
   // Public auth forms must render without waiting for a remote session lookup.
   if (pathname === '/login' || pathname === '/signup' || pathname.startsWith('/signup/')) return response;

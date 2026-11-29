@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { notFound, redirect } from 'next/navigation';
-import { schoolEnabled } from '@/lib/school-flags';
+import { allowCampusPreviewOnServer, schoolEnabled } from '@/lib/school-flags';
 import { readSchoolIdentity, type SchoolStudent } from '@/lib/school-identity';
 import { readStudentWorkspace } from '@/lib/queries/schoolDashboard';
 import { WorkspaceAuthIssue, WorkspaceDashboard, WorkspaceLoading } from '@/components/school/WorkspaceDashboard';
@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 
 async function DashboardData({ student }: { student: SchoolStudent }) {
   const data = await readStudentWorkspace(student);
-  return <SchoolIdentityBoundary owner={student.id}><WorkspaceDashboard student={student} data={data} /></SchoolIdentityBoundary>;
+  return <SchoolIdentityBoundary owner={student.id}><WorkspaceDashboard student={student} data={data} plazaOpen={allowCampusPreviewOnServer()} /></SchoolIdentityBoundary>;
 }
 
 export default async function DashboardPage() {

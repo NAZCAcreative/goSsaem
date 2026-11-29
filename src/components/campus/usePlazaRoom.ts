@@ -1,0 +1,154 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { AvatarLook, PlazaPose } from '@/lib/campus/plaza-avatar';
+import { BUBBLE_DURATION, CHAT_HISTORY, type PlazaAction, type PlazaEvent, type PlazaMember, type PlazaMessage } from '@/lib/campus/plaza-protocol';
+
+export type ConnectionState = 'connecting' | 'online' | 'reconnecting' | 'full';
+type Session = { client: string; session: string; lifetime: AbortController };
+const endpoint = '/api/campus/plaza';
+function samePose(a: PlazaPose | null, b: PlazaPose) {
+  return a && a.x === b.x && a.y === b.y && a.motion === b.motion && a.facing === b.facing;
+}
+
+export function usePlazaRoom(id: string, placeAt: (position: PlazaPose) => void) {
+  const [status, setStatus] = useState<ConnectionState>('connecting');
+  const [members, setMembers] = useState<PlazaMember[]>([]);
+  const [messages, setMessages] = useState<PlazaMessage[]>([]);
+  const [bubbles, setBubbles] = useState<Record<string, string>>({});
+  const active = useRef<Session | null>(null);
+  const pendingPose = useRef<PlazaPose | null>(null);
+  const retryConnection = useRef<() => void>();
+  const pendingChat = useRef<{ text: string; nonce: string }>();
+  const post = useCallback(async (action: PlazaAction, session = active.current) => {
+    if (!session) return false;
+    try {
+      const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ client: session.client, session: session.session, ...action }),
+        signal: AbortSignal.any([session.lifetime.signal, AbortSignal.timeout(8000)]) });
+      if (active.current !== session) return false;
+      if ([401, 403, 409].includes(response.status)) retryConnection.current?.();
+      return response.ok;
+    } catch { return false; }
+  }, []);
+  const move = useCallback((pose: PlazaPose) => { pendingPose.current = pose; }, []);
+  const send = useCallback(async (text: string) => {
+    const pending = pendingChat.current?.text === text ? pendingChat.current : { text, nonce: crypto.randomUUID() };
+    pendingChat.current = pending;
+    const sent = await post({ kind: 'message', ...pending });
+    if (sent && pendingChat.current === pending) pendingChat.current = undefined;
+    return sent;
+  }, [post]);
+  const equip = useCallback((look: AvatarLook) => post({ kind: 'equip', look }), [post]);
+
+  useEffect(() => {
+    let alive = true, joined = false, sequence = 0, poseInFlight = false;
+    let lastPose: PlazaPose | null = null;
+    let source: EventSource | null = null;
+    let retryTimer: ReturnType<typeof setTimeout>;
+    const client = crypto.randomUUID();
+    function disconnect() {
+      clearTimeout(retryTimer);
+      source?.close();
+      source = null;
+      active.current?.lifetime.abort();
+      active.current = null;
+    }
+    function retry() {
+      disconnect();
+      if (!alive) return;
+      setStatus('reconnecting');
+      if (navigator.onLine) retryTimer = setTimeout(connect, 1200);
+    }
+    function connect() {
+      disconnect();
+      if (!alive) return;
+      const stream = new EventSource(endpoint + '?client=' + client);
+      source = stream;
+      stream.onerror = () => { if (source === stream) retry(); };
+      stream.onmessage = ({ data }) => {
+        if (!alive || source !== stream) return;
+        const event = JSON.parse(data) as PlazaEvent;
+        switch (event.kind) {
+          case 'snapshot': {
+            active.current = { client, session: event.session, lifetime: new AbortController() };
+            setMembers(event.members);
+            setMessages(event.messages);
+            setStatus('online');
+            const self = event.members.find(member => member.id === id);
+            if (!joined && self) {
+              placeAt(self);
+              pendingPose.current = self;
+              joined = true;
+            }
+            lastPose = null;
+            break;
+          }
+          case 'member':
+            setMembers(previous => {
+              const existing = previous.find(member => member.id === event.member.id);
+              if (existing && existing.id === id && JSON.stringify(existing.look) === JSON.stringify(event.member.look)) return previous;
+              return existing ? previous.map(member => member.id === existing.id ? event.member : member) : [...previous, event.member];
+            });
+            break;
+          case 'left': setMembers(previous => previous.filter(member => member.id !== event.id)); break;
+          case 'message':
+            setMessages(previous => previous.some(item => item.id === event.message.id) ? previous : [...previous, event.message].slice(-CHAT_HISTORY));
+            break;
+          case 'full': disconnect(); setStatus('full'); break;
+        }
+      };
+    }
+    async function flushPose() {
+      const pose = pendingPose.current, session = active.current;
+      if (!session || poseInFlight || !pose || samePose(lastPose, pose)) return;
+      poseInFlight = true;
+      try { if (await post({ kind: 'pose', pose, sequence: ++sequence }, session)) lastPose = pose; }
+      finally { poseInFlight = false; }
+    }
+    function leave() {
+      const session = active.current;
+      if (session) navigator.sendBeacon(endpoint, new Blob([JSON.stringify({ client: session.client, session: session.session, kind: 'leave' })], { type: 'application/json' }));
+      disconnect();
+    }
+    const wake = (event: PageTransitionEvent) => { if (event.persisted) connect(); };
+    retryConnection.current = retry;
+    window.addEventListener('offline', retry);
+    window.addEventListener('online', connect);
+    window.addEventListener('pagehide', leave);
+    window.addEventListener('pageshow', wake);
+    connect();
+    const movement = setInterval(() => { void flushPose(); }, 100);
+    const heartbeat = setInterval(() => { if (active.current) void post({ kind: 'heartbeat' }); }, 18000);
+    return () => {
+      alive = false;
+      retryConnection.current = undefined;
+      leave();
+      clearInterval(movement); clearInterval(heartbeat);
+      window.removeEventListener('offline', retry);
+      window.removeEventListener('online', connect);
+      window.removeEventListener('pagehide', leave);
+      window.removeEventListener('pageshow', wake);
+    };
+  }, [id, placeAt, post]);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    function expire() {
+      const live: Record<string, string> = {};
+      let next = Infinity;
+      const now = Date.now();
+      for (const message of messages) {
+        const remaining = message.sentAt + BUBBLE_DURATION - now;
+        if (remaining <= 0) continue;
+        live[message.studentId] = message.text;
+        next = Math.min(next, remaining);
+      }
+      setBubbles(live);
+      if (Number.isFinite(next)) timer = setTimeout(expire, Math.ceil(next) + 1);
+    }
+    expire();
+    return () => clearTimeout(timer);
+  }, [messages]);
+  return { status, members, messages, bubbles, move, send, equip, retry: () => retryConnection.current?.() };
+}

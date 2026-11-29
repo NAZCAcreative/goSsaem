@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { SchoolBrand } from '@/components/shared/SchoolBrand';
 import { useState, useEffect } from 'react';
 import {
   ShieldCheck,
@@ -77,16 +78,7 @@ export function TeacherLanding() {
       <header className={styles.headerWrap} data-landing-header>
         <div className={styles.header}>
           {/* Brand Logo */}
-          <Link href="/teacher" className={styles.brand} aria-label="Go Ssaem 쌤 홈">
-            <Image
-              src="/img/gossaem_logo02.png"
-              alt="Go Ssaem"
-              width={2172}
-              height={724}
-              className={styles.brandImg}
-              priority
-            />
-          </Link>
+          <SchoolBrand href="/teacher" label="Go Ssaem 쌤 홈" />
 
           {/* Navigation Links */}
           <nav className={styles.nav} aria-label="쌤 메뉴">
@@ -124,7 +116,7 @@ export function TeacherLanding() {
                 <span>관리자 콘솔</span>
               </Link>
             )}
-            <Link href="/student" className="hidden lg:inline-flex items-center gap-1 rounded-xl border border-[#2e3a8c]/20 bg-[#2e3a8c]/5 px-3 py-1.5 text-xs font-bold text-[#121d64] transition-all hover:bg-[#2e3a8c]/10 mr-1">
+            <Link href="/student" className="hidden lg:inline-flex items-center gap-1 rounded-xl border border-primary/20 bg-primary/5 px-3 py-1.5 text-xs font-bold text-on-surface transition-all hover:bg-primary/10 mr-1">
               <span>🎒 학생 페이지로</span>
               <ArrowRight size={13} />
             </Link>
@@ -189,13 +181,13 @@ export function TeacherLanding() {
               ) : (<>
               <Link
                 href="/login?next=%2Fteacher%2Fhome"
-                className="flex-1 text-center py-2.5 rounded-lg border border-[#2e3a8c] text-[#121d64] font-bold text-sm"
+                className="flex-1 text-center py-2.5 rounded-lg border border-primary text-on-surface font-bold text-sm"
               >
                 로그인
               </Link>
               <Link
                 href="/signup/teacher"
-                className="flex-1 text-center py-2.5 rounded-lg bg-[#f55940] text-white font-bold text-sm"
+                className="flex-1 text-center py-2.5 rounded-lg bg-primary text-white font-bold text-sm"
               >
                 쌤 가입하기
               </Link>
@@ -250,7 +242,7 @@ export function TeacherLanding() {
                   onClick={() => scrollToSection('why-gossaem')}
                   className={styles.heroIntroBtn}
                 >
-                  <PlayCircle size={17} aria-hidden="true" className="text-[#121d64]" />
+                  <PlayCircle size={17} aria-hidden="true" className="text-on-surface" />
                   <span>Go Ssaem 소개</span>
                 </button>
               </div>
@@ -365,7 +357,7 @@ export function TeacherLanding() {
                 {/* Step 1: 회원가입 */}
                 <div className={styles.stepNode}>
                   <div className={styles.stepIconWrap}>
-                    <Laptop size={24} className="text-[#3b4c9e]" strokeWidth={2} />
+                    <Laptop size={24} className="text-secondary" strokeWidth={2} />
                   </div>
                   <h3 className={styles.stepLabel}>가입·로그인</h3>
                 </div>
@@ -377,7 +369,7 @@ export function TeacherLanding() {
                 {/* Step 2: 프로필 등록 */}
                 <div className={`${styles.stepNode} ${styles.stepNodeActive}`}>
                   <div className={styles.stepIconWrap}>
-                    <ClipboardCheck size={24} className="text-[#f55940]" strokeWidth={2} />
+                    <ClipboardCheck size={24} className="text-primary" strokeWidth={2} />
                   </div>
                   <h3 className={styles.stepLabel}>쌤 신청</h3>
                   <p className={styles.stepSubLabel}>(소개 작성 후 제출)</p>
@@ -390,7 +382,7 @@ export function TeacherLanding() {
                 {/* Step 3: 운영팀 검토 및 승인 */}
                 <div className={styles.stepNode}>
                   <div className={styles.stepIconWrap}>
-                    <Search size={24} className="text-[#3b4c9e]" strokeWidth={2} />
+                    <Search size={24} className="text-secondary" strokeWidth={2} />
                   </div>
                   <h3 className={styles.stepLabel}>
                     운영팀 검토
@@ -405,7 +397,7 @@ export function TeacherLanding() {
                 {/* Step 4: 수업 시작 */}
                 <div className={styles.stepNode}>
                   <div className={styles.stepIconWrap}>
-                    <Video size={24} className="text-[#3b4c9e]" strokeWidth={2} />
+                    <Video size={24} className="text-secondary" strokeWidth={2} />
                   </div>
                   <h3 className={styles.stepLabel}>대시보드 시작</h3>
                   <p className={styles.stepSubLabel}>(프로필·수업 관리)</p>

@@ -14,6 +14,9 @@ function compile(file, imports, globals = {}) {
 }
 const redirects = compile('src/lib/auth-redirect.ts', {});
 const schoolOff = compile('src/lib/school-flags.ts', {}, { process: { env: {} } });
+const schoolBrand = compile('src/components/shared/SchoolBrand.tsx', {
+  'next/link': { default: props => require('react').createElement('a', props) },
+});
 
 test('one-click test student requires the local development host and its disposable API', () => {
   const env = {
@@ -60,6 +63,7 @@ test('student landing never sends a teacher session to teacher workspace', () =>
   const { renderToStaticMarkup } = require('react-dom/server');
   let state = { user: null, isHydrated: true };
   const studentNavigation=compile('src/components/shared/StudentNavigation.tsx',{
+    './SchoolBrand': schoolBrand,
     'next/link':{default:props=>React.createElement('a',props)},'next/image':{default:()=>null},'next/navigation':{usePathname:()=>'/student'},
     './StudentNavigation.module.css':{default:{}},'./LogoutButton':{LogoutButton:()=>null},
     '@/stores/auth-store':{useAuthStore:selector=>selector(state)},
@@ -92,6 +96,7 @@ test('teacher landing keeps its header and hides login for authenticated and pen
   const { renderToStaticMarkup } = require('react-dom/server');
   let state = { user: null, isHydrated: false };
   const { TeacherLanding } = compile('src/components/features/TeacherLanding.tsx', {
+    '@/components/shared/SchoolBrand': schoolBrand,
     'next/link': { default: props => React.createElement('a', props) },
     'next/image': { default: () => null },
     './TeacherLanding.module.css': { default: {} },

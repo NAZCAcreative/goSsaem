@@ -3,10 +3,10 @@
   top: 0;
   z-index: 75;
   padding: 0;
-  background: #fffdfbdc;
-  border-bottom: 1px solid #e9e4f1;
+  background: #fffcf2ed;
+  border-bottom: 1px solid rgb(var(--color-outline-variant));
   backdrop-filter: blur(20px);
-  color: #20213d;
+  color: rgb(var(--color-on-surface));
 }
 .inner {
   max-width: 1440px;
@@ -30,7 +30,7 @@
 }
 .brand > span {
   font-size: 10px;
-  color: #777084;
+  color: rgb(var(--color-on-surface-variant));
   letter-spacing: 0.035em;
 }
 .navigation {
@@ -38,8 +38,8 @@
   align-items: center;
   gap: 5px;
   padding: 6px;
-  background: #f4f1f8;
-  border: 1px solid #ece7f2;
+  background: rgb(var(--color-surface-container));
+  border: 1px solid rgb(var(--color-outline-variant));
   border-radius: 19px;
 }
 .navItem {
@@ -49,7 +49,7 @@
   display: flex;
   align-items: center;
   border-radius: 13px;
-  color: #777187;
+  color: rgb(var(--color-on-surface-variant));
   transition:
     background 0.2s,
     color 0.2s,
@@ -67,21 +67,21 @@
   white-space: nowrap;
 }
 .navPill:hover {
-  color: #6d42c9;
+  color: rgb(var(--color-primary));
   background: #ffffffa8;
   transform: translateY(-1px);
 }
 .active {
   background: white;
-  color: #6538be;
-  box-shadow: 0 3px 10px #30235a0a;
+  color: rgb(var(--color-primary));
+  box-shadow: 0 3px 10px #2f45310a;
 }
 .active > a::after {
   content: "";
   height: 4px;
   width: 4px;
   border-radius: 50%;
-  background: #a485df;
+  background: #68845f;
   align-self: center;
 }
 .expand {
@@ -112,7 +112,7 @@
   padding: 0 8px;
   font-size: 13px;
   font-weight: 650;
-  color: #666071;
+  color: rgb(var(--color-on-surface-variant));
 }
 .join {
   display: inline-flex;
@@ -122,17 +122,17 @@
   min-height: 45px;
   border-radius: 14px;
   padding: 0 18px;
-  background: #7051c2;
+  background: rgb(var(--color-primary));
   color: white;
   font-size: 13px;
   font-weight: 700;
-  box-shadow: 0 5px 14px #7051c222;
+  box-shadow: 0 5px 14px #294e3722;
   transition:
     transform 0.2s,
     background 0.2s;
 }
 .join:hover {
-  background: #5b3eaa;
+  background: rgb(var(--color-primary));
   transform: translateY(-2px);
 }
 .iconButton {
@@ -142,11 +142,11 @@
   width: 43px;
   min-height: 44px;
   border-radius: 13px;
-  color: #6d647e;
+  color: rgb(var(--color-on-surface-variant));
   transition: background 0.2s;
 }
 .iconButton:hover {
-  background: #f0eaf9;
+  background: rgb(var(--color-surface-container));
 }
 .dot {
   position: absolute;
@@ -167,7 +167,7 @@
   gap: 9px;
   min-height: 45px;
   padding: 4px 8px 4px 4px;
-  border: 1px solid #ece6f1;
+  border: 1px solid rgb(var(--color-outline-variant));
   border-radius: 24px;
   background: white;
 }
@@ -176,8 +176,8 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  background: #ebe3f6;
-  color: #7250b4;
+  background: rgb(var(--color-primary-container));
+  color: rgb(var(--color-primary));
   border-radius: 50%;
   font-weight: 750;
   font-size: 13px;
@@ -193,10 +193,10 @@
 .accountMenu {
   position: absolute;
   top: calc(100% + 16px);
-  background: #fffefd;
-  border: 1px solid #e9e2f0;
+  background: rgb(var(--color-surface-bright));
+  border: 1px solid rgb(var(--color-outline-variant));
   border-radius: 21px;
-  box-shadow: 0 20px 55px #38205a20;
+  box-shadow: 0 20px 55px #263f2f20;
   padding: 14px;
   animation: appear 0.17s ease-out;
 }
@@ -211,7 +211,7 @@
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.02em;
-  color: #7f6c91;
+  color: rgb(var(--color-on-surface-variant));
   padding: 4px 10px 12px;
 }
 .discovery > a {
@@ -223,21 +223,21 @@
   transition: background 0.17s;
 }
 .discovery > a:hover {
-  background: #f5f0fb;
+  background: rgb(var(--color-surface-container));
 }
 .discovery > a > svg {
   margin-left: auto;
-  color: #aa99bd;
+  color: #9da990;
 }
 .discovery strong {
   display: block;
   font-size: 13px;
-  color: #3f3553;
+  color: rgb(var(--color-on-surface));
 }
 .discovery small {
   display: block;
   font-size: 11px;
-  color: #796782;
+  color: rgb(var(--color-on-surface-variant));
   margin-top: 3px;
 }
 .menuIcon {
@@ -245,8 +245,8 @@
   place-items: center;
   width: 46px;
   height: 46px;
-  background: #efe8fa;
-  color: #8a64ca;
+  background: rgb(var(--color-primary-container));
+  color: #68845f;
   border-radius: 14px;
   flex-shrink: 0;
 }
@@ -255,13 +255,13 @@
   color: #c18a6a;
 }
 .menuFooter {
-  border-top: 1px solid #f0eaf4;
+  border-top: 1px solid rgb(var(--color-surface-container));
   margin-top: 10px;
   padding: 13px 10px 2px;
   display: flex;
   align-items: center;
   gap: 7px;
-  color: #9b8aaa;
+  color: #9da990;
   font-size: 11px;
 }
 .menuFooter a {
@@ -278,7 +278,7 @@
 .accountMenu > strong {
   font-size: 12px;
   padding: 8px;
-  color: #64556e;
+  color: rgb(var(--color-on-surface-variant));
 }
 .accountMenu > a {
   display: flex;
@@ -290,7 +290,7 @@
   font-size: 12px;
 }
 .accountMenu > a:hover {
-  background: #f3edf9;
+  background: rgb(var(--color-surface-container));
 }
 .accountMenu > button {
   justify-content: flex-start;
@@ -303,11 +303,11 @@
   width: 140px;
   height: 40px;
   border-radius: 12px;
-  background: #f1edf7;
+  background: rgb(var(--color-surface-container));
 }
 .header a:focus-visible,
 .header button:focus-visible {
-  outline: 2px solid #8961c9;
+  outline: 2px solid rgb(var(--color-primary));
   outline-offset: 4px;
 }
 @keyframes appear {
@@ -365,7 +365,7 @@
     place-items: center;
     min-height: 44px;
     width: 40px;
-    color: #7f6d95;
+    color: rgb(var(--color-on-surface-variant));
   }
   .brand > span {
     font-size: 9px;

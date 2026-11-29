@@ -1,0 +1,522 @@
+// Two private Chrome profiles talk to the same loopback campus through the application's real UI.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { createHash } = require('node:crypto');
+const { chromium } = require('playwright');
+const sharp = require('sharp');
+const { plazaStudents } = require('./helpers/campus-fixture.cjs');
+const {
+  origin, plazaPath, out, playerSelector, distance, signIn, enter, ready, walkWithCamera, capture,
+} = require('./helpers/plaza-browser.cjs');
+
+const [hana, ken] = plazaStudents;
+const report = { origin, captures: [], browserErrors: [], checks: {} };
+const baseLook = { model: 'hana', skin: 'peach', hair: 'signature', hairColor: 'original', top: 'spring', bottom: 'skirt', shoes: 'loafers', accessory: 'none' };
+const choices = { model: 'ken', skin: 'umber', hair: 'tied', hairColor: 'auburn', top: 'jacket', bottom: 'shorts', shoes: 'sneakers', accessory: 'glasses' };
+const faceAndBody = {
+  model: [24, 25, 128, 187], skin: [53, 53, 102, 94], hair: [25, 5, 126, 61], hairColor: [32, 34, 119, 75],
+  top: [45, 104, 117, 145], bottom: [53, 145, 113, 166], shoes: [54, 178, 111, 198], accessory: [48, 53, 110, 87],
+};
+const committedLook = { ...baseLook, skin: 'honey', hairColor: 'chestnut', top: 'jacket', bottom: 'shorts', shoes: 'sneakers', accessory: 'glasses' };
+const greeting = '같이 카페에 갈까요?';
+const reply = '좋아요, 같이 가요!';
+const offlineGreeting = '카페 앞에서 만나요!';
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+const own = page => page.locator(playerSelector);
+const peer = (page, user) => page.locator('[data-plaza-peer="' + user.id + '"]');
+const input = page => page.locator('[data-chat-input]:visible').first();
+
+async function until(check, label, timeout = 12000) {
+  const start = Date.now();
+  do {
+    const value = await check();
+    if (value) return value;
+    await pause(85);
+  } while (Date.now() - start < timeout);
+  throw new Error('Timed out waiting for ' + label);
+}
+
+async function connection(page, state, timeout = 15000) {
+  await page.locator('[data-connection="' + state + '"]').first().waitFor({ state: 'attached', timeout });
+}
+
+async function countStudents(page, total) {
+  await page.locator('[data-roster-count="' + total + '"]').first().waitFor({ state: 'attached', timeout: 18000 });
+  await until(async () => await page.locator('[data-plaza-peer]').count() === total - 1, 'unique rendered peers ' + total);
+}
+
+async function walkTogether(desktop, mobile) {
+  // Ken waits beyond the fountain. Hana clicks a meeting point nearby.
+  await walkWithCamera(mobile, { x: 588, y: 516 }, true);
+  const watcher = await peer(mobile, hana).evaluateHandle(el => {
+    let raf;
+    const points = [];
+    function sample() {
+      const matrix = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+      const previous = points.at(-1);
+      if (!previous || Math.hypot(matrix.m41 - previous.x, matrix.m42 - previous.y) > .25) {
+        points.push({ x: matrix.m41, y: matrix.m42, facing: el.dataset.facing, motion: el.dataset.motion });
+      }
+      raf = requestAnimationFrame(sample);
+    }
+    sample();
+    return { points, stop: () => cancelAnimationFrame(raf) };
+  });
+  const target = { x: 649, y: 520 };
+  try {
+    const local = await walkWithCamera(desktop, target, false);
+    await until(async () => peer(mobile, hana).evaluate((el, target) => {
+      const matrix = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+      return Math.hypot(matrix.m41 - target.x, matrix.m42 - target.y) < 3;
+    }, target), 'Hana arriving on Ken’s screen');
+    const samples = await watcher.evaluate(event => event.points);
+    assert.ok(samples.length >= 6 && local.length >= 6, 'Both screens should render intermediate foot positions');
+    assert.ok(samples.some(p => p.motion === 'walk'), 'Ken did not see the walk action');
+    const headings = [...new Set(samples.map(p => p.facing))];
+    assert.ok(headings.length >= 2, 'The remote student must turn around the fountain');
+    report.checks.movement = { target, localSamples: local.length, remoteSamples: samples.length, headings, peerEnd: samples.at(-1) };
+  } finally {
+    await watcher.evaluate(event => event.stop());
+    await watcher.dispose();
+  }
+  await walkWithCamera(mobile, { x: 748, y: 844 }, true);
+  await walkWithCamera(desktop, { x: 842, y: 826 }, false);
+}
+
+async function wardrobe(page) {
+  await page.getByRole('button', { name: /내 아바타/ }).first().click();
+  const dialog = page.getByRole('dialog').filter({ has: page.locator('[data-avatar-preview]') });
+  await dialog.waitFor();
+  return dialog;
+}
+
+function option(dialog, part, value) {
+  return dialog.locator('[data-avatar-part="' + part + '"] [data-avatar-value="' + value + '"]');
+}
+
+async function selections(dialog) {
+  return dialog.locator('[data-avatar-part]').evaluateAll(parts => Object.fromEntries(parts.map(part => {
+    const active = part.querySelector('[data-avatar-value][aria-pressed=true], [data-avatar-value][aria-checked=true], input[data-avatar-value]:checked');
+    return [part.dataset.avatarPart, active?.dataset.avatarValue];
+  })));
+}
+
+async function choose(dialog, look) {
+  for (const [part, value] of Object.entries(look)) {
+    await option(dialog, part, value).click();
+  }
+}
+
+async function save(dialog) {
+  await dialog.locator('[data-avatar-save]').click();
+  await dialog.waitFor({ state: 'hidden' });
+}
+
+async function restoreLook(page) {
+  const existing = page.getByRole('dialog').filter({ has: page.locator('[data-avatar-preview]') });
+  const dialog = await existing.isVisible() ? existing : await wardrobe(page);
+  const current = await selections(dialog);
+  if (Object.entries(report.originalLook).every(([part, value]) => value === current[part])) {
+    await dialog.locator('[data-avatar-cancel]').click();
+    return;
+  }
+  await choose(dialog, report.originalLook);
+  await save(dialog);
+}
+
+// Read the visible sprite's RGBA, independent of the DOM value describing the selection.
+async function pixels(actor) {
+  const result = await actor.evaluate(root => {
+    const candidates = [...root.querySelectorAll('canvas, img')];
+    // The wardrobe container can itself be the renderer.
+    if (root.matches('canvas, img')) candidates.unshift(root);
+    const visible = candidates.filter(el => {
+      const style = getComputedStyle(el);
+      return el.getBoundingClientRect().width > 0 && style.visibility !== 'hidden' && style.display !== 'none' && Number(style.opacity) > .01;
+    });
+    if (!visible.length) return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = 160; canvas.height = 200;
+    const ctx = canvas.getContext('2d');
+    for (const layer of visible) {
+      if (layer instanceof HTMLImageElement && (!layer.complete || !layer.naturalWidth)) return null;
+      ctx.drawImage(layer, 0, 0, canvas.width, canvas.height);
+    }
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  if (!result) return null;
+  const raw = await sharp(Buffer.from(result, 'base64')).ensureAlpha().raw().toBuffer();
+  return { raw, hash: createHash('sha256').update(raw).digest('hex').slice(0, 18) };
+}
+
+async function settledPixels(actor, differentFrom) {
+  let prior;
+  return until(async () => {
+    const frame = await pixels(actor);
+    const valid = frame && (!differentFrom || frame.hash !== differentFrom) && frame.hash === prior;
+    prior = frame?.hash;
+    return valid && frame;
+  }, differentFrom ? 'a visibly changed sprite' : 'a stable sprite');
+}
+
+function difference(a, b, region) {
+  let changed = 0, inRegion = 0, x1 = 160, y1 = 200, x2 = -1, y2 = -1;
+  for (let i = 0; i < a.raw.length; i += 4) {
+    if (a.raw[i + 3] < 15 && b.raw[i + 3] < 15) continue;
+    let max = 0;
+    for (let c = 0; c < 4; c++) max = Math.max(max, Math.abs(a.raw[i + c] - b.raw[i + c]));
+    if (max < 15) continue;
+    const x = (i / 4) % 160, y = Math.floor(i / (4 * 160));
+    if (x >= region[0] && y >= region[1] && x <= region[2] && y <= region[3]) inRegion++;
+    x1 = Math.min(x1, x); x2 = Math.max(x2, x); y1 = Math.min(y1, y); y2 = Math.max(y2, y);
+    changed++;
+  }
+  return { changedPixels: changed, inRegion, region, bounds: [x1, y1, x2, y2], hash: b.hash };
+}
+
+async function partSheet(frames) {
+  const cols = 5, cellWidth = 160, cellHeight = 226;
+  const layers = [];
+  for (const [index, [label, frame]] of frames.entries()) {
+    const left = index % cols * cellWidth, top = Math.floor(index / cols) * cellHeight;
+    const sprite = await sharp(frame.raw, { raw: { width: 160, height: 200, channels: 4 } }).png().toBuffer();
+    layers.push({ input: sprite, left, top });
+    const caption = '<svg width="160" height="24" xmlns="http://www.w3.org/2000/svg"><text x="80" y="16" text-anchor="middle" fill="#294a37" font-family="Arial" font-size="14">' + label + '</text></svg>';
+    layers.push({ input: Buffer.from(caption), left, top: top + 200 });
+  }
+  const name = 'social-avatar-parts.webp';
+  await sharp({ create: { width: cols * cellWidth, height: Math.ceil(frames.length / cols) * cellHeight, channels: 3, background: '#f6f3e8' } })
+    .composite(layers).webp({ quality: 94 }).toFile(path.join(out, name));
+  report.captures.push(name);
+}
+
+async function appearance(desktop, mobile) {
+  let dialog = await wardrobe(desktop);
+  const previous = await selections(dialog);
+  assert.deepEqual(Object.keys(previous).sort(), Object.keys(baseLook).sort(), 'Every avatar part must have a control');
+  report.originalLook = previous;
+  await choose(dialog, baseLook);
+  if (await dialog.locator('[data-avatar-save]').isEnabled()) await save(dialog);
+  else await dialog.locator('[data-avatar-cancel]').click();
+  await dialog.waitFor({ state: 'hidden' });
+  const localBase = await settledPixels(own(desktop));
+  await until(async () => (await pixels(peer(mobile, hana)))?.hash === localBase.hash, 'the shared starting outfit');
+  dialog = await wardrobe(desktop);
+  const sprite = dialog.locator('[data-avatar-preview]');
+  const base = await settledPixels(sprite);
+  const changes = {};
+  const frames = [['Default', base]];
+  for (const [part, value] of Object.entries(choices)) {
+    await option(dialog, part, value).click();
+    const edited = await settledPixels(sprite, base.hash);
+    changes[part] = difference(base, edited, faceAndBody[part]);
+    frames.push([part === 'hairColor' ? 'Hair colour' : part[0].toUpperCase() + part.slice(1), edited]);
+    assert.ok(changes[part].inRegion >= 32, part + ' should change visible pixels within its part of the body');
+    assert.equal((await pixels(peer(mobile, hana))).hash, localBase.hash, 'Private ' + part + ' preview became public');
+    await choose(dialog, part === 'model' ? baseLook : { [part]: baseLook[part] });
+    await until(async () => (await pixels(sprite))?.hash === base.hash, 'restored preview after ' + part);
+  }
+  await choose(dialog, committedLook);
+  const equippedPreview = await settledPixels(sprite, base.hash);
+  frames.push(['Equipped', equippedPreview]);
+  await partSheet(frames);
+  const angles = { front: equippedPreview.hash };
+  for (const [angle, label] of [['left', '옆'], ['back', '뒤']]) {
+    await sprite.getByRole('button', { name: label, exact: true }).click();
+    const before = angle === 'left' ? angles.front : angles.left;
+    angles[angle] = (await settledPixels(sprite, before)).hash;
+  }
+  assert.equal(new Set(Object.values(angles)).size, 3, 'The wardrobe should show distinct front, side and rear views');
+  await sprite.getByRole('button', { name: '앞', exact: true }).click();
+  await until(async () => (await pixels(sprite))?.hash === angles.front, 'front of preview');
+  await capture(desktop, 'social-wardrobe', report);
+  await dialog.locator('[data-avatar-cancel]').click();
+  await dialog.waitFor({ state: 'hidden' });
+  assert.equal((await settledPixels(own(desktop))).hash, localBase.hash, 'Cancelling must restore the previous look');
+  assert.equal((await settledPixels(peer(mobile, hana))).hash, localBase.hash, 'Ken saw a cancelled look');
+  dialog = await wardrobe(desktop);
+  assert.deepEqual(await selections(dialog), baseLook);
+  await choose(dialog, committedLook);
+  await save(dialog);
+  const saved = await settledPixels(own(desktop), localBase.hash);
+  await until(async () => (await pixels(peer(mobile, hana)))?.hash === saved.hash, 'equipped outfit on the other client');
+  report.checks.appearance = { parts: changes, angles, privatePreview: true, cancelled: true, publicOutfit: committedLook, publicSpriteHash: saved.hash };
+  await capture(desktop, 'social-desktop-plaza', report);
+  await capture(mobile, 'social-mobile-plaza', report);
+}
+
+async function motionFrame(page, actor) {
+  const foot = await actor.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    const stage = document.querySelector('[data-plaza-stage]').getBoundingClientRect();
+    const left = Math.max(stage.left, r.left - 76), top = Math.max(stage.top, r.top - 167);
+    return { x: Math.ceil(left), y: Math.ceil(top), width: Math.floor(Math.min(stage.right, r.left + 76) - left), height: Math.floor(Math.min(stage.bottom, r.top + 6) - top) };
+  });
+  assert.ok(foot.width > 50 && foot.height > 90, 'Peer must be visible on the other screen for motion inspection');
+  return sharp(await page.screenshot({ clip: foot })).resize(144, 172, { fit: 'contain', background: '#eef0df' }).png().toBuffer();
+}
+
+async function motions(desktop, mobile) {
+  const frames = [], ids = [];
+  for (const id of ['wave', 'bow', 'dance']) {
+    const action = desktop.locator('[data-motion-action="' + id + '"]:visible').first();
+    await action.click();
+    await own(desktop).and(desktop.locator('[data-motion="' + id + '"]')).waitFor({ state: 'attached' });
+    const active = peer(mobile, hana).and(mobile.locator('[data-motion="' + id + '"]'));
+    await active.waitFor({ state: 'attached', timeout: 6000 });
+    await mobile.waitForTimeout(190);
+    const frame = await motionFrame(mobile, active);
+    frames.push(frame);
+    ids.push({ action: id, peerFrameHash: createHash('sha256').update(frame).digest('hex').slice(0, 16) });
+    await active.waitFor({ state: 'detached', timeout: 8000 });
+  }
+  assert.equal(new Set(ids.map(row => row.peerFrameHash)).size, 3, 'The three remote actions rendered the same pose');
+  const file = 'social-motions.webp';
+  await sharp({ create: { width: 432, height: 172, channels: 3, background: '#eef0df' } })
+    .composite(frames.map((data, index) => ({ input: data, left: index * 144, top: 0 })))
+    .webp({ quality: 92 }).toFile(path.join(out, file));
+  report.captures.push(file);
+  report.checks.motions = ids;
+}
+
+async function openChat(page) {
+  if (!await input(page).isVisible()) await page.locator('[data-open-chat]:visible').first().tap();
+  await input(page).waitFor();
+}
+
+async function closeChat(page) {
+  const dialog = page.getByRole('dialog').filter({ has: page.locator('[data-chat-input]') });
+  const close = dialog.getByRole('button', { name: /닫기|close/i }).first();
+  if (await close.isVisible()) await close.tap();
+  else await page.getByRole('button', { name: /채팅 닫기|close chat|패널 닫기/i }).first().tap();
+  await input(page).waitFor({ state: 'hidden' });
+}
+
+const rows = page => page.locator('[data-chat-message]:visible');
+async function currentIds(page) {
+  return rows(page).evaluateAll(nodes => nodes.map(node => node.dataset.chatMessage));
+}
+
+async function newMessage(page, text, previousIds) {
+  return until(async () => {
+    const ids = await rows(page).filter({ hasText: text }).evaluateAll(nodes => nodes.map(node => node.dataset.chatMessage));
+    const fresh = ids.filter(id => !previousIds.includes(id));
+    if (!fresh.length) return false;
+    assert.equal(fresh.length, 1, 'User saw duplicate rows for ' + text);
+    return fresh[0];
+  }, 'one new visible chat row for ' + text);
+}
+
+async function oneRow(page, id) {
+  assert.equal(await page.locator('[data-chat-message="' + id + '"]:visible').count(), 1, 'Chat history must retain exactly one copy per message ID');
+}
+
+async function send(page, text) {
+  await input(page).fill(text);
+  await input(page).press('Enter');
+}
+
+async function koreanComposition(page) {
+  const field = input(page);
+  await field.fill('좋아요, 같이 가');
+  await field.focus();
+  await field.evaluate(el => {
+    function recordEnter(e) {
+      if (e.key !== 'Enter') return;
+      el.dataset.observedIme = [e.isTrusted, e.isComposing, e.keyCode].join('/');
+      el.removeEventListener('keydown', recordEnter, true);
+    }
+    el.addEventListener('keydown', recordEnter, true);
+  });
+  const before = await currentIds(page);
+  const client = await page.context().newCDPSession(page);
+  try {
+    await client.send('Input.imeSetComposition', { text: '요', selectionStart: 1, selectionEnd: 1 });
+    const key = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 229, nativeVirtualKeyCode: 229 };
+    await client.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...key });
+    await client.send('Input.dispatchKeyEvent', { type: 'keyUp', ...key });
+    assert.deepEqual(await currentIds(page), before, 'Composition Enter submitted an incomplete message');
+    assert.ok((await field.inputValue()).includes('같이 가'), 'Composition Enter erased the draft');
+    // Commit the composition, then send using the ordinary message action.
+    await client.send('Input.insertText', { text: '요' });
+    await field.press('End');
+    await page.keyboard.insertText('!');
+    assert.equal(await field.inputValue(), reply, 'Committed Hangul must survive intact');
+    const observed = await field.getAttribute('data-observed-ime');
+    assert.match(observed || '', /^true\/(true|false)\/229$/, 'The IME check must observe a trusted composition key');
+    report.checks.ime = { observed, committed: await field.inputValue(), partialRows: 0 };
+    await page.locator('[data-chat-submit]:visible').first().tap();
+  } finally {
+    await client.detach();
+  }
+}
+
+async function exchange(desktop, mobile) {
+  await openChat(mobile);
+  const before = await currentIds(desktop);
+  const kenBefore = await currentIds(mobile);
+  await closeChat(mobile);
+  await send(desktop, greeting);
+  const first = await newMessage(desktop, greeting, before);
+  const balloon = peer(mobile, hana).getByText(greeting, { exact: true });
+  await balloon.waitFor();
+  await capture(mobile, 'social-mobile-greeting', report);
+  await openChat(mobile);
+  assert.equal(await newMessage(mobile, greeting, kenBefore), first, 'Peers must see the same message ID');
+  const atKen = await own(mobile).evaluate(el => ({ x: el.dataset.x, y: el.dataset.y }));
+  await input(mobile).focus();
+  await mobile.keyboard.down('ArrowLeft');
+  try { await mobile.waitForTimeout(180); } finally { await mobile.keyboard.up('ArrowLeft'); }
+  assert.deepEqual(await own(mobile).evaluate(el => ({ x: el.dataset.x, y: el.dataset.y })), atKen, 'Typing in chat moved the student');
+  // Headless Chrome can deliver a real composition event and shrink the available content
+  // viewport. It cannot paint Android's or iOS's native software keyboard.
+  await mobile.setViewportSize({ width: 390, height: 558 });
+  const keyboardLayout = await mobile.locator('[data-chat-submit]:visible').evaluate(el => {
+    const button = el.getBoundingClientRect();
+    return { viewport: visualViewport.height, sendBottom: Math.round(button.bottom), sendTop: Math.round(button.top) };
+  });
+  assert.ok(keyboardLayout.viewport <= 560 && keyboardLayout.sendTop >= 0 && keyboardLayout.sendBottom <= keyboardLayout.viewport + 1,
+    'The composer should stay in view above a shortened mobile viewport');
+  await koreanComposition(mobile);
+  await mobile.setViewportSize({ width: 390, height: 844 });
+  const second = await newMessage(mobile, reply, kenBefore);
+  assert.equal(await newMessage(desktop, reply, before), second);
+  const kenBalloon = peer(desktop, ken).getByText(reply, { exact: true });
+  await kenBalloon.waitFor();
+  const hanaBalloon = own(desktop).getByText(greeting, { exact: true });
+  const bubbleLayout = await until(async () => {
+    const [a, b] = await Promise.all([hanaBalloon.boundingBox(), kenBalloon.boundingBox()]);
+    if (!a || !b) return false;
+    const overlapWidth = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+    const overlapHeight = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+    return Math.min(overlapWidth, overlapHeight) <= 1 && { a, b, overlapPx2: Math.max(0, overlapWidth) * Math.max(0, overlapHeight) };
+  }, 'both greeting bubbles readable next to one another', 2800);
+  report.checks.simultaneousBubbles = bubbleLayout;
+  await capture(desktop, 'social-desktop-chat', report);
+  await capture(mobile, 'social-mobile-chat', report);
+  await balloon.waitFor({ state: 'hidden', timeout: 12000 });
+  await kenBalloon.waitFor({ state: 'hidden', timeout: 12000 });
+  assert.notEqual(first, second);
+  for (const page of [desktop, mobile]) for (const id of [first, second]) await oneRow(page, id);
+  report.checks.twoWay = [{ from: 'Hana', id: first, text: greeting }, { from: 'Ken', id: second, text: reply }];
+  await closeChat(mobile);
+  const walked = await walkWithCamera(mobile, { x: 728, y: 838 }, true);
+  assert.ok(distance(walked[0], walked.at(-1)) > 10);
+  report.checks.mobile = { keyboardLayout, nativeOsKeyboard: 'unverified', sheetClosed: true, walkedAfterSending: walked.at(-1), previousMessagesStillInHistory: true };
+  return [first, second];
+}
+
+async function reconnect(desktop, mobile, messageIds) {
+  const before = await currentIds(desktop);
+  await mobile.context().setOffline(true);
+  try {
+    await connection(mobile, 'reconnecting', 22000);
+    await send(desktop, offlineGreeting);
+    const id = await newMessage(desktop, offlineGreeting, before);
+    messageIds.push(id);
+  } finally {
+    await mobile.context().setOffline(false);
+  }
+  await connection(mobile, 'online', 30000);
+  await countStudents(desktop, 2);
+  await countStudents(mobile, 2);
+  await openChat(mobile);
+  await until(() => mobile.locator('[data-chat-message="' + messageIds.at(-1) + '"]:visible').count(), 'messages missed while offline');
+  for (const id of messageIds) await oneRow(mobile, id);
+  report.checks.recovery = { statuses: ['online', 'reconnecting', 'online'], roster: 2, uniqueRecoveredMessages: messageIds.length };
+  await closeChat(mobile);
+}
+
+async function quickGreeting(desktop, mobile) {
+  const phrase = '같이 공부해요';
+  const before = await currentIds(desktop);
+  await openChat(mobile);
+  const mobileBefore = await currentIds(mobile);
+  await desktop.locator('[data-plaza-chat]').getByRole('button', { name: phrase, exact: true }).click();
+  const id = await newMessage(desktop, phrase, before);
+  assert.equal(await newMessage(mobile, phrase, mobileBefore), id);
+  await peer(mobile, hana).getByText(phrase, { exact: true }).waitFor({ state: 'attached' });
+  await closeChat(mobile);
+  report.checks.quickGreeting = { phrase, sharedId: id };
+  return id;
+}
+
+async function leave(page) {
+  await page.getByRole('link', { name: '학생 홈 · Return to student home' }).click();
+  await page.waitForURL('**/student/dashboard');
+}
+
+async function login(browser, account, mobile) {
+  const page = await signIn(browser, account.name, account.email, mobile, report);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await enter(page);
+  await connection(page, 'online');
+  return page;
+}
+
+async function main() {
+  assert.ok(['localhost', '127.0.0.1'].includes(new URL(origin).hostname));
+  fs.mkdirSync(out, { recursive: true });
+  const chrome = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+  const browser = await chromium.launch({ executablePath: fs.existsSync(chrome) ? chrome : undefined });
+  let desktop, restored = false;
+  try {
+    report.browser = 'Chrome ' + browser.version();
+    report.playwright = require('playwright/package.json').version;
+    report.viewports = { desktop: [1440, 900], mobile: [390, 844], mobileMode: 'Chrome touch emulation; native CDP composition events' };
+    desktop = await login(browser, hana, false);
+    await countStudents(desktop, 1);
+    const mobile = await login(browser, ken, true);
+    await countStudents(desktop, 2);
+    await countStudents(mobile, 2);
+    await peer(desktop, ken).getByText(ken.name, { exact: true }).waitFor();
+    await peer(mobile, hana).getByText(hana.name, { exact: true }).waitFor();
+    assert.equal(await desktop.locator('[data-plaza-sample]').count(), 0);
+    await walkWithCamera(mobile, { x: 748, y: 844 }, true);
+    await appearance(desktop, mobile);
+    await walkTogether(desktop, mobile);
+    await motions(desktop, mobile);
+    const ids = await exchange(desktop, mobile);
+    ids.push(await quickGreeting(desktop, mobile));
+    await reconnect(desktop, mobile, ids);
+    await leave(mobile);
+    await countStudents(desktop, 1);
+    await mobile.context().close();
+    report.checks.presence = { visibleInSequence: [1, 2, 1], peers: [hana.name, ken.name] };
+    await leave(desktop);
+    await desktop.context().close();
+    // A blank browser profile obtains a new access token by submitting the sign-in form again.
+    desktop = await login(browser, hana, false);
+    await countStudents(desktop, 1);
+    let dialog = await wardrobe(desktop);
+    assert.deepEqual(await selections(dialog), committedLook, 'Fresh login did not recover the equipped parts');
+    report.checks.freshLogin = { recovered: await selections(dialog), emptyBrowserProfile: true };
+    await restoreLook(desktop);
+    restored = true;
+    await desktop.goto(origin + plazaPath + '?fitting=1', { waitUntil: 'domcontentloaded' });
+    await ready(desktop);
+    await connection(desktop, 'online');
+    await countStudents(desktop, 1);
+    assert.equal(await desktop.locator('[data-plaza-sample]').count(), 1);
+    assert.equal(await desktop.locator('[data-plaza-peer]').count(), 0);
+    report.checks.fitting = { testFigure: 1, realStudents: 1 };
+    await leave(desktop);
+    assert.deepEqual(report.browserErrors, []);
+    report.result = 'passed';
+  } catch (error) {
+    report.result = 'failed';
+    report.failure = error.message;
+    if (report.originalLook && !restored && desktop && !desktop.isClosed() && await desktop.locator('[data-connection="online"]').count()) {
+      try { await restoreLook(desktop); }
+      catch (cleanupError) { report.fixtureRestoreError = cleanupError.message; }
+    }
+    throw error;
+  } finally {
+    report.finishedAt = new Date().toISOString();
+    fs.writeFileSync(path.join(out, 'social-playwright.json'), JSON.stringify(report, null, 2) + '\n');
+    await browser.close();
+  }
+}
+
+main().catch(error => { console.error(error); process.exitCode = 1; });

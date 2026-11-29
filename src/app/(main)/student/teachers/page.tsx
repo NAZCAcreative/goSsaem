@@ -257,9 +257,9 @@ function SearchContent() {
       <main className="mx-auto w-full max-w-7xl px-container-margin pb-6">
         <DiscoverySwitcher active="teachers" query={query}/>
         <section className="mb-section-gap pt-4">
-          <div className="mb-6 space-y-4 rounded-3xl border border-[#e8deef] bg-gradient-to-br from-[#f3edf9] to-[#fff8f1] p-6 sm:p-8">
-            <p className="text-[10px] font-bold tracking-[.15em] text-[#86679b]">MEET YOUR NEXT CONNECTION</p>
-            <h2 className="text-2xl font-bold leading-snug tracking-tight text-[#4a355a] sm:text-3xl">좋은 대화는,<br/>잘 맞는 쌤부터.</h2>
+          <div className="mb-6 space-y-4 rounded-3xl border border-outline-variant bg-gradient-to-br from-primary-container/70 to-surface-bright p-6 sm:p-8">
+            <p className="text-[10px] font-bold tracking-[.15em] text-primary">MEET YOUR NEXT CONNECTION</p>
+            <h2 className="text-2xl font-bold leading-snug tracking-tight text-on-surface sm:text-3xl">좋은 대화는,<br/>잘 맞는 쌤부터.</h2>
             <TeacherSearchForm query={query} destination="/student/teachers" />
             <p className="text-body-md text-on-surface-variant">쌤 이름, 소개, 전문 분야와 공개된 수업명으로 검색해 보세요.</p>
           </div>

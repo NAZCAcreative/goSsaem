@@ -8,6 +8,7 @@ const routerPatchVersion = createHash('sha256').update(readFileSync(routerPatchP
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  serverExternalPackages: ['@electric-sql/pglite'],
   async headers() {
     return [{ source: '/:path*', headers: [
       { key: 'X-Content-Type-Options', value: 'nosniff' },

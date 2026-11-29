@@ -1,0 +1,318 @@
+{
+  "origin": "http://127.0.0.1:3005",
+  "captures": [
+    "social-avatar-parts.webp",
+    "social-wardrobe.webp",
+    "social-desktop-plaza.webp",
+    "social-mobile-plaza.webp",
+    "social-motions.webp",
+    "social-mobile-greeting.webp",
+    "social-desktop-chat.webp",
+    "social-mobile-chat.webp"
+  ],
+  "browserErrors": [],
+  "checks": {
+    "appearance": {
+      "parts": {
+        "model": {
+          "changedPixels": 12672,
+          "inRegion": 11032,
+          "region": [
+            24,
+            25,
+            128,
+            187
+          ],
+          "bounds": [
+            23,
+            3,
+            128,
+            199
+          ],
+          "hash": "fa4195cef9c7cca755"
+        },
+        "skin": {
+          "changedPixels": 3305,
+          "inRegion": 1621,
+          "region": [
+            53,
+            53,
+            102,
+            94
+          ],
+          "bounds": [
+            24,
+            3,
+            128,
+            180
+          ],
+          "hash": "ee026c128416cf61f0"
+        },
+        "hair": {
+          "changedPixels": 7021,
+          "inRegion": 3422,
+          "region": [
+            25,
+            5,
+            126,
+            61
+          ],
+          "bounds": [
+            24,
+            3,
+            132,
+            173
+          ],
+          "hash": "c26a2e32e6914dfb26"
+        },
+        "hairColor": {
+          "changedPixels": 3757,
+          "inRegion": 2055,
+          "region": [
+            32,
+            34,
+            119,
+            75
+          ],
+          "bounds": [
+            24,
+            3,
+            128,
+            173
+          ],
+          "hash": "02066f1839c8690631"
+        },
+        "top": {
+          "changedPixels": 6090,
+          "inRegion": 2662,
+          "region": [
+            45,
+            104,
+            117,
+            145
+          ],
+          "bounds": [
+            24,
+            3,
+            129,
+            199
+          ],
+          "hash": "c85802826ab2275f1e"
+        },
+        "bottom": {
+          "changedPixels": 2280,
+          "inRegion": 1173,
+          "region": [
+            53,
+            145,
+            113,
+            166
+          ],
+          "bounds": [
+            24,
+            3,
+            128,
+            173
+          ],
+          "hash": "5d36fa0a6afb483ae7"
+        },
+        "shoes": {
+          "changedPixels": 1709,
+          "inRegion": 682,
+          "region": [
+            54,
+            178,
+            111,
+            198
+          ],
+          "bounds": [
+            24,
+            3,
+            128,
+            199
+          ],
+          "hash": "5283494cca1322c288"
+        },
+        "accessory": {
+          "changedPixels": 1157,
+          "inRegion": 486,
+          "region": [
+            48,
+            53,
+            110,
+            87
+          ],
+          "bounds": [
+            24,
+            3,
+            128,
+            173
+          ],
+          "hash": "0f3e3eb1e8cd856c88"
+        }
+      },
+      "angles": {
+        "front": "7c4057eaa0865d50aa",
+        "left": "b31e20643b194a0c74",
+        "back": "64f8dd2ebe1d30908d"
+      },
+      "privatePreview": true,
+      "cancelled": true,
+      "publicOutfit": {
+        "model": "hana",
+        "skin": "honey",
+        "hair": "signature",
+        "hairColor": "chestnut",
+        "top": "jacket",
+        "bottom": "shorts",
+        "shoes": "sneakers",
+        "accessory": "glasses"
+      },
+      "publicSpriteHash": "7c4057eaa0865d50aa"
+    },
+    "movement": {
+      "target": {
+        "x": 649,
+        "y": 520
+      },
+      "localSamples": 177,
+      "remoteSamples": 172,
+      "headings": [
+        "front",
+        "back"
+      ],
+      "peerEnd": {
+        "x": 649,
+        "y": 520,
+        "facing": "back",
+        "motion": "idle"
+      }
+    },
+    "motions": [
+      {
+        "action": "wave",
+        "peerFrameHash": "6c7b1011236fff7d"
+      },
+      {
+        "action": "bow",
+        "peerFrameHash": "8950318407538e38"
+      },
+      {
+        "action": "dance",
+        "peerFrameHash": "484dd799bd583efb"
+      }
+    ],
+    "ime": {
+      "observed": "true/true/229",
+      "committed": "좋아요, 같이 가요!",
+      "partialRows": 0
+    },
+    "simultaneousBubbles": {
+      "a": {
+        "x": 535.58203125,
+        "y": 445.3330993652344,
+        "width": 151.86199951171875,
+        "height": 48.255218505859375
+      },
+      "b": {
+        "x": 474.6365661621094,
+        "y": 498.5557556152344,
+        "width": 140.34146118164062,
+        "height": 29.095062255859375
+      },
+      "overlapPx2": 0
+    },
+    "twoWay": [
+      {
+        "from": "Hana",
+        "id": "38",
+        "text": "같이 카페에 갈까요?"
+      },
+      {
+        "from": "Ken",
+        "id": "39",
+        "text": "좋아요, 같이 가요!"
+      }
+    ],
+    "mobile": {
+      "keyboardLayout": {
+        "viewport": 558,
+        "sendBottom": 504,
+        "sendTop": 464
+      },
+      "nativeOsKeyboard": "unverified",
+      "sheetClosed": true,
+      "walkedAfterSending": {
+        "x": 728,
+        "y": 838
+      },
+      "previousMessagesStillInHistory": true
+    },
+    "quickGreeting": {
+      "phrase": "같이 공부해요",
+      "sharedId": "40"
+    },
+    "recovery": {
+      "statuses": [
+        "online",
+        "reconnecting",
+        "online"
+      ],
+      "roster": 2,
+      "uniqueRecoveredMessages": 4
+    },
+    "presence": {
+      "visibleInSequence": [
+        1,
+        2,
+        1
+      ],
+      "peers": [
+        "Hana",
+        "Ken"
+      ]
+    },
+    "freshLogin": {
+      "recovered": {
+        "model": "hana",
+        "skin": "honey",
+        "hair": "signature",
+        "hairColor": "chestnut",
+        "top": "jacket",
+        "bottom": "shorts",
+        "shoes": "sneakers",
+        "accessory": "glasses"
+      },
+      "emptyBrowserProfile": true
+    },
+    "fitting": {
+      "testFigure": 1,
+      "realStudents": 1
+    }
+  },
+  "browser": "Chrome 158.0.8127.37",
+  "playwright": "1.56.1",
+  "viewports": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ],
+    "mobileMode": "Chrome touch emulation; native CDP composition events"
+  },
+  "originalLook": {
+    "model": "hana",
+    "skin": "peach",
+    "hair": "signature",
+    "hairColor": "original",
+    "top": "spring",
+    "bottom": "skirt",
+    "shoes": "loafers",
+    "accessory": "none"
+  },
+  "result": "passed",
+  "finishedAt": "2026-11-29T19:30:03.052Z"
+}

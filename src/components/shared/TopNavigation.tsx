@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import { SchoolBrand } from './SchoolBrand';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -96,9 +96,7 @@ export function TopNavigation() {
     return (
       <header className="global-top-nav sticky top-0 z-[70] flex h-16 w-full items-center justify-between border-b border-surface-container-high/80 bg-background/90 px-container-margin backdrop-blur-md">
         {/* Left: Brand Logo */}
-        <Link href={homeHref} aria-label="홈으로 이동" className="flex min-h-11 shrink-0 items-center">
-          <Image src="/img/gossaem_logo02.png" alt="GoSsaem" width={2172} height={724} className="h-auto w-24 object-contain sm:w-32" priority />
-        </Link>
+        <SchoolBrand href={homeHref} label="홈으로 이동" />
 
         {/* Center: Desktop Navigation Bar (웹 전용) */}
         {!isAdminArea && <nav className="hidden lg:flex items-center gap-1 xl:gap-3" aria-label="데스크톱 상단 메뉴">
@@ -150,13 +148,7 @@ export function TopNavigation() {
       <header className="global-top-nav sticky top-0 z-[70] flex h-16 w-full items-center justify-between border-b border-surface-container-high/80 bg-background/90 px-container-margin backdrop-blur-md">
         {/* Left: Brand Logo */}
         <div className="flex items-center gap-4">
-          <Link
-            href={homeHref}
-            className="flex h-11 items-center shrink-0"
-            aria-label="홈으로 이동"
-          >
-            <Image src="/img/gossaem_logo02.png" alt="GoSsaem" width={2172} height={724} className="h-auto w-24 object-contain sm:w-32" priority />
-          </Link>
+          <SchoolBrand href={homeHref} label="홈으로 이동" />
         </div>
 
         {/* Center: Desktop Navigation Bar (웹 전용) */}

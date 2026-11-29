@@ -1,5 +1,5 @@
 "use client";
-import Image from "next/image";
+import { SchoolBrand } from "./SchoolBrand";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
@@ -89,20 +89,7 @@ export function StudentNavigation({
       data-landing-header={landing || undefined}
     >
       <div className={styles.inner}>
-        <Link
-          href={student ? "/student/home" : "/student"}
-          className={styles.brand}
-          aria-label="고쌤 학생 홈"
-        >
-          <Image
-            src="/img/gossaem_logo02.png"
-            alt="고쌤"
-            width={2172}
-            height={724}
-            priority
-          />
-          <span>취향으로 만나는 한국어</span>
-        </Link>
+        <SchoolBrand href={student ? "/student/home" : "/student"} label="고쌤 학생 홈" />
         <nav aria-label="학생 상단 메뉴" className={styles.navigation}>
           {items.map((item) => {
             const active = isNavItemActive(item, pathname),

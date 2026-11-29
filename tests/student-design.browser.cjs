@@ -56,6 +56,7 @@ async function checkAccountMenu(page){
       const jsx=(type,props,key)=>R.createElement(type,{...props,key});
       const items=[['s-home','홈','/student'],['s-search','수업 찾기','/student/search'],['s-bookings','내 수업','/student/bookings'],['s-chat','채팅','/student/chat'],['s-profile','마이페이지','/student/profile']].map(([id,label,href])=>({id,label,href,isActive:true}));
       const imports={react:R,'react/jsx-runtime':{jsx,jsxs:jsx,Fragment:R.Fragment},'lucide-react':window.LucideReact,'next/link':{default:props=>R.createElement('a',props)},'next/image':{default:({priority,...props})=>R.createElement('img',{...props,src:new URL(props.src,base).href})},'next/navigation':{usePathname:()=>'/student/home'},'@/stores/auth-store':{useAuthStore:select=>select({user,isHydrated:true})},'@/stores/navigation-store':{useNavigationStore:select=>select({getItems:()=>items}),isNavItemActive:item=>item.id==='s-home'},'./LogoutButton':{LogoutButton:()=>R.createElement('button',null,'로그아웃')},'./StudentNavigation.module.css':{default:new Proxy({},{get:(_target,key)=>key})}};
+      imports['./SchoolBrand'] = {SchoolBrand: ({href, label}) => R.createElement('a', {href, 'aria-label':label}, 'GO SSAEM')};
       new Function('exports','require',code)(exports,name=>{if(!imports[name])throw Error(name);return imports[name];});
       window.ReactDOM.createRoot(document.getElementById('fixture')).render(R.createElement(exports.StudentNavigation,{unreadCount:2,onNotifications:()=>{}}));
     },{code,base});

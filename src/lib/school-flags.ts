@@ -10,5 +10,5 @@ export function allowCampusPreviewOnServer() {
 }
 
 export function isSchoolWorkspacePath(path: string) {
-  return path === '/student/dashboard' || path === '/student/campus' || path === '/student/campus/preview';
+  return path === '/student/dashboard' || path === '/student/campus' || path === '/student/campus/preview' || path === '/student/campus/plaza';
 }

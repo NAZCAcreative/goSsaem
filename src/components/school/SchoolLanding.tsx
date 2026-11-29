@@ -15,7 +15,7 @@ import {
 } from './SchoolUI';
 import styles from './SchoolLanding.module.css';
 
-export function SchoolHero() {
+export function SchoolHero({ preview }: { preview: boolean }) {
   const { t } = useSchoolLanguage();
   const student = useAuthStore(s => s.isHydrated && s.user?.role === 'student');
   return <section className={styles.hero} aria-labelledby="school-welcome-title">
@@ -26,6 +26,7 @@ export function SchoolHero() {
       <ClassPriceCard />
       <div className={styles.heroActions}>
         <SchoolButton href={student ? '/student/dashboard' : '/signup/student'}>{student ? t('My school', '나의 학교') : t('Join our school', '입학하기')}</SchoolButton>
+        {preview && <Link href="/student/campus/plaza?from=student" prefetch={false} className="school-button school-button-secondary">{t('Enter campus', '캠퍼스 입장')}</Link>}
         <SchoolButton href="/student/search" secondary>{t('Find a class', '수업 찾기')}</SchoolButton>
       </div>
       <LocalStudentEntry />
@@ -79,13 +80,13 @@ export function SchoolLanding({ preview }: { preview: boolean }) {
   return <div className="school-v2" lang={lang}>
     <SchoolTopBar />
     <main>
-      <SchoolHero />
+      <SchoolHero preview={preview} />
       <div className={styles.schoolLife}>
-        <div className={styles.campusImage}><Image src="/campus/maps/plaza.webp" alt={t('Cherry trees around the campus plaza fountain', '벚꽃이 핀 캠퍼스 광장 분수')} fill sizes="(max-width: 720px) 94vw, 40vw" /></div>
+        <div className={styles.campusImage}><Image src="/campus/illustrations/plaza-postcard.webp" alt={t('Cherry trees around the campus plaza fountain', '벚꽃이 핀 캠퍼스 광장 분수')} fill sizes="(max-width: 720px) 94vw, 40vw" /></div>
         <div className={styles.campusCopy}><div className={styles.landmark}><Compass size={19} aria-hidden="true" /> {t('Virtual campus', '가상 캠퍼스')}</div>
           <h2>{t('A walk around campus', '우리 학교 둘러보기')}</h2>
           <p>{t('Step into the plaza, find the student café, and see where Korean clubs will meet. Explore the school before your first class.', '광장과 학생 카페를 걷고, 동아리가 모일 공간을 살펴보세요. 첫 수업 전에 우리 학교를 미리 만날 수 있어요.')}</p>
-          <SchoolButton href={preview ? '/student/campus/preview' : '/student/campus'} secondary>{preview ? t('Explore the campus preview', '캠퍼스 미리보기') : t('Explore campus spaces', '캠퍼스 공간 둘러보기')}</SchoolButton>
+          <Link href={preview ? '/student/campus/plaza?from=student' : '/student/campus'} prefetch={false} className="school-button school-button-secondary">{preview ? t('Walk around the plaza', '광장 산책하기') : t('Explore campus spaces', '캠퍼스 공간 둘러보기')}</Link>
         </div>
       </div>
       <PublicDirectory />

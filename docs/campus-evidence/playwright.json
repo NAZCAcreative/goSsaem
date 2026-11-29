@@ -1,0 +1,329 @@
+{
+  "origin": "http://127.0.0.1:3005",
+  "measurements": {
+    "desktop": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "stage": [
+        1090,
+        718
+      ],
+      "world": [
+        1536,
+        1024
+      ],
+      "displayWidth": 1090,
+      "scale": 0.71,
+      "student": "Hana",
+      "visibleWorldWidth": 1536
+    },
+    "spawn": {
+      "x": 842,
+      "y": 826
+    },
+    "desktopFountain": {
+      "minNormalizedRadius": 1.126,
+      "travelled": 421,
+      "direct": 391.9,
+      "samples": 195,
+      "solidClearance": 1.006,
+      "input": "one mouse click",
+      "goal": {
+        "x": 591,
+        "y": 525
+      },
+      "end": {
+        "x": 591,
+        "y": 525
+      },
+      "checkpoints": [
+        [
+          842,
+          826
+        ],
+        [
+          828.3,
+          779.1
+        ],
+        [
+          817.2,
+          740.8
+        ],
+        [
+          806,
+          702.5
+        ],
+        [
+          794.9,
+          664.3
+        ],
+        [
+          768.2,
+          633.3
+        ],
+        [
+          733.4,
+          606.2
+        ],
+        [
+          698.6,
+          579.1
+        ],
+        [
+          663.5,
+          552.4
+        ],
+        [
+          619.8,
+          535.9
+        ],
+        [
+          591,
+          525
+        ]
+      ]
+    },
+    "keyboard": {
+      "fountainClearance": 1.206,
+      "arrowEnd": {
+        "x": 666,
+        "y": 727.72
+      },
+      "wasdTravel": 64.8
+    },
+    "desktopDoors": {
+      "cafe": {
+        "end": {
+          "x": 1234,
+          "y": 653
+        },
+        "label": "학생 카페\nStudent Café",
+        "treeClearance": 1.328,
+        "passedUnderBranches": true
+      },
+      "classroom": {
+        "end": {
+          "x": 705,
+          "y": 455
+        },
+        "label": "한국어 교실\nKorean Classroom"
+      }
+    },
+    "cherry": {
+      "front": {
+        "point": {
+          "x": 311,
+          "y": 655
+        },
+        "visiblePixels": 4576
+      },
+      "trunk": {
+        "minNormalizedRadius": 1.458,
+        "travelled": 23.6,
+        "direct": 23.6,
+        "samples": 13
+      },
+      "back": {
+        "point": {
+          "x": 310,
+          "y": 544
+        },
+        "visiblePixels": 412
+      }
+    },
+    "appearanceAndWave": {
+      "localPreviewSprite": "/campus/plaza/students/hana-front-jacket.webp",
+      "temporaryGreeting": "안녕하세요!"
+    },
+    "resize": [
+      {
+        "size": {
+          "width": 974,
+          "height": 738
+        },
+        "end": {
+          "x": 1234,
+          "y": 653
+        },
+        "label": "학생 카페\nStudent Café"
+      },
+      {
+        "size": {
+          "width": 430,
+          "height": 812
+        },
+        "end": {
+          "x": 1234,
+          "y": 653
+        },
+        "label": "학생 카페\nStudent Café"
+      }
+    ],
+    "fitting": {
+      "sample": "같이 카페에 갈까요?\nKen검수용",
+      "players": 1,
+      "bubbleGapPx": 46.7
+    },
+    "schoolSurfaces": [
+      {
+        "route": "/student",
+        "heading": "Learn Korean.\nMake Friends.\nLive the Campus Life.",
+        "primary": "35 76 58",
+        "pageBackground": "rgb(248, 247, 237)"
+      },
+      {
+        "route": "/student/home",
+        "heading": "오늘은 어떤 한국어를\n배워볼까요?",
+        "primary": "35 76 58",
+        "pageBackground": "rgb(248, 247, 237)"
+      },
+      {
+        "route": "/student/search",
+        "heading": "배우고 싶은 주제로 수업을 찾아보세요",
+        "primary": "35 76 58",
+        "pageBackground": "rgb(248, 247, 237)"
+      },
+      {
+        "route": "/faq",
+        "heading": "자주 묻는 질문",
+        "primary": "35 76 58",
+        "pageBackground": "rgb(248, 247, 237)"
+      },
+      {
+        "route": "/teacher",
+        "heading": "한국어로\n세상과 소통하는\n쌤이 되어주세요.",
+        "primary": "35 76 58",
+        "pageBackground": "rgb(248, 247, 237)"
+      },
+      {
+        "route": "/student/dashboard",
+        "heading": "Welcome back,\nHana.",
+        "primary": "35 76 58",
+        "pageBackground": "rgb(248, 247, 237)"
+      }
+    ],
+    "mobile": {
+      "viewport": [
+        390,
+        844
+      ],
+      "stage": [
+        376,
+        702
+      ],
+      "world": [
+        1536,
+        1024
+      ],
+      "displayWidth": 1352,
+      "scale": 0.88,
+      "student": "Ken",
+      "visibleWorldWidth": 427
+    },
+    "mobileFountain": {
+      "minNormalizedRadius": 1.126,
+      "travelled": 421,
+      "direct": 391.9,
+      "samples": 195,
+      "solidClearance": 1.006,
+      "input": "one touchscreen tap",
+      "goal": {
+        "x": 591,
+        "y": 525
+      },
+      "end": {
+        "x": 591,
+        "y": 525
+      },
+      "checkpoints": [
+        [
+          842,
+          826
+        ],
+        [
+          828.3,
+          779.1
+        ],
+        [
+          817.2,
+          740.8
+        ],
+        [
+          806,
+          702.5
+        ],
+        [
+          794.9,
+          664.3
+        ],
+        [
+          768.2,
+          633.3
+        ],
+        [
+          733.4,
+          606.2
+        ],
+        [
+          698.6,
+          579.1
+        ],
+        [
+          663.5,
+          552.4
+        ],
+        [
+          619.8,
+          535.9
+        ],
+        [
+          591,
+          525
+        ]
+      ]
+    },
+    "mobileDoors": {
+      "cafe": {
+        "end": {
+          "x": 1234,
+          "y": 653
+        },
+        "label": "학생 카페\nStudent Café",
+        "treeClearance": 1.721,
+        "passedUnderBranches": true
+      },
+      "classroom": {
+        "end": {
+          "x": 705,
+          "y": 455
+        },
+        "label": "한국어 교실\nKorean Classroom"
+      }
+    },
+    "returnedTo": [
+      "/student/dashboard",
+      "/student/dashboard"
+    ]
+  },
+  "captures": [
+    "student-dashboard.webp",
+    "desktop-plaza.webp",
+    "desktop-cafe.webp",
+    "cherry-front.webp",
+    "cherry-back.webp",
+    "jacket-preview.webp",
+    "two-student-fitting.webp",
+    "school-surfaces.webp",
+    "mobile-plaza.webp",
+    "mobile-cafe-cherry.webp",
+    "mobile-cafe.webp"
+  ],
+  "browserErrors": [],
+  "browser": "Chrome 158.0.8127.37",
+  "playwright": "1.56.1",
+  "artSha256": "d77a6fed1442932b3debd444403bd9023fc8d0623dae0884b16e988a6bece286",
+  "result": "passed",
+  "finishedAt": "2026-11-29T19:32:37.337Z"
+}

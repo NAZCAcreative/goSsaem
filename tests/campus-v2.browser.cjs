@@ -29,6 +29,7 @@ async function openApp(port = appPort, hostEnvironment = 'development') {
   const next = spawn(process.execPath, [require.resolve('next/dist/bin/next'), development ? 'dev' : 'start', '-H', '127.0.0.1', '-p', String(port)], {
     cwd, windowsHide: true, stdio: ['ignore', log, log],
     env: { ...process.env, NEXT_PUBLIC_SUPABASE_URL: api, NEXT_PUBLIC_SUPABASE_ANON_KEY: 'local-fixture',
+      PAYMENTS_ENABLED: 'false', PAYMENTS_MODE: 'disabled', NEXT_PUBLIC_TOSS_CLIENT_KEY: '', TOSS_SECRET_KEY: '',
       NEXT_PUBLIC_SCHOOL_V2: String(!rollback), NEXT_PUBLIC_CAMPUS_PREVIEW: String(!rollback),
       VERCEL_ENV: hostEnvironment, NEXT_PUBLIC_VERCEL_ENV: 'development', NEXT_TELEMETRY_DISABLED: '1',
       NEXT_DIST_DIR: '.next' },
@@ -78,8 +79,10 @@ async function openTab(context, errors) {
 }
 
 async function visit(page, route) {
-  const response = await page.goto(origin + route, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  const response = await page.goto(origin + route, { waitUntil: 'load', timeout: 90000 });
   assert.ok(response && response.ok(), route + ' returned ' + response?.status());
+  // These fixture pages finish their session and route data requests before we inspect or replace the document.
+  await page.waitForLoadState('networkidle');
 }
 
 async function signIn(page, account) {
@@ -122,7 +125,7 @@ const screens = [
   ['01-student-landing', '/student', /Learn Korean/i, 'main a[href="/signup/student"]'],
   ['02-student-login', '/login', /Welcome to GO SSAEM/i, 'form button[type=submit]'],
   ['03-student-admission', '/signup/student', /Welcome to your new school/i, 'form button[type=submit]'],
-  ['04-student-dashboard', '/student/dashboard', /Welcome back/i, 'main a[href="/student/campus"]'],
+  ['04-student-dashboard', '/student/dashboard', /Welcome back/i, 'main a[href="/student/campus/plaza"]'],
   ['05-campus-room-list', '/student/campus', /Campus/i, 'main a[href*="/student/campus/preview"]'],
   ['06-campus-preview', '/student/campus/preview', /Campus|Plaza|preview/i, 'main a[href="/student/campus"]'],
 ];
@@ -184,7 +187,7 @@ async function verifyBrowser(browser) {
     assert.equal(await guest.locator('.school-v2').count(), 0);
     await visit(guest, '/student/search');
     await guest.getByText(lesson.title, { exact: true }).first().waitFor();
-    for (const route of ['/student/dashboard', '/student/campus', '/student/campus/preview']) {
+    for (const route of ['/student/dashboard', '/student/campus', '/student/campus/preview', '/student/campus/plaza']) {
       assert.equal((await guest.request.get(origin + route)).status(), 404, route + ' must be disabled');
     }
     assert.deepEqual(errors, [], 'Legacy console or network errors');
@@ -296,8 +299,10 @@ async function verifyBrowser(browser) {
       const guardPort = 33854;
       const productionHost = await openApp(guardPort, 'production');
       try {
-        const denied = await fetch('http://localhost:' + guardPort + '/student/campus/preview');
-        assert.equal(denied.status, 404);
+        for (const route of ['/student/campus/preview', '/student/campus/plaza']) {
+          const denied = await fetch('http://localhost:' + guardPort + route);
+          assert.equal(denied.status, 404, route + ' is a development feature');
+        }
       } finally {
         productionHost.kill();
       }

@@ -1,0 +1,51 @@
+{
+  "origin": "http://127.0.0.1:3005",
+  "measurements": {
+    "desktop": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "stage": [
+        1090,
+        718
+      ],
+      "world": [
+        1536,
+        1024
+      ],
+      "displayWidth": 1090,
+      "scale": 0.71,
+      "student": "Hana",
+      "visibleWorldWidth": 1536
+    },
+    "mobile": {
+      "viewport": [
+        390,
+        844
+      ],
+      "stage": [
+        376,
+        702
+      ],
+      "world": [
+        1536,
+        1024
+      ],
+      "displayWidth": 1352,
+      "scale": 0.88,
+      "student": "Ken",
+      "visibleWorldWidth": 427
+    }
+  },
+  "captures": [
+    "first-desktop-plaza.webp",
+    "first-mobile-plaza.webp"
+  ],
+  "browserErrors": [],
+  "browser": "Chrome 158.0.8127.37",
+  "playwright": "1.56.1",
+  "result": "passed",
+  "finishedAt": "2026-11-29T18:48:16.371Z",
+  "cameraMeasuredAt": "2026-11-29T18:53:33.831Z"
+}

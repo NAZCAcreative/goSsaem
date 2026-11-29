@@ -1,8 +1,8 @@
 ﻿.page {
-  --navy: #382b49;
-  --coral: #8c65b5;
-  background: #fdfbf9;
-  color: #40334c;
+  --navy: rgb(var(--color-on-surface));
+  --coral: rgb(var(--color-primary));
+  background: rgb(var(--color-surface-bright));
+  color: rgb(var(--color-on-surface));
   min-height: 100vh;
   font-family: inherit;
   word-break: keep-all;
@@ -18,9 +18,9 @@
 }
 .heroBackdrop {
   background:
-    linear-gradient(105deg, #fdfbf9f5 25%, #fbf7fbea 65%, #f3ebf8db),
-    url("/img/generated/landing-korea.png") center/cover;
-  border-bottom: 1px solid #f0e8f2;
+    linear-gradient(105deg, #fcfaeff5 25%, #f9f8ebea 65%, #e6eddcdb),
+    url("/campus/illustrations/welcome.webp") center/cover;
+  border-bottom: 1px solid rgb(var(--color-outline-variant));
 }
 .hero {
   max-width: 1370px;
@@ -38,7 +38,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  color: #856994;
+  color: rgb(var(--color-on-surface-variant));
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -51,11 +51,11 @@
   line-height: 1.19;
   position: relative;
   white-space: nowrap;
-  color: #382b48;
+  color: rgb(var(--color-on-surface));
 }
 .heroCopy h1 em {
   display: inline-block;
-  color: #9474be;
+  color: #68845f;
   font-style: normal;
   position: relative;
 }
@@ -64,7 +64,7 @@
   position: absolute;
   width: 85%;
   height: 7px;
-  background: #e8dcf3;
+  background: rgb(var(--color-primary-container));
   border-radius: 50%;
   left: 3%;
   bottom: -4px;
@@ -84,11 +84,11 @@
   margin: 24px 0 27px;
   font-size: 15px;
   line-height: 1.85;
-  color: #7a6980;
+  color: rgb(var(--color-on-surface-variant));
 }
 .heroCopy mark {
-  color: #795a90;
-  background: #ede4f5;
+  color: rgb(var(--color-primary));
+  background: rgb(var(--color-primary-container));
   padding: 2px 5px;
   border-radius: 5px;
   font-weight: 600;
@@ -108,29 +108,29 @@
     background 0.2s;
 }
 .primary {
-  background: #8060b6;
+  background: rgb(var(--color-primary));
   color: white;
-  border: 1px solid #8060b6;
+  border: 1px solid rgb(var(--color-primary));
   border-radius: 14px;
   padding: 15px 22px;
   min-height: 51px;
-  box-shadow: 0 6px 15px #7053a518;
+  box-shadow: 0 6px 15px #334d3518;
 }
 .primary:hover {
-  background: #6d4d9f;
+  background: rgb(var(--color-primary));
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px #7053a525;
+  box-shadow: 0 8px 20px #334d3525;
 }
 .secondary {
-  color: #755b88;
-  border: 1px solid #e1d4e9;
+  color: rgb(var(--color-on-surface-variant));
+  border: 1px solid rgb(var(--color-outline-variant));
   background: #ffffffb8;
   border-radius: 14px;
   padding: 15px 20px;
   min-height: 51px;
 }
 .secondary:hover {
-  background: #f3edf9;
+  background: rgb(var(--color-surface-container));
   transform: translateY(-2px);
 }
 .heroActions {
@@ -151,11 +151,11 @@
   align-items: center;
 }
 .stats > div + div {
-  border-left: 1px solid #e9deec;
+  border-left: 1px solid rgb(var(--color-outline-variant));
   padding-left: 19px;
 }
 .stats svg {
-  color: #b6a1cd;
+  color: #68845f;
   width: 21px;
   flex-shrink: 0;
 }
@@ -167,13 +167,13 @@
   flex-direction: column;
   font-size: 9px;
   line-height: 1.7;
-  color: #82708e;
+  color: rgb(var(--color-on-surface-variant));
   white-space: nowrap;
 }
 .stats strong {
   font-size: 12px;
   font-weight: 650;
-  color: #746080;
+  color: rgb(var(--color-on-surface-variant));
 }
 .videoWrap {
   position: relative;
@@ -185,8 +185,8 @@
   aspect-ratio: 1.55;
   border: 7px solid white;
   border-radius: 29px;
-  box-shadow: 0 18px 55px #6c4f7c18;
-  background: #eee4f1;
+  box-shadow: 0 18px 55px #31493218;
+  background: rgb(var(--color-primary-container));
 }
 .videoPoster {
   position: relative;
@@ -205,7 +205,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(#38254012, transparent 40%, #30203e44);
+  background: linear-gradient(#3e483212, transparent 40%, #253a2d44);
 }
 .videoBrand {
   position: absolute;
@@ -216,7 +216,7 @@
   align-items: center;
   gap: 8px;
   background: #fffef3e8;
-  color: #6e567e;
+  color: rgb(var(--color-on-surface-variant));
   border-radius: 12px;
   padding: 8px 12px;
   backdrop-filter: blur(8px);
@@ -228,7 +228,7 @@
 .videoBrand small {
   display: block;
   font-size: 8px;
-  color: #806784;
+  color: rgb(var(--color-on-surface-variant));
 }
 .play {
   position: absolute;
@@ -242,12 +242,12 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: #9879bbdf;
-  box-shadow: 0 7px 25px #49315c20;
+  background: #547e5edf;
+  box-shadow: 0 7px 25px #30493620;
   transition: background 0.2s;
 }
 .videoPoster:hover .play {
-  background: #7f5da9;
+  background: rgb(var(--color-primary));
 }
 .play svg {
   margin-left: 4px;
@@ -265,7 +265,7 @@
   border-radius: 11px;
   font-size: 11px;
   font-weight: 600;
-  color: #735780;
+  color: rgb(var(--color-on-surface-variant));
 }
 .video iframe {
   width: 100%;
@@ -280,7 +280,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  color: #886d92;
+  color: rgb(var(--color-on-surface-variant));
   min-height: 26px;
 }
 .phrases {
@@ -294,19 +294,19 @@
   max-width: 850px;
 }
 .phrase {
-  border: 1px solid #f0e4ed;
+  border: 1px solid #f2e3df;
   border-radius: 17px;
   padding: 14px 46px 14px 19px;
   position: relative;
   background: #ffffffbf;
-  box-shadow: 0 3px 12px #82648704;
+  box-shadow: 0 3px 12px #4d674d04;
   transition: transform 0.2s;
 }
 .phrase:hover {
   transform: translateY(-3px);
 }
 .phrase0 {
-  background: #f2f3fbdc;
+  background: #ecf1e3dc;
 }
 .phrase1 {
   background: #fff2f5e6;
@@ -316,7 +316,7 @@
 }
 .phrase h2 {
   font-size: 18px;
-  color: #745b88;
+  color: rgb(var(--color-on-surface-variant));
   font-weight: 700;
   letter-spacing: -0.035em;
 }
@@ -328,7 +328,7 @@
   font-size: 9px;
   font-weight: 450;
   display: block;
-  color: #8a7194;
+  color: rgb(var(--color-on-surface-variant));
   margin-top: 3px;
 }
 .phrase button {
@@ -336,7 +336,7 @@
   right: 10px;
   top: 50%;
   transform: translateY(-50%);
-  color: #9472b0;
+  color: #68845f;
   width: 36px;
   height: 40px;
   border-radius: 50%;
@@ -349,7 +349,7 @@
   left: 0;
   bottom: -24px;
   font-size: 9px;
-  color: #80618e;
+  color: rgb(var(--color-on-surface-variant));
   line-height: 1.3;
 }
 .teachers {
@@ -365,7 +365,7 @@
   padding-top: 16px;
 }
 .teacherIntro h2 {
-  color: #493551;
+  color: rgb(var(--color-on-surface));
   font-size: 28px;
   font-weight: 750;
   line-height: 1.35;
@@ -375,20 +375,20 @@
   margin: 15px 0 20px;
   font-size: 12px;
   line-height: 1.9;
-  color: #806b83;
+  color: rgb(var(--color-on-surface-variant));
   max-width: 220px;
 }
 .pillLink {
   font-size: 11px;
-  border: 1px solid #e7dcee;
+  border: 1px solid rgb(var(--color-outline-variant));
   border-radius: 24px;
   min-height: 44px;
   padding: 8px 17px;
-  color: #7d5a94;
+  color: rgb(var(--color-on-surface-variant));
   background: white;
 }
 .pillLink:hover {
-  background: #f3edf9;
+  background: rgb(var(--color-surface-container));
 }
 .bottomRow {
   max-width: 1370px;
@@ -399,9 +399,9 @@
   gap: 22px;
 }
 .challenge {
-  border: 1px solid #efe1eb;
+  border: 1px solid #f2e3df;
   border-radius: 23px;
-  background: linear-gradient(110deg, #fff6ef, #fbf1fa);
+  background: linear-gradient(110deg, #fff6ef, rgb(var(--color-surface-bright)));
   display: flex;
   gap: 23px;
   align-items: center;
@@ -427,26 +427,26 @@
   font-size: 25px;
   line-height: 1.25;
   font-weight: 750;
-  color: #806191;
+  color: rgb(var(--color-on-surface-variant));
   letter-spacing: -0.055em;
 }
 .challengeTitle em {
   font-style: normal;
-  color: #ab7d9e;
+  color: #a36572;
 }
 .challengeCta {
-  border-left: 1px solid #ecdce8;
+  border-left: 1px solid #f2e3df;
   padding-left: 23px;
 }
 .challengeCta h3 {
   font-size: 12px;
   font-weight: 650;
-  color: #85617f;
+  color: rgb(var(--color-on-surface-variant));
 }
 .challengeCta p {
   font-size: 10px;
   margin: 5px 0 13px;
-  color: #886d85;
+  color: rgb(var(--color-on-surface-variant));
 }
 .challengeCta .primary {
   min-height: 40px;
@@ -460,14 +460,14 @@
 .community {
   padding: 27px;
   border-radius: 23px;
-  border: 1px solid #eae1f0;
+  border: 1px solid rgb(var(--color-outline-variant));
   display: flex;
   gap: 16px;
   position: relative;
-  background: #f6f0fbbf;
+  background: #edf2dfbf;
 }
 .quoteMark {
-  color: #ccb7dc;
+  color: #9da990;
   font:
     700 48px Georgia,
     serif;
@@ -477,16 +477,16 @@
   font-weight: 650;
   font-size: 16px;
   line-height: 1.5;
-  color: #826291;
+  color: rgb(var(--color-on-surface-variant));
 }
 .community p {
   font-size: 11px;
   margin: 9px 0;
-  color: #897492;
+  color: rgb(var(--color-on-surface-variant));
   max-width: 250px;
 }
 .community a {
-  color: #7b568f;
+  color: rgb(var(--color-primary));
   font-size: 11px;
   display: inline-flex;
   align-items: center;
@@ -509,7 +509,7 @@
   justify-content: space-between;
   gap: 20px;
   font-size: 10px;
-  color: #8c7b95;
+  color: rgb(var(--color-on-surface-variant));
 }
 .footer a {
   display: inline-flex;
@@ -520,15 +520,15 @@
 .quizDialog {
   width: min(440px, calc(100% - 32px));
   padding: 35px 25px 24px;
-  border: 1px solid #e8dcee;
+  border: 1px solid rgb(var(--color-outline-variant));
   border-radius: 25px;
   text-align: center;
-  color: #694b7f;
-  background: #fffcff;
-  box-shadow: 0 20px 100px #40255333;
+  color: rgb(var(--color-primary));
+  background: rgb(var(--color-surface-bright));
+  box-shadow: 0 20px 100px #243e2e33;
 }
 .quizDialog::backdrop {
-  background: #35234266;
+  background: #223d2c66;
   backdrop-filter: blur(6px);
 }
 .closeQuiz {
@@ -548,7 +548,7 @@
 }
 .quizEyebrow {
   font-size: 11px;
-  color: #866498;
+  color: rgb(var(--color-on-surface-variant));
 }
 .quizDialog h2 {
   font-size: 29px;
@@ -569,10 +569,10 @@
   gap: 12px;
   min-height: 48px;
   text-align: left;
-  border: 1px solid #e8deef;
+  border: 1px solid rgb(var(--color-outline-variant));
   border-radius: 12px;
   padding: 12px;
-  color: #80608f;
+  color: rgb(var(--color-on-surface-variant));
   font-size: 12px;
 }
 .quizOptions button > span {
@@ -590,7 +590,7 @@
 }
 .quizFeedback {
   min-height: 40px;
-  color: #80618f;
+  color: rgb(var(--color-on-surface-variant));
   line-height: 1.8;
 }
 .quizDialog > .primary {

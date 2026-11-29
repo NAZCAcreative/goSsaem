@@ -35,7 +35,7 @@
 .welcome { background: #eaf0dc; }
 .welcome > div:first-child, .directoryHero > div:first-child { position: relative; z-index: 1; padding: clamp(20px, 3vw, 36px); display: grid; align-content: center; justify-items: start; gap: 15px; }
 .welcome h1 { max-width: 18ch; }
-.welcomeMap, .directoryMap { min-height: 176px; background: #dae6c9 url('/campus/maps/plaza.webp') center 54% / cover no-repeat; }
+.welcomeMap, .directoryMap { min-height: 176px; background: #dae6c9 url('/campus/illustrations/plaza-postcard.webp') center 54% / cover no-repeat; }
 .pill, .outline, .textLink { display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: .87rem; line-height: 1.4; font-weight: 650; text-decoration: none; }
 .pill, .outline { width: fit-content; min-height: 44px; border-radius: 8px; padding: 8px 15px; }
 .pill { background: var(--workspace-ink); color: #fffcef; }

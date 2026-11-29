@@ -1,0 +1,75 @@
+{
+  "recordedAt": "2026-11-30T04:33:37.1843901+09:00",
+  "environment": {
+    "os": "Win32NT",
+    "node": "v24.18.1",
+    "next": "15.5.29",
+    "chrome": "158.0.8127.37",
+    "playwright": "1.56.1",
+    "webPort": 3005,
+    "fixturePort": 33855
+  },
+  "checks": [
+    {
+      "command": "npm test",
+      "result": "passed",
+      "tests": 140,
+      "failed": 0
+    },
+    {
+      "command": "npm run lint",
+      "result": "passed",
+      "warnings": 0
+    },
+    {
+      "command": "npm run type-check",
+      "result": "passed"
+    },
+    {
+      "command": "npm run build",
+      "result": "passed",
+      "configuration": "local fixture, school and preview flags enabled"
+    },
+    {
+      "command": "node tests/campus-v2.browser.cjs",
+      "result": "passed",
+      "screenChecks": 36,
+      "productionMapGuard": 404
+    },
+    {
+      "command": "node tests/campus-v2.browser.cjs --dev",
+      "result": "passed"
+    },
+    {
+      "command": "node tests/campus-v2.browser.cjs --rollback",
+      "result": "passed"
+    },
+    {
+      "command": "node tests/local-student-entry.browser.cjs",
+      "result": "passed"
+    },
+    {
+      "command": "node tests/plaza-avatar.browser.cjs",
+      "result": "passed",
+      "costumePosesChecked": 42,
+      "editableChoices": 8,
+      "skinPixelsOnUniformInMeasuredArea": 0
+    },
+    {
+      "command": "node tests/plaza-walk.browser.cjs",
+      "result": "passed",
+      "report": "playwright.json"
+    },
+    {
+      "command": "node tests/plaza-social.browser.cjs",
+      "result": "passed",
+      "report": "social-playwright.json"
+    }
+  ],
+  "unverified": [
+    "Physical iOS and Android keyboards or Safari",
+    "20 concurrent browser clients walking and chatting",
+    "Moving between plaza and playable indoor rooms",
+    "Coin purchases and item ownership"
+  ]
+}

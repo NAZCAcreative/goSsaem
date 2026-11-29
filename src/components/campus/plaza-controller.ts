@@ -1,0 +1,213 @@
+import { ENTRANCES, SCENERY, SPAWN, WORLD, entranceAt, inPolygon, walkable, type EntranceId, type Point } from '@/lib/campus/plaza-map';
+import type { AvatarLook, Facing, Motion, PlazaPose } from '@/lib/campus/plaza-avatar';
+import { clearSegment, routeTo } from '@/lib/campus/plaza-navigation';
+
+export function studentTexture(look: Pick<AvatarLook, 'model' | 'top'>, pose = 'front') {
+  return '/campus/plaza/students/' + look.model + '-' + pose + (look.top === 'jacket' ? '-jacket' : '') + '.webp';
+}
+
+type Action = Extract<Motion, 'wave' | 'bow' | 'dance'>;
+const actionDuration: Record<Action, number> = { wave: 1700, bow: 1450, dance: 2600 };
+type Nodes = { stage: HTMLElement; world: HTMLElement; player: HTMLElement; destination: HTMLElement };
+const DIRECTIONS: Record<string, [number, number]> = {
+  ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0],
+  ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1],
+};
+const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
+
+/** The viewport has one transform. Picking reads its *displayed* rectangle, even during a camera pan. */
+export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Motion, time: number) => void,
+  onEntrance: (id: EntranceId | null) => void, onBlocked: () => void, onPose: (pose: PlazaPose) => void) {
+  const { stage, world, player, destination } = nodes;
+  let position: Point = { ...SPAWN };
+  let facing: Facing = 'front', action: Action = 'wave', actionStarted = -Infinity;
+  let lastPose: PlazaPose | undefined, lastPublished = -Infinity;
+  let path: Point[] = [], nearby: EntranceId | null = null;
+  const keys = new Set<string>();
+  let width = 0, height = 0, scale = 1, zoom = 1;
+  let left = 0, top = 0, following = true;
+  let drag: { pointer: number; x: number; y: number; left: number; top: number; moved: boolean; door?: EntranceId } | null = null;
+  const abort = new AbortController();
+  const signal = abort.signal;
+  let raf = 0, previousTime = 0, walkingTime = 0;
+
+  function followLeft() {
+    const nearStart = clamp(1 - Math.hypot(position.x - SPAWN.x, position.y - SPAWN.y) / 300, 0, 1);
+    const focus = position.x - (width < 600 ? 88 * nearStart : 0);
+    return clamp(width / 2 - focus * scale, Math.min(0, width - WORLD.width * scale), 0);
+  }
+  function camera(blend = 1) {
+    const minLeft = Math.min(0, width - WORLD.width * scale);
+    const minTop = Math.min(0, height - WORLD.height * scale);
+    if (following) {
+      const targetLeft = followLeft();
+      const targetTop = clamp(height * 0.68 - position.y * scale, minTop, 0);
+      left += (targetLeft - left) * blend;
+      top += (targetTop - top) * blend;
+    }
+    left = clamp(left, minLeft, 0);
+    top = clamp(top, minTop, 0);
+    world.style.transform = 'translate3d(' + left.toFixed(2) + 'px,' + top.toFixed(2) + 'px,0) scale(' + scale + ')';
+  }
+
+  function resize() {
+    width = stage.clientWidth; height = stage.clientHeight;
+    const cover = Math.max(width / WORLD.width, height / WORLD.height);
+    scale = Math.max(cover, (width < 600 ? Math.max(cover, 0.88) : cover) * zoom);
+    camera();
+  }
+
+  function render(moving: boolean, now: number) {
+    player.style.transform = 'translate3d(' + position.x.toFixed(2) + 'px,' + position.y.toFixed(2) + 'px,0)';
+    player.style.zIndex = String(Math.round(position.y * 10));
+    player.dataset.x = position.x.toFixed(2);
+    player.dataset.y = position.y.toFixed(2);
+    const performing = now - actionStarted < actionDuration[action] && !moving;
+    const motion: Motion = performing ? action : moving ? 'walk' : 'idle';
+    player.dataset.motion = motion;
+    player.dataset.facing = facing;
+    showFrame(facing, motion, performing ? now - actionStarted : walkingTime);
+    const moved = lastPose?.x !== position.x || lastPose?.y !== position.y;
+    if (lastPose?.facing !== facing || lastPose?.motion !== motion || (moved && now - lastPublished >= 72)) {
+      lastPose = { ...position, facing, motion };
+      lastPublished = now;
+      onPose(lastPose);
+    }
+    const next = entranceAt(position);
+    if (next !== nearby) { nearby = next; onEntrance(next); }
+  }
+
+  function stopPath() {
+    path = [];
+    destination.hidden = true;
+  }
+  function walkTo(target: Point) {
+    const route = routeTo(position, target);
+    if (!route) { onBlocked(); return; }
+    path = route;
+    keys.clear();
+    actionStarted = -Infinity;
+    following = true;
+    destination.style.left = target.x + 'px';
+    destination.style.top = target.y + 'px';
+    destination.hidden = false;
+  }
+  function perform(nextAction: Action) {
+    stopPath();
+    keys.clear();
+    facing = 'front';
+    action = nextAction;
+    actionStarted = performance.now();
+    render(false, actionStarted);
+  }
+  function wave() { perform('wave'); }
+  function placeAt(point: Point) {
+    if (!walkable(point)) return;
+    keys.clear(); stopPath();
+    position = { x: point.x, y: point.y };
+    actionStarted = -Infinity;
+    lastPublished = -Infinity;
+    following = true;
+    render(false, performance.now());
+    camera();
+  }
+  function navigate(dt: number) {
+    const before = position;
+    const budget = dt * 0.24;
+    if (keys.size) {
+      let dx = 0, dy = 0;
+      for (const code of keys) { dx += DIRECTIONS[code][0]; dy += DIRECTIONS[code][1]; }
+      const length = Math.hypot(dx, dy);
+      if (length) {
+        dx *= budget / length; dy *= budget * 0.82 / length;
+        const target = { x: position.x + dx, y: position.y + dy };
+        if (clearSegment(position, target)) position = target;
+        else if (dx && clearSegment(position, { x: target.x, y: position.y })) position = { x: target.x, y: position.y };
+        else if (dy && clearSegment(position, { x: position.x, y: target.y })) position = { x: position.x, y: target.y };
+      }
+    } else {
+      let remaining = budget;
+      while (path.length && remaining > 0) {
+        const target = path[0], dx = target.x - position.x, dy = target.y - position.y;
+        const distance = Math.hypot(dx, dy / 0.82);
+        if (distance <= remaining) { position = target; path.shift(); remaining -= distance; }
+        else {
+          position = { x: position.x + dx * remaining / distance, y: position.y + dy * remaining / distance };
+          remaining = 0;
+        }
+      }
+      if (!path.length) destination.hidden = true;
+    }
+    const dx = position.x - before.x, dy = position.y - before.y;
+    if (Math.abs(dx) + Math.abs(dy) < 0.01) return false;
+    facing = Math.abs(dx) > Math.abs(dy) * 1.15 ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'back' : 'front');
+    return true;
+  }
+
+  function frame(now: number) {
+    const dt = Math.min(55, now - (previousTime || now));
+    previousTime = now;
+    const moving = (keys.size > 0 || path.length > 0) && navigate(dt);
+    if (moving) { walkingTime += dt; if (!stage.hasAttribute('data-explored')) stage.dataset.explored = ''; }
+    if (moving || player.dataset.motion !== 'idle' || now - actionStarted < actionDuration[action]) render(moving, now);
+    if (following && (moving || Math.abs(left - followLeft()) > 0.03 ||
+      Math.abs(top - clamp(height * 0.68 - position.y * scale, height - WORLD.height * scale, 0)) > 0.03)) camera(1 - Math.exp(-dt / 85));
+    raf = requestAnimationFrame(frame);
+  }
+
+  stage.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    const door = (event.target as HTMLElement).closest<HTMLElement>('[data-entrance]')?.dataset.entrance as EntranceId | undefined;
+    drag = { pointer: event.pointerId, x: event.clientX, y: event.clientY, left, top, moved: false, door };
+    stage.setPointerCapture(event.pointerId);
+    stage.focus({ preventScroll: true });
+  }, { signal });
+  stage.addEventListener('pointermove', event => {
+    if (!drag || event.pointerId !== drag.pointer) return;
+    const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 7) return;
+    drag.moved = true;
+    following = false;
+    left = drag.left + dx; top = drag.top + dy;
+    camera();
+  }, { signal });
+  stage.addEventListener('pointerup', event => {
+    if (!drag || event.pointerId !== drag.pointer) return;
+    if (!drag.moved) {
+      const rect = world.getBoundingClientRect();
+      const target = { x: (event.clientX - rect.left) * WORLD.width / rect.width, y: (event.clientY - rect.top) * WORLD.height / rect.height };
+      const door = drag.door ?? entranceAt(target);
+      if (!door && SCENERY.some(object => inPolygon(target, object.outline))) onBlocked();
+      else walkTo(door ? ENTRANCES[door] : target);
+    }
+    drag = null;
+  }, { signal });
+  stage.addEventListener('lostpointercapture', () => { drag = null; }, { signal });
+
+  window.addEventListener('keydown', event => {
+    const target = event.target as HTMLElement;
+    if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey || target.isContentEditable ||
+      target.closest('input, textarea, select, dialog, [role="dialog"]') || document.querySelector('dialog[open]')) return;
+    if (event.code === 'Space' && target === stage) { event.preventDefault(); if (!event.repeat) wave(); return; }
+    if (!DIRECTIONS[event.code]) return;
+    event.preventDefault();
+    stopPath(); keys.add(event.code); following = true; actionStarted = -Infinity;
+  }, { signal });
+  window.addEventListener('keyup', event => keys.delete(event.code), { signal });
+  function releaseKeys() { keys.clear(); previousTime = 0; }
+  window.addEventListener('blur', releaseKeys, { signal });
+  document.addEventListener('visibilitychange', releaseKeys, { signal });
+  const observer = new ResizeObserver(resize);
+  observer.observe(stage);
+  resize();
+  render(false, 0);
+  raf = requestAnimationFrame(frame);
+  return {
+    walkTo, wave, perform, placeAt,
+    recenter() { following = true; camera(); stage.focus({ preventScroll: true }); },
+    setZoom(value: number) { zoom = value; following = true; resize(); },
+    suspend() { keys.clear(); stopPath(); },
+    destroy() { abort.abort(); observer.disconnect(); cancelAnimationFrame(raf); },
+  };
+}
+export type PlazaController = ReturnType<typeof mountPlaza>;

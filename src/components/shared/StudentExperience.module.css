@@ -1,22 +1,9 @@
 .experience {
-  --color-primary: 119 81 178;
-  --color-on-primary: 255 255 255;
-  --color-primary-container: 240 232 249;
-  --color-on-primary-container: 93 62 128;
-  --color-primary-fixed: 237 227 248;
-  --color-primary-fixed-dim: 211 187 235;
-  --color-secondary: 109 86 140;
-  --color-on-secondary: 255 255 255;
-  --color-secondary-container: 235 226 244;
-  --color-tertiary: 163 112 119;
-  --color-background: 253 251 249;
-  --color-on-background: 64 49 77;
-  --color-on-surface: 64 49 77;
-  --color-on-surface-variant: 112 96 125;
+  color: rgb(var(--color-on-surface));
 }
 .experience :global(.primary-gradient),
 .experience :global(.primary-gradient-btn) {
-  background: linear-gradient(110deg, #9371c7, #7452ae);
+  background: linear-gradient(110deg, rgb(var(--color-primary)), rgb(var(--color-on-primary-fixed-variant)));
 }
 .teacherResults {
   display: grid;

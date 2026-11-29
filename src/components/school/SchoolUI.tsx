@@ -4,7 +4,9 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useSyncExternalStore, type ReactNode } from 'react';
-import { BookOpen, Globe2, Sprout } from 'lucide-react';
+import { BookOpen, Globe2 } from 'lucide-react';
+import { SchoolBrand } from '@/components/shared/SchoolBrand';
+export { SchoolBrand } from '@/components/shared/SchoolBrand';
 import { useAuthStore } from '@/stores/auth-store';
 import './school.css';
 
@@ -48,13 +50,6 @@ export function SchoolLanguageSelect() {
       <option value="en">English</option><option value="ko">한국어</option>
     </select>
   </label>;
-}
-
-export function SchoolBrand() {
-  return <Link href="/student" className="school-brand" aria-label="GO SSAEM Global Korean School">
-    <span className="school-crest" aria-hidden="true"><Sprout size={18} /><b>G</b></span>
-    <span><strong>GO SSAEM</strong><small>GLOBAL KOREAN SCHOOL</small></span>
-  </Link>;
 }
 
 export function SchoolTopBar({ compact = false }: { compact?: boolean }) {

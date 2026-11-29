@@ -1,0 +1,26 @@
+{
+  "hana-tied-spring-sheet.webp": {
+    "reference": "hana-spring-sheet.webp",
+    "prompt": "Use case: identity-preserve. Edit this existing transparent 4-column 2-row Hana sprite grid for a modular costume system. Keep each of the eight poses, their exact camera, facial expression, direction, silhouette scale, center body coordinates, contacts with ground, lighting, skin tone, and clay materials. Three wardrobe changes in ALL cells: (1) remove beret; instead a distinctly long chestnut ponytail pulled up and tied behind her head with a small dark band; bangs reveal her same friendly face. For side-facing sprites ponytail visibly hangs behind toward screen right. (2) change ivory pleated skirt into soft slate-indigo denim SHORTS with a center seam and two folded cuffs. Same waist height, bare shins. (3) change brown Mary Janes into cream and olive canvas SNEAKERS, same feet planted on same ground. Preserve the original coral cardigan, exact color, collar, ribbon and buttons, identical torso silhouette. Preserve the 8 original poses exactly including front idle, back idle, LEFT profile idle, front wave, walking front, walking back, two walking LEFT. TRUE transparent background. No props hats jewelry or shadows outside the silhouettes. This will be registered to the source at a common shoe baseline so match body position very closely.",
+    "tool": "built-in ImageGen",
+    "transparent_background": true
+  },
+  "hana-tied-jacket-sheet.webp": {
+    "reference": "hana-tied-spring-sheet.webp",
+    "prompt": "Use case: identity-preserve. Exact registered wardrobe sheet, genuine alpha. In every one of the eight poses in this input atlas, change ONLY the coral cardigan into a warm chestnut-brown campus chore jacket, two small stitched square patch pockets, honey brass buttons, folded collar over cream shirt opening. Preserve the identical long brown ponytail and facial shape, skin, precise eight body poses, hands, denim shorts and canvas sneakers, every foot position, scale and the 4 by 2 arrangement. Input is the edit target: retain its gentle upper-left light, clay materials, no ground, no cast shadow and genuine transparent background. No labels or new objects.",
+    "tool": "built-in ImageGen",
+    "transparent_background": true
+  },
+  "ken-tied-spring-sheet.webp": {
+    "reference": "ken-spring-sheet.webp",
+    "prompt": "Use case: identity-preserve. Make a dress-up sprite sheet by precise editing the supplied transparent Ken game atlas. Keep precisely identical 4 equal columns, 2 equal rows, all eight complete poses, scale, exact feet coordinates, spacing and alpha. Ken remains the same soft clay blond, his joyful face, overall head scale, chunky hands, and dusty BLUE hoodie with drawstrings. Make THREE matching changes in each cell only. 1. His hair is now long, golden-blond, brushed back into a clearly tied little high ponytail/bun with a band and swept fringe. No hat; the bun is visible from all angles. 2. His shorts are replaced by an ivory cream knee-length pleated school skirt, visibly pleated around the waist, retaining the same thin bare shins and socks. 3. His sneakers change to burnt chestnut brown rounded leather loafers with a raised vamp over the same cream socks. All three items in every pose. Keep all eight faces, body axes, hands, skin, existing blue hoodie, and eight exact poses identical to the source. Orthographic, tactile miniatures lit from upper left. Retain TRUE transparent background, opaque models, no lines, no text, no props, no ground.",
+    "tool": "built-in ImageGen",
+    "transparent_background": true
+  },
+  "ken-tied-jacket-sheet.webp": {
+    "reference": "ken-tied-spring-sheet.webp",
+    "prompt": "Use case: identity-preserve. Exact registered wardrobe sheet, genuine alpha. In every one of the eight poses in this input atlas, change ONLY the blue hoodie into a campus jacket of soft chestnut-brown twill, two stitched square patch pockets, tiny honey brass buttons, folded collar over a tiny ivory shirt opening. Preserve Ken's exact tied-up blond hairstyle, every facial feature, all eight body and hand positions, ivory pleated skirt and brown loafers, shoe baseline, size, alpha and 4 by 2 arrangement. Retain the source's soft upper-left light and clay materials and true transparent background. No text, shadows outside silhouettes, lines or extras.",
+    "tool": "built-in ImageGen",
+    "transparent_background": true
+  }
+}

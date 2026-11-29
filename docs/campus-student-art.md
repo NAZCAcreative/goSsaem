@@ -1,0 +1,49 @@
+# 광장 학생 스프라이트
+
+Hana는 초록 베레모와 코럴 카디건을, Ken은 짧은 금발과 청색 후드를 착용한다. 두 학생 모두 솔기와 주머니가 있는 밤색 재킷을 미리 입어볼 수 있다. 낮은 해상도에서도 헤어스타일과 의상을 알아볼 수 있도록 얼굴의 윤곽과 옷깃에 명암을 주었다.
+
+![140픽셀 높이에서 본 Hana와 Ken의 기본 착장·밤색 재킷. 각 줄은 대기, 뒤, 옆, 인사, 세 방향의 걸음을 보여 준다.](../public/campus/plaza/students/sources/poses-at-140.webp)
+
+## 원화와 출처
+
+기존 학교 캐릭터 시트에서 첫 번째 학생의 베레모·단발과 세 번째 학생의 금발·얼굴 비율을 참고했다. 첨부된 Campus Plaza의 의상 색과 왼쪽 위에서 들어오는 빛을 기준으로 내장 ImageGen에서 방향별 시트 두 장과 재킷을 입은 시트 두 장을 생성했다. 각 원본의 보이는 픽셀과 알파를 무손실 WebP로 보관했다. [기존 캐릭터 시트](../public/campus/characters/classmates.webp) · [기존 에셋 출처](campus-v2/05-asset-manifest.md) · [생성 지시문 전문](../public/campus/plaza/students/sources/prompts.json)
+
+| 학생 | 봄 착장 원화 | 재킷 원화 |
+| --- | --- | --- |
+| Hana | [베레모와 카디건](../public/campus/plaza/students/sources/hana-spring-sheet.webp) | [갈색 재킷과 치마](../public/campus/plaza/students/sources/hana-jacket-sheet.webp) |
+| Ken | [후드와 반바지](../public/campus/plaza/students/sources/ken-spring-sheet.webp) | [갈색 재킷과 반바지](../public/campus/plaza/students/sources/ken-jacket-sheet.webp) |
+
+## 좌표와 동작
+
+월드에서 캐릭터의 위치는 두 발 사이의 지면이다. 224×280 텍스처의 아래 중앙인 `(112, 280)`을 그 지점에 맞춘다. 이름표와 그림자는 장면 렌더러가 따로 그린다. 옆모습은 왼쪽을 향한다. 오른쪽으로 걸을 때는 같은 발 중심을 축으로 좌우 반전한다.
+
+프레임 경로는 `/campus/plaza/students/{학생}-{동작}.webp`이다. 학생은 `hana` 또는 `ken`이다. 재킷은 확장자 앞에 `-jacket`을 붙인다. [Hana의 정면 재킷 예시](../public/campus/plaza/students/hana-front-jacket.webp)
+
+| 자세 | 프레임 |
+| --- | --- |
+| 대기 | `front`, `back`, `left` |
+| 발을 내디딤 | `walk-front`, `walk-back`, `walk-left` |
+| 인사 | `wave` |
+
+실제 렌더링에 쓰는 두 학생·두 착장·일곱 자세의 스물여덟 파일은 합계 409,342바이트이다. 시트의 각 칸에서 투명 여백을 덜어낸 뒤 발목 아래의 좌우 중심에 맞췄다. 불투명도 110/255 이상인 신발의 마지막 픽셀은 모든 프레임에서 y=278이고 두 발의 가로 중심은 x=111.5~113이다. 140px 높이의 잔디색 바닥 위에서 인사하는 손, 걸음, 모자와 머리 경계, 양쪽 신발의 위치를 확인했다. [전체 자세 비교](../public/campus/plaza/students/sources/poses-at-140.webp)
+
+## 외형 편집과 공용 렌더러
+
+기본 모델, 피부톤, 머리 모양과 색, 상의, 하의, 신발, 액세서리의 여덟 선택을 한 학생의 `AvatarLook`에 저장한다. Hana와 Ken 모두 치마와 반바지, 로퍼와 스니커즈를 독립적으로 조합할 수 있다. 원래 헤어를 묶음머리로 바꾸면 옆모습과 뒷모습의 실루엣도 달라진다. 안경은 방향별 눈 좌표를 따르고 벚꽃 핀은 머리에 붙는다. 학교 명패의 초상화, 옷장 미리보기, 내 학생, 상대 학생과 접속자 목록이 같은 컴포넌트를 사용한다. [외형 데이터](../src/lib/campus/plaza-avatar.ts) · [렌더러](../src/components/campus/PlazaAvatar.tsx)
+
+내장 ImageGen으로 두 모델의 묶음머리·대체 하의·신발을 그린 봄 착장과 밤색 재킷 원화 네 장을 추가했다. 수작업으로 정한 손·종아리 범위와 원화의 색을 이용해 피부, 머리, 상의의 마스크를 작성했다. 허리와 발목 높이를 맞춘 뒤 선택한 의상을 합성한다. 캔버스는 각 부위의 원래 밝기와 그림자를 살려 피부톤·머리색·민트 니트를 적용한다. [추가 원화 생성 지시문](../public/campus/plaza/students/sources/parts-prompts.json) · [원본 시트 전체](../public/campus/plaza/students/sources) · [텍스처 제작 스크립트](../scripts/prepare-plaza-students.cjs)
+
+각 모델의 편집용 리그는 일곱 자세를 가로로 놓은 1568×1120 컬러 WebP, 같은 크기의 RGB 마스크 PNG, 포즈별 눈·허리 좌표 JSON으로 구성된다. 두 모델의 여섯 파일은 합계 1,225,147바이트다. 기본 스프라이트를 그대로 그릴 수 있는 착장은 앞서 설명한 224×280 WebP를 사용한다. 편집한 착장이 처음 보일 때 해당 모델 리그를 가져오며, 이미 합성한 프레임은 다른 학생·초상화와 공유하는 최대 128개 캐시에 둔다. [실제 리그 파일](../public/campus/plaza/students/rig) · [브라우저 합성 코드](../src/components/campus/plaza-costume.ts)
+
+손 흔들기는 손을 올린 그림을, 목례는 발을 고정하고 몸을 앞으로 숙이는 변형을 사용한다. 춤은 인사·발 디딤 그림의 교대와 좌우 기울기로 표현한다. 화면의 학생 발 위치와 동작을 구독하면 다른 브라우저에서도 같은 의상과 자세가 보인다. 두 학생이 동시에 말하면 실제 말풍선의 사각형을 측정해 겹친 문장을 위로 올린다.
+
+### 검수
+
+두 모델의 여섯 조합을 일곱 자세씩 Chrome 158에서 직접 그렸다. 42개에서 신발이 바닥 기준에 닿고 프레임 양옆에 여백이 남았다. 얼굴·손·치마를 확대해 피부가 의상으로 번지던 영역을 수정했고, 묶음머리로 뒤돌아 걸을 때의 허리 높이도 맞췄다. 광장 크기인 140px에서 의상, 신발, 꽃핀, 안경을 비교할 수 있다. [브라우저 렌더 비교](../public/campus/plaza/students/sources/customization-at-140.webp) · [검수 스크립트](../tests/plaza-avatar.browser.cjs)
+
+현재 걸음은 방향마다 두 발 디딤 상태를 교대한다. 오른쪽 옆모습은 왼쪽 원화를 거울 반전하므로 의상에 그려진 하이라이트도 반전된다. 목례와 춤은 기존 포즈 변형을 사용한다. 실물처럼 팔꿈치·머리카락이 따로 움직이는 근접 연출에는 추가 원화가 필요하다.
+
+```sh
+node scripts/prepare-plaza-students.cjs
+node tests/plaza-avatar.browser.cjs
+```

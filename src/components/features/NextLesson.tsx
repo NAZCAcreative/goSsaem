@@ -47,7 +47,7 @@ export function NextLesson() {
   return (
     <section
       aria-label="다음 수업"
-      className="space-y-3 rounded-2xl border border-violet-200 bg-violet-50 p-6"
+      className="space-y-3 rounded-2xl border border-outline-variant bg-surface-container p-6"
     >
       <h2 className="text-lg font-bold">나의 다음 수업</h2>
       {loading ? (

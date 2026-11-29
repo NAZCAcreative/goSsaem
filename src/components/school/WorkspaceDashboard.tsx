@@ -45,7 +45,7 @@ export function StudentLearningSummary({ learning }: { learning: WorkspaceData['
   </dl>;
 }
 
-export function WorkspaceDashboard({ student, data }: { student: SchoolStudent; data: WorkspaceData }) {
+export function WorkspaceDashboard({ student, data, plazaOpen }: { student: SchoolStudent; data: WorkspaceData; plazaOpen: boolean }) {
   const { lang, t } = useSchoolLanguage();
   const when = (time: string) => formatLessonTime(time, data.timeZone, lang);
   const next = data.next.data;
@@ -56,7 +56,7 @@ export function WorkspaceDashboard({ student, data }: { student: SchoolStudent; 
     <header className={styles.welcome}>
       <div><StudentAvatar name={student.name} imageUrl={student.avatarUrl} />
         <h1>{t('Welcome back,', '다시 만나 반가워요,')}<br />{student.name}{t('.', '님.')}</h1>
-        <Link className={styles.pill} href="/student/campus"><Map size={17} aria-hidden />{t('Explore campus', '캠퍼스 둘러보기')}<ArrowRight size={15} aria-hidden /></Link>
+        <Link className={styles.pill} href={plazaOpen ? '/student/campus/plaza' : '/student/campus'} prefetch={false}><Map size={17} aria-hidden />{plazaOpen ? t('Enter campus', '캠퍼스 입장') : t('Explore campus', '캠퍼스 둘러보기')}<ArrowRight size={15} aria-hidden /></Link>
       </div>
       <div className={styles.welcomeMap} aria-hidden="true" />
     </header>

@@ -4,6 +4,10 @@ const { randomUUID } = require('node:crypto');
 // Synthetic records shared by the local preview and isolated browser tests.
 const password = 'only-for-this-local-fixture';
 const student = { id: '10000000-0000-4000-8000-000000000001', name: 'Test Student', role: 'student', email: 'student@campus.invalid' };
+const plazaStudents = ['Hana', 'Ken', 'Mina'].map((name, index) => ({
+  id: '10000000-0000-4000-8000-00000000000' + (index + 2),
+  name, role: 'student', email: name.toLowerCase() + '@campus.invalid',
+}));
 const teacher = { id: '20000000-0000-4000-8000-000000000002', name: 'Test Teacher', role: 'teacher', email: 'teacher@campus.invalid' };
 const operator = { id: '60000000-0000-4000-8000-000000000006', name: 'Test Operator', role: 'student', email: 'operator@campus.invalid' };
 const enrollmentId = '30000000-0000-4000-8000-000000000003';
@@ -82,7 +86,7 @@ function startCampusFixture({ port, appPort, testMode = false, state = { dashboa
         discard(stored);
         return reply(issue(stored.account));
       }
-      const allowed = testMode ? [student, teacher, operator] : [student];
+      const allowed = testMode ? [student, teacher, operator, ...plazaStudents] : [student, ...plazaStudents];
       const login = allowed.find(person => person.email === body.email && body.password === password);
       if (grant !== 'password' || !login) return reply({ code: 'invalid_credentials', message: 'Invalid login credentials' }, 400);
       return reply(issue(login));
@@ -162,4 +166,4 @@ function startCampusFixture({ port, appPort, testMode = false, state = { dashboa
   });
 }
 
-module.exports = { startCampusFixture, password, student, teacher, operator, lesson, enrollmentId };
+module.exports = { startCampusFixture, password, student, plazaStudents, teacher, operator, lesson, enrollmentId };
