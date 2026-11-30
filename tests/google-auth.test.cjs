@@ -8,6 +8,10 @@ function compile(file, imports, globals = {}) {
   // These isolated auth fixtures exercise the Korean interface.
   imports = { '@/lib/i18n/UiCopy': { UiCopy: ({ children }) => children }, '@/lib/i18n/language': { useUiLanguage: () => ({ lang: 'ko', t: (_en, ko) => ko }) }, '@/components/school/SchoolUI': { SchoolLanguageSelect: () => null }, ...imports };
   if (file === 'src/stores/auth-store.ts') imports = { ...imports, '@/lib/error-message': compile('src/lib/error-message.ts', {}) };
+  if (file === 'src/app/auth/callback/route.ts') imports = { ...imports,
+    '@/lib/profile-flag': profileFlags,
+    '@/lib/queries/signupCountry': compile('src/lib/queries/signupCountry.ts', { '@/lib/profile-flag': profileFlags }),
+  };
   const context = { exports: {}, URL, URLSearchParams, setTimeout, clearTimeout, ...globals, require: name => imports[name] ?? require(name) };
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(file, 'utf8'), {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
@@ -15,6 +19,10 @@ function compile(file, imports, globals = {}) {
   return context.exports;
 }
 const redirects = compile('src/lib/auth-redirect.ts', {});
+const profileFlags = compile('src/lib/profile-flag.ts', {
+  'flag-icons/country.json': { default: require('flag-icons/country.json') },
+  './i18n/country-labels.json': { default: require('../src/lib/i18n/country-labels.json') },
+});
 const schoolOff = compile('src/lib/school-flags.ts', {}, { process: { env: { NEXT_PUBLIC_SCHOOL_V2: 'false' } } });
 const schoolBrand = compile('src/components/shared/SchoolBrand.tsx', {
   'next/link': { default: props => require('react').createElement('a', props) },
@@ -304,8 +312,31 @@ test('Google OAuth uses PKCE callback and blocks external destinations; failures
   assert.equal(callback.origin + callback.pathname, 'https://vora.example/auth/callback');
   assert.equal(callback.searchParams.get('next'), '/student/bookings?tab=upcoming');
   assert.equal(callback.searchParams.get('role'), 'student');
+  assert.equal(callback.searchParams.has('country'), false);
   assert.equal(assigned, 'https://provider.example/authorize');
   assert.equal(store.getState().isLoading, true);
+  store.setState({ isLoading: false });
+  await store.getState().loginWithGoogle('/student/dashboard', 'student', 'JP');
+  assert.equal(new URL(options.options.redirectTo).searchParams.get('country'), 'JP');
+});
+
+test('Google signup requires a selected nationality while the login button accepts returning students', () => {
+  const attempts = [], errors = [];
+  const { GoogleAuthButton } = compile('src/components/shared/GoogleAuthButton.tsx', {
+    '@/lib/profile-flag': profileFlags,
+    '@/stores/auth-store': { useAuthStore: select => select({ loginWithGoogle: (...args) => attempts.push(args), isLoading: false }) },
+  });
+  const click = signupCountry => GoogleAuthButton({
+    next: '/student/dashboard', entryRole: 'student', signupCountry, onError: value => errors.push(value),
+  }).props.children.props.onClick();
+  for (const invalid of ['', 'ZZ']) {
+    click(invalid);
+    assert.equal(errors.at(-1), '국적을 선택해주세요.');
+    assert.equal(attempts.length, 0);
+  }
+  click('JP');
+  click(undefined);
+  assert.deepEqual(attempts, [['/student/dashboard', 'student', 'JP'], ['/student/dashboard', 'student', undefined]]);
 });
 
 test('callback exchanges code and preserves destination on success or cancellation', async () => {
@@ -491,7 +522,7 @@ test('dedicated signup pages fix account role and offer Google signup for both r
   const { renderToStaticMarkup } = require('react-dom/server');
   const { SignupForm } = compile('src/components/features/auth/SignupForm.tsx', {
     '@/components/features/CountryOptions': { CountryOptions: () => React.createElement('option', { value: 'JP' }, '일본') },
-    '@/lib/profile-flag': { suggestedCountry: () => 'JP' },
+    '@/lib/profile-flag': profileFlags,
     '@/components/shared/SchoolBrand': schoolBrand,
     '@/lib/school-flags': schoolOff,
     '@/lib/auth-redirect': redirects,
@@ -509,8 +540,8 @@ test('dedicated signup pages fix account role and offer Google signup for both r
   assert.match(teacher, /data-google-auth/);
   assert.doesNotMatch(student + teacher, /type="radio"/);
   assert.match(student, /학생 회원가입/);
-  assert.match(student, /내 국가·지역/);
-  assert.doesNotMatch(teacher, /내 국가·지역/);
+  assert.match(student, /국적/);
+  assert.doesNotMatch(teacher, /국적/);
   assert.match(teacher, /쌤 회원가입/);
 });
 
@@ -528,8 +559,9 @@ test('registration saves the selected role and rejects duplicate email identitie
     } }) },
   }, { window: { location: { origin: 'https://vora.example' } } });
   for (const role of ['teacher', 'student']) {
-    assert.equal(await store.getState().register({ role, email: ' user@example.com ', password: 'password123', name: 'User', nativeLanguage: 'en', koreanLevel: 'beginner' }), 'verify_email');
+    assert.equal(await store.getState().register({ role, email: ' user@example.com ', password: 'password123', name: 'User', nativeLanguage: 'en', koreanLevel: 'beginner', countryCode: 'BR' }), 'verify_email');
     assert.equal(submitted.options.data.role, role);
+    assert.equal(submitted.options.data.country_code, role === 'student' ? 'BR' : undefined);
     assert.equal(submitted.email, 'user@example.com');
     assert.equal(new URL(submitted.options.emailRedirectTo).searchParams.get('next'), `/${role}/home`);
   }
@@ -590,20 +622,87 @@ test('OAuth finalizes only pending accounts and sends existing student accounts 
   assert.equal(await GET(request), 'https://vora.example/teacher/home');
   assert.equal(calls[0].name, 'complete_oauth_registration');
   assert.equal(calls[0].params.p_role, 'teacher');
-  const studentSignup = { url: 'https://vora.example/auth/callback?code=good&role=student&country=BR&next=/student/dashboard' };
-  assert.equal(await GET(studentSignup), 'https://vora.example/student/dashboard');
-  assert.equal(calls.at(-1).name, 'save_student_flag');
-  assert.equal(calls.at(-1).params.p_country, 'BR');
-  profile.oauth_role_pending = false;
-  const count = calls.length;
-  await GET(studentSignup);
-  assert.equal(calls.length, count, 'Existing students retain their saved flag');
-  profile.oauth_role_pending = true;
   rpcError = { message: 'Migration missing' };
   result = new URL(await GET(request));
   assert.equal(result.searchParams.get('error'), 'oauth_registration_unavailable');
   profile = { role: 'teacher', oauth_role_pending: false };
   assert.equal(await GET({ url: 'https://vora.example/auth/callback?code=good' }), 'https://vora.example/teacher/home');
+});
+
+test('Google students select a country on entry and keep their destination and previous flag choices', async () => {
+  const user = { id: 'google-student', created_at: '2020-01-01', app_metadata: { provider: 'google' } };
+  const profile = { role: 'student', display_flag: null };
+  const session = { provider_token: 'fixture' };
+  const updates = [];
+  let updateError = null;
+  const { GET } = compile('src/app/auth/callback/route.ts', {
+    '@/lib/auth-redirect': redirects,
+    'next/server': { NextResponse: { redirect: value => String(value) } },
+    '@/lib/supabase/server': { createClient: async () => ({
+      auth: { exchangeCodeForSession: async () => ({ data: { user, session }, error: null }) },
+      rpc: async (name, params) => {
+        assert.equal(name, 'complete_oauth_registration');
+        assert.equal(params.p_role, 'student');
+        return { data: { role: 'student' }, error: null };
+      },
+      from: table => {
+        assert.equal(table, 'profiles');
+        return {
+          select: () => ({ eq: () => ({ single: async () => ({ data: profile }) }) }),
+          update: values => {
+            const filters = [];
+            updates.push({ country: values.display_flag, filters });
+            return {
+              eq(column, value) { filters.push(['eq', column, value]); return this; },
+              async is(column, value) { filters.push(['is', column, value]); return { count: 1, error: updateError }; },
+            };
+          },
+        };
+      },
+    }) },
+  });
+  const origin = 'https://school.example';
+  const next = '/student/bookings?tab=upcoming#today';
+  const callback = (params = {}) => GET({ url: origin + '/auth/callback?' + new URLSearchParams({ code: 'valid', next, ...params }) });
+  const picker = new URL('/student/profile/country', origin);
+  picker.searchParams.set('next', next);
+  const signup = { role: 'student', country: 'BR' };
+  for (const pending of [undefined, true, false]) {
+    profile.oauth_role_pending = pending;
+    profile.display_flag = null;
+    updates.length = 0;
+    assert.equal(await callback(signup), origin + next);
+    assert.deepEqual(updates, [{ country: 'BR', filters: [['eq', 'id', user.id], ['eq', 'role', 'student'], ['is', 'display_flag', null]] }]);
+    assert.equal(await callback(), picker.href);
+    assert.equal(await callback({ role: 'student', country: 'ZZ' }), picker.href);
+    assert.equal(await callback({ country: 'KR' }), picker.href);
+    for (const flag of ['JP', 'hidden', 'school']) {
+      profile.display_flag = flag;
+      assert.equal(await callback(signup), origin + next);
+      assert.equal(await callback(), origin + next);
+    }
+    assert.equal(updates.length, 1);
+  }
+  profile.display_flag = null;
+  delete session.provider_token;
+  for (const next of ['/reset-password', '/account']) {
+    assert.equal(await callback({ next }), origin + next, 'Email recovery and verification use the same callback');
+  }
+  assert.equal(await callback({ role: 'student' }), picker.href);
+  user.app_metadata.provider = 'email';
+  assert.equal(await callback(signup), origin + next);
+  assert.equal(updates.length, 1);
+  user.app_metadata.providers = ['email', 'google'];
+  session.provider_token = 'fixture';
+  assert.equal(await callback(), picker.href);
+  assert.equal(new URL(await callback({ role: 'teacher' })).searchParams.get('error'), 'teacher_account_required');
+  for (const unsafe of ['//outside.example', 'https://outside.example', '/student/profile/country?next=/student/profile/country']) {
+    const destination = new URL(await callback({ next: unsafe }));
+    assert.equal(destination.origin + destination.pathname, origin + '/student/profile/country');
+    assert.equal(destination.searchParams.get('next'), '/student/dashboard');
+  }
+  updateError = { message: 'Save failed' };
+  assert.equal(await callback(signup), picker.href);
 });
 
 test('role notices and page themes follow explicit student or teacher entry', () => {

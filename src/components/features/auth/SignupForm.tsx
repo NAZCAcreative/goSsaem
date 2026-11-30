@@ -10,13 +10,13 @@ import { SchoolLogo } from '@/components/shared/SchoolBrand';
 import { SchoolLanguageSelect } from '@/components/school/SchoolUI';
 import { GoogleAuthButton } from '@/components/shared/GoogleAuthButton';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { showToast } from '@/components/shared/Toast';
 import { useAuthStore } from '@/stores/auth-store';
 import { schoolEnabled } from '@/lib/school-flags';
 import { loginAuthNext } from '@/lib/auth-redirect';
 import { AuthPanel } from '@/components/school/AuthPanel';
-import { suggestedCountry } from '@/lib/profile-flag';
+import { isCountryCode } from '@/lib/profile-flag';
 import { CountryOptions } from '@/components/features/CountryOptions';
 
 export function SignupForm({ role, next }: { role: 'student' | 'teacher'; next?: string }) {
@@ -30,7 +30,6 @@ export function SignupForm({ role, next }: { role: 'student' | 'teacher'; next?:
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [country, setCountry] = useState('');
-  useEffect(() => { if (role === 'student') setCountry(suggestedCountry(navigator.languages)); }, [role]);
   const [errorMessage, setErrorMessage] = useAlertState<string | null>(null);
   const [schoolError, setSchoolError] = useState<string | null>(null);
   const school = schoolEnabled && role === 'student';
@@ -45,8 +44,8 @@ export function SignupForm({ role, next }: { role: 'student' | 'teacher'; next?:
       reportError('이름, 이메일을 입력하고 비밀번호는 8자 이상으로 설정해주세요.');
       return;
     }
-    if (role === 'student' && !country) {
-      reportError('내 국가·지역을 선택해주세요.');
+    if (role === 'student' && !isCountryCode(country)) {
+      reportError('국적을 선택해주세요.');
       return;
     }
 
@@ -125,6 +124,13 @@ export function SignupForm({ role, next }: { role: 'student' | 'teacher'; next?:
             >
 
               <p className="text-sm text-on-surface-variant">가입한 계정의 역할은 변경할 수 없습니다. 다른 역할로도 이용하려면 별도의 이메일로 가입해주세요.</p>
+              {role === 'student' && <div className="grid gap-2 text-sm font-semibold">
+                <label htmlFor="signup-country">{t('Nationality', '국적')}</label>
+                <select id="signup-country" required autoComplete="off" aria-describedby="signup-country-hint" value={country} onChange={event => setCountry(event.target.value)} className="rounded-xl bg-surface-container-low px-4 py-3">
+                  <CountryOptions />
+                </select>
+                <small id="signup-country-hint">{t('The flag of the country you choose will appear beside your name. You can change it in campus chat.', '선택한 국가의 국기가 이름 옆에 표시됩니다. 캠퍼스 채팅에서 바꿀 수 있어요.')}</small>
+              </div>}
               <GoogleAuthButton entryRole={role} signupCountry={role === 'student' ? country : undefined} onError={setErrorMessage} />
               {/* Divider */}
               <div className="flex items-center gap-stack-md my-2">
@@ -149,12 +155,6 @@ export function SignupForm({ role, next }: { role: 'student' | 'teacher'; next?:
                 />
               </div>
 
-              {role === 'student' && <label className="grid gap-2 text-sm font-semibold">내 국가·지역
-                <select required autoComplete="country" value={country} onChange={event => setCountry(event.target.value)} className="rounded-xl bg-surface-container-low px-4 py-3">
-                  <CountryOptions />
-                </select>
-                <small>선택한 국기가 이름 옆에 표시됩니다. 캠퍼스 채팅에서 바꿀 수 있어요.</small>
-              </label>}
               {/* Email */}
               <div className="flex flex-col gap-stack-sm">
                 <label htmlFor="signup-email" className="text-label-lg font-label-lg text-on-surface-variant ml-1">

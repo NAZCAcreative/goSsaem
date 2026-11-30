@@ -53,7 +53,7 @@ const messages: Record<string, string> = {
   "일상 회화": "Everyday conversation",
   "Google로 계속하기": "Continue with Google",
   "로그인 연결 중...": "Connecting…",
-  "내 국가·지역을 선택해주세요.": "Choose your country or region.",
+  "국적을 선택해주세요.": "Select your nationality.",
   "Google 로그인을 시작하지 못했습니다. 잠시 후 다시 시도해주세요.": "Google sign-in couldn’t be started. Please try again.",
   "밝은 카페에서 함께 한국어를 공부하는 사람들": "People studying Korean together in a bright café",
   "햇살이 드는 한국어 학습 책상": "A sunlit desk for studying Korean",

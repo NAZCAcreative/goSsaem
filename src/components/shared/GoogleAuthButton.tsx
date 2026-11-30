@@ -2,6 +2,7 @@
 import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { useAuthStore } from '@/stores/auth-store';
+import { isCountryCode } from '@/lib/profile-flag';
 
 export function GoogleAuthButton({ next, entryRole, signupCountry, onError, label = 'Google로 계속하기', busyLabel = '로그인 연결 중...' }: {
   next?: string | null;
@@ -16,7 +17,10 @@ export function GoogleAuthButton({ next, entryRole, signupCountry, onError, labe
 
   const handleClick = async () => {
     onError(null);
-    if (signupCountry === '') { onError('내 국가·지역을 선택해주세요.'); return; }
+    if (signupCountry !== undefined && !isCountryCode(signupCountry)) {
+      onError('국적을 선택해주세요.');
+      return;
+    }
     try {
       const destination = next ?? new URLSearchParams(window.location.search).get('next');
       await loginWithGoogle(destination, entryRole, signupCountry);

@@ -35,7 +35,7 @@ interface AuthPanelProps {
 }
 
 function englishAuthError(message: string): string {
-  if (message.includes('국가·지역')) return 'Select your country or region.';
+  if (message === '국적을 선택해주세요.') return 'Select your nationality.';
   if (message.includes('학생 전용')) return 'This account belongs to a teacher. Use teacher sign in to continue.';
   if (message.includes('취소되었습니다')) return 'Google sign-in was cancelled. You can try again.';
   if (message.includes('이미 가입')) return 'This email is already registered. Sign in with your email or Google.';
@@ -118,11 +118,11 @@ export function AuthPanel(props: AuthPanelProps) {
                       <small>{t('This name is saved to your student profile.', '학생 프로필에 표시할 이름입니다.')}</small>
                     </div>}
                     {admission && <div className={styles.field}>
-                      <label htmlFor="signup-country">{t('Your country or region', '내 국가·지역')}</label>
-                      <select id="signup-country" autoComplete="country" required disabled={formDisabled} value={props.country} onChange={event => props.onCountry?.(event.target.value)}>
+                      <label htmlFor="signup-country">{t('Nationality', '국적')}</label>
+                      <select id="signup-country" autoComplete="off" aria-describedby="signup-country-hint" required disabled={formDisabled} value={props.country} onChange={event => props.onCountry?.(event.target.value)}>
                         <CountryOptions locale={lang} />
                       </select>
-                      <small>{t('Your flag appears beside your name. You can change it in campus chat.', '선택한 국기가 이름 옆에 표시됩니다. 캠퍼스 채팅에서 바꿀 수 있어요.')}</small>
+                      <small id="signup-country-hint">{t('The flag of the country you choose will appear beside your name. You can change it in campus chat.', '선택한 국가의 국기가 이름 옆에 표시됩니다. 캠퍼스 채팅에서 바꿀 수 있어요.')}</small>
                     </div>}
                     <div className={styles.field}>
                       <label htmlFor={`${fieldId}-email`}>{t('Email address', '이메일 주소')}</label>

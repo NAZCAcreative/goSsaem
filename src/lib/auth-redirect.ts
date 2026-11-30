@@ -3,6 +3,21 @@ export function safeAuthNext(value: string | null): string {
   return value;
 }
 
+/** Resume the student's original page after they choose a country. */
+export function studentCountryNext(value: string | null): string {
+  const dashboard = '/student/dashboard';
+  if (!value || safeAuthNext(value) !== value) return dashboard;
+  const url = new URL(value, 'https://school.invalid');
+  const path = url.pathname.replace(/\/+$/, '');
+  if (url.pathname.startsWith('//') || path === '/student/profile/country') return dashboard;
+  const destination = url.pathname + url.search + url.hash;
+  return roleAuthNext(destination, 'student') === destination ? destination : dashboard;
+}
+
+export function studentCountryHref(value: string | null): string {
+  return '/student/profile/country?' + new URLSearchParams({ next: studentCountryNext(value) });
+}
+
 export function enterTeacherDashboard(): void {
   window.location.replace('/teacher/home');
 }

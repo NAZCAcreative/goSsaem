@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { safeAuthNext, loginAuthNext } from '@/lib/auth-redirect';
+import { safeAuthNext, loginAuthNext, studentCountryHref } from '@/lib/auth-redirect';
+import { isCountryCode } from '@/lib/profile-flag';
+import { setInitialStudentCountry } from '@/lib/queries/signupCountry';
 
 // 매직링크/OAuth 로그인 후 Supabase가 리다이렉트하는 콜백 엔드포인트.
 // ?code=...를 세션 쿠키로 교환한 뒤 원래 목적지(또는 홈)로 보낸다.
@@ -9,6 +11,7 @@ export async function GET(request: Request) {
   const code = searchParams.get('code');
   const next = safeAuthNext(searchParams.get('next'));
   const roleHint = searchParams.get('role');
+  const country = searchParams.get('country');
   const rawNext = searchParams.get('next');
   const requestedRole = roleHint === 'teacher' || roleHint === 'student' ? roleHint
     : rawNext?.startsWith('/teacher/') ? 'teacher' : rawNext?.startsWith('/student/') ? 'student' : null;
@@ -31,14 +34,7 @@ export async function GET(request: Request) {
           const registration = result.data as { role?: string };
           if (registration.role !== 'student' && registration.role !== 'teacher') return NextResponse.redirect(new URL('/login?error=oauth_registration_unavailable', origin));
           role = registration.role;
-          const country = searchParams.get('country');
-          if (role === 'student' && country) {
-            const flag = await supabase.rpc('save_student_flag', { p_flag_mode: 'country', p_country: country });
-            if (flag.error) return NextResponse.redirect(new URL('/student/profile/edit#profile-flag', origin));
-          }
         } else if (profile.oauth_role_pending === undefined && requestedRole === 'teacher' && role !== 'teacher') {
-          // Missing migration: never turn a just-created default student into a teacher.
-          // Established student accounts still get the mismatch notice below.
           const created = Date.parse(data.user.created_at);
           if (Number.isFinite(created) && Date.now() - created < 120000) {
             const failure = new URL('/login', origin);
@@ -47,7 +43,18 @@ export async function GET(request: Request) {
             return NextResponse.redirect(failure);
           }
         }
-        return NextResponse.redirect(`${origin}${loginAuthNext(searchParams.get('next'), role, requestedRole)}`);
+        const destination = new URL(origin + loginAuthNext(rawNext, role, requestedRole));
+        const metadata = data.user.app_metadata;
+        const googleAccount = profile.oauth_role_pending === true || metadata?.provider === 'google';
+        const googleEntry = (roleHint === 'student' && googleAccount) ||
+          (data.session?.provider_token && (googleAccount || metadata?.providers?.includes('google')));
+        if (role === 'student' && googleEntry && profile.display_flag === null && destination.pathname !== '/login') {
+          const chooseCountry = new URL(studentCountryHref(rawNext), origin);
+          if (roleHint !== 'student' || !isCountryCode(country)) return NextResponse.redirect(chooseCountry);
+          const saved = await setInitialStudentCountry(supabase, data.user.id, country);
+          if (!saved) return NextResponse.redirect(chooseCountry);
+        }
+        return NextResponse.redirect(destination);
       }
     }
   }

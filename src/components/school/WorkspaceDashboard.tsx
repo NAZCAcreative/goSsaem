@@ -56,7 +56,7 @@ export function WorkspaceDashboard({ student, data, plazaOpen }: { student: Scho
       <div><StudentAvatar name={student.name} imageUrl={student.avatarUrl} />
         <h1>{t('Welcome back,', '다시 만나 반가워요,')}<br /><span translate="no">{student.name}</span>{t('.', '님.')} <ProfileFlag flag={student.displayFlag} locale={lang} /></h1>
         <div className="flex flex-wrap gap-2">
-          {!student.displayFlag && <Link className={styles.outline} href="/student/profile/edit#profile-flag"><Flag size={17} aria-hidden />{t('Choose my country flag', '내 국가 국기 고르기')}</Link>}
+          {!student.displayFlag && <Link className={styles.outline} href="/student/profile/country"><Flag size={17} aria-hidden />{t('Choose my country flag', '내 국가 국기 고르기')}</Link>}
           <Link className={styles.pill} href={plazaOpen ? '/student/campus/plaza' : '/student/campus'} prefetch={false}><Map size={17} aria-hidden />{plazaOpen ? t('Enter campus', '캠퍼스 입장') : t('Explore campus', '캠퍼스 둘러보기')}<ArrowRight size={15} aria-hidden /></Link>
           {plazaOpen && <Link className={styles.outline} href="/student/campus/plaza?wardrobe=1" prefetch={false}><Shirt size={17} aria-hidden />{t('Dress my avatar', '내 아바타 꾸미기')}</Link>}
         </div>

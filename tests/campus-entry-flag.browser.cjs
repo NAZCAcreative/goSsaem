@@ -40,8 +40,18 @@ async function main() {
     await page.getByRole('navigation', { name: '모바일 하단 메뉴' }).waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     await page.goto(origin + '/signup/student');
+    const nationality = page.getByRole('combobox', { name: '국적' });
     await page.locator('#signup-country:enabled').waitFor();
-    assert.equal(await page.locator('#signup-country').inputValue(), 'KR');
+    assert.equal(await nationality.inputValue(), '');
+    const google = page.getByRole('button', { name: 'Google로 계속하기' });
+    await google.click();
+    await page.getByRole('alert').filter({ hasText: '국적을 선택해주세요.' }).waitFor();
+    await nationality.selectOption('JP');
+    await page.route('**/auth/v1/authorize?**', route => route.fulfill({ contentType: 'text/html', body: '' }));
+    await google.click();
+    await page.waitForURL('**/auth/v1/authorize?**');
+    const callback = new URL(new URL(page.url()).searchParams.get('redirect_to'));
+    assert.equal(callback.searchParams.get('country'), 'JP');
     await page.close();
 
     const errors = { browserErrors: [] };

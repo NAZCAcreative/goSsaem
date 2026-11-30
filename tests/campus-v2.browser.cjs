@@ -240,6 +240,12 @@ async function verifyBrowser(browser) {
   await guest.getByLabel('Password', { exact: true }).fill(password);
   assert.equal(await guest.locator('form').getAttribute('method'), 'post');
   await guest.getByLabel('Password', { exact: true }).press('Enter');
+  await guest.getByRole('alert').filter({ hasText: 'Select your nationality.' }).waitFor();
+  assert.equal(state.registrations, 0);
+  await guest.getByRole('combobox', { name: 'Nationality' }).selectOption('BR');
+  const registration = guest.waitForRequest(request => request.method() === 'POST' && new URL(request.url()).pathname === '/auth/v1/signup');
+  await guest.getByLabel('Password', { exact: true }).press('Enter');
+  assert.equal((await registration).postDataJSON().data.country_code, 'BR');
   await guest.getByRole('heading', { name: /check your inbox/i }).waitFor();
   assert.equal(state.registrations, 1);
   await guest.getByRole('link', { name: /resend verification email/i }).click();
