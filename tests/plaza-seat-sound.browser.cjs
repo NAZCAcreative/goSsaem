@@ -7,6 +7,7 @@ const { plazaStudents } = require('./helpers/campus-fixture.cjs');
 const { origin, plazaPath, out, stageSelector, signIn, enter, ready, position, distance, settleCamera, walkWithCamera, capture } = require('./helpers/plaza-browser.cjs');
 const { own, peer, input, pause, until, connection, countStudents, wardrobe, selections, option, save, openChat, closeChat, currentIds, newMessage, send, leave } = require('./helpers/plaza-social.cjs');
 const { installPlazaAudioMeter, readWithoutGesture, readMeter, elapsedAudio } = require('./helpers/plaza-audio-meter.cjs');
+const { schoolNav, menuEntries } = require('./helpers/school-sidebar.cjs');
 
 const [hana, ken] = plazaStudents;
 const sit = page => page.locator('[data-motion-action="sit"]:visible');
@@ -18,37 +19,19 @@ const messages = {
   fromHana: '여기 앉아서 한국어로 이야기해 볼까요?', fromKen: '좋아요, 벚꽃을 보며 같이 연습해요!',
   muted: '조용히 듣고 있어요.', offline: '연결되면 광장에서 다시 만나요.',
 };
-const menuPaths = ['/student/dashboard', '/student/search', '/student/bookings', '/student/campus', '/student/report', '/student/dashboard#school-news', '/account'];
-
-async function menuEntries(nav, activePage) {
-  await nav.waitFor();
-  const entries = await nav.locator(':scope > *').evaluateAll(nodes => nodes.map(el => ({
-    label: el.textContent.trim().replace(/\s+/g, ' '), path: el.getAttribute('href'), current: el.getAttribute('aria-current'),
-    visible: el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0,
-  })));
-  assert.equal(entries.length, 10, 'The ten existing desktop school destinations must remain');
-  assert.deepEqual(entries.filter(row => row.path).map(row => row.path), menuPaths);
-  assert.equal(entries.filter(row => /준비 중|Soon/.test(row.label)).length, 3);
-  assert.ok(entries.every(row => row.visible));
-  assert.equal(entries.find(row => row.current === 'page')?.path, activePage);
-  return entries;
-}
-
-const dashboard = page => menuEntries(page.locator('aside').getByRole('navigation', { name: /학교 메뉴|School navigation/ }), '/student/dashboard');
+const dashboard = page => menuEntries(page, '/student/dashboard');
 
 async function plazaMenu(page, returnHome = false) {
   const before = await position(page);
-  const trigger = page.getByRole('button', { name: '대시보드 메뉴' });
-  await trigger.focus(); await page.keyboard.press('Enter');
-  const dialog = page.getByRole('dialog', { name: '대시보드 메뉴' });
-  const nav = dialog.getByRole('navigation', { name: /학교 메뉴|School navigation/ });
-  const entries = await menuEntries(nav, '/student/campus');
+  const nav = schoolNav(page);
+  const entries = await menuEntries(page, '/student/campus');
   if (returnHome) {
     await nav.locator('a[href="/student/dashboard"]').focus(); await page.keyboard.press('Enter');
     await page.waitForURL('**/student/dashboard');
   } else {
+    await nav.locator('a[aria-current="page"]').focus();
+    await page.keyboard.press('Tab');
     await photo(page, 'plaza-dashboard-menu');
-    await page.keyboard.press('Escape'); await dialog.waitFor({ state: 'hidden' });
     assert.ok(distance(before, await position(page)) < .1);
   }
   return entries;

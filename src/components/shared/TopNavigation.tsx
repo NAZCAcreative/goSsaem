@@ -13,10 +13,18 @@ import { TeacherWorkspaceNavigation } from './TeacherWorkspaceNavigation';
 import { isTeacherWorkspace } from '@/lib/teacher-navigation';
 import { LogoutButton } from './LogoutButton';
 import { StudentNavigation } from './StudentNavigation';
-import { isSchoolWorkspacePath } from '@/lib/school-flags';
+import { isSchoolWorkspacePath, schoolSectionFor } from '@/lib/school-flags';
+import { SchoolTopBar } from '@/components/school/SchoolUI';
 
 
-export function TopNavigation() {
+export function TopNavigation({ workspace = false }: { workspace?: boolean }) {
+  const pathname = usePathname();
+  const role = useAuthStore(state => state.user?.role);
+  if (Boolean(schoolSectionFor(pathname, role)) !== workspace) return null;
+  return <NavigationBar workspace={workspace} />;
+}
+
+function NavigationBar({ workspace }: { workspace: boolean }) {
   const pathname = usePathname();
   const user = useAuthStore((s) => s.user);
   const getItems = useNavigationStore((s) => s.getItems);
@@ -75,6 +83,12 @@ export function TopNavigation() {
     };
   }, [user]);
 
+  if (workspace) {
+    if (user?.role !== 'student') return <SchoolTopBar compact />;
+    return <><StudentNavigation schoolWorkspace={isSchoolWorkspacePath(pathname) ? 'school' : 'service'}
+      isAdmin={isAdmin} unreadCount={unreadCount} onNotifications={() => { setNotificationsOpen(true); setUnreadCount(0); }} />
+      <NotificationLayer open={notificationsOpen} onClose={() => setNotificationsOpen(false)} /></>;
+  }
   // 공개 소개 및 인증 화면만 독립 헤더를 사용한다.
   if (
     pathname === '/' ||

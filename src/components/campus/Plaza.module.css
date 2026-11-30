@@ -2,6 +2,7 @@
   --ink: #203f32; --pine: #214b39; --muted: #5d6c5e; --line: #daddca;
   --paper: #fffcf4; --moss: #e9efdf; --gold: #f5d688;
   height: 100vh; height: 100dvh; min-height: 0; padding: 0;
+  container: plaza / inline-size;
   display: flex; flex-direction: column; overflow: hidden;
   color: var(--ink); background: #f1f1e6; line-height: 1.4;
   font-family: 'Be Vietnam Pro', 'Malgun Gothic', system-ui, sans-serif;
@@ -13,8 +14,6 @@
 .top :global(.school-brand strong) { font-size: 1.33rem; }
 .top :global(.school-crest) { width: 40px; height: 43px; }
 .brandGroup { display: flex; align-items: center; gap: clamp(10px,1.5vw,24px); }
-.menuButton { display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; min-height: 38px; border: 1px solid var(--line); border-radius: 10px; color: var(--pine); font-size: .76rem; font-weight: 650; white-space: nowrap; }
-.menuButton:hover, .menuButton[aria-expanded=true] { background: var(--moss); }
 .heading, .headerTools, .avatarButton, .playerCard, .mapTools, .actionBar, .actionButtons, .sectionHead, .dialogHead { display: flex; align-items: center; }
 .heading { gap: 10px; }
 .headingIcon, .iconButton, .avatarThumb, .cardPortrait { display: grid; place-items: center; flex: none; }
@@ -133,7 +132,6 @@
 .guide .cafeThumb, .guide .classThumb { width: 34px; height: 37px; }
 .guide .meta { margin-bottom: 8px; }
 .dialog[data-sheet="내 아바타"] { width: min(550px,calc(100% - 22px)); }
-.dialog[data-sheet="대시보드 메뉴"] { --workspace-ink: var(--ink); --workspace-muted: var(--muted); }
 .wardrobe .previewNote { margin: 12px 0 9px; font-size: .78rem; color: var(--muted); font-weight: 500; }
 .previewNote small { display: inline; font-size: .7rem; }
 .wardrobeActions { display: flex; gap: 8px; position: sticky; bottom: 0; z-index: 2; padding-block: 7px 3px; background: var(--paper); }
@@ -141,10 +139,12 @@
 .wardrobeActions button:last-child { flex: 1; background: var(--pine); color: white; }
 .wardrobeActions button:disabled { opacity: .6; }
 .chatSheet { display: flex; flex-direction: column; min-height: 0; height: min(560px,calc(79dvh - 65px)); }
-@media (min-width: 861px) {
-  .dialog[data-sheet="대시보드 메뉴"] { inset: 78px auto auto 13px; margin: 0; width: 255px; max-height: calc(100dvh - 91px); }
+@media (min-width: 901px) {
+  .app[data-campus-plaza] { height: 100%; min-height: 0; padding: 0; }
+  .top { height: 55px; grid-template-columns: minmax(0,1fr) auto; }
+  .brandGroup { display: none; }
 }
-@media (min-width: 861px) and (max-width: 1170px) {
+@container plaza (min-width: 861px) and (max-width: 1170px) {
   .controlsNote { display: none; }
   .actionBar { gap: 12px; }
   .actionButtons button { padding-inline: 9px; }
@@ -153,23 +153,22 @@
   .guide { overflow-y: auto; }
   .guide > section:last-child { min-height: 220px; }
 }
-@media (max-width: 860px) {
+@container plaza (max-width: 860px) {
   .layout { display: flex; padding: 8px; }
   .playColumn { flex: 1; gap: 7px; }
   .guide { display: none; }
-  .menuButton { display: none; }
   .mobileGuide { display: inline-flex; }
   .actionBar { gap: 14px; }
   .dialog[data-sheet="광장 채팅"] { width: min(540px,100%); margin: auto auto 0; border-radius: 20px 20px 0 0; }
   .controlsNote { display: none; }
 }
-@media (min-width: 576px) and (max-width: 860px) {
+@container plaza (min-width: 576px) and (max-width: 860px) {
   .actionTitle { display: none; }
   .actionButtons { flex: 1; justify-content: center; }
   .actionButtons button { padding-inline: 8px; }
   .outfitShortcut { display: none; }
 }
-@media (max-width: 575px) {
+@container plaza (max-width: 575px) {
   .top { height: 59px; grid-template-columns: auto 1fr auto; gap: 10px; padding: 0 10px; }
   .top :global(.school-brand > span:last-child) { display: none; }
   .top :global(.school-crest) { width: 33px; height: 36px; }

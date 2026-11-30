@@ -1,13 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { Armchair, BookOpen, Check, ChevronRight, CircleHelp, Coffee, Compass, Crosshair, Flower2, Footprints, Hand, Heart, House, Keyboard, MapPin, MessageCircle, Minus, Music2, PanelLeft, Plus, Shirt, X } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Armchair, BookOpen, Check, ChevronRight, CircleHelp, Coffee, Compass, Crosshair, Flower2, Footprints, Hand, Heart, House, Keyboard, MapPin, MessageCircle, Minus, Music2, Plus, Shirt, X } from 'lucide-react';
 import type { SchoolStudent } from '@/lib/school-identity';
 import { ENTRANCES, type EntranceId } from '@/lib/campus/plaza-map';
 import { defaultLook, type AvatarLook, type PlazaPose } from '@/lib/campus/plaza-avatar';
 import { SchoolBrand } from '@/components/school/SchoolUI';
-import { SchoolSidebar } from '@/components/school/WorkspaceShell';
 import { PlazaStage } from './PlazaStage';
 import { AvatarEditor, AvatarPortrait } from './PlazaAvatar';
 import { PlazaChat, PlazaRoster, statusText } from './PlazaChat';
@@ -16,14 +15,8 @@ import { usePlazaChatSound } from './usePlazaChatSound';
 import type { PlazaController } from './plaza-controller';
 import styles from './Plaza.module.css';
 
-const sheetTitles = { menu: '대시보드 메뉴', guide: '광장 안내', avatar: '내 아바타', help: '산책하는 법', chat: '광장 채팅' } as const;
+const sheetTitles = { guide: '광장 안내', avatar: '내 아바타', help: '산책하는 법', chat: '광장 채팅' } as const;
 type Sheet = keyof typeof sheetTitles | null;
-const isNarrow = () => window.matchMedia('(max-width: 860px)').matches;
-function watchSize(listener: () => void) {
-  const screen = window.matchMedia('(max-width: 860px)');
-  screen.addEventListener('change', listener);
-  return () => screen.removeEventListener('change', listener);
-}
 
 function MapTool({ label, disabled, onActivate, children }: { label: string; disabled?: boolean; onActivate: () => void; children: ReactNode }) {
   const touch = useRef<{ id: number; x: number; y: number } | null>(null);
@@ -66,6 +59,8 @@ function SheetDialog({ title, children, onClose }: { title: string; children: Re
 }
 
 export function Plaza({ student, home, fitting }: { student: SchoolStudent; home: string; fitting: boolean }) {
+  const app = useRef<HTMLDivElement>(null);
+  const [narrow, setNarrow] = useState(false);
   const controller = useRef<PlazaController | null>(null);
   const [nearby, setNearby] = useState<EntranceId | null>(null);
   const [visited, setVisited] = useState<EntranceId[]>([]);
@@ -90,7 +85,14 @@ export function Plaza({ student, home, fitting }: { student: SchoolStudent; home
   const look = sheet === 'avatar' ? draft : equipped;
   const peers = useMemo(() => room.members.filter(member => member.id !== student.id)
     .map(member => ({ ...member, speech: room.bubbles[member.id]?.text ?? '', speechId: room.bubbles[member.id]?.id })), [room.members, room.bubbles, student.id]);
-  const narrow = useSyncExternalStore(watchSize, isNarrow, () => false);
+  useLayoutEffect(() => {
+    const element = app.current!;
+    const resize = () => setNarrow(element.clientWidth <= 860);
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   const onEntrance = useCallback((door: EntranceId | null) => {
     setNearby(door);
     if (door) setVisited(previous => previous.includes(door) ? previous : [...previous, door]);
@@ -145,12 +147,9 @@ export function Plaza({ student, home, fitting }: { student: SchoolStudent; home
   const chat = <PlazaChat self={student.id} messages={room.messages} status={room.status} send={room.send}
     soundEnabled={sound.enabled} onToggleSound={sound.toggle} />;
 
-  return <div className={'school-v2 ' + styles.app} data-campus-plaza="">
+  return <div ref={app} className={'school-v2 ' + styles.app} data-campus-plaza="">
     <header className={styles.top}>
-      <div className={styles.brandGroup}><SchoolBrand />
-        <button className={styles.menuButton} type="button" aria-haspopup="dialog" aria-expanded={sheet === 'menu'}
-          onClick={() => openSheet('menu')}><PanelLeft size={17} />대시보드 메뉴</button>
-      </div>
+      <div className={styles.brandGroup}><SchoolBrand /></div>
       <div className={styles.heading}><span className={styles.headingIcon}><Compass size={21} /></span><div><h1>Campus Plaza</h1><small>캠퍼스 광장</small></div>
         <span className={styles.liveStatus} data-connection={room.status} data-roster-count={room.members.length} aria-label={statusText[room.status] + ' · ' + room.members.length + '명'}><i />{statusText[room.status]}</span></div>
       <div className={styles.headerTools}>
@@ -196,7 +195,6 @@ export function Plaza({ student, home, fitting }: { student: SchoolStudent; home
       {!narrow && <aside className={styles.guide} aria-label="광장 안내">{roster}{guide}{chat}</aside>}
     </main>
     {sheet && (sheet !== 'chat' || narrow) && <SheetDialog title={sheetTitles[sheet]} onClose={() => { if (!saving) setSheet(null); }}>
-      {sheet === 'menu' && <SchoolSidebar active="campus" />}
       {sheet === 'guide' && guide}
       {sheet === 'chat' && <div className={styles.chatSheet}>{roster}{chat}</div>}
       {sheet === 'help' && <div className={styles.instructions}>

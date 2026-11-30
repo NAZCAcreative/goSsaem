@@ -1,9 +1,11 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { BookOpen, CalendarDays, ChevronDown, Compass, Flag, GraduationCap, Map, Megaphone, Settings, Tent, Users } from 'lucide-react';
-import { SchoolTopBar, useSchoolLanguage } from './SchoolUI';
+import { useSchoolLanguage } from './SchoolUI';
+import { TopNavigation } from '@/components/shared/TopNavigation';
+import { isSchoolWorkspacePath, type SchoolSection } from '@/lib/school-flags';
 import styles from './Workspace.module.css';
 
 const menu = [
@@ -19,28 +21,64 @@ const menu = [
   { key: 'settings', en: 'Settings', ko: '설정', icon: Settings, href: '/account' }
 ];
 
-export function SchoolSidebar({ active }: { active: 'school' | 'campus' }) {
+function SchoolSidebar({ active, onSelect }: { active: SchoolSection; onSelect: (news: boolean) => void }) {
   const { t } = useSchoolLanguage();
   return <nav className={styles.sideLinks} aria-label={t('School navigation', '학교 메뉴')}>
     {menu.map(({ key, en, ko, icon: Icon, href }) => href
-      ? <Link key={key} href={href} aria-current={key === active ? 'page' : undefined}><Icon size={17} aria-hidden />{t(en, ko)}</Link>
+      ? <Link key={key} href={href} onNavigate={() => onSelect(key === 'news')} aria-current={key === active ? 'page' : undefined}><Icon size={17} aria-hidden />{t(en, ko)}</Link>
       : <span key={key}><Icon size={17} aria-hidden />{t(en, ko)}<small>{t('Soon', '준비 중')}</small></span>
     )}
   </nav>;
 }
 
-export function SchoolShell({ active, children }: { active: 'school' | 'campus'; children: ReactNode }) {
+export function SchoolShell({ section, path, children }: { section: SchoolSection; path: string; children: ReactNode }) {
   const { lang, t } = useSchoolLanguage();
-  return <div className={'school-v2 ' + styles.frame} lang={lang}>
-    <SchoolTopBar compact />
+  const pane = useRef<HTMLDivElement>(null);
+  const mobileMenu = useRef<HTMLDetailsElement>(null);
+  const [news, setNews] = useState(false);
+  const mode = path === '/student/campus/plaza' ? 'plaza' : path === '/student/campus/preview' ? 'preview'
+    : isSchoolWorkspacePath(path) ? 'school' : 'service';
+  const active = path === '/student/dashboard' && news ? 'news' : section;
+
+  useLayoutEffect(() => {
+    const sync = () => setNews(window.location.hash === '#school-news');
+    sync();
+    window.addEventListener('hashchange', sync);
+    window.addEventListener('popstate', sync);
+    return () => { window.removeEventListener('hashchange', sync); window.removeEventListener('popstate', sync); };
+  }, [path]);
+
+  useLayoutEffect(() => {
+    const content = pane.current!;
+    if (path !== '/student/dashboard' || !news) { content.scrollTop = 0; return; }
+    const reveal = () => {
+      const target = content.querySelector<HTMLElement>('#school-news');
+      target?.scrollIntoView({ block: 'start' });
+      return Boolean(target);
+    };
+    if (reveal()) return;
+    // The verified dashboard can stream in after its loading view.
+    const observer = new MutationObserver(() => { if (reveal()) observer.disconnect(); });
+    observer.observe(content, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [path, news]);
+
+  function select(showNews: boolean) {
+    if (mobileMenu.current) mobileMenu.current.open = false;
+    setNews(showNews);
+  }
+  return <div className={styles.shell} data-school-workspace={mode}>
+    <div className={'school-v2 ' + styles.shellHeader} lang={lang}><TopNavigation workspace /></div>
     <div className={styles.workspace}>
-      <aside className={styles.side}><SchoolSidebar active={active} /></aside>
-      <div className={styles.body}>
-        <details className={styles.mobileMenu}>
+      <aside className={styles.side} data-school-sidebar="" lang={lang}><SchoolSidebar active={active} onSelect={select} /></aside>
+      <div className={styles.body} ref={pane} data-school-content="">
+        {mode === 'school' && <details ref={mobileMenu} className={styles.mobileMenu} lang={lang}>
           <summary>{t('School menu', '학교 메뉴')}<ChevronDown size={16} aria-hidden /></summary>
-          <SchoolSidebar active={active} />
-        </details>
-        {children}
+          <SchoolSidebar active={active} onSelect={select} />
+        </details>}
+        {mode === 'school' || mode === 'preview'
+          ? <div className={'school-v2 ' + styles.frame} lang={lang}>{children}</div>
+          : children}
       </div>
     </div>
   </div>;

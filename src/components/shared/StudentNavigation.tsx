@@ -1,5 +1,6 @@
 "use client";
 import { SchoolBrand } from "./SchoolBrand";
+import { SchoolLanguageSelect } from "@/components/school/SchoolUI";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
@@ -36,11 +37,13 @@ export function StudentNavigation({
   unreadCount = 0,
   onNotifications,
   isAdmin = false,
+  schoolWorkspace,
 }: {
   landing?: boolean;
   unreadCount?: number;
   onNotifications?: () => void;
   isAdmin?: boolean;
+  schoolWorkspace?: "school" | "service";
 }) {
   const user = useAuthStore((s) => s.user),
     ready = useAuthStore((s) => s.isHydrated);
@@ -86,10 +89,11 @@ export function StudentNavigation({
       }}
       className={`global-top-nav ${styles.header}`}
       data-student-navigation
+      data-school-navigation={schoolWorkspace}
       data-landing-header={landing || undefined}
     >
       <div className={styles.inner}>
-        <SchoolBrand href={student ? "/student/home" : "/student"} label="고쌤 학생 홈" />
+        <SchoolBrand href={schoolWorkspace && student ? "/student/dashboard" : student ? "/student/home" : "/student"} label="고쌤 학생 홈" />
         <nav aria-label="학생 상단 메뉴" className={styles.navigation}>
           {items.map((item) => {
             const active = isNavItemActive(item, pathname),
@@ -167,6 +171,7 @@ export function StudentNavigation({
           })}
         </nav>
         <div className={styles.actions}>
+          {schoolWorkspace && <span className={styles.schoolLanguage}><SchoolLanguageSelect /></span>}
           <Link
             href="/student/search"
             className={styles.mobileSearch}

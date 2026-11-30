@@ -41,7 +41,7 @@
 .starters { flex-wrap: wrap; gap: 4px; }
 .starters button { color: #475e43; background: #f1f1e4; border: 1px solid #dfdfce; border-radius: 20px; padding: 5px 7px; font-size: .64rem; }
 .error { margin: 0; color: #914c36; font-size: .75rem; }
-@media (max-width: 860px) {
+@container plaza (max-width: 860px) {
   .people { padding: 2px 0 6px; }
   .peopleHeading { display: none; }
   .roster { max-height: 80px; }

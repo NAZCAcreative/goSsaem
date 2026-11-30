@@ -64,6 +64,7 @@ test('student landing never sends a teacher session to teacher workspace', () =>
   let state = { user: null, isHydrated: true };
   const studentNavigation=compile('src/components/shared/StudentNavigation.tsx',{
     './SchoolBrand': schoolBrand,
+    '@/components/school/SchoolUI': { SchoolLanguageSelect: () => null },
     'next/link':{default:props=>React.createElement('a',props)},'next/image':{default:()=>null},'next/navigation':{usePathname:()=>'/student'},
     './StudentNavigation.module.css':{default:{}},'./LogoutButton':{LogoutButton:()=>null},
     '@/stores/auth-store':{useAuthStore:selector=>selector(state)},

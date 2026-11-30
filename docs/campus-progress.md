@@ -16,8 +16,27 @@ npm run dev:campus-local
 1. [학생 홈](http://localhost:3005/student)에서 **Try as a test student**를 선택하면 한 명으로 바로 시작한다. 학생 대시보드의 **Enter campus / 캠퍼스 입장**을 누른다. 로그인한 학생은 [광장 바로가기](http://localhost:3005/student/campus/plaza)로 들어갈 수도 있다.
 2. 두 학생으로 체험하려면 일반 창과 시크릿 창 또는 두 브라우저 프로필에서 각각 [학생 로그인](http://localhost:3005/login?role=student)을 연다. Hana는 `hana@campus.invalid`, Ken은 `ken@campus.invalid`이다. 두 계정의 로컬 전용 비밀번호는 `only-for-this-local-fixture`다. 같은 비밀번호를 쓰는 세 번째 계정은 `mina@campus.invalid`다.
 3. 두 창에서 **캠퍼스 입장**을 누른다. Hana로 분수 맞은편 바닥을 누르고 Ken의 화면을 본다. **내 아바타**에서 상의와 다른 부위를 바꾼다. **취소**하면 이전 옷으로 돌아가고, **저장하고 입기**를 누르면 Ken에게도 새 옷이 보인다. 동작 막대에서 손 흔들기·인사하기·춤추기를 해 보거나 **앉기**를 눌러 Ken과 나란히 앉는다. **일어서기**를 누르거나 바닥·이동 키로 걸으면 자리에서 일어난다.
-4. 데스크톱 오른쪽 채팅창 또는 모바일 하단 **채팅**에서 “같이 카페에 갈까요?”를 보내고 Ken으로 답한다. 말풍선은 말한 학생 머리 위에 5초간 보이고 기록은 채팅에 남는다. 각 창에서 처음 한 번 클릭하거나 탭한 뒤부터 전송음과 수신음을 들을 수 있다. 채팅 제목 옆 스피커로 소리를 켜고 끈다. 데스크톱 광장 왼쪽 위의 **대시보드 메뉴**에서 학교 메뉴를 열 수 있다. 집 버튼은 입장했던 학생 홈으로 돌아간다.
+4. 데스크톱 오른쪽 채팅창 또는 모바일 하단 **채팅**에서 “같이 카페에 갈까요?”를 보내고 Ken으로 답한다. 말풍선은 말한 학생 머리 위에 5초간 보이고 기록은 채팅에 남는다. 각 창에서 처음 한 번 클릭하거나 탭한 뒤부터 전송음과 수신음을 들을 수 있다. 채팅 제목 옆 스피커로 소리를 켜고 끈다. 데스크톱에서는 광장 왼쪽의 **나의 학교**로 대시보드에 돌아가거나 다른 메뉴를 바로 선택한다. 광장의 집 버튼은 입장했던 학생 홈으로 돌아간다.
 5. [두 학생 배치 검수](http://localhost:3005/student/campus/plaza?fitting=1)는 분수 앞에 **검수용** 이름표와 샘플 말풍선을 추가한다. 목록과 접속자 수는 서버에 실제로 연결된 학생만 센다.
+
+## 웹 대시보드 고정 메뉴
+
+[학생 대시보드](http://localhost:3005/student/dashboard)에서 **수업 찾기 → 수업 상세 → 내 수업 → 가상 캠퍼스**를 차례로 연다. 901px 이상에서 학교 헤더와 왼쪽 메뉴는 같은 자리에 있고 오른쪽 내용만 바뀐다. 학교 소식을 누르면 오른쪽 대시보드가 해당 제목까지 스크롤된다. 브라우저 뒤로 가기와 앞으로 가기도 현재 메뉴 표시를 갱신한다. [데스크톱 광장](campus-evidence/workspace-desktop-plaza.webp) · [학교 소식을 선택한 화면](campus-evidence/workspace-1024-news.webp)
+
+| 상태 | 합격 조건 | 실제 브라우저 결과 |
+| --- | --- | --- |
+| 통과 | 일곱 메뉴와 하위 화면을 열어도 헤더·메뉴가 계속 보인다 | 1440×900에서 24개, 1024×768에서 25개 탐색 상태를 확인했다. 수업·예약 상세, 광장, 학교 소식, 계정 보안, 프로필, 쿠폰함, 학생 채팅에서 기존 메뉴 10개와 현재 위치 강조 표시를 확인했다. [수업 찾기 화면](campus-evidence/workspace-desktop-classes.webp) · [경로별 측정](campus-evidence/workspace-playwright.json) |
+| 통과 | 오른쪽 내용 스크롤이 메뉴에 영향을 주지 않는다 | 두 화면에서 휠로 본문을 움직인 동안 왼쪽 메뉴와 브라우저 문서의 이동은 모두 0px였다. 헤더는 y=0, 메뉴 영역은 y=76에 머물렀다. [스크롤 측정](campus-evidence/workspace-playwright.json) |
+| 통과 | 메뉴와 지도가 키보드 입력을 구분한다 | 광장의 왼쪽 메뉴에서 방향키를 눌러도 발은 (842, 826)에 머물렀다. 지도로 포커스를 옮겨 같은 키를 누르면 학생이 걸었다. [포커스별 발 위치](campus-evidence/workspace-playwright.json) |
+| 통과 | 모바일에서 메뉴를 접고 광장을 걸을 수 있다 | 900↔901px에서 기존 메뉴가 접히고 다시 나타났다. 390×844 터치 에뮬레이션에서는 376px 너비 지도에서 걸어 이동한 뒤 원래 대시보드로 돌아왔다. [모바일 광장](campus-evidence/workspace-mobile-plaza.webp) |
+
+로컬 서버에서 `node tests/school-workspace.browser.cjs`로 재현한다. 독립 검수자가 Chrome에서 49개 탐색 상태를 확인했고 브라우저 오류는 0건이었다. 두 화면에서 계정 메뉴와 알림 패널도 열고 닫았다. 로그인한 학생은 채팅 내역이 비어 있어도 미리보기의 **전체보기**로 들어갈 수 있다. 모바일 실기기와 Safari는 미검증이다. [검수 스크립트](../tests/school-workspace.browser.cjs)
+
+고정 메뉴를 적용한 뒤에도 두 학생의 앉기·대화·효과음 검수 9개 그룹을 통과했다. 지도 이동 검수에서 두 화면의 카페 문턱은 (1234, 653), 교실 문턱은 (705, 455)였고 두 학생 모두 원래 대시보드로 돌아왔다. [동작 검수 기록](campus-evidence/development-checks.json)
+
+대시보드 데이터가 일시적으로 실패했을 때 **다시 확인**을 누르면 현재 주소를 서버에서 새로 읽는다. 프로덕션 빌드에 조회 실패를 7번 주입해 매번 한 번의 클릭으로 완료 수업이 돌아오는 것을 확인했다. 학교 6화면×6크기, 로그인·로그아웃, 기능 플래그를 끈 기존 사이트, 3005번 학생 홈 진입도 검수했다. [개발 검증](campus-evidence/development-checks.json)
+
+직접 접속 시 React가 처음 받은 HTML과 화면을 맞추는 과정에서 본문 첫 요소를 건너뛰는 오류(#418)를 재현했다. 공통 레이아웃에서 본문에 로딩 경계를 둔 뒤 학생 결제·캠퍼스 미리보기·관리자를 각 18번 새 문서로 열었다. 최종 빌드의 54회 모두 페이지 제목이 맞았고 브라우저 오류는 0건이었다. 재현 명령은 `node tests/campus-v2.browser.cjs --repeat-entry`다. [브라우저 검수 코드](../tests/campus-v2.browser.cjs) · [기존 오류 기록](03-build/remote-integration-2026-11-16.md)
 
 ## 지도와 아트
 
@@ -94,7 +113,7 @@ Windows, Node 24.18.1, Chrome 158.0.8127.37, Playwright 1.56.1. Hana는 1440×90
 
 | 항목 | 합격 조건 | 브라우저 증거 |
 | --- | --- | --- |
-| 웹 대시보드 | 학생 홈의 기존 메뉴 10개가 광장의 메뉴에도 같은 순서로 표시된다. 키보드만으로 메뉴를 열고 **나의 학교**로 돌아간다. | [학생 대시보드](campus-evidence/dashboard-menu.webp) · [광장에서 연 메뉴](campus-evidence/plaza-dashboard-menu.webp) |
+| 웹 대시보드 | 학생 홈의 기존 메뉴 10개가 광장 왼쪽에도 같은 순서로 표시된다. 키보드로 **나의 학교**를 선택해 돌아간다. | [고정 메뉴가 보이는 광장](campus-evidence/workspace-desktop-plaza.webp) · [홈 복귀 검수](campus-evidence/workspace-playwright.json) |
 | 앉기와 일어서기 | 두 학생이 같은 지면 좌표에 앉고, 옷을 바꾸거나 메시지를 써도 상대에게 앉은 모습이 보인다. 버튼·클릭·키보드·탭으로 일어난다. | [두 학생의 대화](campus-evidence/seat-desktop.webp) · [착석 원화와 부위별 검수](campus-student-art.md) |
 | 말풍선 | 앉은 학생의 이름표와 말풍선을 머리 높이에 맞춘다. 연속해서 같은 문구를 보내도 각각의 메시지 ID로 표시하며 동시에 말한 두 학생의 글도 읽을 수 있다. | [모바일 대화](campus-evidence/seat-mobile.webp) · [두 학생의 말풍선](campus-evidence/seat-desktop.webp) |
 | 새 메시지 효과음 | 첫 사용자 조작 후 발신과 수신 때 각 한 번씩 서로 다른 소리가 난다. 음소거·재접속 기록은 무음이며 새로고침해도 설정이 유지된다. | [모바일 채팅의 스피커 제어](campus-evidence/seat-sound-sheet.webp) · [출력 신호 측정](campus-evidence/seat-sound-playwright.json) |
@@ -111,6 +130,7 @@ Hana가 앉을 때 발은 (842, 826)에 머물렀다. 머리와 이름표 사이
 
 | 명령 | 확인 내용 |
 | --- | --- |
+| `node tests/school-workspace.browser.cjs` | 학생으로 메뉴와 하위 페이지를 왕복하고 새로고침·브라우저 내역·좌우 스크롤·모바일 터치를 검사한다. [고정 메뉴 실측](campus-evidence/workspace-playwright.json) |
 | `npm run lint`, `npm run type-check`, `npm run build` | ESLint 경고 0건, TypeScript와 Next 빌드 통과. 빌드는 루프백 테스트 인증 설정을 사용했다. |
 | `npm test` | 141개 통과. 앉아 있는 학생의 현재 모습을 새로 접속한 학생이 받고, 일어서도 발 좌표가 일치했다. DB 재시작과 동일 전송 키의 중복 방지도 확인했다. [광장 DB 테스트](../tests/plaza-room.test.cjs) |
 | `node tests/plaza-avatar.browser.cjs` | 기존 42개 자세 조합, 여섯 착장의 서기·앉기, 두 모델 각각의 여덟 외형 선택을 실제 Chrome으로 그렸다. 처음 앉기 전 전용 리소스 요청은 0건이었다. [검수 그림과 원화](campus-student-art.md) |

@@ -75,7 +75,7 @@ export function ChatLayer({ open, onClose }: { open: boolean; onClose: () => voi
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-outline-variant/50 bg-white/90 px-container-margin backdrop-blur-md">
           <h2 className="font-headline-md text-headline-md text-on-surface">채팅</h2>
           <div className="flex items-center gap-2">
-            {user && !loading && rooms.length > 0 && <Link
+            {user && <Link
               href={role === 'teacher' ? '/teacher/chat' : '/student/chat'}
               onClick={onClose}
               className="rounded-lg border border-outline-variant px-4 py-1.5 font-label-sm text-label-sm text-on-surface-variant transition-colors hover:bg-surface-container-low"

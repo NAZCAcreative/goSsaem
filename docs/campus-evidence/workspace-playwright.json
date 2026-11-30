@@ -1,0 +1,870 @@
+{
+  "origin": "http://127.0.0.1:3005",
+  "startedAt": "2026-11-30T01:34:46.865Z",
+  "browserErrors": [],
+  "captures": [
+    "workspace-desktop-classes.webp",
+    "workspace-desktop-plaza.webp",
+    "workspace-1024-news.webp",
+    "workspace-mobile-plaza.webp"
+  ],
+  "desktop": [
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "menuLabels": [
+        "My School",
+        "Find Classes",
+        "My Lessons",
+        "Virtual Campus",
+        "My Class & FriendsSoon",
+        "ClubsSoon",
+        "Learning Record",
+        "Missions & RewardsSoon",
+        "School News",
+        "Settings"
+      ],
+      "routes": [
+        {
+          "how": "dashboard",
+          "path": "/student/dashboard",
+          "heading": "Welcome back, Test Student.",
+          "active": "/student/dashboard",
+          "menuItems": 10,
+          "sidebarX": 53.19,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "sidebar link",
+          "path": "/student/search",
+          "heading": "배우고 싶은 주제로 수업을 찾아보세요",
+          "active": "/student/search",
+          "menuItems": 10,
+          "sidebarX": 53.19,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "right pane link",
+          "path": "/lessons/50000000-0000-4000-8000-000000000005",
+          "heading": "캠퍼스 테스트 수업",
+          "active": "/student/search",
+          "menuItems": 10,
+          "sidebarX": 53.19,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "sidebar link",
+          "path": "/student/bookings",
+          "heading": "내 예약",
+          "active": "/student/bookings",
+          "menuItems": 10,
+          "sidebarX": 53.19,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "right pane link",
+          "path": "/student/bookings/30000000-0000-4000-8000-000000000003",
+          "heading": "예약 상세",
+          "active": "/student/bookings",
+          "menuItems": 10,
+          "sidebarX": 53.19,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "browser back",
+          "path": "/student/bookings",
+          "heading": "내 예약",
+          "active": "/student/bookings",
+          "menuItems": 10,
+          "sidebarX": 53.19,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "browser forward",
+          "path": "/student/bookings/30000000-0000-4000-8000-000000000003",
+          "heading": "예약 상세",
+          "active": "/student/bookings",
+          "menuItems": 10,
+          "sidebarX": 53.19,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "sidebar link",
+          "path": "/student/campus",
+          "heading": "Virtual Campus",
+          "active": "/student/campus",
+          "menuItems": 10,
+          "sidebarX": 53.19,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "right pane link",
+          "path": "/student/campus/preview?room=plaza",
+          "heading": "Campus Plaza",
+          "active": "/student/campus",
+          "menuItems": 10,
+          "sidebarX": 53.19,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "right pane link",
+          "path": "/student/campus/plaza",
+          "heading": "Campus Plaza",
+          "active": "/student/campus",
+          "menuItems": 10,
+          "sidebarX": 53.19,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "sidebar link",
+          "path": "/student/report",
+          "heading": "내 학습 기록",
+          "active": "/student/report",
+          "menuItems": 10,
+          "sidebarX": 53.19,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "sidebar link",
+          "path": "/student/dashboard#school-news",
+          "heading": "School news",
+          "active": "/student/dashboard#school-news",
+          "menuItems": 10,
+          "sidebarX": 53.19,
+          "sidebarY": 76,
+          "rightScroll": 448,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0,
+          "newsBounds": {
+            "titleTop": 586.11,
+            "titleBottom": 611.06,
+            "paneTop": 76,
+            "paneBottom": 900
+          }
+        },
+        {
+          "how": "sidebar link",
+          "path": "/student/dashboard",
+          "heading": "Welcome back, Test Student.",
+          "active": "/student/dashboard",
+          "menuItems": 10,
+          "sidebarX": 53.19,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "sidebar link",
+          "path": "/student/dashboard#school-news",
+          "heading": "School news",
+          "active": "/student/dashboard#school-news",
+          "menuItems": 10,
+          "sidebarX": 53.19,
+          "sidebarY": 76,
+          "rightScroll": 448,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0,
+          "newsBounds": {
+            "titleTop": 586.11,
+            "titleBottom": 611.06,
+            "paneTop": 76,
+            "paneBottom": 900
+          }
+        },
+        {
+          "how": "hash back",
+          "path": "/student/dashboard",
+          "heading": "Welcome back, Test Student.",
+          "active": "/student/dashboard",
+          "menuItems": 10,
+          "sidebarX": 53.19,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "hash forward",
+          "path": "/student/dashboard#school-news",
+          "heading": "School news",
+          "active": "/student/dashboard#school-news",
+          "menuItems": 10,
+          "sidebarX": 53.19,
+          "sidebarY": 76,
+          "rightScroll": 448,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0,
+          "newsBounds": {
+            "titleTop": 586.11,
+            "titleBottom": 611.06,
+            "paneTop": 76,
+            "paneBottom": 900
+          }
+        },
+        {
+          "how": "sidebar link",
+          "path": "/account",
+          "heading": "계정·보안 설정",
+          "active": "/account",
+          "menuItems": 10,
+          "sidebarX": 53.19,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "account menu",
+          "path": "/student/profile",
+          "heading": "Test Student",
+          "active": "/account",
+          "menuItems": 10,
+          "sidebarX": 53.19,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "right pane link",
+          "path": "/student/coupons",
+          "heading": "쿠폰함",
+          "active": "/account",
+          "menuItems": 10,
+          "sidebarX": 53.19,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "chat preview link",
+          "path": "/student/chat",
+          "heading": "채팅",
+          "active": "/student/bookings",
+          "menuItems": 10,
+          "sidebarX": 53.19,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "sidebar link",
+          "path": "/account",
+          "heading": "계정·보안 설정",
+          "active": "/account",
+          "menuItems": 10,
+          "sidebarX": 53.19,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "right pane link",
+          "path": "/account/security",
+          "heading": "2단계 인증",
+          "active": "/account",
+          "menuItems": 10,
+          "sidebarX": 53.19,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "hard reload and new document",
+          "path": "/account/security",
+          "heading": "2단계 인증",
+          "active": "/account",
+          "menuItems": 10,
+          "sidebarX": 53.19,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "sidebar link",
+          "path": "/student/dashboard",
+          "heading": "Welcome back, Test Student.",
+          "active": "/student/dashboard",
+          "menuItems": 10,
+          "sidebarX": 53.19,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        }
+      ],
+      "frame": {
+        "same": {
+          "document": true,
+          "header": true,
+          "sidebar": true,
+          "nav": true,
+          "content": true,
+          "menuItems": true
+        },
+        "removals": 0,
+        "header": {
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 76
+        },
+        "side": {
+          "x": 53.19,
+          "y": 76,
+          "width": 202,
+          "height": 824
+        },
+        "nav": {
+          "x": 53.19,
+          "y": 104,
+          "width": 202,
+          "height": 488.19
+        },
+        "pane": {
+          "x": 298.38,
+          "y": 76,
+          "width": 1088.44,
+          "height": 824
+        },
+        "panelScroll": 0,
+        "sidebarScroll": 0,
+        "documentScroll": 0,
+        "horizontalOverflow": 0
+      },
+      "headerControls": {
+        "accountMenu": true,
+        "profileLink": true,
+        "logoutControl": true,
+        "notificationPanelOpenedAndClosed": true
+      },
+      "wheel": {
+        "rightScroll": 448,
+        "headingTravel": 448,
+        "documentScroll": 0,
+        "leftScroll": 0,
+        "leftYBefore": 76,
+        "leftYAfter": 76
+      },
+      "keyboardFocus": {
+        "sidebarFootPosition": {
+          "x": 842,
+          "y": 826
+        },
+        "mapFootPosition": {
+          "x": 815.6,
+          "y": 826
+        }
+      },
+      "reload": {
+        "path": "/account/security",
+        "newDocument": true,
+        "retainedFreshNodesOnNextClick": true
+      }
+    },
+    {
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "menuLabels": [
+        "My School",
+        "Find Classes",
+        "My Lessons",
+        "Virtual Campus",
+        "My Class & FriendsSoon",
+        "ClubsSoon",
+        "Learning Record",
+        "Missions & RewardsSoon",
+        "School News",
+        "Settings"
+      ],
+      "routes": [
+        {
+          "how": "dashboard",
+          "path": "/student/dashboard",
+          "heading": "Welcome back, Test Student.",
+          "active": "/student/dashboard",
+          "menuItems": 10,
+          "sidebarX": 30.72,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "sidebar link",
+          "path": "/student/search",
+          "heading": "배우고 싶은 주제로 수업을 찾아보세요",
+          "active": "/student/search",
+          "menuItems": 10,
+          "sidebarX": 30.72,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "right pane link",
+          "path": "/lessons/50000000-0000-4000-8000-000000000005",
+          "heading": "캠퍼스 테스트 수업",
+          "active": "/student/search",
+          "menuItems": 10,
+          "sidebarX": 30.72,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "sidebar link",
+          "path": "/student/bookings",
+          "heading": "내 예약",
+          "active": "/student/bookings",
+          "menuItems": 10,
+          "sidebarX": 30.72,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "right pane link",
+          "path": "/student/bookings/30000000-0000-4000-8000-000000000003",
+          "heading": "예약 상세",
+          "active": "/student/bookings",
+          "menuItems": 10,
+          "sidebarX": 30.72,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "browser back",
+          "path": "/student/bookings",
+          "heading": "내 예약",
+          "active": "/student/bookings",
+          "menuItems": 10,
+          "sidebarX": 30.72,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "browser forward",
+          "path": "/student/bookings/30000000-0000-4000-8000-000000000003",
+          "heading": "예약 상세",
+          "active": "/student/bookings",
+          "menuItems": 10,
+          "sidebarX": 30.72,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "sidebar link",
+          "path": "/student/campus",
+          "heading": "Virtual Campus",
+          "active": "/student/campus",
+          "menuItems": 10,
+          "sidebarX": 30.72,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "right pane link",
+          "path": "/student/campus/preview?room=plaza",
+          "heading": "Campus Plaza",
+          "active": "/student/campus",
+          "menuItems": 10,
+          "sidebarX": 30.72,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "right pane link",
+          "path": "/student/campus/plaza",
+          "heading": "Campus Plaza",
+          "active": "/student/campus",
+          "menuItems": 10,
+          "sidebarX": 30.72,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "sidebar link",
+          "path": "/student/report",
+          "heading": "내 학습 기록",
+          "active": "/student/report",
+          "menuItems": 10,
+          "sidebarX": 30.72,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "sidebar link",
+          "path": "/student/dashboard#school-news",
+          "heading": "School news",
+          "active": "/student/dashboard#school-news",
+          "menuItems": 10,
+          "sidebarX": 30.72,
+          "sidebarY": 76,
+          "rightScroll": 567,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0,
+          "newsBounds": {
+            "titleTop": 432.34,
+            "titleBottom": 457.3,
+            "paneTop": 76,
+            "paneBottom": 768
+          }
+        },
+        {
+          "how": "sidebar link",
+          "path": "/student/dashboard",
+          "heading": "Welcome back, Test Student.",
+          "active": "/student/dashboard",
+          "menuItems": 10,
+          "sidebarX": 30.72,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "sidebar link",
+          "path": "/student/dashboard#school-news",
+          "heading": "School news",
+          "active": "/student/dashboard#school-news",
+          "menuItems": 10,
+          "sidebarX": 30.72,
+          "sidebarY": 76,
+          "rightScroll": 567,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0,
+          "newsBounds": {
+            "titleTop": 432.34,
+            "titleBottom": 457.3,
+            "paneTop": 76,
+            "paneBottom": 768
+          }
+        },
+        {
+          "how": "hash back",
+          "path": "/student/dashboard",
+          "heading": "Welcome back, Test Student.",
+          "active": "/student/dashboard",
+          "menuItems": 10,
+          "sidebarX": 30.72,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "hash forward",
+          "path": "/student/dashboard#school-news",
+          "heading": "School news",
+          "active": "/student/dashboard#school-news",
+          "menuItems": 10,
+          "sidebarX": 30.72,
+          "sidebarY": 76,
+          "rightScroll": 567,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0,
+          "newsBounds": {
+            "titleTop": 432.34,
+            "titleBottom": 457.3,
+            "paneTop": 76,
+            "paneBottom": 768
+          }
+        },
+        {
+          "how": "sidebar link",
+          "path": "/account",
+          "heading": "계정·보안 설정",
+          "active": "/account",
+          "menuItems": 10,
+          "sidebarX": 30.72,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "account menu",
+          "path": "/student/profile",
+          "heading": "Test Student",
+          "active": "/account",
+          "menuItems": 10,
+          "sidebarX": 30.72,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "right pane link",
+          "path": "/student/coupons",
+          "heading": "쿠폰함",
+          "active": "/account",
+          "menuItems": 10,
+          "sidebarX": 30.72,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "chat preview link",
+          "path": "/student/chat",
+          "heading": "채팅",
+          "active": "/student/bookings",
+          "menuItems": 10,
+          "sidebarX": 30.72,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "sidebar link",
+          "path": "/account",
+          "heading": "계정·보안 설정",
+          "active": "/account",
+          "menuItems": 10,
+          "sidebarX": 30.72,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "right pane link",
+          "path": "/account/security",
+          "heading": "2단계 인증",
+          "active": "/account",
+          "menuItems": 10,
+          "sidebarX": 30.72,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        },
+        {
+          "how": "sidebar link",
+          "path": "/student/dashboard#school-news",
+          "heading": "School news",
+          "active": "/student/dashboard#school-news",
+          "menuItems": 10,
+          "sidebarX": 30.72,
+          "sidebarY": 76,
+          "rightScroll": 567,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0,
+          "newsBounds": {
+            "titleTop": 432.34,
+            "titleBottom": 457.3,
+            "paneTop": 76,
+            "paneBottom": 768
+          }
+        },
+        {
+          "how": "hard reload and new document",
+          "path": "/student/dashboard#school-news",
+          "heading": "School news",
+          "active": "/student/dashboard#school-news",
+          "menuItems": 10,
+          "sidebarX": 30.72,
+          "sidebarY": 76,
+          "rightScroll": 567,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0,
+          "newsBounds": {
+            "titleTop": 432.34,
+            "titleBottom": 457.3,
+            "paneTop": 76,
+            "paneBottom": 768
+          }
+        },
+        {
+          "how": "sidebar link",
+          "path": "/student/dashboard",
+          "heading": "Welcome back, Test Student.",
+          "active": "/student/dashboard",
+          "menuItems": 10,
+          "sidebarX": 30.72,
+          "sidebarY": 76,
+          "rightScroll": 0,
+          "sameDocumentAndNodes": true,
+          "trackedRemovals": 0
+        }
+      ],
+      "frame": {
+        "same": {
+          "document": true,
+          "header": true,
+          "sidebar": true,
+          "nav": true,
+          "content": true,
+          "menuItems": true
+        },
+        "removals": 0,
+        "header": {
+          "x": 0,
+          "y": 0,
+          "width": 1024,
+          "height": 76
+        },
+        "side": {
+          "x": 30.72,
+          "y": 76,
+          "width": 174,
+          "height": 692
+        },
+        "nav": {
+          "x": 30.72,
+          "y": 104,
+          "width": 174,
+          "height": 488.19
+        },
+        "pane": {
+          "x": 224.72,
+          "y": 76,
+          "width": 768.56,
+          "height": 692
+        },
+        "panelScroll": 0,
+        "sidebarScroll": 0,
+        "documentScroll": 0,
+        "horizontalOverflow": 0
+      },
+      "headerControls": {
+        "accountMenu": true,
+        "profileLink": true,
+        "logoutControl": true,
+        "notificationPanelOpenedAndClosed": true
+      },
+      "wheel": {
+        "rightScroll": 550,
+        "headingTravel": 550,
+        "documentScroll": 0,
+        "leftScroll": 0,
+        "leftYBefore": 76,
+        "leftYAfter": 76
+      },
+      "keyboardFocus": {
+        "sidebarFootPosition": {
+          "x": 842,
+          "y": 826
+        },
+        "mapFootPosition": {
+          "x": 815.6,
+          "y": 826
+        }
+      },
+      "reload": {
+        "path": "/student/dashboard#school-news",
+        "newDocument": true,
+        "retainedFreshNodesOnNextClick": true
+      }
+    }
+  ],
+  "mobile": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "menuItemsInDashboardDisclosure": 10,
+    "desktopNavsVisible": 0,
+    "stage": {
+      "x": 7,
+      "y": 66,
+      "width": 376,
+      "height": 702
+    },
+    "from": {
+      "x": 842,
+      "y": 826
+    },
+    "touchArrival": {
+      "x": 790,
+      "y": 849
+    },
+    "movementFrames": 26,
+    "returnPath": "/student/dashboard"
+  },
+  "browser": "158.0.8127.37",
+  "playwright": "1.56.1",
+  "breakpoint": [
+    {
+      "width": 901,
+      "desktopMenuVisible": true,
+      "sameElement": true
+    },
+    {
+      "width": 900,
+      "desktopMenuVisible": false,
+      "sameElement": true
+    },
+    {
+      "width": 901,
+      "desktopMenuVisible": true,
+      "sameElement": true
+    }
+  ],
+  "status": "PASS",
+  "finishedAt": "2026-11-30T01:35:56.542Z"
+}

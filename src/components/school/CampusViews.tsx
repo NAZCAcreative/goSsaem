@@ -6,8 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, BookOpen, ChevronDown, Heart, MapPin, MessageCircle, Smile, Sparkles, Users } from 'lucide-react';
 import { campusRooms, type CampusRoom } from '@/lib/campus/rooms';
 import type { SchoolStudent } from '@/lib/school-identity';
-import { CampusEntranceButton, SchoolTopBar, StudentAvatar, useSchoolLanguage } from './SchoolUI';
-import { SchoolShell } from './WorkspaceShell';
+import { CampusEntranceButton, StudentAvatar, useSchoolLanguage } from './SchoolUI';
 import { SchoolIdentityBoundary } from './SchoolIdentityBoundary';
 import styles from './Workspace.module.css';
 
@@ -28,7 +27,7 @@ export function CampusRoomCard({ room, preview }: { room: CampusRoom; preview: b
 
 export function CampusDirectory({ preview }: { preview: boolean }) {
   const { t } = useSchoolLanguage();
-  return <SchoolShell active="campus"><main className={styles.sections}>
+  return <main className={styles.sections}>
     <header className={styles.directoryHero}>
       <div><p className={styles.eyebrow}><MapPin size={15} aria-hidden />{t('Campus directory', '학교 공간 안내')}</p>
         <h1>{t('Virtual Campus', '가상 캠퍼스')}</h1>
@@ -38,16 +37,15 @@ export function CampusDirectory({ preview }: { preview: boolean }) {
       <div className={styles.directoryMap} aria-hidden="true" />
     </header>
     <div className={styles.roomGrid}>{campusRooms.map(room => <CampusRoomCard key={room.id} room={room} preview={preview} />)}</div>
-  </main></SchoolShell>;
+  </main>;
 }
 
 export function CampusPreview({ room, student, profileError }: { room: CampusRoom; student: SchoolStudent | null; profileError: boolean }) {
-  const { lang, t } = useSchoolLanguage();
+  const { t } = useSchoolLanguage();
   const router = useRouter();
   const title = t(room.name, room.ko);
   const art = room.id === 'plaza' ? '/campus/maps/plaza.webp' : '/campus/rooms/' + room.id + '.webp';
-  return <div className={'school-v2 ' + styles.frame} lang={lang}><SchoolTopBar compact />
-    <main className={styles.preview}>
+  return <main className={styles.preview}>
       <header className={styles.previewHead}>
         <div><p className={styles.eyebrow}>{t('Development preview', '개발 프리뷰')}</p><h1>{title}</h1></div>
         {room.id === 'plaza' && <Link className={styles.pill} href="/student/campus/plaza" prefetch={false}>{t('Enter campus', '캠퍼스 입장')}</Link>}
@@ -81,6 +79,5 @@ export function CampusPreview({ room, student, profileError }: { room: CampusRoo
           </div><p>{t('Available with campus characters in a later phase.', '캐릭터 감정 표현은 후속 단계에서 열려요.')}</p></section>}
         </aside>
       </div>
-    </main>
-  </div>;
+  </main>;
 }

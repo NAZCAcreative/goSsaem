@@ -1,31 +1,28 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { ArrowRight, BookOpen, CalendarDays, Clock, Flag, Leaf, Map, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { SchoolStudent } from '@/lib/school-identity';
 import type { WorkspaceData } from '@/lib/queries/schoolDashboard';
 import { formatLessonTime } from '@/lib/time';
 import { SchoolCard, SchoolEmptyState, SchoolLoadingState, StudentAvatar, useSchoolLanguage } from './SchoolUI';
-import { SchoolShell } from './WorkspaceShell';
 import styles from './Workspace.module.css';
 
 function DataIssue() {
-  const router = useRouter();
   const { t } = useSchoolLanguage();
   return <div className={styles.issue} role="alert">{t('This information could not be loaded.', '정보를 불러오지 못했어요.')}
-    <button type="button" onClick={() => router.refresh()}>{t('Try again', '다시 확인')}</button></div>;
+    <button type="button" onClick={() => window.location.reload()}>{t('Try again', '다시 확인')}</button></div>;
 }
 
 export function WorkspaceAuthIssue() {
   const { t } = useSchoolLanguage();
-  return <SchoolShell active="school"><main className={styles.section}><h1>{t('My School', '나의 학교')}</h1><DataIssue /></main></SchoolShell>;
+  return <main className={styles.section}><h1>{t('My School', '나의 학교')}</h1><DataIssue /></main>;
 }
 
 export function WorkspaceLoading() {
   const { t } = useSchoolLanguage();
-  return <SchoolShell active="school"><main><SchoolLoadingState>{t('Opening your school…', '학교를 여는 중이에요…')}</SchoolLoadingState></main></SchoolShell>;
+  return <main><SchoolLoadingState>{t('Opening your school…', '학교를 여는 중이에요…')}</SchoolLoadingState></main>;
 }
 
 function Panel({ title, href, action, children }: { title: string; href?: string; action?: string; children: ReactNode }) {
@@ -52,7 +49,7 @@ export function WorkspaceDashboard({ student, data, plazaOpen }: { student: Scho
   const recent = data.learning.data?.lessons.slice(0, 3) || [];
   const attendance = data.learning.data?.lessons.filter(row => row.attendance).slice(0, 3) || [];
   const attendanceLabels = { present: t('Present', '출석'), late: t('Late', '지각'), absent: t('Absent', '결석') };
-  return <SchoolShell active="school"><main className={styles.sections}>
+  return <main className={styles.sections}>
     <header className={styles.welcome}>
       <div><StudentAvatar name={student.name} imageUrl={student.avatarUrl} />
         <h1>{t('Welcome back,', '다시 만나 반가워요,')}<br />{student.name}{t('.', '님.')}</h1>
@@ -96,5 +93,5 @@ export function WorkspaceDashboard({ student, data, plazaOpen }: { student: Scho
         <div className={styles.future}><Users aria-hidden size={20} /><div><h3>{t('Friends & clubs', '친구와 동아리')}</h3><p>{t('Class groups, friends and clubs are coming in a later phase.', '반 배정·친구·동아리는 후속 단계에서 열려요.')}</p></div></div>
       </div>
     </section>
-  </main></SchoolShell>;
+  </main>;
 }

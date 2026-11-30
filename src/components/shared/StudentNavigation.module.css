@@ -409,3 +409,16 @@
     transition: none !important;
   }
 }
+.schoolLanguage { display: inline-flex; }
+@media (min-width: 901px) {
+  .header[data-school-navigation] { position: relative; background: var(--school-ivory); border-color: var(--school-line); backdrop-filter: none; }
+  .header[data-school-navigation] .inner { max-width: 1550px; min-height: 0; padding: 15px clamp(16px,4.5vw,76px); }
+  .header[data-school-navigation] .navigation, .header[data-school-navigation] .mobileSearch { display: none; }
+}
+@media (max-width: 900px) {
+  .header[data-school-navigation=service] .schoolLanguage { display: none; }
+  .header[data-school-navigation=school] { background: var(--school-ivory); border-color: var(--school-line); }
+  .header[data-school-navigation=school] .inner { min-height: 0; padding: 9px clamp(16px,4.5vw,76px); }
+  .header[data-school-navigation=school] .navigation,
+  .header[data-school-navigation=school] .actions > :not(.schoolLanguage) { display: none; }
+}

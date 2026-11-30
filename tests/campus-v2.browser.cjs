@@ -176,6 +176,26 @@ async function captureScreens(guest, signedIn) {
   }
 }
 
+// Exercise fresh HTML repeatedly. A single client-side visit cannot expose a first-render race.
+async function verifyRepeatedEntry(browser) {
+  const errors = [];
+  const guest = await openPage(browser, errors);
+  const studentPage = await openPage(browser, errors);
+  const adminPage = await openPage(browser, errors);
+  await signIn(studentPage, student);
+  await signIn(adminPage, operator);
+  for (let round = 1; round <= 18; round++) {
+    await visit(studentPage, '/student/payment?enrollment=' + enrollmentId);
+    await studentPage.getByRole('heading', { name: teacher.name + '쌤' }).waitFor();
+    await visit(guest, '/student/campus/preview');
+    await guest.getByRole('heading', { level: 1, name: 'Campus Plaza' }).waitFor();
+    await visit(adminPage, '/admin?section=members');
+    await adminPage.getByRole('heading', { name: '운영 관리' }).waitFor();
+    assert.deepEqual(errors, [], 'Console or page errors during fresh entry round ' + round);
+  }
+  console.log('Verified 54 fresh documents across student payment, campus preview and admin');
+}
+
 async function verifyBrowser(browser) {
   const errors = [];
   const guest = await openPage(browser, errors);
@@ -293,7 +313,8 @@ async function verifyBrowser(browser) {
     next = await openApp();
     const chrome = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
     browser = await chromium.launch({ executablePath: fs.existsSync(chrome) ? chrome : undefined });
-    await verifyBrowser(browser);
+    if (process.argv.includes('--repeat-entry')) await verifyRepeatedEntry(browser);
+    else await verifyBrowser(browser);
     if (!development) {
       // Even a locally preview-enabled bundle must deny this route on a production host.
       const guardPort = 33854;

@@ -57,7 +57,7 @@ export function SchoolTopBar({ compact = false }: { compact?: boolean }) {
   const path = usePathname();
   const student = useAuthStore(s => s.isHydrated && s.user?.role === 'student');
   return <header className="school-bar"><div className="school-bar-inner">
-    <SchoolBrand />
+    <SchoolBrand href={compact && student ? '/student/dashboard' : '/student'} />
     {!compact && <nav aria-label={t('School navigation', '학교 메뉴')} className="school-links">
       <Link href="/student/search">{t('Find classes', '수업 찾기')}</Link>
       <Link href="/student/teachers">{t('Our teachers', '쌤 찾기')}</Link>

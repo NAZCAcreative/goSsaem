@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { Suspense } from 'react';
 import './globals.css';
 import { Providers } from './providers';
 import { BottomNavigation } from '@/components/shared/BottomNavigation';
@@ -8,6 +9,7 @@ import { ToastHost } from '@/components/shared/Toast';
 import { AlertDialogHost } from '@/components/shared/AlertDialog';
 import { TeacherWorkspaceFrame } from '@/components/shared/TeacherWorkspaceFrame';
 import { AccountRestrictionNotice } from '@/components/shared/AccountRestrictionNotice';
+import { PageLoading } from '@/components/shared/PageLoading';
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', interactiveWidget: 'resizes-content' };
 
@@ -30,7 +32,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Providers>
           <TopNavigation />
           <AccountRestrictionNotice />
-          <TeacherWorkspaceFrame>{children}</TeacherWorkspaceFrame>
+          <TeacherWorkspaceFrame>
+            <Suspense fallback={<PageLoading />}>{children}</Suspense>
+          </TeacherWorkspaceFrame>
           <BottomNavigation />
           <ChatFab />
           <ToastHost />

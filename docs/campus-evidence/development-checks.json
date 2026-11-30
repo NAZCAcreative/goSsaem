@@ -112,5 +112,45 @@
       }
     ],
     "scopeLimits": ["Mobile Chrome touch emulation", "Digital audio samples measured before physical output"]
+  },
+  "fixedDashboardNavigation": {
+    "dateKst": "2026-11-30",
+    "verification": "workspace-playwright.json",
+    "independentDesktopNavigationStates": [24, 25],
+    "independentBrowserErrors": 0,
+    "firstDesktopWidth": 901,
+    "rightPaneScrollPx": [448, 550],
+    "sidebarScrollPx": [0, 0],
+    "documentScrollPx": [0, 0],
+    "mobileMapWidthPx": 376,
+    "staticChecks": ["npm run lint", "npm run type-check", "npm run build"],
+    "unitTestsPassed": 141,
+    "dashboardDataRecovery": {
+      "failedRequestsInjected": 7,
+      "restoredOnFirstClick": 7,
+      "browserErrors": 0
+    },
+    "freshDocumentRegression": {
+      "command": "node tests/campus-v2.browser.cjs --repeat-entry",
+      "routes": ["/student/payment", "/student/campus/preview", "/admin"],
+      "entriesPerRoute": 18,
+      "verifiedDocuments": 54,
+      "browserErrors": 0
+    },
+    "mapRegression": {
+      "command": "node tests/plaza-walk.browser.cjs",
+      "result": "passed",
+      "finishedAt": "2026-11-30T01:13:08.715Z",
+      "desktopAndMobileCafe": [1234, 653],
+      "desktopAndMobileClassroom": [705, 455],
+      "browserOrHttpErrors": 0
+    },
+    "twoStudentChatRegression": {
+      "command": "node tests/plaza-seat-sound.browser.cjs",
+      "result": "passed",
+      "finishedAt": "2026-11-30T01:10:48.635Z",
+      "checkGroups": 9,
+      "browserOrHttpErrors": 0
+    }
   }
 }

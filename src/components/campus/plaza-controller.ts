@@ -200,7 +200,8 @@ export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Mot
   stage.addEventListener('lostpointercapture', () => { drag = null; }, { signal });
 
   window.addEventListener('keydown', event => {
-    const target = event.target as HTMLElement;
+    const target = event.target;
+    if (!(target instanceof HTMLElement) || (target !== document.body && !target.closest('[data-campus-plaza]'))) return;
     if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey || target.isContentEditable ||
       target.closest('input, textarea, select, dialog, [role="dialog"]') || document.querySelector('dialog[open]')) return;
     if (event.code === 'Space' && target === stage) { event.preventDefault(); if (!event.repeat) wave(); return; }
