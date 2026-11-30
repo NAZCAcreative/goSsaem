@@ -1,0 +1,38 @@
+{
+  "hana-sit-sheet.webp": {
+    "reference": [
+      "hana-spring-sheet.webp",
+      "hana-tied-spring-sheet.webp",
+      "hana-jacket-sheet.webp",
+      "hana-tied-jacket-sheet.webp"
+    ],
+    "referenceArrangement": "Front panel of each named source arranged in reading order in a 2×2 grid.",
+    "tool": "built-in ImageGen",
+    "transparent_background": true,
+    "prompt": "Use case: identity-preserve. Asset type: transparent seated game poses for a modular clay avatar. Source image is the editing target and a costume guide showing FOUR HANA OUTFITS in a 2×2 grid. In all four cells replace the standing pose with one identical, naturally grounded FRONT-FACING CROSS-LEGGED sitting pose. She sits directly on the ground as if at a Korean courtyard picnic, spine upright, hips low, both knees bent outward to left and right, two folded shins crossing before her and TWO SHOES clearly visible below the knees from the front. Hands are gently clasped together in front of her lower tummy with the wrists ABOVE the jacket hem so her bent legs and different shoes remain unobscured. No sitting apparatus or surface. Use one unchanging front orthographic camera slightly above eye-line, subtle upper-left light, rounded matte felt/clay model, cheeks, eyes, bob/ponytail, proportions and exact wardrobe from the corresponding cell. Her head stays full round size; bent legs cause the lower silhouette to widen into a grounded triangle. Identical lower-body bone pose and elbow placement in all four cells. Upper left: green beret, chestnut bob, coral cardigan, pleated cream skirt draped modestly over thighs, visible cream socks and brown Mary Jane loafers. Upper right: long chestnut ponytail without hat, same coral cardigan, denim shorts and olive/cream lace-up sneakers. Lower left: green beret and bob, chestnut chore jacket with brass buttons, cream skirt and brown shoes. Lower right: ponytail, chestnut jacket, denim shorts and olive sneakers. Transparent 2 by 2 production sprite sheet, clean regular gutters, exactly four entire complete figures, all at identical scale, level feet, same centered seated attitude. No extra props, cushions, mats, furniture, floor, external shadow, labels, text, UI or scenery, genuine transparent alpha and clean edges."
+  },
+  "hana-sit-shoes-sheet.webp": {
+    "reference": "hana-sit-sheet.webp",
+    "tool": "built-in ImageGen",
+    "transparent_background": true,
+    "prompt": "Use case: precise image edit with identity preservation. The input is a 2×2 transparent seated character sheet. Keep its existing canvas, cell registration, hair, face, camera, bodies, costumes, hands, skirt/shorts, socks, foot locations and scale exactly as supplied. Only replace the two shoes worn in each cell. In BOTH cells of the LEFT column make the shoes olive green and cream low-top lace-up campus sneakers with ivory toe caps and clearly defined laces. In BOTH cells of the RIGHT column make the shoes chestnut Mary Jane shoes with a dark T-strap, rounded brown toes, brown soles and an opening showing the ivory sock. Keep the front-facing cross-legged sitting geometry and show two whole shoes touching or crossing in front of the bent knees exactly where they were before, no kneeling or standing feet. Preserve the original lighting, rounded matte clay, full visible figure with true transparent background, clean cutout, regular gutter. No new objects, marks, text, ground, cast shadow, padding, or border."
+  },
+  "ken-sit-sheet.webp": {
+    "reference": [
+      "ken-spring-sheet.webp",
+      "ken-tied-spring-sheet.webp",
+      "ken-jacket-sheet.webp",
+      "ken-tied-jacket-sheet.webp"
+    ],
+    "referenceArrangement": "Front panel of each named source arranged in reading order in a 2×2 grid.",
+    "tool": "built-in ImageGen",
+    "transparent_background": true,
+    "prompt": "Use case: identity-preserve. Production sprite sheet for a cozy miniature game. Precise edit of the supplied 2-by-2 grid showing four KEN costume variants. Pose every figure sitting CROSS-LEGGED directly on the floor in the exact same natural position. Hips on the ground, spine upright, knees bent out widely, both shins visibly cross before the body, shoe of EACH foot visible in front of the knees. Hold both little hands softly together over the lower abdomen, wrists higher than the shirt hem, so his feet and shoes remain visible. Use a single fixed, slightly high, FRONT camera for every figure and keep identical center alignment and scale, bone positions and expression. True organic cross-legged anatomy with folded legs rather than shortening his stature. Keep the original clay sculpt, face, apricot skin, tactile felt, honey blond hair, proportions and soft upper-left light. EXACT WARDROBE: upper left curly short blond Ken in dusty blue hoodie, beige shorts and cream/slate lace-up sneakers; upper right tied blond topknot Ken, same blue hoodie, ivory pleated skirt modestly draped over bent thighs, brown leather loafers; lower left curly short Ken, brass-button warm brown jacket, beige shorts and cream/slate sneakers; lower right tied blond hair, brown jacket, ivory pleated skirt and brown loafers. No hats. All FOUR rounded figures completely visible and very well separated in equal grid cells on a genuine transparent background. No props, stools, carpets, furniture, ground planes, text, frame, numbers, shadows outside the silhouettes or class scenery. Uniform orthographic scale; two distinct knees and separate feet read at small size."
+  },
+  "ken-sit-shoes-sheet.webp": {
+    "reference": "ken-sit-sheet.webp",
+    "tool": "built-in ImageGen",
+    "transparent_background": true,
+    "prompt": "Use case: precise image edit with identity preservation. The input is a 2×2 transparent seated character sheet. Keep its existing canvas, cell registration, hair, face, camera, bodies, costumes, hands, skirt/shorts, socks, foot locations and scale exactly as supplied. Only replace the two shoes worn in each cell. In BOTH cells of the LEFT column make the shoes warm brown leather round-toed campus loafers with a simple instep band and low brown sole. In BOTH cells of the RIGHT column make the shoes slate blue and ivory low-top campus sneakers with rolled ivory toe caps and cream laces. Keep the front-facing cross-legged sitting geometry and show two whole shoes touching or crossing in front of the bent knees exactly where they were before, no kneeling or standing feet. Preserve the original lighting, rounded matte clay, full visible figure with true transparent background, clean cutout, regular gutter. No new objects, marks, text, ground, cast shadow, padding, or border."
+  }
+}

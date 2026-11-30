@@ -21,7 +21,10 @@
 .chat { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 14px 15px; }
 .chatHead > span { gap: 6px; }
 .chatHead h3 { font-size: .94rem; font-weight: 800; }
-.chatHead > small { color: var(--muted); font-size: .69rem; }
+.chatHead > small { margin-left: auto; color: var(--muted); font-size: .69rem; }
+.sound { display: grid; place-items: center; min-width: 35px; min-height: 35px; margin-left: 5px; border-radius: 50%; color: var(--muted); }
+.sound[aria-pressed=true] { color: var(--pine); }
+.sound:hover, .sound:focus-visible { background: var(--moss); }
 .log { min-height: 48px; flex: 1; overflow: auto; overscroll-behavior: contain; padding: 3px 1px; list-style: none; display: flex; flex-direction: column; gap: 9px; margin: 0; }
 .empty { color: #5e7259; background: #f3f2e7; padding: 10px 13px; border-radius: 10px; font-size: .78rem; }
 .line { align-self: flex-start; max-width: 93%; }
@@ -44,4 +47,5 @@
   .roster { max-height: 80px; }
   .chat { padding: 8px 0 1px; min-height: 160px; }
   .composer input { font-size: 16px; }
+  .sound { min-width: 44px; min-height: 44px; }
 }

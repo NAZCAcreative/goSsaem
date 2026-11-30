@@ -71,5 +71,46 @@
     "20 concurrent browser clients walking and chatting",
     "Moving between plaza and playable indoor rooms",
     "Coin purchases and item ownership"
-  ]
+  ],
+  "seatedChatVerification": {
+    "dateKst": "2026-11-30",
+    "unit": { "command": "npm test", "passed": 141, "failed": 0 },
+    "staticChecks": { "npm run lint": "passed", "npm run type-check": "passed", "npm run build": "passed" },
+    "avatar": {
+      "command": "node tests/plaza-avatar.browser.cjs",
+      "standingAndWalkingCombinations": 42,
+      "standingSeatedPairs": 6,
+      "editablePartsPerModel": 8,
+      "textureRequestsBeforeSitting": 0,
+      "evidence": "../../public/campus/plaza/students/sources/seated-at-140.webp"
+    },
+    "twoStudentChat": {
+      "command": "node tests/plaza-seat-sound.browser.cjs",
+      "finishedAt": "2026-11-30T00:53:31.003Z",
+      "result": "passed",
+      "browserOrHttpErrors": 0,
+      "evidence": "seat-sound-playwright.json",
+      "desktop": "seat-desktop.webp",
+      "mobile": "seat-mobile.webp"
+    },
+    "regressions": [
+      {
+        "command": "node tests/plaza-social.browser.cjs",
+        "finishedAt": "2026-11-30T00:50:13.944Z",
+        "result": "passed",
+        "checks": 12,
+        "browserOrHttpErrors": 0
+      },
+      {
+        "command": "node tests/plaza-walk.browser.cjs",
+        "finishedAt": "2026-11-30T00:51:57.368Z",
+        "result": "passed",
+        "browserOrHttpErrors": 0,
+        "desktopAndMobileCafe": [1234, 653],
+        "desktopAndMobileClassroom": [705, 455],
+        "desktopAndMobileReturn": "/student/dashboard"
+      }
+    ],
+    "scopeLimits": ["Mobile Chrome touch emulation", "Digital audio samples measured before physical output"]
+  }
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ChevronDown, Flower2, MessageCircle, Send } from 'lucide-react';
+import { ChevronDown, Flower2, MessageCircle, Send, Volume2, VolumeX } from 'lucide-react';
 import { CHAT_LENGTH, PLAZA_CAPACITY, type PlazaMember, type PlazaMessage } from '@/lib/campus/plaza-protocol';
 import type { ConnectionState } from './usePlazaRoom';
 import { AvatarPortrait } from './PlazaAvatar';
@@ -27,14 +27,25 @@ export function PlazaRoster({ members, self, status, retry }: {
   </div>;
 }
 
-export function PlazaChat({ self, messages, status, send }: {
+export function PlazaChat({ self, messages, status, send, soundEnabled, onToggleSound }: {
   self: string; messages: PlazaMessage[]; status: ConnectionState; send: (text: string) => Promise<boolean>;
+  soundEnabled: boolean; onToggleSound: () => void;
 }) {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const composing = useRef(false), busy = useRef(false), follow = useRef(true);
   const log = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const list = log.current!;
+    // The mobile log first mounts inside a closed native dialog. Its readable
+    // height also changes when the on-screen keyboard opens or closes.
+    const observer = new ResizeObserver(() => {
+      if (follow.current && list.clientHeight) list.scrollTop = list.scrollHeight;
+    });
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, []);
   useEffect(() => {
     if (log.current && (follow.current || messages[messages.length - 1]?.studentId === self)) log.current.scrollTop = log.current.scrollHeight;
   }, [messages, self]);
@@ -53,7 +64,10 @@ export function PlazaChat({ self, messages, status, send }: {
     if (!composing.current) void submit(text, true);
   }
   return <section className={styles.chat} data-plaza-chat="" aria-label="광장 채팅 · Plaza chat">
-    <div className={styles.chatHead}><span><MessageCircle size={16} /><h3>캠퍼스 채팅</h3></span><small>광장 · Plaza</small></div>
+    <div className={styles.chatHead}><span><MessageCircle size={16} /><h3>캠퍼스 채팅</h3></span>
+      <small>광장 · Plaza</small><button type="button" className={styles.sound} data-chat-sound="" aria-pressed={soundEnabled}
+        aria-label="채팅 효과음 · Chat sound" title={soundEnabled ? '효과음 끄기 · Mute' : '효과음 켜기 · Unmute'} onClick={onToggleSound}>
+        {soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}</button></div>
     <ol ref={log} className={styles.log} aria-label="채팅 기록" aria-live="polite" aria-relevant="additions"
       onScroll={event => { const el = event.currentTarget; follow.current = el.scrollHeight - el.clientHeight - el.scrollTop < 36; }}>
       {!messages.length && <li className={styles.empty}>광장에서 첫인사를 건네 보세요.<small>Say hello to a classmate.</small></li>}

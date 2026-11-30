@@ -1,0 +1,584 @@
+{
+  "origin": "http://127.0.0.1:3005",
+  "browserErrors": [],
+  "captures": [
+    "dashboard-menu.webp",
+    "plaza-dashboard-menu.webp",
+    "seat-mobile.webp",
+    "seat-mobile-left-edge.webp",
+    "seat-desktop.webp",
+    "seat-sound-sheet.webp"
+  ],
+  "checks": {
+    "activation": {
+      "defaultOn": true,
+      "beforeGesture": [
+        {
+          "count": 1,
+          "tones": [
+            {
+              "type": "sine",
+              "context": "running"
+            }
+          ],
+          "peak": 0.06745,
+          "peakDbFS": -23.42,
+          "rms": 0.0135,
+          "startHz": 544,
+          "endHz": 610,
+          "activeMs": 151,
+          "sampleRate": 44100,
+          "positiveCrossingsPerSecond": 576
+        },
+        {
+          "count": 0,
+          "tones": [],
+          "peak": 0,
+          "peakDbFS": null,
+          "rms": 0,
+          "startHz": 0,
+          "endHz": 0,
+          "activeMs": 0,
+          "sampleRate": 0,
+          "positiveCrossingsPerSecond": 0
+        }
+      ],
+      "history": "104",
+      "newTabUserActivation": false,
+      "seatedPeerOnJoin": true
+    },
+    "newestOnFirstOpen": {
+      "lastId": "105",
+      "latestText": "오늘 날씨가 참 좋네요.",
+      "messages": 51,
+      "itemTop": 681.88,
+      "itemBottom": 730.14,
+      "portTop": 482.59,
+      "portBottom": 733.59,
+      "offsetFromEnd": 0
+    },
+    "mobileBubbleEdges": {
+      "rightEdge": {
+        "stageLeft": 7,
+        "stageRight": 383,
+        "headX": 326.19,
+        "leftGap": 180.68,
+        "rightGap": 7,
+        "tailFromHeadPx": -0.01,
+        "text": "여기 앉아서 한국어로 이야기해 볼까요?",
+        "worldLeft": -414.77,
+        "worldTop": -133.12,
+        "worldWidth": 1351.68,
+        "sourceWidth": 1536,
+        "worldTransform": "matrix(0.88, 0, 0, 0.88, -421.77, -199.12)",
+        "bubbleWidth": 188.32,
+        "shift": "-50.39773488802115px",
+        "inlineTranslate": "-50.3977px",
+        "computedTranslate": "-50.3977px",
+        "tailLeft": "152.391px"
+      },
+      "leftEdge": {
+        "stageLeft": 7,
+        "stageRight": 383,
+        "headX": 49,
+        "leftGap": 7,
+        "rightGap": 180.68,
+        "tailFromHeadPx": -0.01,
+        "text": "여기 앉아서 한국어로 이야기해 볼까요?",
+        "worldLeft": -691.96,
+        "worldTop": -133.12,
+        "worldWidth": 1351.68,
+        "sourceWidth": 1536,
+        "worldTransform": "matrix(0.88, 0, 0, 0.88, -698.96, -199.12)",
+        "bubbleWidth": 188.32,
+        "shift": "67.2273020431524px",
+        "inlineTranslate": "67.2273px",
+        "computedTranslate": "67.2273px",
+        "tailLeft": "34.7656px"
+      },
+      "centerButton": {
+        "events": [
+          {
+            "type": "pointerdown",
+            "trusted": true
+          },
+          {
+            "type": "touchstart",
+            "trusted": true
+          },
+          {
+            "type": "pointerup",
+            "trusted": true
+          },
+          {
+            "type": "touchend",
+            "trusted": true
+          }
+        ],
+        "disabled": false,
+        "focus": "Campus Plaza · 바닥을 눌러 이동 · Click to walk, drag to look around, or use arrow keys",
+        "world": "translate3d(-421.79px, -199.12px, 0px) scale(0.88)",
+        "own": [
+          "755.00",
+          "842.00"
+        ]
+      },
+      "recentered": {
+        "stageLeft": 7,
+        "stageRight": 383,
+        "headX": 326.17,
+        "leftGap": 180.68,
+        "rightGap": 7,
+        "tailFromHeadPx": -0.01,
+        "text": "여기 앉아서 한국어로 이야기해 볼까요?",
+        "worldLeft": -414.79,
+        "worldTop": -133.12,
+        "worldWidth": 1351.68,
+        "sourceWidth": 1536,
+        "worldTransform": "matrix(0.88, 0, 0, 0.88, -421.79, -199.12)",
+        "bubbleWidth": 188.32,
+        "shift": "-50.37498542056835px",
+        "inlineTranslate": "-50.375px",
+        "computedTranslate": "-50.375px",
+        "tailLeft": "152.359px"
+      },
+      "zoomed": {
+        "stageLeft": 7,
+        "stageRight": 383,
+        "headX": 356.33,
+        "leftGap": 137.37,
+        "rightGap": 7,
+        "tailFromHeadPx": 0,
+        "text": "여기 앉아서 한국어로 이야기해 볼까요?",
+        "worldLeft": -555.05,
+        "worldTop": -340.38,
+        "worldWidth": 1662.57,
+        "sourceWidth": 1536,
+        "worldTransform": "matrix(1.0824, 0, 0, 1.0824, -562.05, -406.38)",
+        "bubbleWidth": 231.63,
+        "shift": "-88.82814257845604px",
+        "inlineTranslate": "-88.8281px",
+        "computedTranslate": "-88.8281px",
+        "tailLeft": "190.828px"
+      },
+      "resized": {
+        "stageLeft": 7,
+        "stageRight": 423,
+        "headX": 376.33,
+        "leftGap": 177.37,
+        "rightGap": 7,
+        "tailFromHeadPx": -0.01,
+        "text": "여기 앉아서 한국어로 이야기해 볼까요?",
+        "worldLeft": -535.05,
+        "worldTop": -372.38,
+        "worldWidth": 1662.57,
+        "sourceWidth": 1536,
+        "worldTransform": "matrix(1.0824, 0, 0, 1.0824, -542.05, -438.38)",
+        "bubbleWidth": 231.63,
+        "shift": "-70.35068446773613px",
+        "inlineTranslate": "-70.3507px",
+        "computedTranslate": "-70.3507px",
+        "tailLeft": "172.344px"
+      },
+      "zoomRatio": 1.23
+    },
+    "liveSounds": {
+      "hanaMessage": "106",
+      "hanaSendKenReceive": [
+        {
+          "count": 1,
+          "tones": [
+            {
+              "type": "sine",
+              "context": "running"
+            }
+          ],
+          "peak": 0.06745,
+          "peakDbFS": -23.42,
+          "rms": 0.0162,
+          "startHz": 544,
+          "endHz": 610,
+          "activeMs": 151,
+          "sampleRate": 44100,
+          "positiveCrossingsPerSecond": 570
+        },
+        {
+          "count": 1,
+          "tones": [
+            {
+              "type": "sine",
+              "context": "running"
+            }
+          ],
+          "peak": 0.07238,
+          "peakDbFS": -22.81,
+          "rms": 0.01433,
+          "startHz": 779,
+          "endHz": 701,
+          "activeMs": 197,
+          "sampleRate": 44100,
+          "positiveCrossingsPerSecond": 694
+        }
+      ],
+      "kenMessage": "107",
+      "hanaReceiveKenSend": [
+        {
+          "count": 1,
+          "tones": [
+            {
+              "type": "sine",
+              "context": "running"
+            }
+          ],
+          "peak": 0.07238,
+          "peakDbFS": -22.81,
+          "rms": 0.017,
+          "startHz": 768,
+          "endHz": 700,
+          "activeMs": 209,
+          "sampleRate": 44100,
+          "positiveCrossingsPerSecond": 689
+        },
+        {
+          "count": 1,
+          "tones": [
+            {
+              "type": "sine",
+              "context": "running"
+            }
+          ],
+          "peak": 0.06745,
+          "peakDbFS": -23.42,
+          "rms": 0.01438,
+          "startHz": 546,
+          "endHz": 612,
+          "activeMs": 151,
+          "sampleRate": 44100,
+          "positiveCrossingsPerSecond": 576
+        }
+      ]
+    },
+    "posture": {
+      "standing": [
+        {
+          "motion": "idle",
+          "x": 842,
+          "y": 826,
+          "heightPx": 116.74,
+          "opaqueArtHeight": 116.32,
+          "opaqueTop": 5,
+          "nameToHeadPx": 1.41,
+          "bubbleToHeadPx": 27.88
+        },
+        {
+          "motion": "idle",
+          "x": 842,
+          "y": 826,
+          "heightPx": 144.77,
+          "opaqueArtHeight": 144.24,
+          "opaqueTop": 5,
+          "nameToHeadPx": 1.75,
+          "bubbleToHeadPx": 34.57
+        }
+      ],
+      "seated": [
+        {
+          "motion": "sit",
+          "x": 842,
+          "y": 826,
+          "heightPx": 94.67,
+          "opaqueArtHeight": 94.24,
+          "opaqueTop": 57,
+          "nameToHeadPx": 1.4,
+          "bubbleToHeadPx": 27.87
+        },
+        {
+          "motion": "sit",
+          "x": 842,
+          "y": 826,
+          "heightPx": 117.39,
+          "opaqueArtHeight": 116.87,
+          "opaqueTop": 57,
+          "nameToHeadPx": 1.74,
+          "bubbleToHeadPx": 34.56
+        }
+      ],
+      "speaking": [
+        {
+          "motion": "sit",
+          "x": 842,
+          "y": 826,
+          "heightPx": 94.67,
+          "opaqueArtHeight": 94.24,
+          "opaqueTop": 57,
+          "nameToHeadPx": 1.4,
+          "bubbleToHeadPx": 27.87
+        },
+        {
+          "motion": "sit",
+          "x": 842,
+          "y": 826,
+          "heightPx": 117.39,
+          "opaqueArtHeight": 116.87,
+          "opaqueTop": 57,
+          "nameToHeadPx": 1.74,
+          "bubbleToHeadPx": 34.56
+        }
+      ],
+      "sameWorldAnchor": true,
+      "persistedDuringChatAndEquip": true,
+      "simultaneousBubbles": {
+        "overlapPx2": 0,
+        "verticalGapPx": 4.97
+      }
+    },
+    "movementCancelsSit": {
+      "standButtonWorld": {
+        "x": 842,
+        "y": 826
+      },
+      "desktopClick": {
+        "x": 825,
+        "y": 860
+      },
+      "desktopArrow": {
+        "x": 885,
+        "y": 860
+      },
+      "mobileTap": {
+        "x": 740,
+        "y": 848
+      }
+    },
+    "repeatedSpeech": {
+      "text": "벚꽃이 참 예쁘네요.",
+      "ids": [
+        "108",
+        "109"
+      ],
+      "remoteBubbleReplaced": true,
+      "tonesPerClientPerMessage": 1
+    },
+    "settings": {
+      "mutedReceive": [
+        {
+          "count": 1,
+          "tones": [
+            {
+              "type": "sine",
+              "context": "running"
+            }
+          ],
+          "peak": 0.06745,
+          "peakDbFS": -23.42,
+          "rms": 0.0116,
+          "startHz": 546,
+          "endHz": 612,
+          "activeMs": 151,
+          "sampleRate": 44100,
+          "positiveCrossingsPerSecond": 563
+        },
+        {
+          "count": 0,
+          "tones": [],
+          "peak": 0,
+          "peakDbFS": null,
+          "rms": 0,
+          "startHz": 0,
+          "endHz": 0,
+          "activeMs": 0,
+          "sampleRate": 0,
+          "positiveCrossingsPerSecond": 0
+        }
+      ],
+      "mutedSend": [
+        {
+          "count": 1,
+          "tones": [
+            {
+              "type": "sine",
+              "context": "running"
+            }
+          ],
+          "peak": 0.08814,
+          "peakDbFS": -21.1,
+          "rms": 0.01865,
+          "startHz": 767,
+          "endHz": 698,
+          "activeMs": 197,
+          "sampleRate": 44100,
+          "positiveCrossingsPerSecond": 709
+        },
+        {
+          "count": 0,
+          "tones": [],
+          "peak": 0,
+          "peakDbFS": null,
+          "rms": 0,
+          "startHz": 0,
+          "endHz": 0,
+          "activeMs": 0,
+          "sampleRate": 0,
+          "positiveCrossingsPerSecond": 0
+        }
+      ],
+      "mutedPreferenceAfterReload": true,
+      "reconnectedMessage": "112",
+      "reconnected": [
+        {
+          "count": 1,
+          "tones": [
+            {
+              "type": "sine",
+              "context": "running"
+            }
+          ],
+          "peak": 0.06745,
+          "peakDbFS": -23.42,
+          "rms": 0.01625,
+          "startHz": 544,
+          "endHz": 607,
+          "activeMs": 151,
+          "sampleRate": 44100,
+          "positiveCrossingsPerSecond": 590
+        },
+        {
+          "count": 0,
+          "tones": [],
+          "peak": 0,
+          "peakDbFS": null,
+          "rms": 0,
+          "startHz": 0,
+          "endHz": 0,
+          "activeMs": 0,
+          "sampleRate": 0,
+          "positiveCrossingsPerSecond": 0
+        }
+      ],
+      "newestOnRecovery": {
+        "lastId": "112",
+        "latestText": "연결되면 광장에서 다시 만나요.",
+        "messages": 58,
+        "itemTop": 682.73,
+        "itemBottom": 731,
+        "portTop": 482.59,
+        "portBottom": 733.59,
+        "offsetFromEnd": 0
+      },
+      "scrolledAwayPx": 3067,
+      "newestOnReopen": {
+        "lastId": "112",
+        "latestText": "연결되면 광장에서 다시 만나요.",
+        "messages": 58,
+        "itemTop": 682.73,
+        "itemBottom": 731,
+        "portTop": 482.59,
+        "portBottom": 733.59,
+        "offsetFromEnd": 0
+      },
+      "inShortViewport": {
+        "lastId": "112",
+        "latestText": "연결되면 광장에서 다시 만나요.",
+        "messages": 58,
+        "itemTop": 396.73,
+        "itemBottom": 445,
+        "portTop": 196.59,
+        "portBottom": 447.59,
+        "offsetFromEnd": 0
+      },
+      "inFullViewport": {
+        "lastId": "112",
+        "latestText": "연결되면 광장에서 다시 만나요.",
+        "messages": 58,
+        "itemTop": 682.73,
+        "itemBottom": 731,
+        "portTop": 482.59,
+        "portBottom": 733.59,
+        "offsetFromEnd": 0
+      }
+    },
+    "dashboard": {
+      "menu": [
+        {
+          "label": "My School",
+          "path": "/student/dashboard",
+          "current": "page",
+          "visible": true
+        },
+        {
+          "label": "Find Classes",
+          "path": "/student/search",
+          "current": null,
+          "visible": true
+        },
+        {
+          "label": "My Lessons",
+          "path": "/student/bookings",
+          "current": null,
+          "visible": true
+        },
+        {
+          "label": "Virtual Campus",
+          "path": "/student/campus",
+          "current": null,
+          "visible": true
+        },
+        {
+          "label": "My Class & FriendsSoon",
+          "path": null,
+          "current": null,
+          "visible": true
+        },
+        {
+          "label": "ClubsSoon",
+          "path": null,
+          "current": null,
+          "visible": true
+        },
+        {
+          "label": "Learning Record",
+          "path": "/student/report",
+          "current": null,
+          "visible": true
+        },
+        {
+          "label": "Missions & RewardsSoon",
+          "path": null,
+          "current": null,
+          "visible": true
+        },
+        {
+          "label": "School News",
+          "path": "/student/dashboard#school-news",
+          "current": null,
+          "visible": true
+        },
+        {
+          "label": "Settings",
+          "path": "/account",
+          "current": null,
+          "visible": true
+        }
+      ],
+      "plazaMenuPaths": [
+        "/student/dashboard",
+        "/student/search",
+        "/student/bookings",
+        "/student/campus",
+        null,
+        null,
+        "/student/report",
+        null,
+        "/student/dashboard#school-news",
+        "/account"
+      ],
+      "keyboardReturn": true,
+      "returnedTo": "/student/dashboard"
+    }
+  },
+  "browser": "158.0.8127.37",
+  "playwright": "1.56.1",
+  "environment": "Desktop 1440×900; mobile Chrome touch emulation 390×844. Digital PCM upstream of the output device.",
+  "result": "passed",
+  "finishedAt": "2026-11-30T00:53:31.003Z"
+}

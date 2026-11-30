@@ -24,6 +24,7 @@ Hana는 초록 베레모와 코럴 카디건을, Ken은 짧은 금발과 청색 
 | 대기 | `front`, `back`, `left` |
 | 발을 내디딤 | `walk-front`, `walk-back`, `walk-left` |
 | 인사 | `wave` |
+| 바닥에 앉기 | `sit` |
 
 실제 렌더링에 쓰는 두 학생·두 착장·일곱 자세의 스물여덟 파일은 합계 409,342바이트이다. 시트의 각 칸에서 투명 여백을 덜어낸 뒤 발목 아래의 좌우 중심에 맞췄다. 불투명도 110/255 이상인 신발의 마지막 픽셀은 모든 프레임에서 y=278이고 두 발의 가로 중심은 x=111.5~113이다. 140px 높이의 잔디색 바닥 위에서 인사하는 손, 걸음, 모자와 머리 경계, 양쪽 신발의 위치를 확인했다. [전체 자세 비교](../public/campus/plaza/students/sources/poses-at-140.webp)
 
@@ -37,13 +38,24 @@ Hana는 초록 베레모와 코럴 카디건을, Ken은 짧은 금발과 청색 
 
 손 흔들기는 손을 올린 그림을, 목례는 발을 고정하고 몸을 앞으로 숙이는 변형을 사용한다. 춤은 인사·발 디딤 그림의 교대와 좌우 기울기로 표현한다. 화면의 학생 발 위치와 동작을 구독하면 다른 브라우저에서도 같은 의상과 자세가 보인다. 두 학생이 동시에 말하면 실제 말풍선의 사각형을 측정해 겹친 문장을 위로 올린다.
 
+## 바닥에 앉기
+
+Hana와 Ken은 가던 방향에서 정면으로 돌아앉아 두 손을 모은다. 무릎은 바깥으로 접히고, 정면에서 양쪽 신발과 발목이 보인다. 각 모델의 기존 봄 착장·갈색 재킷·두 헤어스타일 정면을 2×2 시트로 모아 내장 ImageGen으로 앉은 원화를 제작했다. 접힌 정강이와 신발의 겹침을 보존할 수 있도록 같은 자세에서 신발만 바꾼 시트도 한 장씩 제작했다. [네 장의 원본·생성 지시문](../public/campus/plaza/students/sources/seated-prompts.json) · [Hana 착석 원화](../public/campus/plaza/students/sources/hana-sit-sheet.webp) · [Ken 착석 원화](../public/campus/plaza/students/sources/ken-sit-sheet.webp)
+
+앉은 그림도 아래 중앙 `(112, 280)`을 지면에 둔다. 불투명도 128/255를 넘는 머리 꼭대기는 같은 착장의 선 자세보다 52px 낮고, 신발의 마지막 픽셀은 두 자세 모두 y=278이다. 광장 캐릭터 높이 167.5 월드 px에서는 이름표와 말풍선을 `52 × 167.5 / 280 = 31.1071` 월드 px 내린다. 원화의 정면 눈 간격을 Hana 38px, Ken 41px에 맞춰 얼굴과 안경 크기를 유지한다.
+
+기본 착장과 재킷에는 모델별로 224×280 투명 WebP 두 장을 사용한다. 앉은 상태에서 편집한 외형을 처음 그릴 때만 해당 모델의 448×1120 리그를 가져온다. 이 시트의 네 줄은 머리·상의 조합, 두 칸은 교차한 발에 신는 로퍼와 스니커즈 조합이다. 상체와 무릎은 y=228, 교차한 신발은 y=250에서 연결한다. 금발·묶은 머리의 가장자리는 눈 위치와 원화의 이마·귀 윤곽에 맞춘 마스크를 사용한다. [앉기 리그 제작 코드](../scripts/prepare-plaza-seats.cjs) · [공용 착장 렌더러](../src/components/campus/plaza-costume.ts) · [발 위치가 같은 두 자세 비교](../public/campus/plaza/students/sources/seated-at-140.webp)
+
 ### 검수
 
 두 모델의 여섯 조합을 일곱 자세씩 Chrome 158에서 직접 그렸다. 42개에서 신발이 바닥 기준에 닿고 프레임 양옆에 여백이 남았다. 얼굴·손·치마를 확대해 피부가 의상으로 번지던 영역을 수정했고, 묶음머리로 뒤돌아 걸을 때의 허리 높이도 맞췄다. 광장 크기인 140px에서 의상, 신발, 꽃핀, 안경을 비교할 수 있다. [브라우저 렌더 비교](../public/campus/plaza/students/sources/customization-at-140.webp) · [검수 스크립트](../tests/plaza-avatar.browser.cjs)
+
+Chrome 158에서 두 학생의 여섯 착장을 서기·앉기 쌍으로 캡처했다. y=245에서 측정한 무릎 폭은 서기 51~62px, 앉기 139~150px였다. 두 모델에서 여덟 부위의 선택을 각각 한 번씩 바꿔 보이는 픽셀이 실제로 달라지는지 확인했다. 하의를 바꿀 때는 y=228부터, 신발만 바꿀 때는 y=250부터 그림이 달라졌다. 처음 앉기 전 착석 리소스 요청은 0건이었다. [앉은 여섯 착장 비교](../public/campus/plaza/students/sources/seated-at-140.webp) · [두 계정 데스크톱 실측](campus-evidence/seat-desktop.webp) · [모바일 실측](campus-evidence/seat-mobile.webp)
 
 현재 걸음은 방향마다 두 발 디딤 상태를 교대한다. 오른쪽 옆모습은 왼쪽 원화를 거울 반전하므로 의상에 그려진 하이라이트도 반전된다. 목례와 춤은 기존 포즈 변형을 사용한다. 실물처럼 팔꿈치·머리카락이 따로 움직이는 근접 연출에는 추가 원화가 필요하다.
 
 ```sh
 node scripts/prepare-plaza-students.cjs
+node scripts/prepare-plaza-seats.cjs
 node tests/plaza-avatar.browser.cjs
 ```

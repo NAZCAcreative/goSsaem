@@ -12,7 +12,8 @@ export const avatarChoices = {
 
 export type AvatarLook = { [K in keyof typeof avatarChoices]: typeof avatarChoices[K][number] };
 export type Facing = 'front' | 'back' | 'left' | 'right';
-export type Motion = 'idle' | 'walk' | 'wave' | 'bow' | 'dance';
+export const plazaMotions = ['idle', 'walk', 'wave', 'bow', 'dance', 'sit'] as const;
+export type Motion = (typeof plazaMotions)[number];
 export type PlazaPose = { x: number; y: number; facing: Facing; motion: Motion };
 
 export function modelLook(model: AvatarLook['model']): AvatarLook {

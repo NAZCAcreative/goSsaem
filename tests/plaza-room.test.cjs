@@ -73,6 +73,18 @@ test('광장 회원·채팅·착장의 동시성, 복구와 영속성', async t 
     assert.deepEqual(last.look, look);
     assert.equal((await room.act(ken.id, hana.client, hana.session, { kind: 'heartbeat' })).status, 409);
   });
+  await t.test('앉은 학생의 자세가 새로 들어온 친구에게 보이고 다시 일어날 수 있다', async () => {
+    const seat = { x: 820, y: 812, facing: 'front', motion: 'sit' };
+    assert.equal((await hana.act({ kind: 'pose', sequence: 5, pose: seat })).status, 200);
+    const guest = await connect(room);
+    const seated = guest.events[0].members.find(student => student.id === hana.id);
+    assert.equal(seated.motion, 'sit');
+    assert.deepEqual(seated.look, look);
+    await hana.act({ kind: 'pose', sequence: 6, pose: { ...seat, motion: 'idle' } });
+    const standing = guest.events.filter(e => e.kind === 'member' && e.member.id === hana.id).at(-1).member;
+    assert.deepEqual([standing.x, standing.y, standing.motion], [seat.x, seat.y, 'idle']);
+    room.leave(guest.id, guest.client, guest.session);
+  });
   await t.test('서버와 DB를 다시 열어도 착장과 채팅을 복원하고 중복 요청을 식별한다', async () => {
     await db.close();
     db = await openPlazaDatabase(directory);

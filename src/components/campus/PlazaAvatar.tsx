@@ -10,6 +10,7 @@ import css from './PlazaAvatar.module.css';
 export type SpriteHandle = { show: (facing: Facing, motion: Motion, elapsed: number) => void };
 
 function animationFrame(facing: Facing, motion: Motion, elapsed: number): SpriteFrame {
+  if (motion === 'sit') return 'sit';
   if (motion === 'wave') return 'wave';
   if (motion === 'dance') return Math.floor(elapsed / 260) % 2 ? 'walk-front' : 'wave';
   if (motion === 'bow') return 'left';
@@ -51,7 +52,7 @@ export const AvatarSprite = forwardRef<SpriteHandle, { look: AvatarLook; classNa
       const phase = Math.max(0, Math.min(1, elapsed / 420, (1450 - elapsed) / 470));
       const nextBend = motion === 'bow' ? Math.round(18 * (reducedMotion ? 1 : phase * phase * (3 - 2 * phase))) : -1;
       element.dataset.motion = motion;
-      element.style.scale = (facing === 'right' || (motion === 'dance' && Math.floor(elapsed / 520) % 2)) ? '-1 1' : '1 1';
+      element.style.scale = motion !== 'sit' && (facing === 'right' || (motion === 'dance' && Math.floor(elapsed / 520) % 2)) ? '-1 1' : '1 1';
       if (frame === currentFrame && nextBend === bend) return;
       currentFrame = frame; bend = nextBend;
       const src = studentTexture(appearance, frame);

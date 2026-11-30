@@ -11,11 +11,11 @@ function samePose(a: PlazaPose | null, b: PlazaPose) {
   return a && a.x === b.x && a.y === b.y && a.motion === b.motion && a.facing === b.facing;
 }
 
-export function usePlazaRoom(id: string, placeAt: (position: PlazaPose) => void) {
+export function usePlazaRoom(id: string, placeAt: (position: PlazaPose) => void, onMessage: (incoming: boolean) => void) {
   const [status, setStatus] = useState<ConnectionState>('connecting');
   const [members, setMembers] = useState<PlazaMember[]>([]);
   const [messages, setMessages] = useState<PlazaMessage[]>([]);
-  const [bubbles, setBubbles] = useState<Record<string, string>>({});
+  const [bubbles, setBubbles] = useState<Record<string, PlazaMessage>>({});
   const active = useRef<Session | null>(null);
   const pendingPose = useRef<PlazaPose | null>(null);
   const retryConnection = useRef<() => void>();
@@ -47,6 +47,7 @@ export function usePlazaRoom(id: string, placeAt: (position: PlazaPose) => void)
     let source: EventSource | null = null;
     let retryTimer: ReturnType<typeof setTimeout>;
     const client = crypto.randomUUID();
+    const seenMessages = new Set<string>();
     function disconnect() {
       clearTimeout(retryTimer);
       source?.close();
@@ -72,6 +73,8 @@ export function usePlazaRoom(id: string, placeAt: (position: PlazaPose) => void)
         switch (event.kind) {
           case 'snapshot': {
             active.current = { client, session: event.session, lifetime: new AbortController() };
+            seenMessages.clear();
+            for (const message of event.messages) seenMessages.add(message.id);
             setMembers(event.members);
             setMessages(event.messages);
             setStatus('online');
@@ -92,9 +95,15 @@ export function usePlazaRoom(id: string, placeAt: (position: PlazaPose) => void)
             });
             break;
           case 'left': setMembers(previous => previous.filter(member => member.id !== event.id)); break;
-          case 'message':
-            setMessages(previous => previous.some(item => item.id === event.message.id) ? previous : [...previous, event.message].slice(-CHAT_HISTORY));
+          case 'message': {
+            const message = event.message;
+            if (seenMessages.has(message.id)) break;
+            seenMessages.add(message.id);
+            if (seenMessages.size > CHAT_HISTORY * 2) seenMessages.delete(seenMessages.values().next().value!);
+            setMessages(previous => [...previous, message].slice(-CHAT_HISTORY));
+            onMessage(message.studentId !== id);
             break;
+          }
           case 'full': disconnect(); setStatus('full'); break;
         }
       };
@@ -130,18 +139,18 @@ export function usePlazaRoom(id: string, placeAt: (position: PlazaPose) => void)
       window.removeEventListener('pagehide', leave);
       window.removeEventListener('pageshow', wake);
     };
-  }, [id, placeAt, post]);
+  }, [id, placeAt, post, onMessage]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     function expire() {
-      const live: Record<string, string> = {};
+      const live: Record<string, PlazaMessage> = {};
       let next = Infinity;
       const now = Date.now();
       for (const message of messages) {
         const remaining = message.sentAt + BUBBLE_DURATION - now;
         if (remaining <= 0) continue;
-        live[message.studentId] = message.text;
+        live[message.studentId] = message;
         next = Math.min(next, remaining);
       }
       setBubbles(live);

@@ -8,25 +8,25 @@ import { mountPlaza, type PlazaController } from './plaza-controller';
 import { AvatarSprite, type SpriteHandle } from './PlazaAvatar';
 import styles from './Plaza.module.css';
 
-export type PlazaPeer = PlazaPose & { id: string; name: string; look: AvatarLook; speech: string };
+export type PlazaPeer = PlazaPose & { id: string; name: string; look: AvatarLook; speech: string; speechId?: string };
 type Props = {
-  controller: MutableRefObject<PlazaController | null>; look: AvatarLook; name: string; fitting: boolean; speech: string;
+  controller: MutableRefObject<PlazaController | null>; look: AvatarLook; name: string; fitting: boolean; speech: string; speechId?: string;
   peers: PlazaPeer[]; onPose: (pose: PlazaPose) => void;
   onEntrance: (id: EntranceId | null) => void; onBlocked: () => void;
 };
 
-function Actor({ look, name, sample, speech, peer, anchorRef, spriteRef }: {
-  look: AvatarLook; name: string; sample?: boolean; speech: string; peer?: PlazaPeer;
+function Actor({ look, name, sample, speech, speechId, peer, anchorRef, spriteRef }: {
+  look: AvatarLook; name: string; sample?: boolean; speech: string; speechId?: string; peer?: PlazaPeer;
   anchorRef?: RefObject<HTMLDivElement>; spriteRef?: RefObject<SpriteHandle>;
 }) {
   const foot = useRef(peer || (sample ? FITTING_SPOT : SPAWN)).current;
-  return <div ref={anchorRef} className={styles.actor} data-plaza-player={sample || peer ? undefined : ''} data-plaza-sample={sample ? '' : undefined} data-plaza-peer={peer?.id}
+  return <div ref={anchorRef} className={styles.actor} data-plaza-player={sample || peer ? undefined : ''} data-plaza-sample={sample ? '' : undefined} data-plaza-peer={peer?.id} data-x={foot.x} data-y={foot.y}
     style={{ transform: 'translate(' + foot.x + 'px,' + foot.y + 'px)', zIndex: Math.round(foot.y * 10) }}>
     <i className={styles.footShadow} />
     <div className={styles.figure}>
       <AvatarSprite ref={spriteRef} className={styles.sprite} look={look} />
       <div className={styles.nameStack}>
-        {speech && <span className={styles.bubble} data-plaza-speech="" lang="ko">{speech}</span>}
+        {speech && <span key={speechId ?? speech} className={styles.bubble} data-plaza-speech="" data-message-id={speechId} lang="ko">{speech}</span>}
         <span className={sample ? styles.sampleTag : styles.nameTag}>{name}{sample && <small>검수용</small>}</span>
       </div>
     </div>
@@ -57,23 +57,31 @@ function RemoteActor({ peer, onMove }: { peer: PlazaPeer; onMove: () => void }) 
       el.dataset.motion = motion;
       el.dataset.facing = facing;
       sprite.current?.show(facing, motion, now - motionSince);
-      if (travel > .01) onMove();
+      if (travel > .01 || (now === received && previous.motion !== motion)) onMove();
       if ((t < 1 && travel > .01) || motion === 'walk' || motion === 'dance' || motion === 'bow') raf = requestAnimationFrame(tick);
     }
     tick(received);
     return () => cancelAnimationFrame(raf);
   }, [x, y, facing, motion, onMove]);
-  return <Actor look={peer.look} name={peer.name} speech={peer.speech} peer={peer} anchorRef={anchor} spriteRef={sprite} />;
+  return <Actor look={peer.look} name={peer.name} speech={peer.speech} speechId={peer.speechId} peer={peer} anchorRef={anchor} spriteRef={sprite} />;
 }
 
 // Speech stays in its actor's depth layer. Lift intersecting rectangles starting with
 // the student nearest the camera so two simultaneous lines remain legible.
 function arrangeSpeech(world: HTMLElement) {
-  const scale = world.getBoundingClientRect().width / WORLD.width;
-  if (!scale) return;
-  const labels = Array.from(world.querySelectorAll<HTMLElement>('[data-plaza-speech]'), element => {
+  const elements = world.querySelectorAll<HTMLElement>('[data-plaza-speech]');
+  if (!elements.length || !world.style.transform) return;
+  // A composited rectangle can lag the final touchmove. Use the camera transform
+  // just written by the controller and each student's ground coordinate for X.
+  const camera = new DOMMatrixReadOnly(world.style.transform);
+  const scale = camera.a, stageWidth = world.parentElement!.clientWidth / scale, pad = 7 / scale;
+  const labels = Array.from(elements, element => {
     const rect = element.getBoundingClientRect(), rise = Number(element.dataset.rise || 0);
-    return { element, left: rect.left / scale, right: rect.right / scale, top: rect.top / scale + rise, bottom: rect.bottom / scale + rise };
+    const actor = element.closest<HTMLElement>('[data-plaza-player], [data-plaza-peer], [data-plaza-sample]')!;
+    const center = Number(actor.dataset.x) + camera.e / scale;
+    const width = element.offsetWidth, left = center - width / 2, right = left + width;
+    const shift = center >= 0 && center <= stageWidth ? Math.max(pad - left, Math.min(0, stageWidth - pad - right)) : 0;
+    return { element, shift, left: left + shift, right: right + shift, top: rect.top / scale + rise, bottom: rect.bottom / scale + rise };
   }).sort((a,b) => b.bottom - a.bottom || a.left - b.left);
   const occupied: { left: number; right: number; top: number; bottom: number }[] = [];
   for (const label of labels) {
@@ -85,39 +93,40 @@ function arrangeSpeech(world: HTMLElement) {
       }
     }
     label.element.dataset.rise = String(rise);
-    label.element.style.translate = '0 ' + -rise + 'px';
+    label.element.style.setProperty('--speech-shift', label.shift + 'px');
+    label.element.style.translate = label.shift + 'px ' + -rise + 'px';
     occupied.push({ ...label, top: label.top - rise, bottom: label.bottom - rise });
     occupied.sort((a,b) => b.bottom - a.bottom);
   }
 }
 
-export function PlazaStage({ controller, look, name, speech, fitting, peers, onPose, onEntrance, onBlocked }: Props) {
+export function PlazaStage({ controller, look, name, speech, speechId, fitting, peers, onPose, onEntrance, onBlocked }: Props) {
   const stage = useRef<HTMLDivElement>(null), world = useRef<HTMLDivElement>(null);
   const player = useRef<HTMLDivElement>(null), sprite = useRef<SpriteHandle>(null), destination = useRef<HTMLSpanElement>(null);
   const events = useRef({ onPose, onEntrance, onBlocked });
-  const speechWork = useRef({ many: false, raf: 0 });
+  const speechWork = useRef({ visible: false, raf: 0 });
   const queueSpeech = useCallback(() => {
     const work = speechWork.current;
-    if (work.many && !work.raf) work.raf = requestAnimationFrame(() => {
+    if (work.visible && !work.raf) work.raf = requestAnimationFrame(() => {
       work.raf = 0;
       if (world.current) arrangeSpeech(world.current);
     });
   }, []);
-  const peerSpeech = JSON.stringify(peers.filter(peer => peer.speech).map(({ id, speech: line }) => [id, line]));
+  const peerSpeech = JSON.stringify(peers.filter(peer => peer.speech).map(({ id, speechId: message, speech: line }) => [id, message ?? line]));
   useLayoutEffect(() => {
     const scene = world.current!;
-    speechWork.current.many = scene.querySelectorAll('[data-plaza-speech]').length > 1;
+    speechWork.current.visible = !!scene.querySelector('[data-plaza-speech]');
     arrangeSpeech(scene);
-  }, [speech, fitting, peerSpeech]);
+  }, [speech, speechId, fitting, peerSpeech]);
   useEffect(() => {
     const work = speechWork.current;
-    return () => cancelAnimationFrame(work.raf);
+    return () => { cancelAnimationFrame(work.raf); work.raf = 0; };
   }, []);
   useLayoutEffect(() => { events.current = { onPose, onEntrance, onBlocked }; }, [onPose, onEntrance, onBlocked]);
   useEffect(() => {
     const scene = mountPlaza({ stage: stage.current!, world: world.current!, player: player.current!, destination: destination.current! },
-      (facing, motion, time) => { sprite.current?.show(facing, motion, time); if (motion === 'walk') queueSpeech(); },
-      id => events.current.onEntrance(id), () => events.current.onBlocked(), pose => events.current.onPose(pose));
+      (facing, motion, time) => { sprite.current?.show(facing, motion, time); queueSpeech(); },
+      id => events.current.onEntrance(id), () => events.current.onBlocked(), pose => events.current.onPose(pose), queueSpeech);
     controller.current = scene;
     return () => { controller.current = null; scene.destroy(); };
   }, [controller, queueSpeech]);
@@ -140,7 +149,7 @@ export function PlazaStage({ controller, look, name, speech, fitting, peers, onP
       <span ref={destination} hidden className={styles.destination} aria-hidden="true" />
       {peers.map(peer => <RemoteActor key={peer.id} peer={peer} onMove={queueSpeech} />)}
       {fitting && <Actor look={modelLook(look.model === 'hana' ? 'ken' : 'hana')} name={look.model === 'hana' ? 'Ken' : 'Hana'} sample speech="같이 카페에 갈까요?" />}
-      <Actor anchorRef={player} spriteRef={sprite} look={look} name={name} speech={speech || (fitting ? '안녕하세요!' : '')} />
+      <Actor anchorRef={player} spriteRef={sprite} look={look} name={name} speech={speech || (fitting ? '안녕하세요!' : '')} speechId={speechId} />
     </div>
   </div>;
 }

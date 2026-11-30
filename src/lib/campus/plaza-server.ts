@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { SchoolStudent } from '@/lib/school-identity';
-import { isAvatarLook, type PlazaPose } from './plaza-avatar';
+import { isAvatarLook, plazaMotions, type PlazaPose } from './plaza-avatar';
 import { openPlazaDatabase } from './plaza-database';
 import { FITTING_SPOT, SPAWN, walkable } from './plaza-map';
 import { CHAT_HISTORY, CHAT_LENGTH, PLAZA_CAPACITY, type PlazaEvent, type PlazaMember } from './plaza-protocol';
@@ -21,7 +21,7 @@ function validPose(value: unknown): value is PlazaPose {
   const pose = value as PlazaPose;
   return Number.isFinite(pose.x) && Number.isFinite(pose.y) && walkable(pose)
     && ['front','left','back','right'].includes(pose.facing)
-    && ['idle','walk','wave','bow','dance'].includes(pose.motion);
+    && plazaMotions.includes(pose.motion);
 }
 
 export async function openPlazaRoom(db: Awaited<ReturnType<typeof openPlazaDatabase>>) {

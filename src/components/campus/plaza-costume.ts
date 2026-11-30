@@ -1,7 +1,7 @@
 import type { AvatarLook } from '@/lib/campus/plaza-avatar';
 
 const frames = ['front', 'back', 'left', 'wave', 'walk-front', 'walk-back', 'walk-left'] as const;
-export type SpriteFrame = typeof frames[number];
+export type SpriteFrame = typeof frames[number] | 'sit';
 const width = 224, height = 280;
 type Mark = { waist: number; eyes: [number, number][] };
 type Atlas = { art: HTMLImageElement; masks: HTMLImageElement; marks: Mark[][] };
@@ -71,21 +71,29 @@ function accessory(ctx: CanvasRenderingContext2D, item: AvatarLook['accessory'],
 }
 
 async function makeSprite(look: AvatarLook, frame: SpriteFrame) {
-  const atlas = await getAtlas(look.model), col = frames.indexOf(frame);
+  const seated = frame === 'sit';
+  const atlas = await getAtlas(seated ? look.model + '-sit' : look.model);
+  const col = seated ? 0 : frames.indexOf(frame);
   const jacketRow = look.top === 'jacket' ? 2 : 0;
   const originalSkirt = look.model === 'hana';
   const head = jacketRow + Number(look.hair === 'tied');
   const lower = jacketRow + Number((look.bottom === 'skirt') !== originalSkirt);
   const shoes = jacketRow + Number((look.shoes === 'loafers') !== originalSkirt);
   const mark = atlas.marks[head][col], waist = atlas.marks[0][col].waist;
-  // Both sheets overlap at midriff and bare shin. The shoe region also carries its attached sock.
-  const ankle = frame === 'walk-left' ? 235 : 238;
-  const bands = [[head, 0, mark.waist, 0, waist], [lower, atlas.marks[lower][col].waist, ankle, waist, ankle], [shoes, ankle, height, ankle, height]];
+  // Crossed shins and footwear were drawn together for each style of seated lower body.
+  const ankle = seated ? 250 : frame === 'walk-left' ? 235 : 238;
+  const shoeRow = seated ? lower : shoes;
+  const shoeCol = seated ? Number((look.bottom === 'skirt') !== (look.shoes === 'loafers')) : col;
+  const bands = [
+    [head, col, 0, mark.waist, 0, waist],
+    [lower, col, atlas.marks[lower][col].waist, ankle, waist, ankle],
+    [shoeRow, shoeCol, ankle, height, ankle, height],
+  ];
   const output = surface(), mask = surface();
   const context = output.getContext('2d', { willReadFrequently: true })!, materials = mask.getContext('2d', { willReadFrequently: true })!;
-  for (const [row, first, end, dest, destEnd] of bands) {
-    context.drawImage(atlas.art, col * width, row * height + first, width, end - first, 0, dest, width, destEnd - dest);
-    materials.drawImage(atlas.masks, col * width, row * height + first, width, end - first, 0, dest, width, destEnd - dest);
+  for (const [row, column, first, end, dest, destEnd] of bands) {
+    context.drawImage(atlas.art, column * width, row * height + first, width, end - first, 0, dest, width, destEnd - dest);
+    materials.drawImage(atlas.masks, column * width, row * height + first, width, end - first, 0, dest, width, destEnd - dest);
   }
   if (look.skin !== 'peach' || look.hairColor !== 'original' || look.top === 'mint') {
     const image = context.getImageData(0,0,width,height), weights = materials.getImageData(0,0,width,height).data;

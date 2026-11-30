@@ -17,10 +17,11 @@ const clamp = (value: number, low: number, high: number) => Math.max(low, Math.m
 
 /** The viewport has one transform. Picking reads its *displayed* rectangle, even during a camera pan. */
 export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Motion, time: number) => void,
-  onEntrance: (id: EntranceId | null) => void, onBlocked: () => void, onPose: (pose: PlazaPose) => void) {
+  onEntrance: (id: EntranceId | null) => void, onBlocked: () => void, onPose: (pose: PlazaPose) => void, onCamera: () => void) {
   const { stage, world, player, destination } = nodes;
   let position: Point = { ...SPAWN };
   let facing: Facing = 'front', action: Action = 'wave', actionStarted = -Infinity;
+  let seated = false;
   let lastPose: PlazaPose | undefined, lastPublished = -Infinity;
   let path: Point[] = [], nearby: EntranceId | null = null;
   const keys = new Set<string>();
@@ -48,12 +49,14 @@ export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Mot
     left = clamp(left, minLeft, 0);
     top = clamp(top, minTop, 0);
     world.style.transform = 'translate3d(' + left.toFixed(2) + 'px,' + top.toFixed(2) + 'px,0) scale(' + scale + ')';
+    onCamera();
   }
 
   function resize() {
     width = stage.clientWidth; height = stage.clientHeight;
     const cover = Math.max(width / WORLD.width, height / WORLD.height);
     scale = Math.max(cover, (width < 600 ? Math.max(cover, 0.88) : cover) * zoom);
+    world.style.setProperty('--speech-width', Math.max(0, width - 14) / scale + 'px');
     camera();
   }
 
@@ -63,7 +66,7 @@ export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Mot
     player.dataset.x = position.x.toFixed(2);
     player.dataset.y = position.y.toFixed(2);
     const performing = now - actionStarted < actionDuration[action] && !moving;
-    const motion: Motion = performing ? action : moving ? 'walk' : 'idle';
+    const motion: Motion = moving ? 'walk' : seated ? 'sit' : performing ? action : 'idle';
     player.dataset.motion = motion;
     player.dataset.facing = facing;
     showFrame(facing, motion, performing ? now - actionStarted : walkingTime);
@@ -86,6 +89,7 @@ export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Mot
     if (!route) { onBlocked(); return; }
     path = route;
     keys.clear();
+    seated = false;
     actionStarted = -Infinity;
     following = true;
     destination.style.left = target.x + 'px';
@@ -95,16 +99,27 @@ export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Mot
   function perform(nextAction: Action) {
     stopPath();
     keys.clear();
+    seated = false;
     facing = 'front';
     action = nextAction;
     actionStarted = performance.now();
     render(false, actionStarted);
   }
   function wave() { perform('wave'); }
-  function placeAt(point: Point) {
+  function toggleSit() {
+    stopPath();
+    keys.clear();
+    actionStarted = -Infinity;
+    seated = !seated;
+    facing = 'front';
+    render(false, performance.now());
+  }
+  function placeAt(point: Point & Partial<Pick<PlazaPose, 'motion' | 'facing'>>) {
     if (!walkable(point)) return;
     keys.clear(); stopPath();
     position = { x: point.x, y: point.y };
+    seated = point.motion === 'sit';
+    facing = point.facing ?? 'front';
     actionStarted = -Infinity;
     lastPublished = -Infinity;
     following = true;
@@ -149,7 +164,7 @@ export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Mot
     previousTime = now;
     const moving = (keys.size > 0 || path.length > 0) && navigate(dt);
     if (moving) { walkingTime += dt; if (!stage.hasAttribute('data-explored')) stage.dataset.explored = ''; }
-    if (moving || player.dataset.motion !== 'idle' || now - actionStarted < actionDuration[action]) render(moving, now);
+    if (moving || player.dataset.motion !== (seated ? 'sit' : 'idle') || now - actionStarted < actionDuration[action]) render(moving, now);
     if (following && (moving || Math.abs(left - followLeft()) > 0.03 ||
       Math.abs(top - clamp(height * 0.68 - position.y * scale, height - WORLD.height * scale, 0)) > 0.03)) camera(1 - Math.exp(-dt / 85));
     raf = requestAnimationFrame(frame);
@@ -192,6 +207,7 @@ export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Mot
     if (!DIRECTIONS[event.code]) return;
     event.preventDefault();
     stopPath(); keys.add(event.code); following = true; actionStarted = -Infinity;
+    seated = false;
   }, { signal });
   window.addEventListener('keyup', event => keys.delete(event.code), { signal });
   function releaseKeys() { keys.clear(); previousTime = 0; }
@@ -203,7 +219,7 @@ export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Mot
   render(false, 0);
   raf = requestAnimationFrame(frame);
   return {
-    walkTo, wave, perform, placeAt,
+    walkTo, wave, perform, toggleSit, placeAt,
     recenter() { following = true; camera(); stage.focus({ preventScroll: true }); },
     setZoom(value: number) { zoom = value; following = true; resize(); },
     suspend() { keys.clear(); stopPath(); },

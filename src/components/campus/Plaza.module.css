@@ -12,6 +12,9 @@
 .top { height: 68px; flex: none; padding: 0 clamp(14px,1.5vw,28px); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 15px; border-bottom: 1px solid var(--line); background: var(--paper); }
 .top :global(.school-brand strong) { font-size: 1.33rem; }
 .top :global(.school-crest) { width: 40px; height: 43px; }
+.brandGroup { display: flex; align-items: center; gap: clamp(10px,1.5vw,24px); }
+.menuButton { display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; min-height: 38px; border: 1px solid var(--line); border-radius: 10px; color: var(--pine); font-size: .76rem; font-weight: 650; white-space: nowrap; }
+.menuButton:hover, .menuButton[aria-expanded=true] { background: var(--moss); }
 .heading, .headerTools, .avatarButton, .playerCard, .mapTools, .actionBar, .actionButtons, .sectionHead, .dialogHead { display: flex; align-items: center; }
 .heading { gap: 10px; }
 .headingIcon, .iconButton, .avatarThumb, .cardPortrait { display: grid; place-items: center; flex: none; }
@@ -47,11 +50,17 @@
 @keyframes walkBob { from { transform: translateY(0) rotate(-1deg); } to { transform: translateY(-3px) rotate(1deg); } }
 @keyframes waveTilt { to { transform: rotate(-3deg); } }
 .nameStack { position: absolute; bottom: calc(100% - 1px); left: 50%; transform: translateX(-50%); display: grid; justify-items: center; gap: 7px; }
+.actor[data-motion=sit] .nameStack { bottom: calc(100% - 32.11px); }
+.actor[data-motion=sit] .footShadow { left: -43px; width: 87px; height: 16px; }
 .nameTag, .sampleTag, .bubble { width: max-content; max-width: 214px; padding: 3px 13px; border-radius: 18px; background: #1f513e; color: white; font: 800 18px/1.35 system-ui,sans-serif; text-align: center; box-shadow: 0 2px 5px #405a2c2e; overflow-wrap: anywhere; }
 .sampleTag { background: #fffbed; color: var(--ink); }
 .sampleTag small { margin-inline-start: 7px; color: #657352; font-size: 13px; }
-.bubble { position: relative; background: #fffcf2; color: var(--ink); padding: 7px 16px; font-size: 20px; }
-.bubble::after { content: ''; position: absolute; bottom: -5px; left: calc(50% - 5px); width: 10px; height: 10px; transform: rotate(45deg); background: inherit; }
+.bubble { position: relative; max-width: min(214px,var(--speech-width,214px)); background: #fffcf2; color: var(--ink); padding: 7px 16px; font-size: 20px; }
+.bubble::after { content: ''; position: absolute; bottom: -5px; left: clamp(10px,calc(50% - var(--speech-shift,0px) - 5px),calc(100% - 20px)); width: 10px; height: 10px; transform: rotate(45deg); background: inherit; }
+@media (prefers-reduced-motion: no-preference) {
+  .bubble { animation: bubbleAppear .16s ease-out; }
+}
+@keyframes bubbleAppear { from { opacity: 0; } to { opacity: 1; } }
 .threshold { position: absolute; transform: translate(-50%, -50%); width: 64px; height: 27px; z-index: 3; background: transparent; border-radius: 50%; cursor: pointer; }
 .threshold:hover, .threshold:focus-visible { box-shadow: inset 0 0 0 2px #fff8dbcc; background: #fff4c32b; }
 .destination { pointer-events: none; position: absolute; z-index: 2; width: 32px; height: 16px; transform: translate(-50%,-50%); border: 3px solid #fff9dc; border-radius: 50%; box-shadow: 0 0 0 2px #537a44; }
@@ -68,7 +77,7 @@
 .mapTitle svg { color: #b9707a; }
 .mapTitle i { width: 1px; height: 10px; background: #c8cbb8; }
 .mapTools { bottom: 14px; right: 14px; padding: 2px 4px; border-radius: 12px; }
-.mapTools button { display: grid; place-items: center; width: 38px; height: 37px; border-radius: 8px; }
+.mapTools button { display: grid; place-items: center; width: 38px; height: 37px; border-radius: 8px; touch-action: manipulation; }
 .mapTools button:disabled { opacity: .35; }
 .arrivalLive { position: absolute; inset: auto 0 20px; display: flex; justify-content: center; pointer-events: none; }
 .arrival, .hint { position: relative; display: flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 14px; border: 1px solid #d5dcc6; font-size: .86rem; }
@@ -82,6 +91,8 @@
 .waveButton { background: #e3edd8; border-color: #bdcfae; }
 .waveButton svg { color: #917036; fill: #f7d28a; }
 .actionButton svg { color: #9a6757; }
+.actionButton[aria-pressed=true] { color: var(--pine); border-color: #9eb795; background: var(--moss); }
+.actionButton[aria-pressed=true] svg { color: var(--pine); }
 .mobileGuide { display: none; }
 .controlsNote { margin-left: auto; display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: .72rem; white-space: nowrap; }
 .controlsNote kbd { display: inline-block; margin-right: 2px; padding: 1px 4px; background: #fffdf6; border: 1px solid #d6d7c8; border-radius: 4px; font: 600 .67rem/1.5 system-ui; }
@@ -122,6 +133,7 @@
 .guide .cafeThumb, .guide .classThumb { width: 34px; height: 37px; }
 .guide .meta { margin-bottom: 8px; }
 .dialog[data-sheet="내 아바타"] { width: min(550px,calc(100% - 22px)); }
+.dialog[data-sheet="대시보드 메뉴"] { --workspace-ink: var(--ink); --workspace-muted: var(--muted); }
 .wardrobe .previewNote { margin: 12px 0 9px; font-size: .78rem; color: var(--muted); font-weight: 500; }
 .previewNote small { display: inline; font-size: .7rem; }
 .wardrobeActions { display: flex; gap: 8px; position: sticky; bottom: 0; z-index: 2; padding-block: 7px 3px; background: var(--paper); }
@@ -129,6 +141,14 @@
 .wardrobeActions button:last-child { flex: 1; background: var(--pine); color: white; }
 .wardrobeActions button:disabled { opacity: .6; }
 .chatSheet { display: flex; flex-direction: column; min-height: 0; height: min(560px,calc(79dvh - 65px)); }
+@media (min-width: 861px) {
+  .dialog[data-sheet="대시보드 메뉴"] { inset: 78px auto auto 13px; margin: 0; width: 255px; max-height: calc(100dvh - 91px); }
+}
+@media (min-width: 861px) and (max-width: 1170px) {
+  .controlsNote { display: none; }
+  .actionBar { gap: 12px; }
+  .actionButtons button { padding-inline: 9px; }
+}
 @media (min-width: 861px) and (max-height: 650px) {
   .guide { overflow-y: auto; }
   .guide > section:last-child { min-height: 220px; }
@@ -137,10 +157,17 @@
   .layout { display: flex; padding: 8px; }
   .playColumn { flex: 1; gap: 7px; }
   .guide { display: none; }
+  .menuButton { display: none; }
   .mobileGuide { display: inline-flex; }
   .actionBar { gap: 14px; }
   .dialog[data-sheet="광장 채팅"] { width: min(540px,100%); margin: auto auto 0; border-radius: 20px 20px 0 0; }
   .controlsNote { display: none; }
+}
+@media (min-width: 576px) and (max-width: 860px) {
+  .actionTitle { display: none; }
+  .actionButtons { flex: 1; justify-content: center; }
+  .actionButtons button { padding-inline: 8px; }
+  .outfitShortcut { display: none; }
 }
 @media (max-width: 575px) {
   .top { height: 59px; grid-template-columns: auto 1fr auto; gap: 10px; padding: 0 10px; }
@@ -169,6 +196,7 @@
   .actionTitle { display: none; }
   .actionButtons { width: 100%; justify-content: space-evenly; gap: 4px; }
   .actionButtons button { flex: 1; flex-direction: column; padding: 4px 2px; min-height: 44px; gap: 2px; font-size: .65rem; white-space: nowrap; }
+  .outfitShortcut { display: none; }
   .actionButtons svg { width: 16px; }
   .liveStatus { padding: 0; font-size: 0; background: transparent; }
   .heading { gap: 5px; }

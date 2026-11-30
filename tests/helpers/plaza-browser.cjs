@@ -6,7 +6,7 @@ const { password } = require('./campus-fixture.cjs');
 
 const origin = process.env.CAMPUS_TEST_ORIGIN || 'http://127.0.0.1:3005';
 const plazaPath = '/student/campus/plaza';
-const out = path.resolve(__dirname, '../../docs/campus-evidence');
+const out = process.env.CAMPUS_EVIDENCE_DIR || path.resolve(__dirname, '../../docs/campus-evidence');
 const playerSelector = '[data-plaza-player]';
 const stageSelector = '[data-plaza-stage]';
 const worldSelector = '[data-plaza-world]';
