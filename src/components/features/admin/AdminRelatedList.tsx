@@ -1,10 +1,14 @@
 ﻿'use client';
+import { useUiLanguage } from '@/lib/i18n/language';
+import { translateUi } from '@/lib/i18n/messages';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import {
   ADMIN_COLUMNS,
   ADMIN_SECTIONS,
+  adminAuthoredFields,
   adminDisplay,
   type AdminList,
   type AdminRow,
@@ -35,6 +39,7 @@ export function AdminRelatedList({
   onOpen: (row: AdminRow) => void;
   onClose: () => void;
 }) {
+  const { lang, t } = useUiLanguage();
   const [list, setList] = useState<AdminList | null>(null);
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -69,8 +74,8 @@ export function AdminRelatedList({
   const button =
     'min-h-11 rounded-lg border px-3 text-sm font-semibold disabled:opacity-40';
   return (
-    <AdminModal
-      title={[view.name, label].filter(Boolean).join(' · ')}
+    <UiCopy><AdminModal
+      title={[view.name, label && translateUi(label, lang)].filter(Boolean).join(' · ')}
       onClose={onClose}
     >
       <form
@@ -101,14 +106,14 @@ export function AdminRelatedList({
         <p role="status">조회 중…</p>
       ) : (
         <>
-          <p role="status">총 {list.total}건</p>
+          <p role="status">{t(`Total: ${list.total}`, `총 ${list.total}건`)}</p>
           {list.rows.map((row) => (
             <button
               key={row.id}
               onClick={() => onOpen(row)}
               className="block w-full rounded-lg border p-3 text-left hover:bg-slate-50"
             >
-              <strong className="break-words">
+              <strong translate="no" className="break-words">
                 {String(
                   row.title ||
                     row.name ||
@@ -122,11 +127,12 @@ export function AdminRelatedList({
               <span className="mt-1 block break-words text-sm text-slate-600">
                 {ADMIN_COLUMNS[view.section]
                   .slice(1)
-                  .map(
-                    ([key, title]) =>
-                      title + ' ' + adminDisplay(key, row[key], row),
-                  )
-                  .join(' · ')}
+                  .map(([key, title], index) => (
+                    <span key={key}>
+                      {index > 0 && ' · '}{translateUi(title, lang)}{' '}
+                      <span translate={adminAuthoredFields.has(key) ? 'no' : undefined}>{adminDisplay(key, row[key], row)}</span>
+                    </span>
+                  ))}
               </span>
             </button>
           ))}
@@ -154,6 +160,6 @@ export function AdminRelatedList({
           </nav>
         </>
       )}
-    </AdminModal>
+    </AdminModal></UiCopy>
   );
 }

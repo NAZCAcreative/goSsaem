@@ -1,4 +1,5 @@
 "use client";
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -39,7 +40,7 @@ export default function Page() {
     };
   }, [params.id, user]);
   return (
-    <ServicePage title="결제·환불 상세">
+    <UiCopy><ServicePage title="결제·환불 상세">
       {error && (
         <p role="alert" className="text-error">
           {error}
@@ -49,7 +50,7 @@ export default function Page() {
         <>
           <section className="space-y-3 rounded-xl border border-outline-variant/30 bg-surface p-6">
             {detail.mode === "test" && <p className="text-sm font-semibold text-primary">테스트 결제 · 실제 청구 없음</p>}
-            <h2 className="text-xl font-bold">{detail.title || "수업 결제"}</h2>
+            <h2 translate={detail.title ? 'no' : undefined} className="text-xl font-bold">{detail.title || "수업 결제"}</h2>
             <p className="text-xl font-semibold">
               {detail.amount.toLocaleString()} {detail.currency}
             </p>
@@ -108,6 +109,6 @@ export default function Page() {
       >
         결제 목록으로
       </Link>
-    </ServicePage>
+    </ServicePage></UiCopy>
   );
 }

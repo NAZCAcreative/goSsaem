@@ -6,6 +6,7 @@ export const WORLD = { width: 1536, height: 1024 };
 export const SPAWN: Point = { x: 842, y: 826 };
 export const FITTING_SPOT: Point = { x: 600, y: 833 };
 export const FOUNTAIN: Oval = { x: 666, y: 666, rx: 120, ry: 61 };
+export const FOUNTAIN_GREETING: Point = {x:755,y:814};
 export const BLOSSOM = { x: 310, y: 611, width: 323, height: 291, rx: 35, ry: 19 };
 export const CAFE_TREE = { x: 996, y: 748, width: 241, height: 219, rx: 24, ry: 14 };
 

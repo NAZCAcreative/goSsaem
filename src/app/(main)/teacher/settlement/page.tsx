@@ -1,4 +1,7 @@
 'use client';
+import { useUiLanguage } from '@/lib/i18n/language';
+import { formatWon } from '@/lib/i18n/teacher-format';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { useAlertState, showConfirm } from '@/components/shared/AlertDialog';
 
@@ -10,10 +13,11 @@ import { showToast } from '@/components/shared/Toast';
 import { useAuthStore } from '@/stores/auth-store';
 import { getBalanceSummary, getSettlementAccount, listSettlements, listWithdrawals, requestWithdrawal, type BalanceSummary, type SettlementRow, type WithdrawalRow } from '@/lib/queries/settlement';
 
-const money = (value: number) => `${value.toLocaleString('ko-KR')}원`;
 const withdrawalLabels = { requested: '신청 접수', processing: '처리 중', completed: '송금 완료', rejected: '반려' };
 
 export default function WithdrawPage() {
+  const { lang } = useUiLanguage();
+  const money = (value: number) => formatWon(value, lang);
   const user = useAuthStore(s => s.user);
   const [balance, setBalance] = useState<BalanceSummary | null>(null);
   const [settlements, setSettlements] = useState<SettlementRow[]>([]);
@@ -54,7 +58,7 @@ export default function WithdrawPage() {
   };
 
   return (
-    <PageContent loading={loading}>
+    <UiCopy><PageContent loading={loading}>
     <main className="mx-auto min-h-screen max-w-5xl space-y-6 bg-background px-container-margin pt-stack-lg pb-32 font-body-md text-on-surface">
     <Link href="/teacher/lessons" className="inline-flex min-h-11 items-center text-sm text-on-surface-variant">← 수업·학생</Link>
     <Link href="/teacher/settlement/account" className="inline-flex min-h-11 items-center px-4 text-sm text-primary">정산 계좌 관리 →</Link>
@@ -67,8 +71,8 @@ export default function WithdrawPage() {
       <section className="space-y-4 rounded-xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm p-6"><p className="text-sm text-on-surface-variant">출금 가능 금액</p><p className="text-3xl font-extrabold text-primary">{money(balance.availableBalance)}</p><p className="text-sm text-on-surface-variant">출금 요청·처리·완료 합계 {money(balance.totalWithdrawn)}</p>{!hasAccount && <Link href="/teacher/settlement/account" className="block text-sm text-primary">출금을 위한 계좌 등록하기 →</Link>}<button disabled={loading || saving || !hasAccount || balance.availableBalance <= 0} onClick={() => void withdraw()} className="min-h-12 w-full rounded-xl bg-primary px-5 py-3 font-bold text-white disabled:opacity-40">{saving ? '신청 중...' : '출금 신청'}</button></section>
     </>}
     <section className="rounded-xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm p-5"><h2 className="mb-4 text-lg font-bold">정산 적립 내역</h2>{!loading && !settlements.length && <p className="py-6 text-sm text-on-surface-variant">정산 적립 내역이 없습니다.</p>}<div className="divide-y">{settlements.map(row => <div key={row.id} className="flex flex-wrap justify-between gap-2 py-4 text-sm"><span>{row.periodStart} ~ {row.periodEnd}</span><span className="font-bold">{money(row.netAmount)} · {row.status === 'paid' ? '적립 완료' : '정산 대기'}</span></div>)}</div><ListPager page={page} count={settlements.length} loading={loading} onPage={setPage} /></section>
-    <section className="rounded-xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm p-5"><h2 className="mb-4 text-lg font-bold">출금 신청 내역</h2>{!loading && !withdrawals.length && <p className="py-6 text-sm text-on-surface-variant">출금 신청 내역이 없습니다.</p>}<div className="divide-y">{withdrawals.map(row => <div key={row.id} className="flex flex-wrap justify-between gap-2 py-4 text-sm"><span>{new Date(row.requestedAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}</span><span className="font-bold">{money(row.amount)} · {withdrawalLabels[row.status]}</span></div>)}</div><ListPager page={withdrawalPage} count={withdrawals.length} loading={loading} onPage={setWithdrawalPage} /></section>
+    <section className="rounded-xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm p-5"><h2 className="mb-4 text-lg font-bold">출금 신청 내역</h2>{!loading && !withdrawals.length && <p className="py-6 text-sm text-on-surface-variant">출금 신청 내역이 없습니다.</p>}<div className="divide-y">{withdrawals.map(row => <div key={row.id} className="flex flex-wrap justify-between gap-2 py-4 text-sm"><span>{new Date(row.requestedAt).toLocaleString(lang, { timeZone: 'Asia/Seoul' })}</span><span className="font-bold">{money(row.amount)} · {withdrawalLabels[row.status]}</span></div>)}</div><ListPager page={withdrawalPage} count={withdrawals.length} loading={loading} onPage={setWithdrawalPage} /></section>
   </main>
-    </PageContent>
+    </PageContent></UiCopy>
   );
 }

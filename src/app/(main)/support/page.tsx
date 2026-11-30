@@ -1,4 +1,5 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { useAlertState } from '@/components/shared/AlertDialog';
 
@@ -84,7 +85,7 @@ export default function SupportPage() {
   const pages = Math.max(1, Math.ceil((visibleList?.total || 0) / 10));
 
   return (
-    <PageContent loading={loading}>
+    <UiCopy><PageContent loading={loading}>
     <main className="mx-auto min-h-screen max-w-5xl space-y-6 px-4 py-8 pb-28 text-slate-800 sm:px-6">
     <div><Link href={accountRole === 'teacher' ? '/teacher/profile' : '/student/profile'} className="inline-flex min-h-11 items-center text-sm text-slate-500">← 마이로 돌아가기</Link><h1 className="mt-2 text-3xl font-extrabold">고객센터</h1><p className="mt-3 text-sm leading-relaxed text-slate-500">수업 이용 중 궁금한 점이나 신고할 내용을 남겨주세요. 접수 상태와 운영자 답변을 여기에서 확인할 수 있습니다.</p></div>
     {!hydrated ? <p role="status">로그인 상태를 확인하고 있습니다...</p> : !userId ? <div className="rounded-2xl border bg-white p-6"><p>문의·신고 접수와 내역 확인은 로그인 후 이용할 수 있습니다.</p><Link href="/login?next=%2Fsupport" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-primary px-5 font-bold text-white">로그인하기</Link><Link className="ml-4 inline-flex min-h-11 items-center text-primary" href="/faq">자주 묻는 질문</Link>{serviceConfig.supportEmail&&<p className="mt-4">로그인이 어려우신가요? <a className="text-primary underline" href={`mailto:${serviceConfig.supportEmail}`}>{serviceConfig.supportEmail}</a>로 문의해주세요.</p>}</div> : <>
@@ -109,14 +110,14 @@ export default function SupportPage() {
           <p className="text-sm text-slate-500">총 {visibleList.total}건 · 페이지당 10건</p>
           {!visibleList.rows.length && <p className="py-10 text-center text-sm text-slate-500">{status ? '해당 상태의 접수 내역이 없습니다.' : '아직 접수한 문의·신고가 없습니다.'}</p>}
           <div className="space-y-3">{visibleList.rows.map((ticket) => <details key={ticket.id} className="group rounded-xl border border-slate-200 open:border-primary/30">
-            <summary className="cursor-pointer list-none p-4"><span className="flex flex-wrap gap-2 text-xs"><span className="rounded-full bg-primary/10 px-2 py-1 font-bold text-primary">{adminDisplay('status', ticket.status)}</span><span className="px-1 py-1 text-slate-500">{adminDisplay('kind', ticket.kind)} · {adminDisplay('category', ticket.category)}</span></span><span className="mt-2 block break-words font-semibold">{String(ticket.title)}</span><span className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-slate-400"><span>{adminDisplay('created_at', ticket.created_at)}</span><span className="group-open:hidden">내용·답변 보기 ＋</span><span className="hidden group-open:inline">접기 −</span></span></summary>
-            <div className="space-y-4 border-t p-4 text-sm"><div><h3 className="mb-2 font-bold">접수 내용</h3><p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{String(ticket.body)}</p></div><div className="rounded-xl bg-slate-50 p-4"><h3 className="mb-2 font-bold">운영자 답변</h3><p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{String(ticket.response || '운영자가 내용을 확인하고 있습니다. 답변이 등록되면 여기에 표시됩니다.')}</p>{ticket.response ? <p className="mt-3 text-xs text-slate-400">최종 갱신 {adminDisplay('updated_at', ticket.updated_at)}</p> : null}</div><p className="break-all text-xs text-slate-400">접수번호: {ticket.id}</p></div>
+            <summary className="cursor-pointer list-none p-4"><span className="flex flex-wrap gap-2 text-xs"><span className="rounded-full bg-primary/10 px-2 py-1 font-bold text-primary">{adminDisplay('status', ticket.status)}</span><span className="px-1 py-1 text-slate-500">{adminDisplay('kind', ticket.kind)} · {adminDisplay('category', ticket.category)}</span></span><span translate="no" className="mt-2 block break-words font-semibold">{String(ticket.title)}</span><span className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-slate-400"><span>{adminDisplay('created_at', ticket.created_at)}</span><span className="group-open:hidden">내용·답변 보기 ＋</span><span className="hidden group-open:inline">접기 −</span></span></summary>
+            <div className="space-y-4 border-t p-4 text-sm"><div><h3 className="mb-2 font-bold">접수 내용</h3><p translate="no" className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{String(ticket.body)}</p></div><div className="rounded-xl bg-slate-50 p-4"><h3 className="mb-2 font-bold">운영자 답변</h3><p translate={ticket.response ? "no" : undefined} className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{String(ticket.response || '운영자가 내용을 확인하고 있습니다. 답변이 등록되면 여기에 표시됩니다.')}</p>{ticket.response ? <p className="mt-3 text-xs text-slate-400">최종 갱신 {adminDisplay('updated_at', ticket.updated_at)}</p> : null}</div><p className="break-all text-xs text-slate-400">접수번호: {ticket.id}</p></div>
           </details>)}</div>
           <nav aria-label="내 접수 내역 페이지" className="flex items-center justify-between gap-2 border-t pt-4"><button className={button} disabled={visibleList.page <= 1} onClick={() => setPage(visibleList.page - 1)}>이전</button><span className="text-sm">{visibleList.page} / {pages} 페이지</span><button className={button} disabled={visibleList.page >= pages} onClick={() => setPage(visibleList.page + 1)}>다음</button></nav>
         </>}
       </section>
     </>}
   </main>
-    </PageContent>
+    </PageContent></UiCopy>
   );
 }

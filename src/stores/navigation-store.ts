@@ -20,7 +20,7 @@ export type NavItem = {
 export function isNavItemActive(item: NavItem, pathname: string): boolean {
   // 1. 학생 홈: /student, /student/home, / 에서만 활성화
   if (item.href === '/student') {
-    return pathname === '/student' || pathname === '/student/home' || pathname === '/';
+    return pathname === '/student' || pathname === '/student/home' || pathname === '/student/dashboard' || pathname === '/';
   }
 
   // 2. 쌤 홈: /teacher, /teacher/home 에서만 활성화

@@ -11,6 +11,7 @@ interface RegisterData {
   password: string;
   name: string;
   nativeLanguage: string;
+  countryCode?: string;
   koreanLevel: LanguageLevel;
   studentNext?: string;
 }
@@ -56,7 +57,7 @@ interface AuthState {
   // 하드 새로고침 시 실제로는 로그인된 사용자인데도 빈 화면(찜 목록/채팅 목록 등)을 잘못 보여주게 된다.
   isHydrated: boolean;
   login: (email: string, password: string) => Promise<Profile>;
-  loginWithGoogle: (next?: string | null, entryRole?: 'student' | 'teacher') => Promise<void>;
+  loginWithGoogle: (next?: string | null, entryRole?: 'student' | 'teacher', signupCountry?: string) => Promise<void>;
   register: (data: RegisterData) => Promise<'signed_in' | 'verify_email'>;
   logout: () => Promise<void>;
   fetchMe: () => Promise<void>;
@@ -72,6 +73,7 @@ async function loadProfile(userId: string): Promise<Profile> {
     id: data.id,
     role: data.role,
     name: data.name,
+    displayFlag: data.display_flag ?? undefined,
     avatarUrl: data.avatar_url ?? undefined,
     nativeLanguage: data.native_language ?? undefined,
     koreanLevel: data.korean_level,
@@ -127,7 +129,7 @@ export const useAuthStore = create<AuthState>()(
         }
       },
 
-      loginWithGoogle: async (next, entryRole) => {
+      loginWithGoogle: async (next, entryRole, signupCountry) => {
         if (get().isLoading) return;
         set({ isLoading: true });
         try {
@@ -135,6 +137,7 @@ export const useAuthStore = create<AuthState>()(
           redirectTo.searchParams.set('next', safeAuthNext(next ?? (entryRole ? `/${entryRole}/home` : null)));
           const expectedRole = entryRole ?? (next?.startsWith('/teacher/') ? 'teacher' : next?.startsWith('/student/') ? 'student' : null);
           if (expectedRole) redirectTo.searchParams.set('role', expectedRole);
+          if (entryRole === 'student' && signupCountry) redirectTo.searchParams.set('country', signupCountry);
           const supabase = createClient();
           if (expectedRole === 'teacher') {
             const readiness = await withAuthTimeout(supabase.rpc('google_signup_role_ready'));
@@ -166,6 +169,7 @@ export const useAuthStore = create<AuthState>()(
               data: {
                 name: data.name,
                 native_language: data.nativeLanguage,
+                ...(data.role === 'student' && data.countryCode ? { country_code: data.countryCode } : {}),
                 korean_level: data.koreanLevel,
                 role: data.role,
               },

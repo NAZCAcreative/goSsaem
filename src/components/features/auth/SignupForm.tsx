@@ -1,20 +1,27 @@
 'use client';
 
+import { useUiLanguage } from '@/lib/i18n/language';
+import { UiCopy } from '@/lib/i18n/UiCopy';
+
 import { useAlertState } from '@/components/shared/AlertDialog';
 
 import Link from 'next/link';
-import Image from 'next/image';
+import { SchoolLogo } from '@/components/shared/SchoolBrand';
+import { SchoolLanguageSelect } from '@/components/school/SchoolUI';
 import { GoogleAuthButton } from '@/components/shared/GoogleAuthButton';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { showToast } from '@/components/shared/Toast';
 import { useAuthStore } from '@/stores/auth-store';
 import { schoolEnabled } from '@/lib/school-flags';
 import { loginAuthNext } from '@/lib/auth-redirect';
 import { AuthPanel } from '@/components/school/AuthPanel';
+import { suggestedCountry } from '@/lib/profile-flag';
+import { CountryOptions } from '@/components/features/CountryOptions';
 
 export function SignupForm({ role, next }: { role: 'student' | 'teacher'; next?: string }) {
   const router = useRouter();
+  const { t } = useUiLanguage();
   const register = useAuthStore((s) => s.register);
   const isLoading = useAuthStore((s) => s.isLoading);
 
@@ -22,6 +29,8 @@ export function SignupForm({ role, next }: { role: 'student' | 'teacher'; next?:
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [country, setCountry] = useState('');
+  useEffect(() => { if (role === 'student') setCountry(suggestedCountry(navigator.languages)); }, [role]);
   const [errorMessage, setErrorMessage] = useAlertState<string | null>(null);
   const [schoolError, setSchoolError] = useState<string | null>(null);
   const school = schoolEnabled && role === 'student';
@@ -36,9 +45,13 @@ export function SignupForm({ role, next }: { role: 'student' | 'teacher'; next?:
       reportError('이름, 이메일을 입력하고 비밀번호는 8자 이상으로 설정해주세요.');
       return;
     }
+    if (role === 'student' && !country) {
+      reportError('내 국가·지역을 선택해주세요.');
+      return;
+    }
 
     try {
-      const result = await register({ role, name, email, password, nativeLanguage: 'en', koreanLevel: 'beginner', studentNext });
+      const result = await register({ role, name, email, password, nativeLanguage: 'en', koreanLevel: 'beginner', countryCode: country, studentNext });
       if (result === 'verify_email') setVerificationSent(true);
       else {
         showToast(school && language === 'en' ? 'Admission complete. Welcome to GO SSAEM!' : school ? '입학을 마쳤어요. 고쌤에 오신 것을 환영해요!' : '회원가입이 완료되어 로그인되었습니다.');
@@ -50,12 +63,12 @@ export function SignupForm({ role, next }: { role: 'student' | 'teacher'; next?:
   };
 
   const loginHref = `/login?role=${role}&next=${encodeURIComponent(role === 'teacher' ? '/teacher/apply' : studentNext ?? '/student/home')}`;
-  if (school) return <AuthPanel mode="admission" name={name} onName={setName} email={email} onEmail={setEmail}
+  if (school) return <AuthPanel mode="admission" name={name} onName={setName} country={country} onCountry={setCountry} email={email} onEmail={setEmail}
     password={password} onPassword={setPassword} busy={isLoading} next={studentNext!} alternateHref={loginHref}
     error={schoolError} onError={reportError} onSubmit={handleSubmit} verificationSent={verificationSent} />;
-  if (verificationSent) return <main className="mx-auto max-w-lg space-y-5 px-5 py-20"><h1 className="text-2xl font-bold">이메일을 확인해주세요</h1><p>{email} 주소로 보낸 인증 링크를 확인한 후 로그인해주세요.</p><Link className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-white" href={loginHref}>로그인으로 이동</Link><Link href="/verify-email" className="block underline">인증 메일 다시 받기</Link></main>;
+  if (verificationSent) return <UiCopy><main className="mx-auto max-w-lg space-y-5 px-5 py-20"><div className="flex justify-end"><SchoolLanguageSelect /></div><h1 className="text-2xl font-bold">이메일을 확인해주세요</h1><p>{t('Open the verification link sent to ' + email + ', then sign in.', email + ' 주소로 보낸 인증 링크를 확인한 후 로그인해주세요.')}</p><Link className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-white" href={loginHref}>로그인으로 이동</Link><Link href="/verify-email" className="block underline">인증 메일 다시 받기</Link></main></UiCopy>;
   return (
-    <div className="bg-background text-on-background min-h-screen flex flex-col font-body-md overflow-x-hidden">
+    <UiCopy><div className="bg-background text-on-background min-h-screen flex flex-col font-body-md overflow-x-hidden">
 
       {/* Background blobs */}
       <div className="fixed inset-0 pointer-events-none z-0">
@@ -66,11 +79,12 @@ export function SignupForm({ role, next }: { role: 'student' | 'teacher'; next?:
       {/* Main */}
       <main className="relative z-10 flex-grow flex flex-col items-center justify-center py-8 pb-28 px-container-margin pt-section-gap pb-20">
         <div className="w-full max-w-md flex flex-col gap-stack-lg">
+          <div className="flex justify-end"><SchoolLanguageSelect /></div>
 
           {/* Brand header */}
           <div className="flex flex-col items-center text-center gap-stack-sm mb-4">
             <Link href={role === 'teacher' ? '/teacher' : '/student'} className="mb-2 transition-opacity hover:opacity-85" aria-label="GoSsaem 홈으로 이동">
-              <Image src="/img/gossaem_logo02.png" alt="GoSsaem" width={2172} height={724} className="h-10 w-auto object-contain sm:h-12" priority />
+              <SchoolLogo className="h-10 w-auto sm:h-12" priority />
             </Link>
             <h1 className="text-headline-lg-mobile font-headline-lg-mobile md:text-headline-lg md:font-headline-lg text-on-surface">
               {role === 'teacher' ? '쌤 회원가입' : '학생 회원가입'}
@@ -111,7 +125,7 @@ export function SignupForm({ role, next }: { role: 'student' | 'teacher'; next?:
             >
 
               <p className="text-sm text-on-surface-variant">가입한 계정의 역할은 변경할 수 없습니다. 다른 역할로도 이용하려면 별도의 이메일로 가입해주세요.</p>
-              <GoogleAuthButton entryRole={role} onError={setErrorMessage} />
+              <GoogleAuthButton entryRole={role} signupCountry={role === 'student' ? country : undefined} onError={setErrorMessage} />
               {/* Divider */}
               <div className="flex items-center gap-stack-md my-2">
                 <div className="h-px flex-grow bg-outline-variant" />
@@ -135,6 +149,12 @@ export function SignupForm({ role, next }: { role: 'student' | 'teacher'; next?:
                 />
               </div>
 
+              {role === 'student' && <label className="grid gap-2 text-sm font-semibold">내 국가·지역
+                <select required autoComplete="country" value={country} onChange={event => setCountry(event.target.value)} className="rounded-xl bg-surface-container-low px-4 py-3">
+                  <CountryOptions />
+                </select>
+                <small>선택한 국기가 이름 옆에 표시됩니다. 캠퍼스 채팅에서 바꿀 수 있어요.</small>
+              </label>}
               {/* Email */}
               <div className="flex flex-col gap-stack-sm">
                 <label htmlFor="signup-email" className="text-label-lg font-label-lg text-on-surface-variant ml-1">
@@ -228,6 +248,6 @@ export function SignupForm({ role, next }: { role: 'student' | 'teacher'; next?:
 
 
 
-    </div>
+    </div></UiCopy>
   );
 }

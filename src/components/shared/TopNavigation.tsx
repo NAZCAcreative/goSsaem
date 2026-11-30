@@ -1,4 +1,6 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
+import { SchoolLanguageSelect } from '@/components/school/SchoolUI';
 
 import { SchoolBrand } from './SchoolBrand';
 import Link from 'next/link';
@@ -14,7 +16,6 @@ import { isTeacherWorkspace } from '@/lib/teacher-navigation';
 import { LogoutButton } from './LogoutButton';
 import { StudentNavigation } from './StudentNavigation';
 import { isSchoolWorkspacePath, schoolSectionFor } from '@/lib/school-flags';
-import { SchoolTopBar } from '@/components/school/SchoolUI';
 
 
 export function TopNavigation({ workspace = false }: { workspace?: boolean }) {
@@ -84,7 +85,6 @@ function NavigationBar({ workspace }: { workspace: boolean }) {
   }, [user]);
 
   if (workspace) {
-    if (user?.role !== 'student') return <SchoolTopBar compact />;
     return <><StudentNavigation schoolWorkspace={isSchoolWorkspacePath(pathname) ? 'school' : 'service'}
       isAdmin={isAdmin} unreadCount={unreadCount} onNotifications={() => { setNotificationsOpen(true); setUnreadCount(0); }} />
       <NotificationLayer open={notificationsOpen} onClose={() => setNotificationsOpen(false)} /></>;
@@ -108,7 +108,7 @@ function NavigationBar({ workspace }: { workspace: boolean }) {
   // 비로그인 상태 헤더 (웹 데스크톱 메뉴 + 모바일 대응)
   if (!user || (studentArea && user.role !== 'student')) {
     return (
-      <header className="global-top-nav sticky top-0 z-[70] flex h-16 w-full items-center justify-between border-b border-surface-container-high/80 bg-background/90 px-container-margin backdrop-blur-md">
+      <UiCopy><header className="global-top-nav sticky top-0 z-[70] flex h-16 w-full items-center justify-between border-b border-surface-container-high/80 bg-background/90 px-container-margin backdrop-blur-md">
         {/* Left: Brand Logo */}
         <SchoolBrand href={homeHref} label="홈으로 이동" />
 
@@ -139,7 +139,7 @@ function NavigationBar({ workspace }: { workspace: boolean }) {
         </nav>}
 
         {/* Right: Role Switcher & Auth Actions */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2"><SchoolLanguageSelect />
           {isTeacher && !isAdminArea ? (
             <Link
               href="/student"
@@ -152,13 +152,13 @@ function NavigationBar({ workspace }: { workspace: boolean }) {
           <Link href={isTeacher ? '/login?role=teacher&next=%2Fteacher%2Fhome' : '/login?role=student&next=%2Fstudent%2Fhome'} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-sm font-semibold text-on-surface hover:bg-surface-container-low">로그인</Link>
           <Link href={isTeacher ? '/signup/teacher' : '/signup/student'} className="primary-gradient-btn inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3.5 text-sm font-bold text-white shadow-xs">회원가입</Link>
         </div>
-      </header>
+      </header></UiCopy>
     );
   }
 
   // 로그인 상태 헤더 (웹 데스크톱 메뉴 + 사용자 정보)
   return (
-    <>
+    <UiCopy><>
       <header className="global-top-nav sticky top-0 z-[70] flex h-16 w-full items-center justify-between border-b border-surface-container-high/80 bg-background/90 px-container-margin backdrop-blur-md">
         {/* Left: Brand Logo */}
         <div className="flex items-center gap-4">
@@ -192,7 +192,7 @@ function NavigationBar({ workspace }: { workspace: boolean }) {
         </nav>}
 
         {/* Right: Role Switcher & User Controls */}
-        <div className="flex items-center gap-1 sm:gap-2">
+        <div className="flex items-center gap-1 sm:gap-2"><SchoolLanguageSelect />
           {isTeacher && !isAdminArea ? (
             <Link
               href="/student"
@@ -249,6 +249,6 @@ function NavigationBar({ workspace }: { workspace: boolean }) {
         </div>
       </header>
       <NotificationLayer open={notificationsOpen} onClose={() => setNotificationsOpen(false)} />
-    </>
+    </></UiCopy>
   );
 }

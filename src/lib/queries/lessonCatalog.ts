@@ -1,3 +1,4 @@
+import { getUiLocale } from '@/lib/i18n/locale';
 import { createClient } from '@/lib/supabase/client';
 
 export type CatalogSession = { id: string; start: string; duration: number; capacity: number; remaining: number };
@@ -27,8 +28,8 @@ export async function getPublicLesson(id: string): Promise<CatalogLesson | null>
   return (data as unknown as CatalogResult).items[0] ?? null;
 }
 export const lessonTypeLabels = { group: '그룹수업', '1on1': '1:1 수업', free_trial: '무료 체험' };
-export const lessonPrice = (lesson: CatalogLesson) => lesson.price === 0 ? '무료' : new Intl.NumberFormat('ko-KR', { style: 'currency', currency: lesson.currency }).format(lesson.price);
-export const lessonTime = (value: string) => new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(value));
+export const lessonPrice = (lesson: CatalogLesson, locale: string = getUiLocale()) => lesson.price === 0 ? '무료' : new Intl.NumberFormat(locale, { style: 'currency', currency: lesson.currency }).format(lesson.price);
+export const lessonTime = (value: string, locale: string = getUiLocale()) => new Intl.DateTimeFormat(locale, { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(value));
 export function matchingSession(lesson: CatalogLesson, day = '') {
   return lesson.sessions.find(session => session.remaining > 0 && (!day || new Date(new Date(session.start).getTime()+9*3600000).toISOString().slice(0,10) === day));
 }

@@ -15,13 +15,14 @@ const { own, peer, input, until, connection, countStudents, wardrobe, option, se
 
 const [hana, ken] = plazaStudents;
 const report = { origin, captures: [], browserErrors: [], checks: {} };
-const baseLook = { model: 'hana', skin: 'peach', hair: 'signature', hairColor: 'original', top: 'spring', bottom: 'skirt', shoes: 'loafers', accessory: 'none' };
-const choices = { model: 'ken', skin: 'umber', hair: 'tied', hairColor: 'auburn', top: 'jacket', bottom: 'shorts', shoes: 'sneakers', accessory: 'glasses' };
+const baseLook = { model: 'hana', skin: 'peach', face: 'bright', hair: 'signature', hairColor: 'original', top: 'spring', bottom: 'skirt', shoes: 'loafers', hat: 'beret', accessory: 'none' };
+const choices = { model: 'bomi', skin: 'umber', face: 'merry', hair: 'tied', hairColor: 'auburn', top: 'jacket', bottom: 'shorts', shoes: 'sneakers', hat: 'bunny', accessory: 'glasses' };
 const faceAndBody = {
   model: [24, 25, 128, 187], skin: [53, 53, 102, 94], hair: [25, 5, 126, 61], hairColor: [32, 34, 119, 75],
-  top: [45, 104, 117, 145], bottom: [53, 145, 113, 166], shoes: [54, 178, 111, 198], accessory: [48, 53, 110, 87],
+  face: [48, 53, 113, 103], hat: [28, 0, 131, 62],
+  top: [45, 104, 117, 155], bottom: [53, 145, 113, 177], shoes: [54, 178, 111, 198], accessory: [48, 53, 114, 100],
 };
-const committedLook = { ...baseLook, skin: 'honey', hairColor: 'chestnut', top: 'jacket', bottom: 'shorts', shoes: 'sneakers', accessory: 'glasses' };
+const committedLook = { ...baseLook, model: 'miso', skin: 'honey', face: 'merry', hat: 'bear', hairColor: 'chestnut', top: 'jacket', bottom: 'shorts', shoes: 'sneakers', accessory: 'glasses' };
 const greeting = '같이 카페에 갈까요?';
 const reply = '좋아요, 같이 가요!';
 const offlineGreeting = '카페 앞에서 만나요!';
@@ -191,6 +192,7 @@ async function appearance(desktop, mobile) {
   await save(dialog);
   const saved = await settledPixels(own(desktop), localBase.hash);
   await until(async () => (await pixels(peer(mobile, hana)))?.hash === saved.hash, 'equipped outfit on the other client');
+  await desktop.locator('[data-roster-member="'+hana.id+'"] [data-avatar-top="jacket"][data-composite="ready"] canvas').waitFor({state:'visible'});
   report.checks.appearance = { parts: changes, angles, privatePreview: true, cancelled: true, publicOutfit: committedLook, publicSpriteHash: saved.hash };
   await capture(desktop, 'social-desktop-plaza', report);
   await capture(mobile, 'social-mobile-plaza', report);
@@ -215,6 +217,12 @@ async function motions(desktop, mobile) {
     await own(desktop).and(desktop.locator('[data-motion="' + id + '"]')).waitFor({ state: 'attached' });
     const active = peer(mobile, hana).and(mobile.locator('[data-motion="' + id + '"]'));
     await active.waitFor({ state: 'attached', timeout: 6000 });
+    if (id === 'wave') {
+      // Ken stands to Hana's left. Both clients render the same near-front glance towards Ken.
+      for (const actor of [own(desktop), active]) {
+        await actor.locator('[data-avatar-sprite][data-motion="wave"][data-angle="345"]').waitFor({state:'visible',timeout:2500});
+      }
+    }
     await mobile.waitForTimeout(190);
     const frame = await motionFrame(mobile, active);
     frames.push(frame);
@@ -355,10 +363,55 @@ async function quickGreeting(desktop, mobile) {
   return id;
 }
 
+async function phoneFitting(page) {
+  await page.locator('main a[href="'+plazaPath+'?wardrobe=1"]').tap();
+  await ready(page);
+  await connection(page, 'online');
+  const dialog = page.getByRole('dialog', {name:'내 아바타'});
+  await option(dialog,'model','bomi').tap();
+  await dialog.getByRole('button',{name:'봄날의 소풍'}).tap();
+  const outfit = await selections(dialog);
+  assert.equal(outfit.top, 'daisy');
+  assert.equal(outfit.accessory, 'satchel');
+  await dialog.getByRole('button',{name:'랜덤 코디'}).tap();
+  const random = await selections(dialog);
+  assert.notDeepEqual(random,outfit);
+  for (const part of ['model','face','skin','hair','hairColor']) assert.equal(random[part],outfit[part]);
+  await dialog.getByRole('button',{name:'마지막 변경 되돌리기'}).tap();
+  assert.deepEqual(await selections(dialog),outfit);
+  const dial = dialog.getByRole('slider',{name:'아바타 회전'});
+  const box = await dial.boundingBox(), x=box.x+box.width*.3, y=box.y+box.height*.5;
+  const touch = await page.context().newCDPSession(page);
+  try {
+    await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+    for(let i=1;i<=6;i++) await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+i*11,y}]});
+    await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  } finally { await touch.detach(); }
+  const angle = Number(await dial.getAttribute('aria-valuenow'));
+  assert.ok(angle>=60 && angle<=105, 'Horizontal touch drag turns the character');
+  try {
+    await dialog.getByRole('button',{name:'앞',exact:true}).tap();
+    await dial.locator('[data-composite="ready"][data-angle="0"][data-motion="idle"] canvas').waitFor({state:'visible',timeout:5500});
+    await dialog.getByRole('button',{name:'앉기',exact:true}).tap();
+    await dial.locator('[data-composite="ready"][data-angle="0"][data-motion="sit"] canvas').waitFor({state:'visible',timeout:5500});
+  } catch (error) {
+    report.checks.touchPreview = await dial.evaluate(el => ({
+      angle: el.getAttribute('aria-valuenow'), sprite: {...el.querySelector('[data-avatar-sprite]').dataset},
+      pressed: [...el.closest('[data-avatar-preview]').querySelectorAll('button[aria-pressed=true]')].map(button => button.textContent),
+      client: el.getBoundingClientRect().toJSON(),
+    }));
+    await capture(page, 'mobile-turntable-failure', report);
+    throw error;
+  }
+  await capture(page, 'social-mobile-wardrobe', report);
+  await dialog.locator('[data-avatar-cancel]').tap();
+}
+
 async function login(browser, account, mobile) {
   const page = await signIn(browser, account.name, account.email, mobile, report);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await enter(page);
+  if (mobile) await phoneFitting(page);
+  else await enter(page);
   await connection(page, 'online');
   return page;
 }
@@ -382,7 +435,10 @@ async function main() {
     await peer(mobile, hana).getByText(hana.name, { exact: true }).waitFor();
     assert.equal(await desktop.locator('[data-plaza-sample]').count(), 0);
     await walkWithCamera(mobile, { x: 748, y: 844 }, true);
+    // Compare the same open-eyed idle pose while checking private and public outfit pixels.
+    for (const page of [desktop, mobile]) await page.emulateMedia({ reducedMotion: 'reduce' });
     await appearance(desktop, mobile);
+    for (const page of [desktop, mobile]) await page.emulateMedia({ reducedMotion: 'no-preference' });
     await walkTogether(desktop, mobile);
     await motions(desktop, mobile);
     const ids = await exchange(desktop, mobile);

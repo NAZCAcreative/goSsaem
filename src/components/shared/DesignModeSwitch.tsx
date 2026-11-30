@@ -1,4 +1,5 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { useEffect, useState } from 'react';
 
@@ -30,7 +31,7 @@ export function DesignModeSwitch() {
   }
 
   return (
-    <div className="design-mode-switch" role="group" aria-label="디자인 모드">
+    <UiCopy><div className="design-mode-switch" role="group" aria-label="디자인 모드">
       {(['classic', 'gossaem'] as const).map((value) => (
         <button key={value} type="button" disabled={!ready} aria-pressed={mode === value} onClick={() => changeMode(value)}>
           <span className={`design-mode-preview design-mode-preview-${value}`} aria-hidden="true"><i /><i /><i /></span>
@@ -38,6 +39,6 @@ export function DesignModeSwitch() {
           <span className="design-mode-description">{value === 'classic' ? '퍼플 · 핑크' : '숲빛 · 벚꽃 · 크림'}</span>
         </button>
       ))}
-    </div>
+    </div></UiCopy>
   );
 }

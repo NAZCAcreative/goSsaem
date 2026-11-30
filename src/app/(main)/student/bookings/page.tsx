@@ -1,4 +1,5 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { showError } from '@/components/shared/AlertDialog';
 
@@ -54,7 +55,7 @@ export default function MyBookingsListPage() {
   }, [user, isHydrated, page]);
 
   return (
-    <PageContent loading={loading}>
+    <UiCopy><PageContent loading={loading}>
     <div className="min-h-screen bg-background pb-32 font-body-md text-on-background">
       <div className="mx-auto flex w-full max-w-4xl items-center gap-3 px-container-margin pt-stack-md">
         <Link href="/student/home" className="flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-surface-container" aria-label="뒤로가기">
@@ -87,7 +88,7 @@ export default function MyBookingsListPage() {
               >
                 <div className="min-w-0">
                   <p className="truncate font-headline-md text-headline-md text-on-surface">{booking.teacherName}쌤</p>
-                  <p className="mt-1 font-body-md text-body-md text-on-surface-variant">{booking.sessionTitle}</p>
+                  <p translate="no" className="mt-1 font-body-md text-body-md text-on-surface-variant">{booking.sessionTitle}</p>
                   <p className="mt-1 font-label-sm text-label-sm text-primary">{formatLessonTime(booking.scheduledAt,zone)}</p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-2"><span className={`rounded-full px-3 py-1 font-label-sm text-label-sm ${status.className}`}>{status.label}</span><Link className="inline-flex min-h-11 items-center text-sm font-semibold text-primary" href={`/student/bookings/${booking.id}`}>예약 상세</Link></div>
@@ -98,6 +99,6 @@ export default function MyBookingsListPage() {
       {user && <ListPager page={page} count={bookings.length} loading={loading} onPage={setPage} />}
       </main>
     </div>
-    </PageContent>
+    </PageContent></UiCopy>
   );
 }

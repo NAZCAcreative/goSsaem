@@ -11,6 +11,7 @@ export interface Profile {
   id: string;
   role: UserRole;
   name: string;
+  displayFlag?: string;
   avatarUrl?: string;
   nativeLanguage?: string;
   koreanLevel: LanguageLevel;

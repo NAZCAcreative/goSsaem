@@ -1,4 +1,6 @@
 'use client';
+import { useUiLanguage } from '@/lib/i18n/language';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { showError, showConfirm } from '@/components/shared/AlertDialog';
 
@@ -21,6 +23,7 @@ function fileIcon(fileName: string) {
 }
 
 export default function TeacherMaterialsPage() {
+  const { lang, t } = useUiLanguage();
   const user = useAuthStore((s) => s.user);
   const isHydrated = useAuthStore((s) => s.isHydrated);
   const [files, setFiles] = useState<MaterialRow[]>([]);
@@ -101,7 +104,7 @@ export default function TeacherMaterialsPage() {
   };
 
   return (
-    <PageContent loading={loading}>
+    <UiCopy><PageContent loading={loading}>
     <main className="mx-auto min-h-screen w-full max-w-[1200px] bg-background px-container-margin pb-32 pt-stack-lg font-body-md text-on-background">
       <input ref={fileInputRef} type="file" className="hidden" onChange={(event) => void handleUploadChange(event)} />
 
@@ -111,7 +114,7 @@ export default function TeacherMaterialsPage() {
         </Link>
         <div>
           <h1 className="font-headline-lg text-headline-lg text-on-surface">자료실</h1>
-          <p className="mt-1 text-sm text-on-surface-variant">총 {files.length}개의 파일</p>
+          <p className="mt-1 text-sm text-on-surface-variant">{t(`Files: ${files.length}`, `총 ${files.length}개의 파일`)}</p>
         </div>
       </section>
 
@@ -181,15 +184,15 @@ export default function TeacherMaterialsPage() {
                   </span>
                 </div>
                 <div className="min-w-0">
-                  <h3 className="truncate font-semibold text-on-surface">{file.fileName}</h3>
+                  <h3 translate="no" className="truncate font-semibold text-on-surface">{file.fileName}</h3>
                   <p className="mt-0.5 text-xs text-on-surface-variant md:hidden">
-                    {file.fileSize} • {new Date(file.createdAt).toLocaleDateString('ko-KR')}
+                    {file.fileSize} • {new Date(file.createdAt).toLocaleDateString(lang)}
                   </p>
                 </div>
               </div>
               <div className="hidden text-center text-sm text-on-surface-variant md:col-span-2 md:block">{file.fileSize}</div>
               <div className="hidden text-center text-sm text-on-surface-variant md:col-span-2 md:block">
-                {new Date(file.createdAt).toLocaleDateString('ko-KR')}
+                {new Date(file.createdAt).toLocaleDateString(lang)}
               </div>
               <div className="col-span-12 flex items-center justify-end gap-2 md:col-span-2">
                 <button
@@ -215,6 +218,6 @@ export default function TeacherMaterialsPage() {
       </section>
 
     </main>
-    </PageContent>
+    </PageContent></UiCopy>
   );
 }

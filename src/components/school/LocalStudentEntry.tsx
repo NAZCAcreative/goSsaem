@@ -1,4 +1,5 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { loginAuthNext } from '@/lib/auth-redirect';
@@ -53,7 +54,7 @@ function GuestEntry({ account, next }: { account: TestAccount; next: string }) {
     }
   }
 
-  return <div className={styles.entry}>
+  return <UiCopy><div className={styles.entry}>
     <button type="button" className={styles.button} disabled={busy || authBusy} aria-busy={busy}
       aria-describedby={descriptionId} onClick={() => void enter()}>
       {busy ? t('Opening your school…', '학교에 입장하는 중…') : t('Try as a test student', '로컬 테스트 학생으로 입장')}
@@ -62,5 +63,5 @@ function GuestEntry({ account, next }: { account: TestAccount; next: string }) {
     {error && <span role="alert">{error === 'session'
       ? t('You are already signed in. Sign out first to use the test account.', '이미 로그인되어 있어요. 테스트 계정을 사용하려면 먼저 로그아웃하세요.')
       : t('Could not open the local test account. Try again.', '로컬 테스트 계정에 입장하지 못했어요. 다시 시도해주세요.')}</span>}
-  </div>;
+  </div></UiCopy>;
 }

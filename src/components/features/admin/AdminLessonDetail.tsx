@@ -1,4 +1,6 @@
 'use client';
+import { useUiLanguage } from '@/lib/i18n/language';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
@@ -14,6 +16,7 @@ const button='inline-flex min-h-11 items-center justify-center rounded-lg border
 const primary='min-h-11 rounded-lg bg-primary px-5 py-2 text-sm font-bold text-white disabled:opacity-50';
 
 export function AdminLessonDetail({id,publish,onPublish,onSaved}:{id:string;publish:AdminAction|null;onPublish:(a:AdminAction)=>void;onSaved:()=>void}) {
+  const { t } = useUiLanguage();
   const [detail,setDetail]=useState<Detail|null>(null);
   const [revision,reload]=useState(0);
   const [mode,setMode]=useState('');
@@ -29,7 +32,7 @@ export function AdminLessonDetail({id,publish,onPublish,onSaved}:{id:string;publ
     });
     return ()=>{active=false};
   },[id,revision]);
-  if(!detail)return error?<p role="alert">{error} <button className={button} onClick={()=>{setError('');reload(v=>v+1)}}>다시 시도</button></p>:<p role="status">수업 정보를 불러오는 중…</p>;
+  if(!detail)return error?<UiCopy><p role="alert">{error} <button className={button} onClick={()=>{setError('');reload(v=>v+1)}}>다시 시도</button></p></UiCopy>:<UiCopy><p role="status">수업 정보를 불러오는 중…</p></UiCopy>;
   const {lesson:l,sessions,history}=detail;
   const workflow=history.find(h=>['lesson_request','lesson_submitted','lesson_reviewed'].includes(h.action))?.action;
   const confirmed=sessions.reduce((n,s)=>n+s.students.filter(p=>p.status==='confirmed').length,0);
@@ -46,27 +49,27 @@ export function AdminLessonDetail({id,publish,onPublish,onSaved}:{id:string;publ
       onSaved();
     }catch{setError('연결에 실패했습니다. 다시 시도해주세요.')}finally{setSaving(false)}
   }
-  return <>
+  return <UiCopy><>
     <section className="space-y-2 rounded-xl bg-slate-50 p-4">
       <p className="text-sm font-semibold">{status} · 오늘부터 14일 기준</p>
-      <h3 className="break-words text-xl font-bold">{l.title}</h3>
+      <h3 translate="no" className="break-words text-xl font-bold">{l.title}</h3>
       <p>{l.category} · {l.level} · {l.scheduling_mode==='request'?'학생 신청형':'시간 확정형'}</p>
-      <p>{adminDisplay('price',l.price,l)} · 정원 {l.capacity}명</p>
-      <p className="whitespace-pre-wrap break-words">{l.description}</p>
+      <p>{adminDisplay('price',l.price,l)} · {t(`Capacity: ${l.capacity}`, `정원 ${l.capacity}명`)}</p>
+      <p translate="no" className="whitespace-pre-wrap break-words">{l.description}</p>
       {l.is_published && detail.visible && <a className={button} target="_blank" rel="noreferrer" href={'/teachers/'+l.teacher_id+'#lesson-'+id}>학생 화면 보기 ↗</a>}
     </section>
-    <section><h3 className="mb-2 font-bold">예정 회차 {sessions.length}개 · 확정 예약 {confirmed}건</h3>
+    <section><h3 className="mb-2 font-bold">{t(`Upcoming sessions: ${sessions.length} · Confirmed bookings: ${confirmed}`, `예정 회차 ${sessions.length}개 · 확정 예약 ${confirmed}건`)}</h3>
       {sessions.length===0 && <p>예정된 회차가 없습니다.</p>}
-      {sessions.map(s=><details key={s.id} className="rounded-lg border p-3"><summary className="cursor-pointer">{adminDisplay('created_at',s.time)} · {s.students.length}/{s.capacity}명 {s.students.length>=s.capacity?'· 정원 마감':''}</summary>
-        <ul className="mt-2 text-sm">{s.students.map((p,i)=><li key={i}>{p.name} · {adminDisplay('status',p.status)}</li>)}</ul>{!s.students.length && <p>예약자가 없습니다.</p>}</details>)}
+      {sessions.map(s=><details key={s.id} className="rounded-lg border p-3"><summary className="cursor-pointer">{adminDisplay('created_at',s.time)} · {t(`${s.students.length}/${s.capacity} seats`, `${s.students.length}/${s.capacity}명`)} {s.students.length>=s.capacity?'· 정원 마감':''}</summary>
+        <ul className="mt-2 text-sm">{s.students.map((p,i)=><li key={i}><span translate="no">{p.name}</span> · {adminDisplay('status',p.status)}</li>)}</ul>{!s.students.length && <p>예약자가 없습니다.</p>}</details>)}
     </section>
-    <details><summary className="cursor-pointer font-bold">변경 이력 {history.length}건</summary>
-      {history.map((h,i)=><div key={i} className="border-b py-2 text-sm"><strong>{actions[h.action]||h.action}</strong> · {h.actor} · {adminDisplay('created_at',h.time)}<p>{h.reason}</p>
+    <details><summary className="cursor-pointer font-bold">{t(`Change history (${history.length})`, `변경 이력 ${history.length}건`)}</summary>
+      {history.map((h,i)=><div key={i} className="border-b py-2 text-sm"><strong>{actions[h.action]||h.action}</strong> · <span translate="no">{h.actor}</span> · {adminDisplay('created_at',h.time)}<p><span translate="no">{h.reason}</span></p>
         {Object.entries({...fields,is_published:'공개 상태'}).filter(([key])=>h.before?.[key]!==h.after?.[key]).map(([key,label])=><p key={key} className="break-words">{label} · {adminDisplay(key,h.before?.[key])} → {adminDisplay(key,h.after?.[key])}</p>)}</div>)}
     </details>
     {workflow && <p>최근 수정 요청 상태 · {actions[workflow]}</p>}
     {!mode?<div className="grid gap-2 border-t pt-4 sm:flex sm:flex-wrap sm:justify-end">
-      {publish && <button className={button} onClick={()=>onPublish({...publish,description:publish.description+' 예정 회차 '+sessions.length+'개 · 확정 예약 '+confirmed+'건.'})}>{publish.title}</button>}
+      {publish && <button className={button} onClick={()=>onPublish({...publish,description:publish.description + t(` Upcoming sessions: ${sessions.length}. Confirmed bookings: ${confirmed}.`, ` 예정 회차 ${sessions.length}개 · 확정 예약 ${confirmed}건.`)})}>{publish.title}</button>}
       {workflow!=='lesson_request' && <button className={button} onClick={()=>selectMode('lesson_request')}>쌤에게 수정 요청</button>}
       {workflow==='lesson_submitted' && <button className={button} onClick={()=>selectMode('lesson_reviewed')}>수정 확인 완료</button>}
       <button className={primary} onClick={()=>selectMode('lesson_edit')}>수업 정보 수정</button>
@@ -76,5 +79,5 @@ export function AdminLessonDetail({id,publish,onPublish,onSaved}:{id:string;publ
       {error && <p role="alert">{error}</p>}
       <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end"><button type="button" disabled={saving} className={button} onClick={()=>selectMode('')}>취소</button><button disabled={saving||reason.trim().length<3} className={primary}>{saving?'저장 중…':'저장'}</button></div>
     </form>}
-  </>;
+  </></UiCopy>;
 }

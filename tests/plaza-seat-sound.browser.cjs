@@ -72,7 +72,7 @@ async function silhouette(node, name) {
     }
     if (mass < 400) return null;
     const box = layer.getBoundingClientRect(), foot = el.getBoundingClientRect(), scale = box.height / 280;
-    const nameTag = [...el.querySelectorAll('span')].find(tag => tag.childElementCount === 0 && tag.textContent === name).getBoundingClientRect();
+    const nameTag = el.querySelector('[data-plaza-name-tag]').getBoundingClientRect();
     const bubble = el.querySelector('[data-plaza-speech]')?.getBoundingClientRect();
     const headTop = box.top + first * scale;
     const round = value => +value.toFixed(2);
@@ -374,10 +374,7 @@ async function main() {
     await option(dialog, 'top', changedTop).click();
     await assertMotion(own(desktop), 'sit'); await assertMotion(peer(mobile, hana), 'sit');
     await save(dialog); changed = true;
-    await until(async () => {
-      const src = await peer(mobile, hana).locator('[data-avatar-sprite] img').getAttribute('src');
-      return src.includes('jacket') === (changedTop === 'jacket');
-    }, 'equipped top visible on remote seated student');
+    await peer(mobile, hana).locator('[data-composite="ready"][data-avatar-top="'+changedTop+'"] canvas').waitFor({ state: 'visible' });
     await assertMotion(own(desktop), 'sit'); await assertMotion(peer(mobile, hana), 'sit');
     // Both students stay seated longer than any transient wave/dance action.
     await pause(3000);

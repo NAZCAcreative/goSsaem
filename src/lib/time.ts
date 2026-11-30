@@ -1,3 +1,4 @@
+import { getUiLocale } from './i18n/locale';
 export const DEFAULT_TIME_ZONE = "Asia/Seoul";
 
 export function validTimeZone(value: string): boolean {
@@ -12,7 +13,7 @@ export function validTimeZone(value: string): boolean {
 export function formatLessonTime(
   iso: string,
   timeZone = DEFAULT_TIME_ZONE,
-  locale = "ko-KR",
+  locale: string = getUiLocale(),
 ): string {
   if (!validTimeZone(timeZone)) timeZone = DEFAULT_TIME_ZONE;
   const date = new Date(iso);

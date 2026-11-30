@@ -1,8 +1,9 @@
 // Real editor/query/components with isolated persistence fixtures. RLS/ranking tested in SQL.
 const fs=require('fs'),ts=require('typescript'),assert=require('node:assert/strict');
 const {chromium}=require('playwright');
+const {installUiFixture}=require('./helpers/ui-language-fixture.cjs');
 const base=process.env.TEST_BASE_URL||'http://localhost:3006';
-const files={editor:'src/components/features/MatchingProfileEditor.tsx',recommendations:'src/components/features/LessonRecommendations.tsx','./LessonCard':'src/components/features/LessonCard.tsx','@/lib/queries/matching':'src/lib/queries/matching.ts','@/lib/queries/lessonCatalog':'src/lib/queries/lessonCatalog.ts'};
+const files={editor:'src/components/features/MatchingProfileEditor.tsx',recommendations:'src/components/features/LessonRecommendations.tsx','./LessonCard':'src/components/features/LessonCard.tsx','@/lib/queries/matching':'src/lib/queries/matching.ts','@/lib/queries/lessonCatalog':'src/lib/queries/lessonCatalog.ts','@/lib/use-time-zone':'src/lib/use-time-zone.ts','@/lib/time':'src/lib/time.ts'};
 const code=Object.entries(files).map(([name,path])=>`modules[${JSON.stringify(name)}]=function(exports,require){${ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText}};`).join('\n');
 async function mount(page){
  const response=await page.request.get(base+'/login');const html=await response.text();
@@ -10,11 +11,12 @@ async function mount(page){
  assert.ok(urls.length);const css=await Promise.all(urls.map(async url=>(await page.request.get(url)).text()));
  await page.goto('about:blank');await page.setContent('<html lang="ko" data-design="gossaem"><body><div id="fixture"></div></body></html>');await page.addStyleTag({content:css.join('\n')});
  await page.addScriptTag({path:require.resolve('react').replace(/index\.js$/,'umd/react.development.js')});await page.addScriptTag({path:require.resolve('react-dom').replace(/index\.js$/,'umd/react-dom.development.js')});await page.evaluate(()=>{window.react=window.React;});await page.addScriptTag({path:'node_modules/lucide-react/dist/umd/lucide-react.js'});
+ await installUiFixture(page, 'ko');
  await page.evaluate(({code})=>{
   const R=window.React;window.user={id:'teacher',role:'teacher'};window.profiles={};window.failLoad=false;window.failSave=false;window.failRecommend=false;let version=0;
   const client={from:()=>{let payload=null,op='',filters={};const q={select:()=>q,eq:(key,value)=>{filters[key]=value;return q;},insert:value=>{payload=value;op='insert';return q;},update:value=>{payload=value;op='update';return q;},maybeSingle:async()=>window.failLoad?{error:{message:'offline'}}:{data:window.profiles[filters.profile_id]||null},single:async()=>{const id=payload.profile_id||filters.profile_id;if(window.failSave||op==='update'&&window.profiles[id]?.updated_at!==filters.updated_at)return {error:{message:'conflict'}};const row={...payload,profile_id:id,updated_at:String(++version)};window.profiles[id]=row;return {data:row};}};return q;},rpc:async()=>window.failRecommend?{error:{message:'offline'}}:{data:window.profiles.student?.matching_enabled&&window.profiles.teacher?.matching_enabled?[{lesson:{id:'lesson1',teacher_id:'teacher',teacher_name:'샘플',title:'여행에서 쓰는 한국어',description:'카페와 여행에서 쓰는 표현',type:'group',category:'여행',level:'초급',price:15000,currency:'KRW',duration_minutes:50,capacity:4,image_url:null,scheduling_mode:'request',sessions:[]},reasons:['관심사: 여행','학습 목표: 여행 회화','수업 방식: 대화 중심']}]:[]}};
-  const imports={react:R,'react/jsx-runtime':{Fragment:R.Fragment,jsx:(type,props,key)=>R.createElement(type,{...props,key}),jsxs:(type,props,key)=>R.createElement(type,{...props,key})},'lucide-react':window.LucideReact,'next/link':{default:props=>R.createElement('a',props)},'@/lib/supabase/client':{createClient:()=>client},'@/stores/auth-store':{useAuthStore:selector=>selector({user:window.user})}};
-  const modules={},cache={};new Function('modules',code)(modules);const req=id=>{if(imports[id])return imports[id];if(!cache[id]){cache[id]={};modules[id](cache[id],req);}return cache[id];};
+  const imports={...window.uiFixtureImports,react:R,'react/jsx-runtime':{Fragment:R.Fragment,jsx:(type,props,key)=>R.createElement(type,{...props,key}),jsxs:(type,props,key)=>R.createElement(type,{...props,key})},'lucide-react':window.LucideReact,'next/link':{default:props=>R.createElement('a',props)},'@/lib/supabase/client':{createClient:()=>client},'@/stores/auth-store':{useAuthStore:selector=>selector({user:window.user})}};
+  const modules={},cache={};new Function('modules',code)(modules);const req=id=>{if(id==='./i18n/locale')return req('@/lib/i18n/locale');if(id==='./time')return req('@/lib/time');if(imports[id])return imports[id];if(!cache[id]){cache[id]={};modules[id](cache[id],req);}return cache[id];};
   const root=window.ReactDOM.createRoot(document.getElementById('fixture'));let revision=0;window.renderMode=(mode='editor')=>{const m=req(mode);root.render(R.createElement(m.MatchingProfileEditor||m.LessonRecommendations,{key:++revision}));};window.renderMode();
  },{code});
 }

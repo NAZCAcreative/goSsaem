@@ -1,4 +1,6 @@
 "use client";
+import { useUiLanguage } from '@/lib/i18n/language';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { formatLessonTime } from "@/lib/time";
@@ -15,6 +17,7 @@ type Health = {
   stalePayments: number;
 };
 export function RuntimeHealth() {
+  const { t } = useUiLanguage();
   const [health, setHealth] = useState<Health | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -38,7 +41,7 @@ export function RuntimeHealth() {
     };
   }, []);
   return (
-    <section className="space-y-3 rounded-xl border border-outline-variant/30 p-5">
+    <UiCopy><section className="space-y-3 rounded-xl border border-outline-variant/30 p-5">
       <h2 className="text-xl font-bold">운영 작업 상태</h2>
       {error && (
         <p role="alert" className="text-error">
@@ -48,8 +51,7 @@ export function RuntimeHealth() {
       {health && (
         <>
           <p>
-            10분 이상 확인 대기 중인 결제 {health.stalePayments}건 · Google 가입
-            DB 준비 {health.googleReady ? "완료" : "미완료"}
+            {t(`Payments awaiting verification for over 10 minutes: ${health.stalePayments} · Google sign-up database: ${health.googleReady ? 'Ready' : 'Not ready'}`, `10분 이상 확인 대기 중인 결제 ${health.stalePayments}건 · Google 가입 DB 준비 ${health.googleReady ? '완료' : '미완료'}`)}
           </p>
           {health.jobs.length === 0 ? (
             <p className="text-error">
@@ -76,7 +78,7 @@ export function RuntimeHealth() {
                     } as Record<string, string>
                   )[health.jobs[0].status]
                 }{" "}
-                · 실패 {health.jobs[0].failures}건
+                · {t(`Failures: ${health.jobs[0].failures}`, `실패 ${health.jobs[0].failures}건`)}
               </p>
               <p className="text-sm text-on-surface-variant">
                 실패·장시간 미실행은 예약·결제 복구·메일 발송을 확인해야 한다는
@@ -86,6 +88,6 @@ export function RuntimeHealth() {
           )}
         </>
       )}
-    </section>
+    </section></UiCopy>
   );
 }

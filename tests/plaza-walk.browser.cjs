@@ -200,15 +200,15 @@ async function fitting(page) {
 
 async function wardrobeAndWave(desktop) {
   const before = await position(desktop);
-  await desktop.getByRole('button', { name: '옷 미리보기' }).click();
+  await desktop.getByRole('button', { name: '아바타 꾸미기', exact: true }).click();
   const dialog = desktop.getByRole('dialog', { name: '내 아바타' });
   await dialog.locator('[data-avatar-part="top"] [data-avatar-value="jacket"]').click();
   await desktop.keyboard.down('ArrowLeft');
   try { await desktop.waitForTimeout(220); } finally { await desktop.keyboard.up('ArrowLeft'); }
   assert.ok(distance(before, await position(desktop)) < 1, 'Dialog keyboard input moved the student');
-  const preview = dialog.locator('[data-avatar-preview] img');
-  await desktop.waitForFunction(() => document.querySelector('[data-avatar-preview] img')?.getAttribute('src')?.includes('jacket'));
-  const outfit = await preview.getAttribute('src');
+  const preview = dialog.locator('[data-avatar-preview] [data-composite="ready"][data-avatar-top="jacket"]');
+  await preview.locator('canvas').waitFor({ state: 'visible' });
+  const outfit = await preview.getAttribute('data-avatar-top');
   await capture(desktop, 'jacket-preview');
   await desktop.keyboard.press('Escape');
   await dialog.waitFor({ state: 'hidden' });

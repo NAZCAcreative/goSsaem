@@ -1,10 +1,12 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { useAuthStore } from '@/stores/auth-store';
 
-export function GoogleAuthButton({ next, entryRole, onError, label = 'Google로 계속하기', busyLabel = '로그인 연결 중...' }: {
+export function GoogleAuthButton({ next, entryRole, signupCountry, onError, label = 'Google로 계속하기', busyLabel = '로그인 연결 중...' }: {
   next?: string | null;
   entryRole?: 'student' | 'teacher';
+  signupCountry?: string;
   onError: (message: string | null) => void;
   label?: string;
   busyLabel?: string;
@@ -14,16 +16,17 @@ export function GoogleAuthButton({ next, entryRole, onError, label = 'Google로 
 
   const handleClick = async () => {
     onError(null);
+    if (signupCountry === '') { onError('내 국가·지역을 선택해주세요.'); return; }
     try {
       const destination = next ?? new URLSearchParams(window.location.search).get('next');
-      await loginWithGoogle(destination, entryRole);
+      await loginWithGoogle(destination, entryRole, signupCountry);
     } catch (error) {
       onError(error instanceof Error ? error.message : 'Google 로그인을 시작하지 못했습니다. 잠시 후 다시 시도해주세요.');
     }
   };
 
   return (
-    <button type="button" onClick={() => void handleClick()} disabled={isLoading} aria-busy={isLoading}
+    <UiCopy><button type="button" onClick={() => void handleClick()} disabled={isLoading} aria-busy={isLoading}
       className="flex items-center justify-center gap-2 w-full py-4 px-4 bg-white border border-outline-variant rounded-lg text-label-lg font-label-lg text-on-surface hover:bg-surface-container-low transition-all active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed">
       <svg aria-hidden="true" className="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24">
                   <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
@@ -32,6 +35,6 @@ export function GoogleAuthButton({ next, entryRole, onError, label = 'Google로 
                   <path d="M12 5.38c1.62 0 3.06.56 4.21 1.66l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
                 </svg>
       <span className="whitespace-nowrap">{isLoading ? busyLabel : label}</span>
-    </button>
+    </button></UiCopy>
   );
 }

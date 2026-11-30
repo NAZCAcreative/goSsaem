@@ -1,4 +1,5 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { showError, showWarning } from '@/components/shared/AlertDialog';
 
@@ -79,7 +80,7 @@ export default function TeacherAccountPage() {
   };
 
   return (
-    <PageContent loading={loading}>
+    <UiCopy><PageContent loading={loading}>
     <main className="mx-auto min-h-screen w-full max-w-5xl bg-surface px-container-margin pb-28 pt-stack-lg font-body-md text-on-surface">
       <section className="mb-section-gap flex items-center gap-3">
         <Link href="/teacher/settlement" className="flex h-10 w-10 items-center justify-center rounded-lg text-primary transition-colors hover:bg-surface-container-high" aria-label="뒤로가기">
@@ -192,15 +193,15 @@ export default function TeacherAccountPage() {
         </section>
       </div>
     </main>
-    </PageContent>
+    </PageContent></UiCopy>
   );
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <label className="block space-y-2">
+    <UiCopy><label className="block space-y-2">
       <span className="px-1 font-label-lg text-label-lg font-semibold text-on-surface-variant">{label}</span>
       {children}
-    </label>
+    </label></UiCopy>
   );
 }

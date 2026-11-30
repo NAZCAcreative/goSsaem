@@ -1,9 +1,10 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
-import { schoolEnabled } from '@/lib/school-flags';
+import { schoolSectionFor } from '@/lib/school-flags';
 import { useAuthStore } from '@/stores/auth-store';
 import { useNavigationStore, isNavItemActive } from '@/stores/navigation-store';
 
@@ -32,12 +33,12 @@ export function BottomNavigation() {
     return null;
   }
 
-  if (schoolEnabled && ['/student', '/student/dashboard', '/student/campus'].includes(pathname)) {
+  if (schoolSectionFor(pathname, user?.role)) {
     return <SchoolMobileNavigation items={items} pathname={pathname} role={user?.role} />;
   }
 
   return (
-    <nav
+    <UiCopy><nav
       aria-label="모바일 하단 메뉴"
       className="global-bottom-nav fixed bottom-0 left-0 z-[70] flex h-[var(--bottom-nav-height)] w-full items-center justify-around border-t border-outline-variant/40 bg-surface-container-lowest px-2 pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
@@ -65,6 +66,6 @@ export function BottomNavigation() {
           </Link>
         );
       })}
-    </nav>
+    </nav></UiCopy>
   );
 }

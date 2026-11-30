@@ -1,13 +1,17 @@
+import { localizedMetadata } from '@/lib/i18n/server';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import Link from "next/link";
 import { ServicePage, actionClass } from "@/components/shared/ServicePage";
 import { serviceConfig } from "@/lib/service-config";
-export const metadata = {
-  title: "이용 안내 | GoSsaem",
-  description: "쌤 찾기부터 예약, 수업 참여와 고객지원까지 안내합니다.",
-};
+export async function generateMetadata() {
+  return localizedMetadata({
+    title: "이용 안내 | GoSsaem",
+    description: "쌤 찾기부터 예약, 수업 참여와 고객지원까지 안내합니다.",
+  });
+}
 export default function Page() {
   return (
-    <ServicePage
+    <UiCopy><ServicePage
       title="쌤과 함께 시작하는 한국어"
       description="수업 상품과 시간을 확인하고, 예약 내역에서 수업에 참여하세요."
     >
@@ -91,6 +95,6 @@ export default function Page() {
           </a>
         )}
       </section>
-    </ServicePage>
+    </ServicePage></UiCopy>
   );
 }

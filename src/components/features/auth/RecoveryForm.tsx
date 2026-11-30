@@ -1,4 +1,5 @@
 "use client";
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -103,7 +104,7 @@ export function RecoveryForm({
     }
   };
   return (
-    <ServicePage
+    <UiCopy><ServicePage
       title={
         mode === "forgot"
           ? "비밀번호 찾기"
@@ -194,6 +195,6 @@ export function RecoveryForm({
           </Link>
         </div>
       </form>
-    </ServicePage>
+    </ServicePage></UiCopy>
   );
 }

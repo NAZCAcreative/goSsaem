@@ -1,4 +1,7 @@
 "use client";
+import { translateUi } from '@/lib/i18n/messages';
+import { useUiLanguage } from '@/lib/i18n/language';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -10,6 +13,7 @@ import {
 import { useAuthStore } from "@/stores/auth-store";
 
 export function PublicTeacherReviews({ teacherId }: { teacherId: string }) {
+  const { lang } = useUiLanguage();
   const user = useAuthStore((s) => s.user);
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState("recent");
@@ -67,7 +71,7 @@ export function PublicTeacherReviews({ teacherId }: { teacherId: string }) {
     }
   };
   return (
-    <section
+    <UiCopy><section
       aria-label="학생 후기"
       className="space-y-4 rounded-xl border bg-white p-5"
     >
@@ -117,7 +121,7 @@ export function PublicTeacherReviews({ teacherId }: { teacherId: string }) {
           <p className="text-sm font-bold">
             {review.name} · {review.rating}점{" "}
             <span className="font-normal text-slate-500">
-              {new Date(review.createdAt).toLocaleDateString("ko-KR", {
+              {new Date(review.createdAt).toLocaleDateString(lang, {
                 timeZone: "Asia/Seoul",
               })}
               {review.edited ? " · 수정됨" : ""}
@@ -133,19 +137,20 @@ export function PublicTeacherReviews({ teacherId }: { teacherId: string }) {
                   ? "1:1 수업"
                   : ""}
           </p>
-          <p className="whitespace-pre-wrap break-words text-sm">
+          <p translate="no" className="whitespace-pre-wrap break-words text-sm">
             {review.text}
           </p>
           <p className="text-xs text-primary">
             {review.tags
               .map((tag) => reviewTags[tag])
               .filter(Boolean)
+              .map(label => translateUi(label, lang))
               .join(" · ")}
           </p>
           {review.reply && (
             <div className="rounded-lg bg-violet-50 p-4">
               <h3 className="text-sm font-bold">쌤의 답변</h3>
-              <p className="mt-2 whitespace-pre-wrap break-words text-sm">
+              <p translate="no" className="mt-2 whitespace-pre-wrap break-words text-sm">
                 {review.reply}
               </p>
             </div>
@@ -219,6 +224,6 @@ export function PublicTeacherReviews({ teacherId }: { teacherId: string }) {
           </button>
         </div>
       )}
-    </section>
+    </section></UiCopy>
   );
 }

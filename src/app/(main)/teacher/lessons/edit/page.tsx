@@ -1,4 +1,8 @@
 'use client';
+import { useUiLanguage } from '@/lib/i18n/language';
+import { formatWon } from '@/lib/i18n/teacher-format';
+import { translateUi } from '@/lib/i18n/messages';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { showConfirm, showError } from '@/components/shared/AlertDialog';
 import Link from 'next/link';
@@ -14,6 +18,7 @@ import {
 import { showToast } from '@/components/shared/Toast';
 
 export default function LessonEditPage() {
+  const { lang } = useUiLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
   const lessonId = searchParams.get('id');
@@ -175,19 +180,19 @@ export default function LessonEditPage() {
 
   if (!lessonId) {
     return (
-      <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col items-center justify-center gap-4 bg-background px-container-margin text-center">
+      <UiCopy><main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col items-center justify-center gap-4 bg-background px-container-margin text-center">
         <p className="font-headline-md text-headline-md text-on-surface">수정할 수업을 찾을 수 없습니다</p>
         <Link href="/teacher/lessons" className="rounded-lg bg-primary px-6 py-3 font-label-lg text-on-primary">
           수업관리로 돌아가기
         </Link>
-      </main>
+      </main></UiCopy>
     );
   }
 
   if (loading) return <PageLoading />;
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-5xl bg-background px-container-margin pb-32 pt-stack-lg font-body-md text-on-surface">
+    <UiCopy><main className="mx-auto min-h-screen w-full max-w-5xl bg-background px-container-margin pb-32 pt-stack-lg font-body-md text-on-surface">
       <section className="mb-8 flex items-center justify-between">
         <Link href="/teacher/lessons" className="text-primary transition-transform active:scale-[0.98]" aria-label="뒤로가기">
           <span className="material-symbols-outlined text-2xl">arrow_back</span>
@@ -393,7 +398,7 @@ export default function LessonEditPage() {
             </div>
             <div className="flex justify-between">
               <span>대응 언어</span>
-              <span className="font-semibold text-on-surface">{supportedLanguages.join(', ')}</span>
+              <span className="font-semibold text-on-surface">{supportedLanguages.map(label => translateUi(label, lang)).join(', ')}</span>
             </div>
             <div className="flex justify-between">
               <span>수업 대상</span>
@@ -401,7 +406,7 @@ export default function LessonEditPage() {
             </div>
             <div className="flex justify-between">
               <span>수업료</span>
-              <span className="font-bold text-slate-900">{Number(price || 0).toLocaleString()}원</span>
+              <span className="font-bold text-slate-900">{formatWon(Number(price || 0), lang)}</span>
             </div>
           </div>
           <button
@@ -414,7 +419,7 @@ export default function LessonEditPage() {
           </button>
         </aside>
       </form>
-    </main>
+    </main></UiCopy>
   );
 }
 
@@ -423,17 +428,17 @@ const selectClass = 'w-full rounded-md border border-outline-variant bg-surface-
 
 function FormField({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-2">
+    <UiCopy><div className="space-y-2">
       <label className="block font-label-lg text-sm font-semibold text-on-surface">{label}</label>
       {children}
-    </div>
+    </div></UiCopy>
   );
 }
 
 function PageLoading() {
   return (
-    <div className="flex min-h-screen items-center justify-center">
+    <UiCopy><div className="flex min-h-screen items-center justify-center">
       <p className="font-body-lg text-on-surface-variant">수업 정보를 불러오는 중입니다...</p>
-    </div>
+    </div></UiCopy>
   );
 }

@@ -1,4 +1,5 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { useRouter } from 'next/navigation';
 
@@ -6,7 +7,7 @@ export function TeacherSearchForm({ query = '', destination = '/student/search' 
   const router = useRouter();
 
   return (
-    <form
+    <UiCopy><form
       role="search"
       action={destination}
       method="get"
@@ -33,6 +34,6 @@ export function TeacherSearchForm({ query = '', destination = '/student/search' 
       <button type="submit" aria-label="검색" className="primary-gradient absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-white">
         <span aria-hidden="true" className="material-symbols-outlined">arrow_forward</span>
       </button>
-    </form>
+    </form></UiCopy>
   );
 }

@@ -1,4 +1,6 @@
 'use client';
+import { useUiLanguage } from '@/lib/i18n/language';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { PageLoading } from '@/components/shared/PageLoading';
 import Link from 'next/link';
@@ -17,12 +19,13 @@ const CONFETTI = [
 ];
 
 function CompleteContent() {
+  const { lang } = useUiLanguage();
   const searchParams = useSearchParams();
   const title = searchParams.get('title') ?? '새 수업';
   const price = Number(searchParams.get('price') ?? '0');
 
   return (
-    <main className="relative mx-auto flex min-h-screen w-full max-w-3xl flex-col items-center overflow-hidden bg-background px-6 pb-32 lg:pb-12 pt-stack-lg font-body-md text-on-background">
+    <UiCopy><main className="relative mx-auto flex min-h-screen w-full max-w-3xl flex-col items-center overflow-hidden bg-background px-6 pb-32 lg:pb-12 pt-stack-lg font-body-md text-on-background">
       <div className="mb-stack-lg flex h-16 w-full items-center justify-between bg-surface px-5">
         <Link href="/teacher/home" className="rounded-lg p-2 text-on-surface-variant transition-colors hover:bg-surface-container-low active:scale-[0.98]" aria-label="닫기">
           <span className="material-symbols-outlined">close</span>
@@ -81,7 +84,7 @@ function CompleteContent() {
           </div>
           <div className="flex items-center justify-between border-t border-surface-container pt-4">
             <span className="font-body-md text-label-lg text-on-surface-variant">수강료</span>
-            <span className="font-headline-md text-headline-md font-bold text-primary">{price === 0 ? '무료' : `${price.toLocaleString()} KRW`}</span>
+            <span className="font-headline-md text-headline-md font-bold text-primary">{price === 0 ? '무료' : `${price.toLocaleString(lang)} KRW`}</span>
           </div>
         </div>
       </section>
@@ -95,7 +98,7 @@ function CompleteContent() {
           홈으로 이동
         </Link>
       </section>
-    </main>
+    </main></UiCopy>
   );
 }
 

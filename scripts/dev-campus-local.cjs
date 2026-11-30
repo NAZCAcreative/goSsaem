@@ -2,7 +2,8 @@ const http = require('node:http');
 const path = require('node:path');
 const { startCampusFixture, student, password } = require('../tests/helpers/campus-fixture.cjs');
 
-async function startLocalCampus({ appPort = 3005, fixturePort = 33855, dir = path.resolve(__dirname, '..') } = {}) {
+async function startLocalCampus({ appPort = 3005, fixturePort = 33855, dir = path.resolve(__dirname, '..'),
+  dataDir = path.join(dir, '.tmp/campus-local'), distDir = '.next-launch' } = {}) {
   const hostname = '127.0.0.1';
   const origin = 'http://' + hostname + ':' + appPort;
   Object.assign(process.env, {
@@ -12,7 +13,7 @@ async function startLocalCampus({ appPort = 3005, fixturePort = 33855, dir = pat
     NEXT_PUBLIC_LOCAL_STUDENT_EMAIL: student.email, NEXT_PUBLIC_LOCAL_STUDENT_PASSWORD: password,
     APP_ORIGIN: '', SUPABASE_SERVICE_ROLE_KEY: '', PAYMENTS_ENABLED: 'false', PAYMENTS_MODE: 'disabled',
     NEXT_PUBLIC_TOSS_CLIENT_KEY: '', TOSS_SECRET_KEY: '', CRON_SECRET: '', RESEND_API_KEY: '', PUSH_ENABLED: 'false',
-    NEXT_TELEMETRY_DISABLED: '1', NEXT_DIST_DIR: '.next-launch',
+    NEXT_TELEMETRY_DISABLED: '1', NEXT_DIST_DIR: distDir, CAMPUS_ROOM_DB_DIR: path.join(dataDir, 'plaza-db'),
   });
   let fixture, app, handle, stopping;
   const sockets = new Set();
@@ -43,12 +44,14 @@ async function startLocalCampus({ appPort = 3005, fixturePort = 33855, dir = pat
   function stop() {
     if (!stopping) {
       for (const socket of sockets) socket.destroy();
-      stopping = Promise.allSettled([closeServer(web), closeServer(fixture), app?.close()]);
+      stopping = Promise.allSettled([closeServer(web), closeServer(fixture), app?.close()]).then(() => fixture?.closeAvatarStore?.());
     }
     return stopping;
   }
   try {
-    fixture = await startCampusFixture({ port: fixturePort, appPort });
+    fixture = await startCampusFixture({ port: fixturePort, appPort, profileFile: path.join(dataDir, 'student-profiles.json'),
+      avatarDirectory: process.env.CAMPUS_AVATAR_DB_DIR || path.join(dataDir, 'avatar-db'),
+      legacyRoom: path.join(dataDir, 'plaza-db'), seedKen: process.env.CAMPUS_KEN_QA_SEED === '1' });
     await new Promise((resolve, reject) => {
       web.once('error', reject);
       web.listen(appPort, hostname, resolve);
@@ -56,6 +59,11 @@ async function startLocalCampus({ appPort = 3005, fixturePort = 33855, dir = pat
     app = require('next')({ dev: true, dir, hostname, port: appPort, httpServer: web });
     await app.prepare();
     handle = app.getRequestHandler();
+    // Cold-browser checks occasionally failed while Next compiled the login
+    // bundle. Finish that first request before announcing the campus is ready.
+    const loginPage = await fetch(origin + '/login?role=student');
+    if (!loginPage.ok) throw new Error('Local login startup failed with HTTP ' + loginPage.status);
+    await loginPage.arrayBuffer();
     console.log('Local student campus: ' + origin + '/student');
     console.log('Local test sign-in: ' + origin + '/login');
     return { stop };

@@ -1,0 +1,44 @@
+{
+  "database": "isolated on-disk PGlite PostgreSQL",
+  "purchase": {
+    "requestIds": [
+      "698fa9f2-afb4-4682-aaff-eda09c357cdd",
+      "698fa9f2-afb4-4682-aaff-eda09c357cdd"
+    ],
+    "physicalClicksBeforeRetry": 2,
+    "requestsBeforeRetry": 1,
+    "successfulResponses": [
+      {
+        "listingId": null,
+        "receiptId": "80c5a095-f2ef-4109-b2e0-95f373aed591",
+        "instanceId": "8c16fd75-2981-4544-bbf5-e8faf091fb51"
+      },
+      {
+        "listingId": null,
+        "receiptId": "80c5a095-f2ef-4109-b2e0-95f373aed591",
+        "instanceId": "8c16fd75-2981-4544-bbf5-e8faf091fb51"
+      }
+    ],
+    "instanceId": "8c16fd75-2981-4544-bbf5-e8faf091fb51",
+    "balance": 130
+  },
+  "wardrobe": {
+    "cancelledDraft": "none",
+    "confirmedBeforeFailure": "beret",
+    "shownOnFailure": "beret",
+    "peerHatsBeforeRetry": [
+      "beret"
+    ],
+    "peerHatsAfterSave": [
+      "beret",
+      "none"
+    ],
+    "storedAfterRetry": "none"
+  },
+  "counts": {
+    "instances": 1,
+    "receipts": 1,
+    "debits": 1,
+    "balance": 130
+  }
+}

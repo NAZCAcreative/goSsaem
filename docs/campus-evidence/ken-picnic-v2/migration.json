@@ -1,0 +1,72 @@
+{
+  "database": "PGlite on disk",
+  "migration": "0065_ken_picnic_art_v2.sql",
+  "assets": {
+    "model": "/campus/avatars/ken-picnic/v2/model.r2.json",
+    "texture": "/campus/avatars/ken-picnic/v2/materials.json",
+    "renderer": "/campus/avatars/ken-picnic/v2/renderer.r2.mjs",
+    "animation": "/campus/avatars/ken-picnic/v2/greeting.json",
+    "integrity": "/campus/avatars/ken-picnic/v2/integrity.r2.json",
+    "thumbnail": "/campus/avatars/ken-picnic/v2/portrait.webp"
+  },
+  "before": {
+    "ownerId": "7e468d31-8130-4cc7-abba-c30555259002",
+    "instanceId": "d1085726-0eec-4751-bfe9-9f1aef970029",
+    "issuedAt": "2026-11-30T09:19:01.67+00:00",
+    "balance": 40,
+    "look": {
+      "hat": "none",
+      "top": "daisy",
+      "face": "bright",
+      "hair": "curtains",
+      "skin": "peach",
+      "model": "ken-picnic-v1",
+      "shoes": "loafers",
+      "bottom": "skirt",
+      "accessory": "bookbag",
+      "hairColor": "chestnut"
+    }
+  },
+  "after": {
+    "ownerId": "7e468d31-8130-4cc7-abba-c30555259002",
+    "instanceId": "d1085726-0eec-4751-bfe9-9f1aef970029",
+    "issuedAt": "2026-11-30T09:19:01.67+00:00",
+    "balance": 40,
+    "look": {
+      "hat": "none",
+      "top": "daisy",
+      "face": "bright",
+      "hair": "curtains",
+      "skin": "peach",
+      "model": "ken-picnic-v2",
+      "shoes": "loafers",
+      "bottom": "skirt",
+      "accessory": "bookbag",
+      "hairColor": "chestnut"
+    }
+  },
+  "historicReceipt": {
+    "id": "132846ec-4562-4b5f-ae84-194b40f439d5",
+    "versionId": "ken-picnic-v1"
+  },
+  "activeOffer": {
+    "oldId": "6d9ced71-b4df-4fc1-82b9-6ca7a07525f0",
+    "id": "e1af35f8-3cf1-4c7d-9eb2-e5efd8910edb",
+    "price": 109,
+    "sellerId": "5fb7e39f-5d0f-4c05-a2f8-133c76f846c1",
+    "instanceId": "b37d9fd8-acb3-4bc6-82ce-0bdc6b3f1d5f",
+    "sellerName": "5fb7e39f-5d0f-4c05-a2f8-133c76f846c1",
+    "productVersionId": "ken-picnic-v2"
+  },
+  "afterResale": {
+    "receiptId": "a0e8f17c-8044-45c2-b1dc-d5b42aeff31d",
+    "instanceId": "b37d9fd8-acb3-4bc6-82ce-0bdc6b3f1d5f",
+    "ownerId": "551a2297-8a6f-48ad-972a-e6050545f57a",
+    "versionId": "ken-picnic-v2"
+  },
+  "identicalWalletsLedgerReceiptsInventory": true,
+  "retainedIssuanceTimeAndOwner": true,
+  "staleV1PurchaseRejected": true,
+  "replayedPurchaseReturnedOriginalReceipt": true,
+  "repeatMigrationAndRestartVerified": true
+}

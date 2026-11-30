@@ -1,10 +1,12 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import Link from 'next/link';
 import { ArrowRight, Check, Eye, EyeOff, Mail } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { GoogleAuthButton } from '@/components/shared/GoogleAuthButton';
 import { LocalStudentEntry } from './LocalStudentEntry';
+import { CountryOptions } from '@/components/features/CountryOptions';
 import { SchoolBrand, SchoolHeroArt, SchoolLanguageSelect, SchoolMascot, useSchoolLanguage } from './SchoolUI';
 import styles from './AuthPanel.module.css';
 
@@ -18,6 +20,8 @@ interface AuthPanelProps {
   onEmail: (value: string) => void;
   onPassword: (value: string) => void;
   onName?: (value: string) => void;
+  country?: string;
+  onCountry?: (value: string) => void;
   busy: boolean;
   error: string | null;
   onError: (value: string | null) => void;
@@ -31,6 +35,7 @@ interface AuthPanelProps {
 }
 
 function englishAuthError(message: string): string {
+  if (message.includes('국가·지역')) return 'Select your country or region.';
   if (message.includes('학생 전용')) return 'This account belongs to a teacher. Use teacher sign in to continue.';
   if (message.includes('취소되었습니다')) return 'Google sign-in was cancelled. You can try again.';
   if (message.includes('이미 가입')) return 'This email is already registered. Sign in with your email or Google.';
@@ -57,7 +62,7 @@ export function AuthPanel(props: AuthPanelProps) {
   const revealLabel = showPassword ? t('Hide password', '비밀번호 숨기기') : t('Show password', '비밀번호 표시');
 
   return (
-    <main className={`school-v2 ${styles.page}`} lang={lang}>
+    <UiCopy><main className={`school-v2 ${styles.page}`} lang={lang}>
       <div className={styles.shell}>
         <header className={styles.masthead}>
           <SchoolBrand />
@@ -76,7 +81,7 @@ export function AuthPanel(props: AuthPanelProps) {
           <section className={styles.panel} aria-labelledby="school-auth-title">
             <div className={styles.mascot} aria-hidden="true"><SchoolMascot /></div>
             <div className={styles.panelBody}>
-              <p className={styles.greeting} lang="ko">{admission ? '반가워요!' : '안녕하세요!'}</p>
+              <p className={styles.greeting}>{admission ? t('Nice to meet you!', '반가워요!') : t('Hello!', '안녕하세요!')}</p>
               <h1 id="school-auth-title">
                 {props.verificationSent ? t('Check your inbox', '인증 메일을 확인해주세요') : admission ? t('Welcome to your new school!', '새 학교에 오신 것을 환영해요!') : t('Welcome to GO SSAEM.', '고쌤에 오신 것을 환영해요.')}
               </h1>
@@ -112,6 +117,13 @@ export function AuthPanel(props: AuthPanelProps) {
                       <input id="signup-name" name="name" type="text" required disabled={formDisabled} autoComplete="name" value={props.name} onChange={(event) => props.onName?.(event.target.value)} />
                       <small>{t('This name is saved to your student profile.', '학생 프로필에 표시할 이름입니다.')}</small>
                     </div>}
+                    {admission && <div className={styles.field}>
+                      <label htmlFor="signup-country">{t('Your country or region', '내 국가·지역')}</label>
+                      <select id="signup-country" autoComplete="country" required disabled={formDisabled} value={props.country} onChange={event => props.onCountry?.(event.target.value)}>
+                        <CountryOptions locale={lang} />
+                      </select>
+                      <small>{t('Your flag appears beside your name. You can change it in campus chat.', '선택한 국기가 이름 옆에 표시됩니다. 캠퍼스 채팅에서 바꿀 수 있어요.')}</small>
+                    </div>}
                     <div className={styles.field}>
                       <label htmlFor={`${fieldId}-email`}>{t('Email address', '이메일 주소')}</label>
                       <input id={`${fieldId}-email`} name="email" type="email" required disabled={formDisabled} autoComplete="email" placeholder="student@example.com" value={props.email} onChange={(event) => props.onEmail(event.target.value)} />
@@ -132,7 +144,7 @@ export function AuthPanel(props: AuthPanelProps) {
                     </button>
                   </form>
                   <div className={styles.divider}>{t('or', '또는')}</div>
-                  <div className={styles.google}><GoogleAuthButton next={props.next} entryRole="student" onError={props.onError} label={t('Continue with Google', 'Google로 계속하기')} busyLabel={t('Connecting…', '연결 중…')} /></div>
+                  <div className={styles.google}><GoogleAuthButton next={props.next} entryRole="student" signupCountry={admission ? props.country : undefined} onError={props.onError} label={t('Continue with Google', 'Google로 계속하기')} busyLabel={t('Connecting…', '연결 중…')} /></div>
                   {!admission && <LocalStudentEntry next={props.next} />}
                   <p className={styles.switchMode}>{admission ? t('Already enrolled?', '이미 학생 계정이 있나요?') : t('New to GO SSAEM?', '고쌤이 처음인가요?')} <Link href={props.alternateHref}>{admission ? t('Sign in', '로그인') : t('Join our school', '입학하기')}</Link></p>
                   {admission && <p className={styles.info}>{t('You are joining as a student. Teaching requires a separate account. Character creation will open in Phase 2.', '학생 계정으로 입학합니다. 쌤으로 활동하려면 별도 계정이 필요해요. 캐릭터 꾸미기는 2단계에서 열릴 예정입니다.')}</p>}
@@ -147,6 +159,6 @@ export function AuthPanel(props: AuthPanelProps) {
           <Link href="/faq">{t('Help', '도움말')}</Link>
         </footer>
       </div>
-    </main>
+    </main></UiCopy>
   );
 }

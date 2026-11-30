@@ -1,4 +1,6 @@
 'use client';
+import { useUiLanguage } from '@/lib/i18n/language';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { showError } from '@/components/shared/AlertDialog';
 
@@ -12,16 +14,17 @@ import { useAuthStore } from '@/stores/auth-store';
 
 const FILTERS = ['전체', '읽지 않음'] as const;
 
-function formatTime(iso: string | null) {
+function formatTime(iso: string | null, locale: string) {
   if (!iso) return '';
   const date = new Date(iso);
   const now = new Date();
   const sameDay = date.toDateString() === now.toDateString();
-  if (sameDay) return date.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
-  return date.toLocaleDateString('ko-KR', { month: 'short', day: 'numeric' });
+  if (sameDay) return date.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+  return date.toLocaleDateString(locale, { month: 'short', day: 'numeric' });
 }
 
 export default function ChatListPage() {
+  const { lang } = useUiLanguage();
   const [page, setPage] = useState(1);
   const user = useAuthStore((s) => s.user);
   const isHydrated = useAuthStore((s) => s.isHydrated);
@@ -60,7 +63,7 @@ export default function ChatListPage() {
   const filteredChats = rooms;
 
   return (
-    <PageContent loading={loading}>
+    <UiCopy><PageContent loading={loading}>
     <div className="min-h-screen bg-background pb-24 font-body-md text-on-background">
       <div className="sticky top-0 z-50 flex items-center justify-between bg-surface/80 px-container-margin py-4 shadow-sm backdrop-blur-md">
         <h1 className="font-headline-lg-mobile text-headline-lg-mobile text-primary">채팅</h1>
@@ -130,7 +133,7 @@ export default function ChatListPage() {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img className="h-14 w-14 rounded-full border-2 border-surface-container object-cover" src={room.otherUserAvatar} alt={room.otherUserName} />
                 ) : (
-                  <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 font-headline-md text-headline-md text-primary">
+                  <div translate="no" className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 font-headline-md text-headline-md text-primary">
                     {room.otherUserName.slice(0, 1)}
                   </div>
                 )}
@@ -138,10 +141,10 @@ export default function ChatListPage() {
               <div className="min-w-0 flex-grow">
                 <div className="mb-1 flex items-baseline justify-between">
                   <h3 className="truncate font-headline-md text-headline-md text-on-surface">{room.otherUserName}쌤</h3>
-                  <span className="font-label-sm text-label-sm text-on-surface-variant">{formatTime(room.lastMessageAt)}</span>
+                  <span className="font-label-sm text-label-sm text-on-surface-variant">{formatTime(room.lastMessageAt, lang)}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <p className={`truncate font-body-md text-body-md text-on-surface-variant ${room.unreadCount ? 'font-semibold' : ''}`}>
+                  <p translate={room.lastMessagePreview ? 'no' : undefined} className={`truncate font-body-md text-body-md text-on-surface-variant ${room.unreadCount ? 'font-semibold' : ''}`}>
                     {room.lastMessagePreview ?? '대화를 시작해보세요'}
                   </p>
                   {room.unreadCount > 0 && (
@@ -166,6 +169,6 @@ export default function ChatListPage() {
       {user && <ListPager page={page} count={rooms.length} loading={loading} onPage={setPage} />}
       </main>
     </div>
-    </PageContent>
+    </PageContent></UiCopy>
   );
 }

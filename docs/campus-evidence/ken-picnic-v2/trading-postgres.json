@@ -1,0 +1,124 @@
+{
+  "environment": {
+    "version": "PostgreSQL 18.6 on x86_64-windows, compiled by msvc-19.44.35228, 64-bit",
+    "database": "postgres",
+    "migration": "0065_ken_picnic_art_v2.sql"
+  },
+  "injectedFailure": {
+    "sqlstate": "P0459",
+    "stage": "both postings, transfer and listing close succeeded inside transaction, receipt insert raised error",
+    "restored": [
+      "wallets",
+      "ledger",
+      "instances",
+      "listings",
+      "receipts",
+      "requests",
+      "equipped",
+      "inventory"
+    ]
+  },
+  "primary": {
+    "students": {
+      "A": "ef96230f-ae6f-4906-aa39-ab1ece75fc37",
+      "B": "a855e402-be59-46ef-b746-68248989ac9e"
+    },
+    "before": {
+      "A": 40,
+      "B": 250
+    },
+    "after": {
+      "A": 160,
+      "B": 130
+    },
+    "price": 120,
+    "fee": 0,
+    "instanceId": "92a74f3a-d367-461d-aec9-be09f7812775",
+    "previousOwner": "ef96230f-ae6f-4906-aa39-ab1ece75fc37",
+    "owner": "a855e402-be59-46ef-b746-68248989ac9e",
+    "savedPersonalLookAfterTransfer": null,
+    "listingId": "fed4e043-8a95-4a96-ab93-8e126c56a203",
+    "receiptId": "651602bb-ad77-4635-9213-40b19a8d5257",
+    "receiptCount": 1,
+    "ledger": [
+      {
+        "student_id": "a855e402-be59-46ef-b746-68248989ac9e",
+        "delta": -120,
+        "balance_after": 130,
+        "reason": "resale_purchase"
+      },
+      {
+        "student_id": "ef96230f-ae6f-4906-aa39-ab1ece75fc37",
+        "delta": 120,
+        "balance_after": 160,
+        "reason": "resale_sale"
+      }
+    ],
+    "buyerBag": "satchel",
+    "sellerRetainedPersonalBag": true,
+    "staleEquipRejected": true,
+    "retransmissionReturnedOriginal": true
+  },
+  "competingBuyers": {
+    "backendPids": [
+      28540,
+      45272
+    ],
+    "winner": "fe1e71d6-5672-4696-bd4d-02a8df79c237",
+    "loser": "061cb98a-2379-43bf-95f1-c725cabd7acd",
+    "winningBalance": 130,
+    "losingBalance": 250,
+    "receipts": 1
+  },
+  "buyAndCancel": [
+    {
+      "backendPids": [
+        39112,
+        45880
+      ],
+      "status": "cancelled",
+      "before": [
+        130,
+        250
+      ],
+      "after": [
+        130,
+        250
+      ],
+      "receiptCount": 0
+    },
+    {
+      "backendPids": [
+        45880,
+        39112
+      ],
+      "status": "sold",
+      "before": [
+        10,
+        250
+      ],
+      "after": [
+        130,
+        130
+      ],
+      "receiptCount": 1
+    }
+  ],
+  "insufficientFunds": {
+    "balance": 40,
+    "price": 120,
+    "officialAndResaleRolledBack": true
+  },
+  "doubleClick": {
+    "backendPids": [
+      47224,
+      33640
+    ],
+    "listingId": null,
+    "receiptId": "6c3f9c09-23fd-4fac-9a7e-440485a385f3",
+    "instanceId": "526da758-6ffa-4cb7-8c58-ca60147ab9ab",
+    "instances": 1,
+    "balance": 130
+  },
+  "walletsReconciled": 10
+}

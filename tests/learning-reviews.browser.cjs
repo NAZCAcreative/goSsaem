@@ -4,6 +4,7 @@ const path = require("node:path");
 const ts = require("typescript");
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
+const { installUiFixture } = require("./helpers/ui-language-fixture.cjs");
 const sources = {
   student: "src/app/(main)/student/reviews/page.tsx",
   teacher: "src/app/(main)/teacher/profile/reviews/page.tsx",
@@ -37,6 +38,7 @@ async function mount(page, mode, css) {
       .resolve("react-dom")
       .replace(/index\.js$/, "umd/react-dom.development.js"),
   });
+  await installUiFixture(page, "ko");
   await page.evaluate(
     ({ code, mode }) => {
       const R = window.React,
@@ -53,7 +55,7 @@ async function mount(page, mode, css) {
         studentAvatarUrl: null,
         teacherName: "쌤",
         teacherAvatarUrl: null,
-        meta: "2026.11.17",
+        sessionTitle: "여행 회화",
         stars: 3,
         rating: 3,
         text: "수업이 도움이 됐어요",
@@ -164,6 +166,8 @@ async function mount(page, mode, css) {
       const jsx = (type, props, key) =>
         R.createElement(type, { ...props, key });
       const req = (id) => {
+        if (id.startsWith("./i18n/")) return req("@/lib/" + id.slice(2));
+        if (window.uiFixtureImports[id]) return window.uiFixtureImports[id];
         if (id === "./time") return req("@/lib/time");
         if (id === "react") return R;
         if (id === "react/jsx-runtime")

@@ -1,4 +1,5 @@
 "use client";
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useAuthStore } from "@/stores/auth-store";
@@ -26,7 +27,7 @@ export function TeacherMetrics({ refreshKey = 0 }: { refreshKey?: number }) {
     };
   }, [id, refreshKey, revision]);
   return (
-    <section aria-label="수업 운영 지표" className="mt-5 border-t pt-5">
+    <UiCopy><section aria-label="수업 운영 지표" className="mt-5 border-t pt-5">
       <h3 className="text-sm font-bold">수업 운영 지표</h3>
       {error ? (
         <div role="alert">
@@ -60,6 +61,6 @@ export function TeacherMetrics({ refreshKey = 0 }: { refreshKey?: number }) {
         전체 기간의 완료 예약 기준입니다. 첫 수강 학생은 완료 1회, 재수강 학생은
         완료 2회 이상인 학생 수이며 무료 체험도 포함합니다.
       </p>
-    </section>
+    </section></UiCopy>
   );
 }

@@ -1,0 +1,65 @@
+{
+  "model": "ken-picnic-v2",
+  "waveFrames": 25,
+  "maskResolution": [
+    144,
+    180
+  ],
+  "turns": [
+    "preview",
+    -1,
+    0,
+    1
+  ],
+  "verifiedProjections": 400,
+  "firstGlanceBeforeHandLift": 212.5,
+  "views": [
+    {
+      "yaw": 0,
+      "peakVisibleExpression": 131,
+      "peakRaisedPalm": 37,
+      "blockedExpression": 0
+    },
+    {
+      "yaw": 90,
+      "peakVisibleExpression": 41,
+      "peakRaisedPalm": 22,
+      "blockedExpression": 0
+    },
+    {
+      "yaw": 180,
+      "peakVisibleExpression": 0,
+      "peakRaisedPalm": 30,
+      "blockedExpression": 0
+    },
+    {
+      "yaw": -90,
+      "peakVisibleExpression": 46,
+      "peakRaisedPalm": 0,
+      "blockedExpression": 0
+    }
+  ],
+  "sleeveVerticesInsideSatchel": 0,
+  "idleSoleCenters": [
+    [
+      -10.406479442715925,
+      0.5442342249657055,
+      4.367261771732067
+    ],
+    [
+      10.406479442716188,
+      0.5442342249657055,
+      4.367261771732052
+    ]
+  ],
+  "maxIdleSoleShift": 0,
+  "maxWaveSoleShift": 0,
+  "maxWalkStopSoleShift": 3.552713678800501e-15,
+  "maxKeyReleaseHorizontalSlide": 0,
+  "peakSwingClearance": 4.9449999999999985,
+  "bundleIdentity": {
+    "asset": "renderer.r2.mjs",
+    "sha256": "01e9b5d0a44acf6ca533f43bb17b4f37f7e255347f28202a6830bd465fd2e817",
+    "identicalRenders": 4
+  }
+}

@@ -1,4 +1,5 @@
 "use client";
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -27,7 +28,7 @@ export function AccountRestrictionNotice() {
   }, [user]);
   if (!notice) return null;
   return (
-    <aside
+    <UiCopy><aside
       role="status"
       className="border-b border-error/20 bg-error-container/20 px-container-margin py-4 text-sm"
     >
@@ -41,6 +42,6 @@ export function AccountRestrictionNotice() {
       >
         문의·이의 신청
       </Link>
-    </aside>
+    </aside></UiCopy>
   );
 }

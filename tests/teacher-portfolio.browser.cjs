@@ -1,10 +1,12 @@
 // Real React UI with isolated data fixtures. DB persistence/RLS is tested separately.
+const { installUiFixture } = require('./helpers/ui-language-fixture.cjs');
 const fs = require('node:fs');
 const ts = require('typescript');
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const base = process.env.TEST_BASE_URL || 'http://localhost:3005';
 const sources = {
+  './SchoolBrand': 'src/components/shared/SchoolBrand.tsx',
   './ProfileClip': 'src/components/features/teacher/ProfileClip.tsx',
   '@/components/features/teacher/ProfileClip': 'src/components/features/teacher/ProfileClip.tsx',
   './TeacherEarningsSummary': 'src/components/features/teacher/TeacherEarningsSummary.tsx',
@@ -41,6 +43,7 @@ async function mount(page, mode) {
   await page.addScriptTag({ path: require.resolve('react-dom').replace(/index\.js$/, 'umd/react-dom.development.js') });
   await page.evaluate(() => { window.react = window.React; });
   await page.addScriptTag({ path: 'node_modules/lucide-react/dist/umd/lucide-react.js' });
+  await installUiFixture(page);
   await page.evaluate(({ code, mode }) => {
     const R = window.React;
     window.rows = [];
@@ -52,6 +55,13 @@ async function mount(page, mode) {
     let nextId = 0;
     const user = { id: 'teacher-fixture', role: 'teacher', name: '지민' };
     const imports = {
+      ...window.uiFixtureImports,
+      '@/components/school/SchoolUI': { SchoolLanguageSelect: () => null },
+      './LogoutButton': { LogoutButton: () => null },
+      './TeacherEarningsChart': { TeacherEarningsChart: () => null },
+      './TeacherMetrics': { TeacherMetrics: () => null },
+      './TeacherPreparation': { TeacherPreparation: () => null },
+      '@/components/features/teacher/StudentFeedbackList': { StudentFeedbackList: () => null },
       '@/lib/queries/settlement': { getBalanceSummary: async () => { if (window.failBalance) throw Error('offline'); return { thisMonthSettled: 120000, availableBalance: 80000, totalSettled: 360000, totalWithdrawn: 280000 }; } },
       './TeacherWorkspaceDashboard.module.css': { default: new Proxy({}, { get: (_, key) => key }) },
       '@/components/features/teacher/TeacherLanguages': { TeacherLanguages:()=>null },
@@ -72,6 +82,7 @@ async function mount(page, mode) {
       'lucide-react': window.LucideReact,
       'react/jsx-runtime': { Fragment: R.Fragment, jsx: (type, props, key) => R.createElement(type, { ...props, key }), jsxs: (type, props, key) => R.createElement(type, { ...props, key }) },
       'next/link': { default: props => R.createElement('a', props) },
+      'next/image': { default: props => R.createElement('img', props) },
       'next/navigation': { useRouter: () => ({ push() {} }), usePathname: () => '/teacher/home' },
       '@/stores/auth-store': { useAuthStore: selector => selector({ user, isHydrated: true }) },
       '@/components/shared/AlertDialog': { showConfirm: async () => true, showError() {} },

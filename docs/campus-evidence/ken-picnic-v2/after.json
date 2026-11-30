@@ -1,0 +1,345 @@
+{
+  "browserErrors": [],
+  "plaza": {
+    "front": {
+      "foot": {
+        "x": 754.98,
+        "y": 814
+      },
+      "camera": "matrix(0.639648, 0, 0, 0.639648, -113.92, 0)",
+      "stage": {
+        "x": 312.375,
+        "y": 145,
+        "width": 738.125,
+        "height": 655
+      },
+      "look": "ken-picnic-v2/peach/bright/curtains/original/daisy/skirt/loafers/beret/satchel",
+      "yaw": "0",
+      "motion": "idle",
+      "buffer": [
+        224,
+        280
+      ],
+      "box": [
+        638.5203247070312,
+        558.53271484375,
+        85.712890625,
+        107.14111328125
+      ],
+      "alpha": [
+        65,
+        28,
+        158,
+        275
+      ],
+      "visibleHeight": 94.89641462053571,
+      "cssFilter": "none",
+      "imageRendering": "auto",
+      "smoothing": true,
+      "smoothingQuality": "high",
+      "density": 1,
+      "poster": "/campus/avatars/ken-picnic/v2/portrait.webp"
+    },
+    "left": {
+      "foot": {
+        "x": 755.03,
+        "y": 814
+      },
+      "camera": "matrix(0.639648, 0, 0, 0.639648, -113.95, 0)",
+      "stage": {
+        "x": 312.375,
+        "y": 145,
+        "width": 738.125,
+        "height": 655
+      },
+      "look": "ken-picnic-v2/peach/bright/curtains/original/daisy/skirt/loafers/beret/satchel",
+      "yaw": "270",
+      "motion": "idle",
+      "buffer": [
+        224,
+        280
+      ],
+      "box": [
+        638.5223388671875,
+        558.53271484375,
+        85.712890625,
+        107.14111328125
+      ],
+      "alpha": [
+        69,
+        29,
+        154,
+        276
+      ],
+      "visibleHeight": 94.89641462053571,
+      "cssFilter": "none",
+      "imageRendering": "auto",
+      "smoothing": true,
+      "smoothingQuality": "high",
+      "density": 1,
+      "poster": "/campus/avatars/ken-picnic/v2/portrait.webp"
+    },
+    "back": {
+      "foot": {
+        "x": 755,
+        "y": 814
+      },
+      "camera": "matrix(0.639648, 0, 0, 0.639648, -113.93, 0)",
+      "stage": {
+        "x": 312.375,
+        "y": 145,
+        "width": 738.125,
+        "height": 655
+      },
+      "look": "ken-picnic-v2/peach/bright/curtains/original/daisy/skirt/loafers/beret/satchel",
+      "yaw": "180",
+      "motion": "idle",
+      "buffer": [
+        224,
+        280
+      ],
+      "box": [
+        638.5231323242188,
+        558.53271484375,
+        85.712890625,
+        107.14111328125
+      ],
+      "alpha": [
+        65,
+        27,
+        158,
+        274
+      ],
+      "visibleHeight": 94.89641462053571,
+      "cssFilter": "none",
+      "imageRendering": "auto",
+      "smoothing": true,
+      "smoothingQuality": "high",
+      "density": 1,
+      "poster": "/campus/avatars/ken-picnic/v2/portrait.webp"
+    }
+  },
+  "wardrobe": {
+    "front": {
+      "look": "ken-picnic-v2/peach/bright/curtains/original/daisy/skirt/loafers/beret/satchel",
+      "yaw": "0",
+      "motion": "idle",
+      "buffer": [
+        384,
+        480
+      ],
+      "box": [
+        382.578125,
+        301.40625,
+        167.59375,
+        209.484375
+      ],
+      "alpha": [
+        111,
+        48,
+        272,
+        472
+      ],
+      "visibleHeight": 185.48095703125,
+      "cssFilter": "none",
+      "imageRendering": "auto",
+      "smoothing": true,
+      "smoothingQuality": "high",
+      "density": 1,
+      "poster": "/campus/avatars/ken-picnic/v2/portrait.webp"
+    },
+    "left": {
+      "look": "ken-picnic-v2/peach/bright/curtains/original/daisy/skirt/loafers/beret/satchel",
+      "yaw": "270",
+      "motion": "idle",
+      "buffer": [
+        384,
+        480
+      ],
+      "box": [
+        382.578125,
+        301.40625,
+        167.59375,
+        209.484375
+      ],
+      "alpha": [
+        119,
+        49,
+        264,
+        473
+      ],
+      "visibleHeight": 185.48095703125,
+      "cssFilter": "none",
+      "imageRendering": "auto",
+      "smoothing": true,
+      "smoothingQuality": "high",
+      "density": 1,
+      "poster": "/campus/avatars/ken-picnic/v2/portrait.webp"
+    },
+    "back": {
+      "look": "ken-picnic-v2/peach/bright/curtains/original/daisy/skirt/loafers/beret/satchel",
+      "yaw": "180",
+      "motion": "idle",
+      "buffer": [
+        384,
+        480
+      ],
+      "box": [
+        382.578125,
+        301.40625,
+        167.59375,
+        209.484375
+      ],
+      "alpha": [
+        111,
+        46,
+        272,
+        470
+      ],
+      "visibleHeight": 185.48095703125,
+      "cssFilter": "none",
+      "imageRendering": "auto",
+      "smoothing": true,
+      "smoothingQuality": "high",
+      "density": 1,
+      "poster": "/campus/avatars/ken-picnic/v2/portrait.webp"
+    }
+  },
+  "instance": "1ecc0b13-2ee8-45cd-87a0-e45810c9535b",
+  "saved": {
+    "hat": "beret",
+    "top": "daisy",
+    "face": "bright",
+    "hair": "curtains",
+    "skin": "peach",
+    "model": "ken-picnic-v2",
+    "shoes": "loafers",
+    "bottom": "skirt",
+    "accessory": "satchel",
+    "hairColor": "original"
+  },
+  "wallet": 250,
+  "studentId": "10000000-0000-4000-8000-000000000001",
+  "productVersion": "ken-picnic-v2",
+  "assets": {
+    "model": "/campus/avatars/ken-picnic/v2/model.r2.json",
+    "texture": "/campus/avatars/ken-picnic/v2/materials.json",
+    "renderer": "/campus/avatars/ken-picnic/v2/renderer.r2.mjs",
+    "animation": "/campus/avatars/ken-picnic/v2/greeting.json",
+    "integrity": "/campus/avatars/ken-picnic/v2/integrity.r2.json",
+    "thumbnail": "/campus/avatars/ken-picnic/v2/portrait.webp"
+  },
+  "face": {
+    "look": "ken-picnic-v2/peach/bright/curtains/original/daisy/skirt/loafers/beret/satchel",
+    "yaw": "0",
+    "motion": "idle",
+    "buffer": [
+      512,
+      640
+    ],
+    "box": [
+      286.640625,
+      281.3578186035156,
+      359.46875,
+      449.3280944824219
+    ],
+    "alpha": [
+      149,
+      64,
+      363,
+      630
+    ],
+    "visibleHeight": 398.07660870552064,
+    "cssFilter": "none",
+    "imageRendering": "auto",
+    "smoothing": true,
+    "smoothingQuality": "high",
+    "density": 1,
+    "poster": "/campus/avatars/ken-picnic/v2/portrait.webp"
+  },
+  "outfit": {
+    "look": "ken-picnic-v2/peach/bright/curtains/original/daisy/skirt/loafers/beret/satchel",
+    "yaw": "270",
+    "motion": "idle",
+    "buffer": [
+      512,
+      640
+    ],
+    "box": [
+      286.640625,
+      101.62655639648438,
+      359.46875,
+      449.3281555175781
+    ],
+    "alpha": [
+      159,
+      65,
+      352,
+      631
+    ],
+    "visibleHeight": 398.07666277885437,
+    "cssFilter": "none",
+    "imageRendering": "auto",
+    "smoothing": true,
+    "smoothingQuality": "high",
+    "density": 1,
+    "poster": "/campus/avatars/ken-picnic/v2/portrait.webp"
+  },
+  "video": {
+    "capturedFrames": 94,
+    "elapsedSeconds": 3.520106077194214,
+    "foot": {
+      "x": 755,
+      "y": 814
+    },
+    "stoppedBeforeWaveMs": 470,
+    "waveYaw": [
+      270,
+      279,
+      300,
+      321,
+      336,
+      345,
+      354,
+      357,
+      0
+    ],
+    "beforeWave": {
+      "yaw": "270",
+      "footRow": 276
+    },
+    "afterWave": {
+      "yaw": "0",
+      "footRow": 275
+    },
+    "maxWorldFootDriftDuringWave": 0
+  },
+  "profile": {
+    "look": "ken-picnic-v2/peach/bright/curtains/original/daisy/skirt/loafers/beret/satchel",
+    "yaw": "0",
+    "motion": "idle",
+    "buffer": [
+      160,
+      200
+    ],
+    "box": [
+      764.703125,
+      203.921875,
+      140.796875,
+      176
+    ],
+    "alpha": [
+      47,
+      20,
+      113,
+      196
+    ],
+    "visibleHeight": 155.76,
+    "cssFilter": "none",
+    "imageRendering": "auto",
+    "smoothing": true,
+    "smoothingQuality": "high",
+    "density": 1,
+    "poster": "/campus/avatars/ken-picnic/v2/portrait.webp"
+  }
+}

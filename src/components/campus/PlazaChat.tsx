@@ -1,10 +1,15 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
+
+import { useUiLanguage } from '@/lib/i18n/language';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ChevronDown, Flower2, MessageCircle, Send, Volume2, VolumeX } from 'lucide-react';
 import { CHAT_LENGTH, PLAZA_CAPACITY, type PlazaMember, type PlazaMessage } from '@/lib/campus/plaza-protocol';
 import type { ConnectionState } from './usePlazaRoom';
 import { AvatarPortrait } from './PlazaAvatar';
+import { ProfileFlag } from '@/components/shared/ProfileFlag';
+import { PlazaFlagSettings } from './PlazaFlagSettings';
 import styles from './PlazaChat.module.css';
 
 export const statusText: Record<ConnectionState, string> = {
@@ -14,23 +19,25 @@ export const statusText: Record<ConnectionState, string> = {
 export function PlazaRoster({ members, self, status, retry }: {
   members: PlazaMember[]; self: string; status: ConnectionState; retry: () => void;
 }) {
+  const { t } = useUiLanguage();
   const [open, setOpen] = useState(true);
-  return <div className={styles.people}>
+  return <UiCopy><div className={styles.people}>
     <div className={styles.peopleHeading}><div><span className={styles.kicker}>SCHOOL LIFE</span><h2>친구들과 함께</h2></div><Flower2 size={30} strokeWidth={1.7} aria-hidden /></div>
-    <div className={styles.online}><i data-online={status === 'online'} /><b>{status === 'online' ? members.length + '명 접속' : statusText[status]}</b><small>/ 정원 {PLAZA_CAPACITY}명</small>
+    <div className={styles.online}><i data-online={status === 'online'} /><b>{status === 'online' ? t(members.length + ' online', members.length + '명 접속') : statusText[status]}</b><small>{t('Capacity ' + PLAZA_CAPACITY, '/ 정원 ' + PLAZA_CAPACITY + '명')}</small>
       {status === 'online' ? <small>Campus Plaza</small> : <button type="button" onClick={retry}>다시 연결</button>}</div>
     <button className={styles.rosterTitle} type="button" onClick={() => setOpen(!open)} aria-expanded={open}>접속 학생<ChevronDown size={14} style={{ rotate: open ? '180deg' : undefined }} /></button>
     {open && <ul className={styles.roster}>{members.map(member => <li key={member.id} data-roster-member={member.id}>
       <span className={styles.portrait}><AvatarPortrait look={member.look} /></span>
-      <span><b>{member.name}</b><small>{member.id === self ? '나의 아바타' : '광장에 있어요'}</small></span><i />
+      <span><b><span translate="no">{member.name}</span><ProfileFlag flag={member.displayFlag} /></b><small>{member.id === self ? '나의 아바타' : '광장에 있어요'}</small></span><i />
     </li>)}</ul>}
-  </div>;
+  </div></UiCopy>;
 }
 
-export function PlazaChat({ self, messages, status, send, soundEnabled, onToggleSound }: {
-  self: string; messages: PlazaMessage[]; status: ConnectionState; send: (text: string) => Promise<boolean>;
+export function PlazaChat({ self, members, messages, status, send, soundEnabled, onToggleSound }: {
+  self: string; members: PlazaMember[]; messages: PlazaMessage[]; status: ConnectionState; send: (text: string) => Promise<boolean>;
   soundEnabled: boolean; onToggleSound: () => void;
 }) {
+  const { lang, t } = useUiLanguage();
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
@@ -63,17 +70,17 @@ export function PlazaChat({ self, messages, status, send, soundEnabled, onToggle
     event.preventDefault();
     if (!composing.current) void submit(text, true);
   }
-  return <section className={styles.chat} data-plaza-chat="" aria-label="광장 채팅 · Plaza chat">
+  return <UiCopy><section className={styles.chat} data-plaza-chat="" aria-label="광장 채팅 · Plaza chat">
     <div className={styles.chatHead}><span><MessageCircle size={16} /><h3>캠퍼스 채팅</h3></span>
-      <small>광장 · Plaza</small><button type="button" className={styles.sound} data-chat-sound="" aria-pressed={soundEnabled}
+      <PlazaFlagSettings owner={self} /><button type="button" className={styles.sound} data-chat-sound="" aria-pressed={soundEnabled}
         aria-label="채팅 효과음 · Chat sound" title={soundEnabled ? '효과음 끄기 · Mute' : '효과음 켜기 · Unmute'} onClick={onToggleSound}>
         {soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}</button></div>
     <ol ref={log} className={styles.log} aria-label="채팅 기록" aria-live="polite" aria-relevant="additions"
       onScroll={event => { const el = event.currentTarget; follow.current = el.scrollHeight - el.clientHeight - el.scrollTop < 36; }}>
-      {!messages.length && <li className={styles.empty}>광장에서 첫인사를 건네 보세요.<small>Say hello to a classmate.</small></li>}
+      {!messages.length && <li className={styles.empty}>{t('Say hello to a classmate.', '광장에서 첫인사를 건네 보세요.')}</li>}
       {messages.map(line => <li key={line.id} data-chat-message={line.id} data-sender={line.studentId} data-own={line.studentId === self} className={styles.line}>
-        <span className={styles.byline}><b>{line.studentId === self ? '나' : line.name}</b><time dateTime={new Date(line.sentAt).toISOString()}>{new Date(line.sentAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}</time></span>
-        <p>{line.text}</p>
+        <span className={styles.byline}><b translate={line.studentId === self ? undefined : 'no'}>{line.studentId === self ? t('Me', '나') : line.name}</b><ProfileFlag flag={members.find(member => member.id === line.studentId)?.displayFlag} /><time dateTime={new Date(line.sentAt).toISOString()}>{new Date(line.sentAt).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })}</time></span>
+        <p translate="no" dir="auto">{line.text}</p>
       </li>)}
     </ol>
     <form className={styles.composer} onSubmit={sendForm}>
@@ -84,7 +91,7 @@ export function PlazaChat({ self, messages, status, send, soundEnabled, onToggle
       <button aria-label="메시지 보내기 · Send" data-chat-submit="" type="submit" disabled={status !== 'online' || !text.trim() || sending}><Send size={17} /></button>
     </form>
     {error && <p role="alert" className={styles.error}>{error}</p>}
-    <div className={styles.starters} aria-label="빠른 인사말">{['안녕하세요!', '같이 공부해요', '같이 카페에 갈까요?'].map(phrase =>
-      <button key={phrase} disabled={sending || status !== 'online'} onClick={() => { void submit(phrase, false); }}>{phrase}</button>)}</div>
-  </section>;
+    <div className={styles.starters} aria-label="빠른 인사말">{[['안녕하세요!', 'Hello!'], ['같이 공부해요', 'Let’s study together'], ['같이 카페에 갈까요?', 'Shall we go to the café together?']].map(([phrase, meaning]) =>
+      <button key={phrase} disabled={sending || status !== 'online'} onClick={() => { void submit(phrase, false); }}><span lang="ko" translate="no">{phrase}</span>{lang === 'en' && <small> · {meaning}</small>}</button>)}</div>
+  </section></UiCopy>;
 }

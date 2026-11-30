@@ -1,4 +1,7 @@
 "use client";
+import { useUiLanguage } from '@/lib/i18n/language';
+import { weekdayLabel } from '@/lib/i18n/teacher-format';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import { useEffect, useState } from "react";
 import {
   ServicePage,
@@ -8,8 +11,8 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { useAuthStore } from "@/stores/auth-store";
 type Slot = { weekday: number; start_time: string; end_time: string };
-const days = ["일", "월", "화", "수", "목", "금", "토"];
 export default function Page() {
+  const { lang } = useUiLanguage();
   const user = useAuthStore((state) => state.user);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [off, setOff] = useState("");
@@ -73,7 +76,7 @@ export default function Page() {
     }
   };
   return (
-    <ServicePage
+    <UiCopy><ServicePage
       title="가능 시간·휴무 관리"
       description="한국 시간 기준의 공통 상담 시간과 휴무입니다. 수업별 예약 가능 시간은 수업 관리에서 설정합니다. 휴무는 모든 수업의 신규 예약에 적용되며 기존 확정 예약은 취소되지 않습니다."
     >
@@ -101,9 +104,9 @@ export default function Page() {
                     )
                   }
                 >
-                  {days.map((day, i) => (
-                    <option key={day} value={i}>
-                      {day}요일
+                  {Array.from({ length: 7 }, (_, i) => (
+                    <option key={i} value={i}>
+                      {weekdayLabel(i, lang, 'long')}
                     </option>
                   ))}
                 </select>
@@ -192,6 +195,6 @@ export default function Page() {
           </p>
         )}
       </form>
-    </ServicePage>
+    </ServicePage></UiCopy>
   );
 }

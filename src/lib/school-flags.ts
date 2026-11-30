@@ -1,4 +1,4 @@
-export const schoolEnabled = process.env.NEXT_PUBLIC_SCHOOL_V2 === 'true';
+export const schoolEnabled = process.env.NEXT_PUBLIC_SCHOOL_V2 !== 'false';
 export const campusPreviewRequested = schoolEnabled && process.env.NEXT_PUBLIC_CAMPUS_PREVIEW === 'true';
 
 /** Read the hosting environment on the server, including when the public Vercel variables are disabled. */
@@ -15,15 +15,16 @@ export function isSchoolWorkspacePath(path: string) {
 
 export type SchoolSection = 'school' | 'find' | 'lessons' | 'campus' | 'record' | 'news' | 'settings';
 
-/** The school frame is shared by its public campus pages and the signed-in student's menu destinations. */
+/** Public discovery and private student pages share the same dashboard navigation. */
 export function schoolSectionFor(path: string, role?: string): SchoolSection | null {
   if (!schoolEnabled) return null;
   if (isSchoolWorkspacePath(path)) return path === '/student/dashboard' ? 'school' : 'campus';
-  if (role !== 'student') return null;
   const [, area, section] = path.split('/');
+  if (path === '/student' || path === '/student/home') return 'school';
+  if (path === '/student/search' || path === '/student/teachers' || area === 'lessons' || area === 'teachers') return 'find';
+  if (role !== 'student') return null;
   if (area === 'account' || area === 'support') return 'settings';
   if (area === 'notifications' || area === 'notification-settings') return 'news';
-  if (area === 'lessons' || area === 'teachers') return 'find';
   if (area === 'sessions') return 'lessons';
   if (area !== 'student') return null;
   switch (section) {

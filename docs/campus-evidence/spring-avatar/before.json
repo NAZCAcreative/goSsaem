@@ -1,0 +1,47 @@
+{
+  "browserErrors": [],
+  "devices": {
+    "desktop": {
+      "initialLook": {
+        "model": "ken",
+        "face": "bright",
+        "skin": "peach",
+        "hair": "signature",
+        "hairColor": "original",
+        "top": "spring",
+        "bottom": "shorts",
+        "shoes": "sneakers",
+        "hat": "none",
+        "accessory": "none"
+      },
+      "foot": {
+        "x": 755,
+        "y": 814
+      },
+      "camera": "matrix(0.639648, 0, 0, 0.639648, -113.93, 0)",
+      "walkSamples": 26,
+      "tagGap": 3.1982421875
+    },
+    "mobile": {
+      "initialLook": {
+        "model": "ken",
+        "face": "bright",
+        "skin": "peach",
+        "hair": "signature",
+        "hairColor": "original",
+        "top": "spring",
+        "bottom": "shorts",
+        "shoes": "sneakers",
+        "hat": "none",
+        "accessory": "none"
+      },
+      "foot": {
+        "x": 755,
+        "y": 814
+      },
+      "camera": "matrix(0.88, 0, 0, 0.88, -421.63, -199.12)",
+      "walkSamples": 26,
+      "tagGap": 4.3999786376953125
+    }
+  }
+}

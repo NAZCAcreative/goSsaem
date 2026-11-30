@@ -1,4 +1,7 @@
 "use client";
+import { translateUi } from '@/lib/i18n/messages';
+import { useUiLanguage } from '@/lib/i18n/language';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -28,6 +31,7 @@ export default function ReviewsPage() {
   );
 }
 function Reviews() {
+  const { lang } = useUiLanguage();
   const params = useSearchParams();
   const target = params.get("session");
   const user = useAuthStore((s) => s.user);
@@ -139,7 +143,7 @@ function Reviews() {
       ? [targetReview, ...pending]
       : pending;
   return (
-    <main className="mx-auto max-w-3xl space-y-5 px-container-margin py-8 pb-28">
+    <UiCopy><main className="mx-auto max-w-3xl space-y-5 px-container-margin py-8 pb-28">
       <Link
         href="/student/profile"
         className="inline-flex min-h-11 items-center text-primary"
@@ -193,7 +197,7 @@ function Reviews() {
                     className="space-y-3 rounded-xl border bg-white p-5"
                   >
                     <h2 className="font-bold">{review.teacherName} 쌤</h2>
-                    <p className="text-xs text-slate-500">{review.meta}</p>
+                    <p translate="no" className="text-xs text-slate-500">{new Date(review.createdAt).toLocaleDateString(lang, { timeZone: 'Asia/Seoul' })}{review.sessionTitle && ` • ${review.sessionTitle}`}</p>
                     <p
                       aria-label={`${review.stars}점`}
                       className="text-amber-600"
@@ -205,6 +209,7 @@ function Reviews() {
                       {review.tags
                         .map((tag) => reviewTags[tag])
                         .filter(Boolean)
+                        .map(label => translateUi(label, lang))
                         .join(" · ")}
                     </p>
                     {editing === review.id ? (
@@ -250,7 +255,7 @@ function Reviews() {
                       </div>
                     ) : (
                       <>
-                        <p className="whitespace-pre-wrap break-words">
+                        <p translate="no" className="whitespace-pre-wrap break-words">
                           {review.text}
                         </p>
                         <button
@@ -268,7 +273,7 @@ function Reviews() {
                     {review.teacherReply && (
                       <div className="rounded-lg bg-violet-50 p-4">
                         <h3 className="text-sm font-bold">쌤의 답변</h3>
-                        <p className="mt-2 whitespace-pre-wrap break-words">
+                        <p translate="no" className="mt-2 whitespace-pre-wrap break-words">
                           {review.teacherReply}
                         </p>
                       </div>
@@ -291,7 +296,7 @@ function Reviews() {
                       key={item.sessionId}
                       className="space-y-3 rounded-xl border bg-white p-5"
                     >
-                      <h2 className="font-bold">{item.sessionTitle}</h2>
+                      <h2 translate="no" className="font-bold">{item.sessionTitle}</h2>
                       <p className="text-sm">
                         {item.teacherName} 쌤 ·{" "}
                         {formatLessonTime(item.scheduledAt)}
@@ -413,6 +418,6 @@ function Reviews() {
           </>
         )
       )}
-    </main>
+    </main></UiCopy>
   );
 }

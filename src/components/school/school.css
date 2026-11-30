@@ -64,7 +64,4 @@
 @media (max-width: 420px) {
   .school-bar-inner, .school-bar-end { gap: 8px; }
   .school-language svg { display: none; }
-  .school-crest { width: 31px; height: 36px; }
-  .school-brand { gap: 5px; }
-  .school-brand small { font-size: .49rem; }
 }

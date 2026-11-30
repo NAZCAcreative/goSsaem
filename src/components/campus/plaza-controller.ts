@@ -1,10 +1,6 @@
-import { ENTRANCES, SCENERY, SPAWN, WORLD, entranceAt, inPolygon, walkable, type EntranceId, type Point } from '@/lib/campus/plaza-map';
-import type { AvatarLook, Facing, Motion, PlazaPose } from '@/lib/campus/plaza-avatar';
+import { ENTRANCES, FOUNTAIN_GREETING, SCENERY, SPAWN, WORLD, entranceAt, inPolygon, walkable, type EntranceId, type Point } from '@/lib/campus/plaza-map';
+import type { Facing, Motion, PlazaPose } from '@/lib/campus/plaza-avatar';
 import { clearSegment, routeTo } from '@/lib/campus/plaza-navigation';
-
-export function studentTexture(look: Pick<AvatarLook, 'model' | 'top'>, pose = 'front') {
-  return '/campus/plaza/students/' + look.model + '-' + pose + (look.top === 'jacket' ? '-jacket' : '') + '.webp';
-}
 
 type Action = Extract<Motion, 'wave' | 'bow' | 'dance'>;
 const actionDuration: Record<Action, number> = { wave: 1700, bow: 1450, dance: 2600 };
@@ -21,7 +17,9 @@ export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Mot
   const { stage, world, player, destination } = nodes;
   let position: Point = { ...SPAWN };
   let facing: Facing = 'front', action: Action = 'wave', actionStarted = -Infinity;
+  let greetingFacing: Facing = 'front';
   let seated = false;
+  let waveOnArrival=false;
   let lastPose: PlazaPose | undefined, lastPublished = -Infinity;
   let path: Point[] = [], nearby: EntranceId | null = null;
   const keys = new Set<string>();
@@ -30,7 +28,8 @@ export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Mot
   let drag: { pointer: number; x: number; y: number; left: number; top: number; moved: boolean; door?: EntranceId } | null = null;
   const abort = new AbortController();
   const signal = abort.signal;
-  let raf = 0, previousTime = 0, walkingTime = 0;
+  let raf = 0, previousTime = 0, walkingTime = 0, strideDistance = 0;
+  const strideLength=64;
 
   function followLeft() {
     const nearStart = clamp(1 - Math.hypot(position.x - SPAWN.x, position.y - SPAWN.y) / 300, 0, 1);
@@ -67,12 +66,13 @@ export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Mot
     player.dataset.y = position.y.toFixed(2);
     const performing = now - actionStarted < actionDuration[action] && !moving;
     const motion: Motion = moving ? 'walk' : seated ? 'sit' : performing ? action : 'idle';
+    const heading = motion === 'wave' ? greetingFacing : facing;
     player.dataset.motion = motion;
-    player.dataset.facing = facing;
-    showFrame(facing, motion, performing ? now - actionStarted : walkingTime);
+    player.dataset.facing = heading;
+    showFrame(heading, motion, performing ? now - actionStarted : walkingTime);
     const moved = lastPose?.x !== position.x || lastPose?.y !== position.y;
-    if (lastPose?.facing !== facing || lastPose?.motion !== motion || (moved && now - lastPublished >= 72)) {
-      lastPose = { ...position, facing, motion };
+    if (lastPose?.facing !== heading || lastPose?.motion !== motion || (moved && now - lastPublished >= 72)) {
+      lastPose = { ...position, facing: heading, motion };
       lastPublished = now;
       onPose(lastPose);
     }
@@ -82,9 +82,11 @@ export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Mot
 
   function stopPath() {
     path = [];
+    waveOnArrival=false;
     destination.hidden = true;
   }
   function walkTo(target: Point) {
+    waveOnArrival=false;
     const route = routeTo(position, target);
     if (!route) { onBlocked(); return; }
     path = route;
@@ -96,11 +98,25 @@ export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Mot
     destination.style.top = target.y + 'px';
     destination.hidden = false;
   }
-  function perform(nextAction: Action) {
+  function nearbyGreetingFacing(): Facing {
+    let nearest = 200;
+    let heading: Facing = facing;
+    for (const peer of world.querySelectorAll<HTMLElement>('[data-plaza-peer]')) {
+      const dx = Number(peer.dataset.x) - position.x;
+      const dy = (Number(peer.dataset.y) - position.y) / .82;
+      const distance = Math.hypot(dx, dy);
+      if (distance >= nearest) continue;
+      nearest = distance;
+      heading = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'back' : 'front');
+    }
+    return heading;
+  }
+  function perform(nextAction: Action, towards?: Facing) {
     stopPath();
     keys.clear();
     seated = false;
-    facing = 'front';
+    if (nextAction === 'wave') greetingFacing = towards ?? nearbyGreetingFacing();
+    facing = nextAction === 'wave' ? greetingFacing : 'front';
     action = nextAction;
     actionStarted = performance.now();
     render(false, actionStarted);
@@ -141,7 +157,9 @@ export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Mot
         else if (dy && clearSegment(position, { x: position.x, y: target.y })) position = { x: position.x, y: target.y };
       }
     } else {
-      let remaining = budget;
+      const last=path.length===1 ? path[0] : null;
+      const approach=last ? Math.hypot(last.x-position.x,(last.y-position.y)/.82) : Infinity;
+      let remaining = Math.min(budget, approach*(1-Math.exp(-dt/60))+.035*dt);
       while (path.length && remaining > 0) {
         const target = path[0], dx = target.x - position.x, dy = target.y - position.y;
         const distance = Math.hypot(dx, dy / 0.82);
@@ -155,6 +173,14 @@ export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Mot
     }
     const dx = position.x - before.x, dy = position.y - before.y;
     if (Math.abs(dx) + Math.abs(dy) < 0.01) return false;
+    strideDistance+=Math.hypot(dx,dy/.82);
+    const remaining=path.length===1 ? Math.hypot(path[0].x-position.x,(path[0].y-position.y)/.82) : Infinity;
+    // Shorten the last swing to a planted step. Animation distance comes from the
+    // accepted movement, including collision slides and the slower approach.
+    const phase=strideDistance/strideLength;
+    const planted=Math.round(phase*2)/2;
+    const blend=keys.size ? 1 : path.length ? Math.min(1,remaining/(strideLength*.25)) : 0;
+    walkingTime=(planted+(phase-planted)*blend)*620;
     facing = Math.abs(dx) > Math.abs(dy) * 1.15 ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'back' : 'front');
     return true;
   }
@@ -163,8 +189,9 @@ export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Mot
     const dt = Math.min(55, now - (previousTime || now));
     previousTime = now;
     const moving = (keys.size > 0 || path.length > 0) && navigate(dt);
-    if (moving) { walkingTime += dt; if (!stage.hasAttribute('data-explored')) stage.dataset.explored = ''; }
+    if (moving && !stage.hasAttribute('data-explored')) stage.dataset.explored = '';
     if (moving || player.dataset.motion !== (seated ? 'sit' : 'idle') || now - actionStarted < actionDuration[action]) render(moving, now);
+    if (waveOnArrival && !moving && !path.length) perform('wave', 'front');
     if (following && (moving || Math.abs(left - followLeft()) > 0.03 ||
       Math.abs(top - clamp(height * 0.68 - position.y * scale, height - WORLD.height * scale, 0)) > 0.03)) camera(1 - Math.exp(-dt / 85));
     raf = requestAnimationFrame(frame);
@@ -221,6 +248,10 @@ export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Mot
   raf = requestAnimationFrame(frame);
   return {
     walkTo, wave, perform, toggleSit, placeAt,
+    greetAtFountain() {
+      walkTo(FOUNTAIN_GREETING);
+      waveOnArrival=path.length>0 || Math.hypot(position.x-FOUNTAIN_GREETING.x,position.y-FOUNTAIN_GREETING.y)<1;
+    },
     recenter() { following = true; camera(); stage.focus({ preventScroll: true }); },
     setZoom(value: number) { zoom = value; following = true; resize(); },
     suspend() { keys.clear(); stopPath(); },

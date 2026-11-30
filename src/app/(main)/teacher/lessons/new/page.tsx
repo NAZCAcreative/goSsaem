@@ -1,4 +1,5 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { showWarning } from '@/components/shared/AlertDialog';
 import Link from 'next/link';
@@ -67,7 +68,7 @@ export default function LessonCreationPage() {
   };
 
   return (
-    <main className="relative mx-auto min-h-screen w-full max-w-5xl overflow-hidden bg-surface px-container-margin pb-28 pt-stack-md font-body-md text-on-surface">
+    <UiCopy><main className="relative mx-auto min-h-screen w-full max-w-5xl overflow-hidden bg-surface px-container-margin pb-28 pt-stack-md font-body-md text-on-surface">
       <div className="pointer-events-none absolute left-0 top-0 -z-10 h-96 w-full bg-gradient-to-b from-primary-fixed/40 to-transparent" />
 
       <div className="flex w-full items-center justify-between py-4">
@@ -185,6 +186,6 @@ export default function LessonCreationPage() {
           다음 단계로 (기본 2명 소규모 그룹)
         </button>
       </div>
-    </main>
+    </main></UiCopy>
   );
 }

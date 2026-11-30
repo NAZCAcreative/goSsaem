@@ -1,4 +1,5 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import Link from 'next/link';
 import { ProfileClip, uploadProfileClip } from '@/components/features/teacher/ProfileClip';
@@ -76,7 +77,7 @@ export default function PortfolioEditorPage() {
     catch (err) { setError(err instanceof Error ? err.message : '삭제하지 못했습니다.'); }
     finally { lock.current = false; setBusy(false); }
   };
-  return <main className="mx-auto max-w-5xl px-container-margin pb-32 pt-stack-lg text-on-surface">
+  return <UiCopy><main className="mx-auto max-w-5xl px-container-margin pb-32 pt-stack-lg text-on-surface">
     <Link href="/teacher/profile" className="inline-flex min-h-11 items-center text-sm text-primary">← 내 페이지</Link>
     <h1 className="font-headline-lg text-headline-lg">취향과 프로필 카드</h1>
     <p className="mt-2 text-on-surface-variant">좋아하는 그룹, 영화 한 편, 나만의 수업 방식까지. 원하는 카드만 만들고 공개할 항목을 골라주세요.</p>
@@ -107,10 +108,10 @@ export default function PortfolioEditorPage() {
       <section aria-labelledby="records-heading"><h2 id="records-heading" className="font-headline-md">내 기록</h2>
         {loading ? <p role="status" className="mt-4">불러오는 중...</p> : loadError ? <div role="alert" className="mt-4"><p>{loadError}</p><button className="min-h-11 text-primary" onClick={() => setRetry(value => value + 1)}>다시 시도</button></div> : !entries.length ? <p className="mt-4 rounded-xl bg-surface-container-low p-5 text-on-surface-variant">첫 경력이나 대표 작업을 추가해보세요. 플랫폼 밖의 경험도 함께 기록할 수 있습니다.</p> : <ul className="mt-4 space-y-3">{entries.map(entry => <li key={entry.id} className="rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-5">
           <div className="flex flex-wrap gap-2 text-xs"><span className="text-primary">{portfolioLabels[entry.kind]}</span><span className="text-on-surface-variant">{entry.is_public ? '공개' : '비공개'} · 본인 작성</span></div>
-          <h3 className="mt-2 break-words font-semibold">{entry.title}</h3><p className="mt-1 text-sm text-on-surface-variant">{[entry.organization, entry.period].filter(Boolean).join(' · ')}</p>
+          <h3 translate="no" className="mt-2 break-words font-semibold">{entry.title}</h3><p className="mt-1 text-sm text-on-surface-variant">{[entry.organization, entry.period].filter(Boolean).join(' · ')}</p>
           <div className="mt-2 flex gap-4"><button disabled={busy || progress!==null} className="min-h-11 text-sm text-primary" onClick={() => { setConsent(false);setEditing(entry.id); setForm({ kind: entry.kind, title: entry.title, organization: entry.organization, period: entry.period, description: entry.description, url: entry.url, media_path: entry.media_path, style_level: entry.style_level, is_public: entry.is_public }); setError(''); titleRef.current?.focus(); }}>수정<span className="sr-only">: {entry.title}</span></button><button disabled={busy || progress!==null} className="min-h-11 text-sm text-error" onClick={() => void remove(entry)}>삭제<span className="sr-only">: {entry.title}</span></button></div>
         </li>)}</ul>}
       </section>
     </div>
-  </main>;
+  </main></UiCopy>;
 }

@@ -1,3 +1,6 @@
+import { requestLanguage } from '@/lib/i18n/server';
+import { translateUi } from '@/lib/i18n/messages';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import { notFound } from "next/navigation";
 import { ServicePage } from "@/components/shared/ServicePage";
 import { serviceConfig } from "@/lib/service-config";
@@ -102,7 +105,7 @@ export async function generateMetadata({
 }) {
   const params = await paramsPromise;
   return {
-    title: `${documents[params.slug]?.title || "정책"} | GoSsaem`,
+    title: `${translateUi(documents[params.slug]?.title || "정책", await requestLanguage())} | GoSsaem`,
     robots: { index: serviceConfig.policiesPublished },
   };
 }
@@ -115,7 +118,7 @@ export default async function Page({
   const doc = documents[params.slug];
   if (!doc) notFound();
   return (
-    <ServicePage
+    <UiCopy><ServicePage
       title={doc.title}
       description={`문서 버전 ${serviceConfig.policyVersion}`}
     >
@@ -134,6 +137,6 @@ export default async function Page({
           <p className="mt-3 leading-8 text-on-surface-variant">{body}</p>
         </section>
       ))}
-    </ServicePage>
+    </ServicePage></UiCopy>
   );
 }

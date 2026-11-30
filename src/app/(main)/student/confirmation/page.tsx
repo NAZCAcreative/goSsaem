@@ -1,4 +1,6 @@
 'use client';
+import { useUiLanguage } from '@/lib/i18n/language';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { showError } from '@/components/shared/AlertDialog';
 
@@ -10,12 +12,13 @@ import { useSearchParams } from 'next/navigation';
 import { getEnrollmentDetail, type EnrollmentDetail } from '@/lib/queries/bookings';
 import { showToast } from '@/components/shared/Toast';
 
-function formatScheduledAt(iso: string) {
+function formatScheduledAt(iso: string, locale: string) {
   const date = new Date(iso);
-  return date.toLocaleString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  return date.toLocaleString(locale, { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' });
 }
 
 function ConfirmationContent() {
+  const { lang } = useUiLanguage();
   const searchParams = useSearchParams();
   const enrollmentId = searchParams.get('enrollment');
   const [enrollment, setEnrollment] = useState<EnrollmentDetail | null>(null);
@@ -45,7 +48,7 @@ function ConfirmationContent() {
   }, [enrollmentId]);
 
   return (
-    <PageContent loading={loading}>
+    <UiCopy><PageContent loading={loading}>
     <div className="flex min-h-screen flex-col bg-surface font-body-md text-on-surface">
       <div className="flex h-16 w-full items-center justify-between bg-transparent px-container-margin">
         <Link href="/student/home" className="rounded-lg p-2 transition-all duration-100 hover:bg-surface-container-low active:scale-[0.98]" aria-label="닫기">
@@ -80,7 +83,7 @@ function ConfirmationContent() {
         {!loading && enrollment && (
           <div className="mt-10 w-full rounded-xl border border-surface-container bg-surface-container-lowest p-stack-lg shadow-[0px_4px_20px_rgba(0,0,0,0.04)]">
             <div className="flex items-center gap-stack-md border-b border-surface-variant pb-stack-md">
-              <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-lg bg-primary/10 font-headline-md text-headline-md text-primary">
+              <div translate="no" className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-lg bg-primary/10 font-headline-md text-headline-md text-primary">
                 {enrollment.teacherName.slice(0, 1)}
               </div>
               <div className="flex-1">
@@ -96,7 +99,7 @@ function ConfirmationContent() {
             <div className="flex flex-col gap-stack-sm py-stack-md">
               <div className="flex items-center justify-between">
                 <span className="text-on-surface-variant">수업 일시</span>
-                <span className="font-label-lg text-label-lg">{formatScheduledAt(enrollment.scheduledAt)}</span>
+                <span className="font-label-lg text-label-lg">{formatScheduledAt(enrollment.scheduledAt, lang)}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-on-surface-variant">결제 금액</span>
@@ -141,7 +144,7 @@ function ConfirmationContent() {
         </div>
       </main>
     </div>
-    </PageContent>
+    </PageContent></UiCopy>
   );
 }
 

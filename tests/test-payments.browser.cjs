@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const ts = require('typescript');
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
+const { installUiFixture } = require('./helpers/ui-language-fixture.cjs');
 const base = process.env.TEST_BASE_URL || 'http://localhost:3100';
 const files = { screen: 'src/app/(main)/student/payment/page.tsx', '@/lib/payment-client': 'src/lib/payment-client.ts' };
 const code = Object.entries(files).map(([id, file]) => `modules[${JSON.stringify(id)}]=function(exports,require){${ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 } }).outputText}};`).join('\n');
@@ -12,6 +13,7 @@ async function mount(page, enabled, mockAvailable = false) {
   await page.setContent(`<!doctype html><html lang="ko" data-design="gossaem"><head><meta name="viewport" content="width=device-width,initial-scale=1">${css.map(href => `<link rel="stylesheet" href="${href}">`).join('')}</head><body><div id="fixture"></div></body></html>`);
   await page.addScriptTag({ path: require.resolve('react').replace(/index\.js$/, 'umd/react.development.js') });
   await page.addScriptTag({ path: require.resolve('react-dom').replace(/index\.js$/, 'umd/react-dom.development.js') });
+  await installUiFixture(page, 'ko');
   await page.evaluate(({ code, enabled, mockAvailable }) => {
     const R = window.React;
     window.paymentCalls = [];
@@ -25,6 +27,7 @@ async function mount(page, enabled, mockAvailable = false) {
     window.TossPayments = key => ({ payment: ({ customerKey }) => ({ requestPayment: async input => window.paymentCalls.push({ sdk: true, key, customerKey, input }) }) });
     const user = { id: 'fixture-student', role: 'student' };
     const imports = {
+      ...window.uiFixtureImports,
       react: R, 'react/jsx-runtime': { jsx: (type, props, key) => R.createElement(type, { ...props, key }), jsxs: (type, props, key) => R.createElement(type, { ...props, key }) },
       'next/link': { default: ({ children, href, ...props }) => R.createElement('a', { href, ...props }, children) },
       'next/navigation': { useRouter: () => ({ push: url => window.paymentCalls.push({ navigation: url }) }), useSearchParams: () => new URLSearchParams('enrollment=fixture-enrollment') },

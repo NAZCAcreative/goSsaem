@@ -9,6 +9,7 @@ const base = process.env.TEST_BASE_URL || 'http://127.0.0.1:3005';
   try {
     fs.mkdirSync('.tmp/landing', { recursive: true });
     const page = await browser.newPage();
+    await page.context().addCookies([{ name: 'gossaem-school-language', value: 'ko', url: base }]);
     page.on('pageerror', error => errors.push(error.message));
     for (const width of [1672, 1280, 1024, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 844 });

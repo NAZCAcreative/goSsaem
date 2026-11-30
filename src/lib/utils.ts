@@ -1,3 +1,4 @@
+import { getUiLocale } from './i18n/locale';
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -5,7 +6,7 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function formatDate(dateStr: string, locale = 'ko-KR') {
+export function formatDate(dateStr: string, locale: string = getUiLocale()) {
   return new Intl.DateTimeFormat(locale, {
     year: 'numeric',
     month: 'short',

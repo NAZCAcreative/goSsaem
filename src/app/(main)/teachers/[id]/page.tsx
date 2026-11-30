@@ -1,4 +1,7 @@
 'use client';
+import { translateUi } from '@/lib/i18n/messages';
+import { useUiLanguage } from '@/lib/i18n/language';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import { TeacherLanguages } from '@/components/features/teacher/TeacherLanguages';
 
 import { showWarning, showError } from '@/components/shared/AlertDialog';
@@ -23,6 +26,7 @@ export default function TeacherDetailPage() {
 }
 
 function TeacherDetailContent({ params }: { params: { id: string } }) {
+  const { lang } = useUiLanguage();
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const isHydrated = useAuthStore((s) => s.isHydrated);
@@ -103,7 +107,7 @@ function TeacherDetailContent({ params }: { params: { id: string } }) {
     const shareUrl = typeof window !== 'undefined' ? window.location.href : '';
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {
-        await navigator.share({ title: `${teacher?.name ?? ''}쌤 - GoSsaem`, url: shareUrl });
+        await navigator.share({ title: translateUi(`${teacher?.name ?? ''}쌤 - GoSsaem`, lang), url: shareUrl });
         return;
       } catch (error) {
         if (error instanceof Error && error.name === 'AbortError') return;
@@ -153,27 +157,27 @@ function TeacherDetailContent({ params }: { params: { id: string } }) {
 
   if (loadError) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-container-margin text-center">
+      <UiCopy><div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-container-margin text-center">
         <p role="alert" className="font-body-md text-on-surface-variant">쌤 정보를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.</p>
         <button type="button" onClick={() => setRetry((value) => value + 1)} className="min-h-11 rounded-lg bg-primary px-6 py-3 font-label-lg text-on-primary">다시 시도</button>
         <Link href="/student/search" className="text-primary">쌤 검색으로 돌아가기</Link>
-      </div>
+      </div></UiCopy>
     );
   }
 
   if (!teacher) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-container-margin text-center">
+      <UiCopy><div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-container-margin text-center">
         <p className="font-headline-md text-headline-md text-on-surface">쌤을 찾을 수 없습니다</p>
         <Link href="/student/search" className="rounded-lg bg-primary px-6 py-3 font-label-lg text-on-primary">
           쌤 검색으로 돌아가기
         </Link>
-      </div>
+      </div></UiCopy>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background pb-48 font-body-md text-on-background">
+    <UiCopy><div className="min-h-screen bg-background pb-48 font-body-md text-on-background">
       <div className="flex min-h-16 w-full items-center justify-between gap-2 bg-background px-container-margin">
         <div className="flex items-center gap-stack-sm">
           <Link
@@ -218,14 +222,14 @@ function TeacherDetailContent({ params }: { params: { id: string } }) {
         <section className="px-container-margin py-stack-lg">
           <div className="min-w-0 rounded-xl border border-surface-container-high bg-surface p-4 shadow-sm">
             <div className="mb-1 flex items-center gap-2">
-              <span className="min-w-0 break-words font-headline-lg-mobile text-headline-lg-mobile text-on-surface">{teacher.name}</span>
+              <span translate="no" className="min-w-0 break-words font-headline-lg-mobile text-headline-lg-mobile text-on-surface">{teacher.name}</span>
               {teacher.isVerified && (
                 <span className="material-symbols-outlined shrink-0 text-2xl text-secondary" style={{ fontVariationSettings: "'FILL' 1" }}>
                   local_florist
                 </span>
               )}
             </div>
-            {teacher.headline && <p className="break-words font-label-lg text-label-lg text-primary">{teacher.headline}</p>}
+            {teacher.headline && <p translate="no" className="break-words font-label-lg text-label-lg text-primary">{teacher.headline}</p>}
           </div>
         </section>
 
@@ -267,7 +271,7 @@ function TeacherDetailContent({ params }: { params: { id: string } }) {
         <section className="mt-section-gap px-container-margin">
           <h2 className="mb-stack-md font-headline-md text-headline-md">자기소개</h2>
           <div className="rounded-xl bg-surface p-stack-lg shadow-[0px_4px_24px_rgba(0,0,0,0.06)]">
-            <p className="whitespace-pre-wrap font-body-lg text-body-lg leading-relaxed text-on-surface-variant">
+            <p translate={teacher.bio?.trim() ? 'no' : undefined} className="whitespace-pre-wrap font-body-lg text-body-lg leading-relaxed text-on-surface-variant">
               {teacher.bio?.trim() || '아직 등록된 소개글이 없습니다.'}
             </p>
             <div className="mt-stack-lg flex flex-wrap gap-2">
@@ -292,11 +296,13 @@ function TeacherDetailContent({ params }: { params: { id: string } }) {
           <h2 className="font-headline-md text-headline-md">등록된 수업</h2>
           {lessonError ? <p role="alert">수업을 불러오지 못했습니다. <button className="lesson-action" onClick={() => setRetry(value => value + 1)}>다시 시도</button></p> : !lessons.length && <p>현재 공개된 수업이 없습니다.</p>}
           {lessons.map(lesson => <article id={`lesson-${lesson.id}`} key={lesson.id} className="rounded-xl border p-5 space-y-2">
-            <h3 className="font-bold">{lesson.title}</h3>
-            <p>{lesson.type==='1on1'?'1:1 수업':lesson.type==='group'?'그룹 수업':'무료 체험'} · {lesson.durationMinutes}분 · {lesson.category} · {lesson.level} · {lesson.schedulingMode === 'request' ? '학생 신청형' : '시간 확정형'}</p>
+            <h3 translate="no" className="font-bold">{lesson.title}</h3>
+            <p>
+              <span>{lesson.type==='1on1'?'1:1 수업':lesson.type==='group'?'그룹 수업':'무료 체험'}</span> · <span>{`${lesson.durationMinutes}분`}</span> · <span>{lesson.category}</span> · <span>{lesson.level}</span> · <span>{lesson.schedulingMode === 'request' ? '학생 신청형' : '시간 확정형'}</span>
+            </p>
             <p>{lesson.price.toLocaleString()}원 · 정원 {lesson.capacity}명</p>
-            {openings[lesson.id] && <p className="text-sm text-secondary">다음 수업 · {new Date(openings[lesson.id].time).toLocaleString('ko-KR')} · {openings[lesson.id].remaining}자리 남음</p>}
-            <p className="whitespace-pre-wrap break-words">{lesson.description}</p>
+            {openings[lesson.id] && <p className="text-sm text-secondary">다음 수업 · {new Date(openings[lesson.id].time).toLocaleString(lang)} · {openings[lesson.id].remaining}자리 남음</p>}
+            <p translate="no" className="whitespace-pre-wrap break-words">{lesson.description}</p>
             <Link onClick={()=>trackActivity(lesson.id)} className="lesson-action" href={`/student/booking/confirm?teacher=${teacher.id}&lesson=${lesson.id}`}>가능한 시간 확인 및 신청</Link> <Link href={'/lessons/'+lesson.id} className="inline-flex min-h-11 items-center px-2 text-sm underline">수업 상세</Link>
           </article>)}
         </section>}
@@ -331,18 +337,18 @@ function TeacherDetailContent({ params }: { params: { id: string } }) {
           </Link>}
         </div>
       </div>}
-    </div>
+    </div></UiCopy>
   );
 }
 
 function CategoryRatingBar({ label, value }: { label: string; value: number }) {
   return (
-    <div className="flex items-center gap-3">
+    <UiCopy><div className="flex items-center gap-3">
       <span className="w-24 shrink-0 font-label-sm text-label-sm text-on-surface-variant">{label}</span>
       <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-container-high">
         <div className="h-full rounded-full primary-gradient" style={{ width: `${(value / 5) * 100}%` }} />
       </div>
       <span className="w-8 shrink-0 text-right font-label-sm text-label-sm font-bold text-on-surface">{value.toFixed(1)}</span>
-    </div>
+    </div></UiCopy>
   );
 }

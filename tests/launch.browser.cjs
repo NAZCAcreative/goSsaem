@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const ts = require("typescript");
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
+const { installUiFixture } = require('./helpers/ui-language-fixture.cjs');
 const base = process.env.TEST_BASE_URL || "http://localhost:3100";
 const sources = {
   account: "src/app/(main)/account/page.tsx",
@@ -14,6 +15,7 @@ const sources = {
   operations: "src/app/(main)/admin/operations/page.tsx",
   report: "src/app/(main)/student/report/page.tsx",
   "@/components/shared/ServicePage": "src/components/shared/ServicePage.tsx",
+  "./ServicePageContent": "src/components/shared/ServicePageContent.tsx",
   "@/components/features/SessionMaterials":
     "src/components/features/SessionMaterials.tsx",
   "@/components/features/admin/RestrictionForm":
@@ -46,6 +48,7 @@ async function mount(page, mode) {
       .resolve("react-dom")
       .replace(/index\.js$/, "umd/react-dom.development.js"),
   });
+  await installUiFixture(page, 'ko');
   await page.evaluate(
     ({ code, mode }) => {
       const React = window.React;
@@ -149,6 +152,7 @@ async function mount(page, mode) {
         } },
       };
       const imports = {
+        ...window.uiFixtureImports,
         react: React,
         "react/jsx-runtime": {
           jsx: (type, props, key) =>
@@ -221,6 +225,7 @@ async function mount(page, mode) {
     const page = await browser.newPage({
       viewport: { width: 390, height: 844 },
     });
+    await page.context().addCookies([{ name: 'gossaem-school-language', value: 'ko', url: base }]);
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     for (const path of [

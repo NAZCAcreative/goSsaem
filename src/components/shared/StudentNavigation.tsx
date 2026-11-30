@@ -1,5 +1,7 @@
 "use client";
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import { SchoolBrand } from "./SchoolBrand";
+import { ProfileFlag } from "./ProfileFlag";
 import { SchoolLanguageSelect } from "@/components/school/SchoolUI";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -14,6 +16,8 @@ import {
   Home,
   MessageCircle,
   Search,
+  Shirt,
+  Settings,
   ShieldCheck,
   Sparkles,
   UserRound,
@@ -82,7 +86,7 @@ export function StudentNavigation({
     };
   }, [open]);
   return (
-    <header
+    <UiCopy><header
       ref={wrapper}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(null);
@@ -99,7 +103,7 @@ export function StudentNavigation({
             const active = isNavItemActive(item, pathname),
               Icon = icons[item.id] || Compass;
             const href =
-              student && item.href === "/student" ? "/student/home" : item.href;
+              student && item.href === "/student" ? (schoolWorkspace ? "/student/dashboard" : "/student/home") : item.href;
             return (
               <div key={item.id} className={styles.navItem}>
                 <div
@@ -171,7 +175,7 @@ export function StudentNavigation({
           })}
         </nav>
         <div className={styles.actions}>
-          {schoolWorkspace && <span className={styles.schoolLanguage}><SchoolLanguageSelect /></span>}
+          <span className={styles.schoolLanguage}><SchoolLanguageSelect /></span>
           <Link
             href="/student/search"
             className={styles.mobileSearch}
@@ -214,16 +218,21 @@ export function StudentNavigation({
                     {student.name?.slice(0, 1) || "나"}
                   </span>
                   <span className={styles.accountName}>
-                    {student.name || "학생"}님
+                    <span translate={student.name ? "no" : undefined}>{student.name || "학생"}</span>님
                   </span>
+                  <span className={styles.accountFlag}><ProfileFlag flag={student.displayFlag} symbolOnly /></span>
                   <ChevronDown size={14} />
                 </button>
                 {open === "account" && (
                   <div id={`${id}-account`} className={styles.accountMenu}>
-                    <strong>오늘도 반가워요, {student.name || "학생"}님</strong>
+                    <strong>오늘도 반가워요, <span translate={student.name ? "no" : undefined}>{student.name || "학생"}</span>님</strong>
                     <Link href="/student/profile" onClick={() => setOpen(null)}>
                       <UserRound size={17} />내 정보
                     </Link>
+                    <Link href="/student/profile/avatar" prefetch={false} onClick={() => setOpen(null)}>
+                      <Shirt size={17} />내 아바타
+                    </Link>
+                    <Link href="/account" onClick={() => setOpen(null)}><Settings size={17} />설정</Link>
                     <Link href="/student/report" onClick={() => setOpen(null)}>
                       <GraduationCap size={17} />
                       학습 기록
@@ -242,7 +251,7 @@ export function StudentNavigation({
           ) : ready ? (
             <>
               <Link
-                href="/login?role=student&next=%2Fstudent%2Fhome"
+                href={schoolWorkspace ? "/login?role=student&next=%2Fstudent%2Fdashboard" : "/login?role=student&next=%2Fstudent%2Fhome"}
                 className={styles.login}
               >
                 로그인
@@ -268,6 +277,6 @@ export function StudentNavigation({
           </button>
         )}
       </div>
-    </header>
+    </header></UiCopy>
   );
 }

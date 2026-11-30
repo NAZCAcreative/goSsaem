@@ -35,9 +35,10 @@ async function signIn(browser, name, email, mobile, report) {
     }
   });
   if (!mobile) {
-    await page.goto(origin + plazaPath, { waitUntil: 'domcontentloaded' });
+    await page.goto(origin + plazaPath, { waitUntil: 'load' });
     assert.equal(new URL(page.url()).pathname, '/login', 'A guest should start with student sign-in');
     assert.equal(new URL(page.url()).searchParams.get('next'), plazaPath);
+    await page.locator('form input[type=email]:enabled').waitFor();
   }
   await page.goto(origin + '/login?role=student&next=%2Fstudent%2Fdashboard', { waitUntil: 'domcontentloaded' });
   const language = page.getByRole('combobox', { name: /Language|언어/ });

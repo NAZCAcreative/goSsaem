@@ -2,6 +2,7 @@ import { allowCampusPreviewOnServer } from '@/lib/school-flags';
 import { readSchoolIdentity } from '@/lib/school-identity';
 import { isPlazaToken, plazaRoom } from '@/lib/campus/plaza-server';
 import type { PlazaEvent } from '@/lib/campus/plaza-protocol';
+import { accountAvatar, persistStudentLook } from '@/lib/server/student-avatar';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -45,7 +46,8 @@ export async function GET(request: Request) {
       if (request.signal.aborted) { finish(); return; }
       send('retry: 1500\n\n');
       try {
-        session = await room.join(student, client, (event: PlazaEvent) => send('data: ' + JSON.stringify(event) + '\n\n'), finish);
+        const equipped = await accountAvatar(student.id);
+        session = await room.join(student, client, (event: PlazaEvent) => send('data: ' + JSON.stringify(event) + '\n\n'), finish, equipped);
         if (!session) return;
         if (finished) { room.leave(student.id, client, session); return; }
         pulse = setInterval(() => {
@@ -76,6 +78,16 @@ export async function POST(request: Request) {
   try { body = JSON.parse(raw); } catch { return new Response(null, { status: 400, headers }); }
   if (!body || !isPlazaToken(body.client) || !isPlazaToken(body.session)) return new Response(null, { status: 400, headers });
   const room = await plazaRoom();
-  const result = await room.act(student.id, body.client, body.session, body);
+  if (body.kind === 'heartbeat' && room.active(student.id, body.client, body.session)) {
+    room.syncProfile(student);
+    const equipped = await accountAvatar(student.id);
+    if (equipped) room.syncLook(student.id, equipped.look, equipped.updatedAt);
+  }
+  if (body.kind === 'equip' && body.instanceId != null && !isPlazaToken(body.instanceId)) return new Response(null, { status: 400, headers });
+  const result = await room.act(student.id, body.client, body.session, body, look => persistStudentLook(look, body.instanceId ?? null))
+    .catch(error => {
+      if (body.kind === 'equip') return { status: 409 };
+      throw error;
+    });
   return Response.json('message' in result ? { message: result.message } : {}, { status: result.status, headers });
 }

@@ -1,4 +1,7 @@
 "use client";
+import { useUiLanguage } from '@/lib/i18n/language';
+import { formatWon } from '@/lib/i18n/teacher-format';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { useEffect, useState } from "react";
 import { useAuthStore } from "@/stores/auth-store";
@@ -8,13 +11,13 @@ import {
   type EarningsMonth,
 } from "@/lib/queries/teacherEarnings";
 
-const money = (amount: number) => `${amount.toLocaleString("ko-KR")}원`;
 
 export function TeacherEarningsChart({
   refreshKey = 0,
 }: {
   refreshKey?: number;
 }) {
+  const { lang } = useUiLanguage();
   const teacherId = useAuthStore((state) => state.user?.id);
   const [months, setMonths] = useState<EarningsMonth[]>([]);
   const [loading, setLoading] = useState(true);
@@ -44,14 +47,14 @@ export function TeacherEarningsChart({
     };
   }, [teacherId, refreshKey, retry]);
   if (!loading && !error && months.every((month) => month.amount === 0)) {
-    return <p className="mt-5 border-t border-slate-100 pt-5 text-sm text-slate-500">최근 6개월간 정산 적립된 수익이 없습니다.</p>;
+    return <UiCopy><p className="mt-5 border-t border-slate-100 pt-5 text-sm text-slate-500">최근 6개월간 정산 적립된 수익이 없습니다.</p></UiCopy>;
   }
   const current = months[5]?.amount ?? 0;
   const previous = months[4]?.amount ?? 0;
   const change = earningsChange(current, previous);
   const max = Math.max(1, ...months.map((month) => month.amount));
   return (
-    <section
+    <UiCopy><section
       aria-label="최근 6개월 수익 추이"
       className="mt-5 border-t border-slate-100 pt-5"
     >
@@ -103,7 +106,7 @@ export function TeacherEarningsChart({
             {months.map((month, index) => (
               <li key={month.month} className="min-w-0 text-center">
                 <p className="break-words text-[10px] font-semibold tabular-nums text-slate-600 sm:text-xs">
-                  {money(month.amount)}
+                  {formatWon(month.amount, lang)}
                 </p>
                 <div
                   aria-hidden="true"
@@ -126,6 +129,6 @@ export function TeacherEarningsChart({
           </p>
         </>
       )}
-    </section>
+    </section></UiCopy>
   );
 }

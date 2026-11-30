@@ -1,4 +1,5 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { showError, showConfirm } from '@/components/shared/AlertDialog';
 
@@ -11,6 +12,9 @@ import { showToast } from '@/components/shared/Toast';
 import { useAuth } from '@/hooks/useAuth';
 import { getStudentProfile, getStudentStats, type StudentProfile, type StudentStats } from '@/lib/queries/studentProfile';
 import { useAuthStore } from '@/stores/auth-store';
+import { ProfileFlag } from '@/components/shared/ProfileFlag';
+import { useStudentAvatar } from '@/components/campus/AvatarSettingsCard';
+import { AvatarPortrait } from '@/components/campus/PlazaAvatar';
 
 const LEVEL_LABEL: Record<string, string> = {
   beginner: '입문',
@@ -39,6 +43,7 @@ export default function ProfileSetupPage() {
   const router = useRouter();
   const { logout } = useAuth();
   const user = useAuthStore((s) => s.user);
+  const { data: equippedLook } = useStudentAvatar(user?.id);
   const isHydrated = useAuthStore((s) => s.isHydrated);
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [stats, setStats] = useState<StudentStats | null>(null);
@@ -106,6 +111,8 @@ export default function ProfileSetupPage() {
     {
       title: '설정',
       items: [
+        { icon: 'checkroom', label: '내 아바타', href: '/student/profile/avatar' },
+        { icon: 'flag', label: '국기 공개 설정', href: '/student/profile/edit#profile-flag' },
         { icon: 'settings', label: '알림 설정', href: '/notification-settings' },
         { icon: 'manage_accounts', label: '계정 관리', href: '/account' },
         { icon: 'logout', label: '로그아웃', danger: true },
@@ -124,7 +131,7 @@ export default function ProfileSetupPage() {
   };
 
   return (
-    <PageContent loading={loading}>
+    <UiCopy><PageContent loading={loading}>
     <div className="min-h-screen bg-background text-on-surface antialiased">
       <main className="mx-auto w-full max-w-7xl space-y-8 px-container-margin pb-32 pt-6">
       <Link href="/student/profile/matching" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-5"><span><strong className="block text-sm text-on-surface">언어·성향·맞춤 추천 설정</strong><span className="mt-1 block text-xs text-on-surface-variant">언어별 레벨, 관심사, 수업 방식과 MBTI를 설정하세요.</span></span><span className="text-sm font-semibold text-primary">설정하기 →</span></Link>
@@ -132,7 +139,7 @@ export default function ProfileSetupPage() {
         <section className="flex flex-col items-center space-y-4 text-center">
           <div className="relative">
             <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-primary/10 shadow-lg">
-              {profile?.avatarUrl ? (
+              {equippedLook ? <AvatarPortrait look={equippedLook} /> : profile?.avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img alt={profile.name} className="h-full w-full object-cover" src={profile.avatarUrl} />
               ) : (
@@ -148,8 +155,10 @@ export default function ProfileSetupPage() {
             </Link>
           </div>
           <div>
-            <h2 className="font-headline text-2xl font-bold text-on-surface">{loading ? '불러오는 중...' : profile?.name ?? '학습자'}</h2>
-            <p className="font-medium text-on-surface-variant">{profile ? LEVEL_LABEL[profile.koreanLevel] ?? profile.koreanLevel : ''} 학습자</p>
+            <h2 className="flex flex-wrap items-center justify-center gap-2 font-headline text-2xl font-bold text-on-surface">
+              {loading ? '불러오는 중...' : profile?.name ? <span translate="no">{profile.name}</span> : '학습자'}<ProfileFlag flag={profile?.displayFlag} />
+            </h2>
+            <p className="font-medium text-on-surface-variant"><span>{profile ? LEVEL_LABEL[profile.koreanLevel] ?? profile.koreanLevel : ''}</span> 학습자</p>
           </div>
         </section>
 
@@ -220,6 +229,6 @@ export default function ProfileSetupPage() {
         </div>
       </main>
     </div>
-    </PageContent>
+    </PageContent></UiCopy>
   );
 }

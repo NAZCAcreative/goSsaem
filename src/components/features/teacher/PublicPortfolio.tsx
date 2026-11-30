@@ -1,4 +1,5 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import { useEffect, useState } from 'react';
 import { listPortfolio, type PortfolioEntry } from '@/lib/queries/teacherPortfolio';
 import { PortfolioSections } from './PortfolioSections';
@@ -14,7 +15,7 @@ export function PublicPortfolio({ teacherId }: { teacherId: string }) {
       .catch(() => { if (!cancelled) setStatus('error'); });
     return () => { cancelled = true; };
   }, [teacherId, retry]);
-  if (status === 'loading') return <p role="status" className="text-sm text-on-surface-variant">경력과 대표 작업을 불러오는 중...</p>;
-  if (status === 'error') return <p role="alert" className="text-sm">경력과 대표 작업을 불러오지 못했습니다. <button className="min-h-11 text-primary" onClick={() => setRetry(value => value + 1)}>다시 시도</button></p>;
+  if (status === 'loading') return <UiCopy><p role="status" className="text-sm text-on-surface-variant">경력과 대표 작업을 불러오는 중...</p></UiCopy>;
+  if (status === 'error') return <UiCopy><p role="alert" className="text-sm">경력과 대표 작업을 불러오지 못했습니다. <button className="min-h-11 text-primary" onClick={() => setRetry(value => value + 1)}>다시 시도</button></p></UiCopy>;
   return <PortfolioSections entries={entries} />;
 }

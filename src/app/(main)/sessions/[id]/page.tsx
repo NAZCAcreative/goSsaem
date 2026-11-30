@@ -1,4 +1,6 @@
 "use client";
+import { useUiLanguage } from '@/lib/i18n/language';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -18,6 +20,7 @@ import { useAuthStore } from "@/stores/auth-store";
 import { SessionMaterials } from "@/components/features/SessionMaterials";
 
 export default function Page() {
+  const { lang, t } = useUiLanguage();
   const params = useParams<{ id: string }>();
   const user = useAuthStore((state) => state.user);
   const [session, setSession] = useState<SessionAccess | null>(null);
@@ -67,8 +70,8 @@ export default function Page() {
     }
   };
   return (
-    <ServicePage
-      title={session?.title || "수업 대기실"}
+    <UiCopy><ServicePage
+      title={session?.title ? <span translate="no">{session.title}</span> : "수업 대기실"}
       description="카메라·마이크와 인터넷 연결을 확인해주세요."
     >
       {error && (
@@ -80,12 +83,11 @@ export default function Page() {
         <>
           <div className="rounded-xl border border-outline-variant/30 bg-surface p-6">
             <p className="font-semibold">
-              {formatLessonTime(session.scheduledAt)}
+              {formatLessonTime(session.scheduledAt, undefined, lang)}
             </p>
             <p className="mt-2">{session.durationMinutes}분 수업</p>
             <p className="mt-3 text-on-surface-variant">
-              입장: {formatLessonTime(session.opensAt)}부터{" "}
-              {formatLessonTime(session.closesAt)}까지
+              {t("Entry window", "입장 시간")} · {formatLessonTime(session.opensAt, undefined, lang)} – {formatLessonTime(session.closesAt, undefined, lang)}
             </p>
           </div>
           {session.canJoin && session.meetingUrl ? (
@@ -156,6 +158,6 @@ export default function Page() {
       >
         접속 문제 문의
       </Link>
-    </ServicePage>
+    </ServicePage></UiCopy>
   );
 }

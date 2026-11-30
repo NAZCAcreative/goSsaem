@@ -1,4 +1,8 @@
 'use client';
+import { useUiLanguage } from '@/lib/i18n/language';
+import { weekdayLabel } from '@/lib/i18n/teacher-format';
+import { translateUi } from '@/lib/i18n/messages';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { showWarning } from '@/components/shared/AlertDialog';
 import Link from 'next/link';
@@ -39,11 +43,11 @@ const TIME_SLOTS_30MIN = Array.from({ length: 48 }, (_, i) => {
   const time = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
   const period = h < 12 ? '오전' : '오후';
   const displayH = h === 0 ? 12 : h > 12 ? h - 12 : h;
-  const label = `${period} ${String(displayH).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-  return { value: time, label, period, fullLabel: `${period} ${String(displayH).padStart(2, '0')}:${String(m).padStart(2, '0')} (${time})` };
+  return { value: time, period, displayTime: `${displayH}:${String(m).padStart(2, '0')}` };
 });
 
 export default function LessonCreationDetailsPage() {
+  const { lang, t } = useUiLanguage();
   const router = useRouter();
   const draft = useLessonDraftStore();
   const config = useLessonConfigStore();
@@ -254,7 +258,7 @@ export default function LessonCreationDetailsPage() {
   };
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col bg-background px-container-margin pb-32 pt-stack-md font-body-md text-on-background">
+    <UiCopy><main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col bg-background px-container-margin pb-32 pt-stack-md font-body-md text-on-background">
       <div className="sticky top-16 lg:static z-40 -mx-container-margin bg-surface px-container-margin shadow-xs">
         <div className="flex h-16 items-center justify-between">
           <Link
@@ -426,7 +430,7 @@ export default function LessonCreationDetailsPage() {
           </div>
           <p className="mt-2 text-xs text-on-surface-variant">
             쌤이 학생과 의사소통 및 질의응답이 가능한 언어를 모두 선택해주세요. (선택됨:{' '}
-            <span className="font-semibold text-primary">{(draft.supportedLanguages || ['한국어']).join(', ')}</span>)
+            <span className="font-semibold text-primary">{(draft.supportedLanguages || ['한국어']).map(label => translateUi(label, lang)).join(', ')}</span>)
           </p>
         </FieldCard>
 
@@ -606,10 +610,10 @@ export default function LessonCreationDetailsPage() {
         {draft.schedulingMode === 'request' && (
           <FieldCard label="매주 가능한 요일 및 회당 수업 시간">
             <div className="flex flex-wrap gap-2">
-              {['일', '월', '화', '수', '목', '금', '토'].map((day, index) => (
+              {Array.from({ length: 7 }, (_, index) => (
                 <button
                   type="button"
-                  key={day}
+                  key={index}
                   aria-pressed={draft.weekdays.includes(index)}
                   className={
                     draft.weekdays.includes(index)
@@ -625,7 +629,7 @@ export default function LessonCreationDetailsPage() {
                     )
                   }
                 >
-                  {day}
+                  {weekdayLabel(index, lang)}
                 </button>
               ))}
             </div>
@@ -705,14 +709,14 @@ export default function LessonCreationDetailsPage() {
                   <optgroup label="오전 슬롯 (00:00 ~ 11:30)">
                     {TIME_SLOTS_30MIN.filter((s) => s.period === '오전').map((slot) => (
                       <option key={slot.value} value={slot.value}>
-                        {slot.fullLabel}
+                        {t(`${slot.displayTime} ${slot.period === '오전' ? 'AM' : 'PM'} (${slot.value})`, `${slot.period} ${slot.displayTime} (${slot.value})`)}
                       </option>
                     ))}
                   </optgroup>
                   <optgroup label="오후 슬롯 (12:00 ~ 23:30)">
                     {TIME_SLOTS_30MIN.filter((s) => s.period === '오후').map((slot) => (
                       <option key={slot.value} value={slot.value}>
-                        {slot.fullLabel}
+                        {t(`${slot.displayTime} ${slot.period === '오전' ? 'AM' : 'PM'} (${slot.value})`, `${slot.period} ${slot.displayTime} (${slot.value})`)}
                       </option>
                     ))}
                   </optgroup>
@@ -752,7 +756,7 @@ export default function LessonCreationDetailsPage() {
                       >
                         <span className="text-xs font-bold">{slot.value}</span>
                         <span className={`text-[10px] ${isSelected ? 'text-white/80' : 'text-outline'}`}>
-                          {slot.period}
+                          {t(slot.period === '오전' ? 'AM' : 'PM', slot.period)}
                         </span>
                       </button>
                     );
@@ -861,24 +865,24 @@ export default function LessonCreationDetailsPage() {
           다음 단계로 (수업 개설 확인)
         </button>
       </div>
-    </main>
+    </main></UiCopy>
   );
 }
 
 function FieldCard({ label, htmlFor, children, className = '' }: { label: string; htmlFor?: string; children: ReactNode; className?: string }) {
   return (
-    <section className={`min-w-0 rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-stack-md shadow-xs ${className}`}>
+    <UiCopy><section className={`min-w-0 rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-stack-md shadow-xs ${className}`}>
       <label className="mb-stack-sm block font-label-lg text-label-lg text-on-surface font-semibold" htmlFor={htmlFor}>
         {label}
       </label>
       {children}
-    </section>
+    </section></UiCopy>
   );
 }
 
 function ChipGroup({ items, selected, onSelect }: { items: string[]; selected: string; onSelect: (value: string) => void }) {
   return (
-    <div className="flex flex-wrap gap-2">
+    <UiCopy><div className="flex flex-wrap gap-2">
       {items.map((item) => {
         const active = selected === item;
         return (
@@ -896,6 +900,6 @@ function ChipGroup({ items, selected, onSelect }: { items: string[]; selected: s
           </button>
         );
       })}
-    </div>
+    </div></UiCopy>
   );
 }

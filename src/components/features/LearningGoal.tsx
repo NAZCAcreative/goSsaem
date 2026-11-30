@@ -1,4 +1,5 @@
 "use client";
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import { useEffect, useRef, useState } from "react";
 import { useAuthStore } from "@/stores/auth-store";
 import { createClient } from "@/lib/supabase/client";
@@ -63,7 +64,7 @@ export function LearningGoal() {
     }
   };
   return (
-    <section className="space-y-3 rounded-xl border p-5">
+    <UiCopy><section className="space-y-3 rounded-xl border p-5">
       <label className="block font-bold">
         나의 학습 목표
         <textarea
@@ -101,6 +102,6 @@ export function LearningGoal() {
         </div>
       )}
       {message && <p role="status">{message}</p>}
-    </section>
+    </section></UiCopy>
   );
 }

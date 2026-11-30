@@ -1,9 +1,13 @@
+import { localizedMetadata } from '@/lib/i18n/server';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import Link from "next/link";
 import { ServicePage, actionClass } from "@/components/shared/ServicePage";
-export const metadata = { title: "쌤 참여 안내 | GoSsaem" };
+export async function generateMetadata() {
+  return localizedMetadata({ title: "쌤 참여 안내 | GoSsaem" });
+}
 export default function Page() {
   return (
-    <ServicePage
+    <UiCopy><ServicePage
       title="한국어 쌤으로 참여하세요"
       description="본인의 강점과 수업 방식을 구체적으로 소개해주세요."
     >
@@ -23,6 +27,6 @@ export default function Page() {
       <Link className={actionClass} href="/signup/teacher">
         쌤 가입
       </Link>
-    </ServicePage>
+    </ServicePage></UiCopy>
   );
 }

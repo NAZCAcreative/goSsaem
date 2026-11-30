@@ -1,9 +1,13 @@
+import { localizedMetadata } from '@/lib/i18n/server';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import { ServicePage } from "@/components/shared/ServicePage";
 import { serviceConfig } from "@/lib/service-config";
-export const metadata = { title: "자주 묻는 질문 | GoSsaem" };
+export async function generateMetadata() {
+  return localizedMetadata({ title: "자주 묻는 질문 | GoSsaem" });
+}
 export default function Page() {
   return (
-    <ServicePage title="자주 묻는 질문">
+    <UiCopy><ServicePage title="자주 묻는 질문">
       {[
         [
           "인증 메일이 오지 않아요.",
@@ -52,6 +56,6 @@ export default function Page() {
           로 문의해주세요.
         </p>
       )}
-    </ServicePage>
+    </ServicePage></UiCopy>
   );
 }

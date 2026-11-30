@@ -1,4 +1,5 @@
 // Real page components and generated app CSS; isolated account/data fixtures.
+const { installUiFixture } = require('./helpers/ui-language-fixture.cjs');
 const fs=require('fs'),ts=require('typescript'),assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const base=process.env.TEST_BASE_URL||'http://localhost:3007';
@@ -10,13 +11,16 @@ async function mount(page,mode,css){
  await page.addScriptTag({path:require.resolve('react').replace(/index\.js$/,'umd/react.development.js')});
  await page.addScriptTag({path:require.resolve('react-dom').replace(/index\.js$/,'umd/react-dom.development.js')});
  await page.evaluate(()=>{window.react=window.React;});await page.addScriptTag({path:'node_modules/lucide-react/dist/umd/lucide-react.js'});
+ await installUiFixture(page);
  await page.evaluate(({code,mode})=>{
   const R=window.React;window.calls=[];window.deleteAllowed=false;
   const listeners=new Set();
   let draft={type:'group',capacity:2,title:'음악으로 배우는 한국어',category:'음악',level:'초급',language:'한국어',supportedLanguages:['한국어','영어'],duration:50,date:'2026-12-15',startTime:'10:00',endTime:'10:50',price:10000,description:'음악과 한국 문화를 함께 배우는 한국어 수업입니다.',weekdays:[1,3],schedulingMode:'fixed',hasTargetAudience:true,imageUrl:'',videoUrl:'',setField(key,value){draft={...draft,[key]:value};listeners.forEach(notify=>notify());},reset(){}};
   const hook=state=>select=>select?select(state):state;
-  const imports={react:R,'react/jsx-runtime':{jsx:(type,props,key)=>R.createElement(type,{...props,key}),jsxs:(type,props,key)=>R.createElement(type,{...props,key}),Fragment:R.Fragment},'lucide-react':window.LucideReact,
-   'next/link':{default:({href,children,...rest})=>R.createElement('a',{href,...rest},children)},'next/navigation':{useRouter:()=>({push:url=>window.calls.push(url)})},
+  const imports={...window.uiFixtureImports,react:R,'react/jsx-runtime':{jsx:(type,props,key)=>R.createElement(type,{...props,key}),jsxs:(type,props,key)=>R.createElement(type,{...props,key}),Fragment:R.Fragment},'lucide-react':window.LucideReact,
+   'next/link':{default:({href,children,...rest})=>R.createElement('a',{href,...rest},children)},'next/navigation':{useRouter:()=>({push:url=>window.calls.push(url)}), useParams:()=>({id:'room'})},
+   '@/components/shared/Toast':{showToast:message=>window.calls.push(message)},
+   '@/components/shared/ChatSafetyActions':{ChatSafetyActions:()=>null},
    '@/components/shared/AlertDialog':{showWarning:message=>window.calls.push(message),showError:message=>window.calls.push(message),showConfirm:async()=>window.deleteAllowed},
    '@/components/shared/PageLoading':{PageLoading:()=>R.createElement('p',null,'불러오는 중')},
    '@/stores/auth-store':{useAuthStore:hook({user:{id:'teacher',role:'teacher'},isHydrated:true})},

@@ -1,3 +1,4 @@
+const { installUiFixture } = require('./helpers/ui-language-fixture.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const ts = require('typescript');
@@ -16,6 +17,7 @@ async function mountGuard(page) {
   await page.setContent(`<html data-design="gossaem" data-audience="teacher"><head>${styles.map(href => `<link rel="stylesheet" href="${href}">`).join('')}</head><body><div id="fixture"></div></body></html>`);
   await page.addScriptTag({ path: require.resolve('react').replace(/index\.js$/, 'umd/react.development.js') });
   await page.addScriptTag({ path: require.resolve('react-dom').replace(/index\.js$/, 'umd/react-dom.development.js') });
+  await installUiFixture(page);
   await page.evaluate(code => {
     const R = window.React;
     const listeners = new Set();
@@ -27,6 +29,7 @@ async function mountGuard(page) {
     window.fixtureRoutes = [];
     const modules = {};
     const values = {
+      ...window.uiFixtureImports,
       react: R,
       'react/jsx-runtime': { jsx: (type, props) => R.createElement(type, props), jsxs: (type, props) => R.createElement(type, props) },
       'next/navigation': { usePathname: () => '/signup/teacher', useSearchParams: () => new URLSearchParams(), useRouter: () => ({ replace: value => window.fixtureRoutes.push(value) }) },
@@ -49,6 +52,7 @@ async function mountGuard(page) {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    await page.context().addCookies([{ name: 'gossaem-school-language', value: 'ko', url: base }]);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(base + '/teacher');

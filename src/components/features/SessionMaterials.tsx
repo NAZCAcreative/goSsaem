@@ -1,4 +1,5 @@
 "use client";
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -68,7 +69,7 @@ export function SessionMaterials({
     }
   };
   return (
-    <section className="space-y-4">
+    <UiCopy><section className="space-y-4">
       <h2 className="text-xl font-bold">수업 자료</h2>
       {error && (
         <p role="alert" className="text-error">
@@ -84,7 +85,7 @@ export function SessionMaterials({
           key={material.id}
         >
           <div className="min-w-0">
-            <p className="break-words font-semibold">{material.fileName}</p>
+            <p translate="no" className="break-words font-semibold">{material.fileName}</p>
             <p className="text-sm text-on-surface-variant">
               {material.fileSize}
             </p>
@@ -137,11 +138,11 @@ export function SessionMaterials({
                   void toggle(material.id, event.target.checked)
                 }
               />
-              <span className="min-w-0 break-words">{material.fileName}</span>
+              <span translate="no" className="min-w-0 break-words">{material.fileName}</span>
             </label>
           ))}
         </fieldset>
       )}
-    </section>
+    </section></UiCopy>
   );
 }

@@ -1,7 +1,9 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { PageLoading } from '@/components/shared/PageLoading';
-import Image from 'next/image';
+import { SchoolLogo } from '@/components/shared/SchoolBrand';
+import { SchoolLanguageSelect } from '@/components/school/SchoolUI';
 import Link from 'next/link';
 import { loginAuthNext } from '@/lib/auth-redirect';
 import { Suspense, useEffect, useState } from 'react';
@@ -75,14 +77,15 @@ function LoginContent() {
   }
 
   return (
-    <div className="bg-background text-on-background flex min-h-[calc(100dvh-64px)] flex-col items-center justify-center py-8 pb-28 px-container-margin font-body-md">
+    <UiCopy><div className="bg-background text-on-background flex min-h-[calc(100dvh-64px)] flex-col items-center justify-center py-8 pb-28 px-container-margin font-body-md">
       <div className="w-full max-w-md">
+        <div className="flex justify-end"><SchoolLanguageSelect /></div>
         {!isHydrated && <p role="status" className="mb-4 text-sm text-on-surface-variant">로그인 상태를 확인하고 있습니다. 잠시만 기다려주세요.</p>}
         {authError && <div role="alert" className="mb-4 rounded-xl border border-error/20 p-4 text-sm"><p>{authError}</p><a href={`/login?role=${entryRole}&next=${encodeURIComponent(searchParams.get('next') || `/${entryRole}/home`)}`} className="mt-2 inline-flex min-h-11 items-center font-semibold text-primary">연결 다시 확인</a></div>}
         {resumeSession && <div role="status" className="mb-4 rounded-xl bg-primary/5 p-4 text-sm"><p>로그인이 확인되어 이동하고 있습니다.</p><a href={loginAuthNext(searchParams.get('next'), user!.role, entryRole)} className="mt-2 inline-flex min-h-11 items-center font-semibold text-primary">바로 이동하기 →</a></div>}
         <div className="mb-6 flex flex-col items-center gap-stack-sm text-center">
           <Link href={isTeacherEntry ? '/teacher' : '/student'} className="mb-2 transition-opacity hover:opacity-85" aria-label="GoSsaem 홈으로 이동">
-            <Image src="/img/gossaem_logo02.png" alt="GoSsaem" width={2172} height={724} className="h-10 w-auto object-contain sm:h-12" priority />
+            <SchoolLogo className="h-10 w-auto sm:h-12" priority />
           </Link>
           <h1 className="text-xl font-bold text-on-surface">{isTeacherEntry ? '쌤 로그인' : '학생 로그인'}</h1>
         </div>
@@ -245,7 +248,7 @@ function LoginContent() {
           </div>
         </form>
       </div>
-    </div>
+    </div></UiCopy>
   );
 }
 

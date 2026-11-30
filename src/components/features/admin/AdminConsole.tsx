@@ -1,4 +1,7 @@
 'use client';
+import { useUiLanguage } from '@/lib/i18n/language';
+import { translateUi } from '@/lib/i18n/messages';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { useAlertState } from '@/components/shared/AlertDialog';
 
@@ -14,7 +17,7 @@ import { AdminIcon } from './AdminIcon';
 import { MenuManager } from './MenuManager';
 import { LessonConfigManager } from './LessonConfigManager';
 import {
-  ADMIN_COLUMNS, ADMIN_FILTERS, ADMIN_SECTIONS, ADMIN_NAVIGATION, STATUS_LABELS, adminDisplay,
+  ADMIN_COLUMNS, ADMIN_FILTERS, ADMIN_SECTIONS, ADMIN_NAVIGATION, STATUS_LABELS, adminAuthoredFields, adminDisplay,
   type AdminAction, type AdminDashboard, type AdminList, type AdminRow, type AdminSection, type HomeData,
 } from '@/lib/admin';
 
@@ -22,9 +25,9 @@ const memberSortOptions = [['newest', '최근 가입순'], ['oldest', '오래된
 const fieldClass = 'min-h-11 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
 const buttonClass = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40';
 
-function rowAction(section: AdminSection, row: AdminRow): AdminAction | null {
-  if (section === 'lessons') return { kind: 'lesson_published', id: row.id, title: row.is_published ? '수업 비공개 전환' : '수업 공개', description: `「${String(row.title)}」 수업을 ${row.is_published ? '비공개로 전환' : '공개'}합니다. 기존 예약 내역은 유지됩니다.`, data: { is_published: !row.is_published }, expected: { is_published: row.is_published } };
-  if (section === 'coupons') return { kind: 'coupon_active', id: row.id, title: row.is_active ? '쿠폰 사용 중지' : '쿠폰 사용 허용', description: `「${String(row.title)}」 쿠폰의 사용을 ${row.is_active ? '중지' : '허용'}합니다. 만료일 조건은 그대로 적용됩니다.`, data: { is_active: !row.is_active }, expected: { is_active: row.is_active } };
+function rowAction(section: AdminSection, row: AdminRow, lang: 'en' | 'ko'): AdminAction | null {
+  if (section === 'lessons') return { kind: 'lesson_published', id: row.id, title: row.is_published ? '수업 비공개 전환' : '수업 공개', description: lang === 'en' ? `Make “${row.title}” ${row.is_published ? 'private' : 'public'}. Existing bookings will be kept.` : `「${String(row.title)}」 수업을 ${row.is_published ? '비공개로 전환' : '공개'}합니다. 기존 예약 내역은 유지됩니다.`, data: { is_published: !row.is_published }, expected: { is_published: row.is_published } };
+  if (section === 'coupons') return { kind: 'coupon_active', id: row.id, title: row.is_active ? '쿠폰 사용 중지' : '쿠폰 사용 허용', description: lang === 'en' ? `${row.is_active ? 'Disable' : 'Enable'} the “${row.title}” coupon. Its expiry date still applies.` : `「${String(row.title)}」 쿠폰의 사용을 ${row.is_active ? '중지' : '허용'}합니다. 만료일 조건은 그대로 적용됩니다.`, data: { is_active: !row.is_active }, expected: { is_active: row.is_active } };
   return null;
 }
 
@@ -34,15 +37,15 @@ function Badge({ children, positive = false }: { children: React.ReactNode; posi
 
 function Cell({ row, column }: { row: AdminRow; column: string }) {
   const value = row[column];
-  if (['review_status', 'status', 'is_verified', 'is_published', 'is_active'].includes(column)) return <Badge positive={value === true || ['approved', 'ticket_resolved', 'confirmed', 'succeeded', 'paid', 'completed'].includes(String(value))}>{adminDisplay(column, value, row)}</Badge>;
-  if (column === 'name') return <div className="flex items-center gap-3">
+  if (['review_status', 'status', 'is_verified', 'is_published', 'is_active'].includes(column)) return <UiCopy><Badge positive={value === true || ['approved', 'ticket_resolved', 'confirmed', 'succeeded', 'paid', 'completed'].includes(String(value))}>{adminDisplay(column, value, row)}</Badge></UiCopy>;
+  if (column === 'name') return <UiCopy><div className="flex items-center gap-3">
     {row.avatar_url ? (
       // eslint-disable-next-line @next/next/no-img-element
       <img src={String(row.avatar_url)} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded-full bg-slate-100 object-cover object-top" />
     ) : <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-primary">{String(value).slice(0, 1)}</span>}
-    <span className="font-bold text-slate-900">{String(value)}</span>
-  </div>;
-  return <span title={adminDisplay(column, value, row)} className={`block ${['text', 'teacher_reply', 'specialties', 'title', 'reason', 'email'].includes(column) ? 'max-w-[240px] truncate' : ''}`}>{adminDisplay(column, value, row)}</span>;
+    <span translate="no" className="font-bold text-slate-900">{String(value)}</span>
+  </div></UiCopy>;
+  return <UiCopy><span translate={adminAuthoredFields.has(column) ? 'no' : undefined} title={adminDisplay(column, value, row)} className={`block ${['text', 'teacher_reply', 'specialties', 'title', 'reason', 'email'].includes(column) ? 'max-w-[240px] truncate' : ''}`}>{adminDisplay(column, value, row)}</span></UiCopy>;
 }
 
 function Overview({ data, navigate }: { data: AdminDashboard; navigate: (section: AdminSection, status?: string) => void }) {
@@ -62,7 +65,7 @@ function Overview({ data, navigate }: { data: AdminDashboard; navigate: (section
     { label: '출금 확인', value: data.pendingWithdrawals, section: 'withdrawals', status: '', description: '요청 또는 처리 중인 출금 내역을 확인하세요.' },
     { label: '낮은 평점 리뷰', value: data.lowReviews, section: 'reviews', status: 'low', description: '별점 2점 이하 리뷰와 답변을 확인하세요.' },
   ];
-  return <div className="space-y-6">
+  return <UiCopy><div className="space-y-6">
     {data.systemJobs && <section className="rounded-2xl border bg-white p-5"><h2 className="mb-3 font-bold">자동 처리 작업</h2><div className="space-y-2">{data.systemJobs.map(job => <p key={job.jobname} className={`text-sm ${job.status === 'failed' || !job.active ? 'text-red-700' : 'text-slate-600'}`}>{job.jobname === 'weekly-settlement' ? '주간 정산' : '예약 만료·수업 알림'} · {job.active ? '실행 예약됨' : '중지됨'} · 최근 기록: {job.status === 'succeeded' ? '성공' : job.status === 'failed' ? '실패 — 점검 필요' : job.status || '아직 없음'} {job.start_time && adminDisplay('created_at', job.start_time)}</p>)}</div></section>}
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{metrics.map((item) => <button key={item.label} onClick={() => navigate(item.section)} className="rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-shadow hover:shadow-md">
       <span className={`mb-4 inline-flex rounded-xl p-2.5 ${item.tone}`}><AdminIcon name={item.icon} /></span>
@@ -78,12 +81,12 @@ function Overview({ data, navigate }: { data: AdminDashboard; navigate: (section
       <section className="rounded-2xl border border-slate-200 bg-white p-6"><h2 className="mb-4 font-bold">검증된 결제 현황 · 전체 기간</h2>{data.revenue.length ? data.revenue.map((item) => <div key={item.currency} className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-100 py-3"><div><p className="text-xs text-slate-500">결제 완료 · {item.currency}</p><p className="mt-1 text-2xl font-bold">{item.succeeded.toLocaleString()} <span className="text-sm font-normal">{item.currency}</span></p></div><p className="text-sm text-slate-500">환불 {item.refunded.toLocaleString()} {item.currency}</p></div>) : <p className="text-sm text-slate-500">아직 결제 내역이 없습니다.</p>}<button className={`${buttonClass} mt-4`} onClick={() => navigate('payments')}>결제 내역 보기</button></section>
       <section className="rounded-2xl border border-slate-200 bg-white p-6"><h2 className="mb-4 font-bold">운영 점검</h2><dl className="space-y-4 text-sm"><div className="flex justify-between"><dt className="text-slate-500">앞으로 7일 예정 수업</dt><dd className="font-bold">{data.upcomingSessions}건</dd></div><div className="flex justify-between"><dt className="text-slate-500">사진 미등록 쌤</dt><dd className="font-bold">{data.missingPortraits}명</dd></div><div className="flex justify-between"><dt className="text-slate-500">관리자</dt><dd className="font-bold">박대건 · nazca4902@naver.com</dd></div></dl><p className="mt-5 text-xs leading-relaxed text-slate-500">학생과 쌤은 가입한 계정 유형으로 구분합니다. 계정 유형은 변경할 수 없습니다. 결제·정산 금액은 저장된 처리 상태를 기준으로 집계합니다.</p><p className="mt-2 text-xs text-slate-400">갱신: {adminDisplay('generated_at', data.generatedAt)}</p></section>
     </div>
-  </div>;
+  </div></UiCopy>;
 }
 
 function HomeManager({ data, onAction, navigate }: { data: HomeData; onAction: (action: AdminAction) => void; navigate: (section: AdminSection) => void }) {
   const { banner, featured } = data;
-  return <div className="space-y-5">
+  return <UiCopy><div className="space-y-5">
     <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-bold">메인 화면 배너</h2>
@@ -106,7 +109,7 @@ function HomeManager({ data, onAction, navigate }: { data: HomeData; onAction: (
             <li key={teacher.profile_id} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div className="flex items-center gap-3">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">{teacher.featured_rank}</span>
-                <span className="font-semibold text-slate-900">{teacher.name}</span>
+                <span translate="no" className="font-semibold text-slate-900">{teacher.name}</span>
                 {teacher.is_verified && <span className="material-symbols-outlined text-[16px] text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>verified</span>}
               </div>
               <button className={buttonClass} onClick={() => onAction({ kind: 'teacher_featured', id: teacher.profile_id, title: '메인 화면 노출 설정', description: `${teacher.name} 쌤의 메인 화면 노출 여부와 순서를 변경합니다.`, data: { featured_rank: teacher.featured_rank }, expected: { featured_rank: teacher.featured_rank } })}>노출 순서·해제</button>
@@ -115,10 +118,11 @@ function HomeManager({ data, onAction, navigate }: { data: HomeData; onAction: (
         </ul>
       )}
     </section>
-  </div>;
+  </div></UiCopy>;
 }
 
 export function AdminConsole() {
+  const { lang, t } = useUiLanguage();
   const accountRole = useAuthStore((state) => state.user?.role);
   const router = useRouter();
   const pathname = usePathname();
@@ -227,7 +231,10 @@ export function AdminConsole() {
     if (!list || section === 'dashboard' || section === 'home' || section === 'menus' || section === 'lesson_config') return;
     const columns = ADMIN_COLUMNS[section];
     const escape = (text: string) => `"${(/^[\s]*[=+@-]/.test(text) ? "'" + text : text).replaceAll('"', '""')}"`;
-    const csv = '\uFEFF' + [columns.map(([, label]) => escape(label)).join(','), ...list.rows.map((row) => columns.map(([key]) => escape(adminDisplay(key, row[key], row))).join(','))].join('\r\n');
+    const csv = '\uFEFF' + [columns.map(([, label]) => escape(translateUi(label, lang))).join(','), ...list.rows.map((row) => columns.map(([key]) => {
+      const value = adminDisplay(key, row[key], row);
+      return escape(adminAuthoredFields.has(key) ? value : translateUi(value, lang));
+    }).join(','))].join('\r\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a'); link.href = url; link.download = `admin-${section}-page-${list.page}.csv`; link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -238,7 +245,7 @@ export function AdminConsole() {
   const pageButtons = Array.from({ length: Math.min(5, totalPages) }, (_, index) => pageStart + index);
   const filtered = Boolean(q || status || from || to || memberId || classType);
 
-  return <main className="min-h-screen bg-background pb-28 text-slate-800">
+  return <UiCopy><main className="min-h-screen bg-background pb-28 text-slate-800">
     <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div><p className="text-xs font-bold tracking-[0.16em] text-primary">GoSsaem ADMIN</p><h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">운영 관리</h1><p className="mt-1 text-sm text-slate-500">회원부터 수업까지, 필요한 정보를 한곳에서 확인하세요.</p></div>
@@ -265,10 +272,10 @@ export function AdminConsole() {
               {ADMIN_FILTERS[section] && <label className="text-xs font-medium text-slate-500"><span className="mb-1 block">상태</span><select className={fieldClass} value={status} onChange={(e) => update({ status: e.target.value })}><option value="">전체 상태</option>{ADMIN_FILTERS[section]!.map((value) => <option key={value} value={value}>{STATUS_LABELS[value]}</option>)}</select></label>}
               <label className="text-xs font-medium text-slate-500"><span className="mb-1 block">{section==='sessions'?'수업일':section==='bookings'?'예약일':'등록일'} 시작 (한국 시간)</span><input aria-label={section==='sessions'?'수업일 시작':section==='bookings'?'예약일 시작':'등록일 시작'} type="date" className={fieldClass} value={from} onChange={(e) => update({ from: e.target.value })} /></label>
               <label className="text-xs font-medium text-slate-500"><span className="mb-1 block">종료</span><input aria-label="등록일 종료" type="date" className={fieldClass} value={to} onChange={(e) => update({ to: e.target.value })} /></label>
-              <label className="text-xs font-medium text-slate-500"><span className="mb-1 block">페이지당</span><select className={fieldClass} value={pageSize} onChange={(e) => update({ size: e.target.value })}>{[10, 20, 50].map((size) => <option key={size} value={size}>{size}개</option>)}</select></label>
+              <label className="text-xs font-medium text-slate-500"><span className="mb-1 block">페이지당</span><select className={fieldClass} value={pageSize} onChange={(e) => update({ size: e.target.value })}>{[10, 20, 50].map((size) => <option key={size} value={size}>{t(String(size), `${size}개`)}</option>)}</select></label>
               {filtered && <button className={buttonClass} onClick={() => navigate(section)}>필터 초기화</button>}
             </div>
-            {memberId && <div className="flex flex-wrap items-center gap-2 rounded-lg bg-primary/5 px-3 py-2 text-sm text-primary"><span>{memberName || memberId} 회원 관련 내역</span><button aria-label="회원 필터 해제" className="flex h-8 w-8 items-center justify-center rounded hover:bg-primary/10" onClick={() => update({ member: '', memberName: '' })}>×</button></div>}
+            {memberId && <div className="flex flex-wrap items-center gap-2 rounded-lg bg-primary/5 px-3 py-2 text-sm text-primary"><span>{t('Activity for ', '')}<span translate="no">{memberName || memberId}</span>{t('', ' 회원 관련 내역')}</span><button aria-label="회원 필터 해제" className="flex h-8 w-8 items-center justify-center rounded hover:bg-primary/10" onClick={() => update({ member: '', memberName: '' })}>×</button></div>}
           </section>}
           {loading && <div role="status" className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6"><p className="mb-4 text-sm text-slate-500">최신 데이터를 불러오는 중...</p>{[0, 1, 2, 3].map((item) => <div key={item} className="h-12 animate-pulse rounded-lg bg-slate-100" />)}</div>}
           {error && <div role="alert" className="rounded-2xl border border-red-100 bg-red-50 p-6"><p className="text-sm text-red-700">{error}</p><button className={`${buttonClass} mt-4`} onClick={() => setRefresh((value) => value + 1)}>다시 시도</button></div>}
@@ -277,7 +284,7 @@ export function AdminConsole() {
           {!loading && section === 'menus' && <MenuManager />}
           {!loading && section === 'lesson_config' && <LessonConfigManager />}
           {!loading && list && section !== 'dashboard' && section !== 'home' && section !== 'menus' && section !== 'lesson_config' && <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4"><p role="status" className="text-sm text-slate-500">총 <strong className="text-slate-900">{list.total.toLocaleString()}</strong>건 · {list.total ? (page - 1) * list.pageSize + 1 : 0}–{Math.min(page * list.pageSize, list.total)} 표시</p>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4"><p role="status" className="text-sm text-slate-500">{t('Total: ', '총 ')}<strong className="text-slate-900">{list.total.toLocaleString()}</strong>{t(' · Showing ', '건 · ')}{list.total ? (page - 1) * list.pageSize + 1 : 0}–{Math.min(page * list.pageSize, list.total)}{t('', ' 표시')}</p>
               <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:ml-auto sm:w-auto">
                 {(memberSection || classSection) && <label className="flex items-center gap-2 text-sm font-semibold">정렬<select aria-label="정렬" className={fieldClass} value={sort} onChange={event => update({ sort: event.target.value })}>{sortOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>}
                 <button className={buttonClass} disabled={!list.rows.length} onClick={exportPage}><AdminIcon name="download" />현재 페이지 CSV</button>
@@ -292,7 +299,7 @@ export function AdminConsole() {
               </div>
             </>}
             <nav aria-label="목록 페이지 이동" className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 p-4">
-              <p className="text-sm text-slate-500">{page} / {totalPages.toLocaleString()} 페이지</p>
+              <p className="text-sm text-slate-500">{t(`Page ${page} of ${totalPages.toLocaleString()}`, `${page} / ${totalPages.toLocaleString()} 페이지`)}</p>
               <div className="flex flex-wrap items-center gap-1"><button className={`${buttonClass} !px-3`} disabled={page === 1} onClick={() => update({ page: '1' })} aria-label="첫 페이지">«</button><button className={`${buttonClass} !px-3`} disabled={page === 1} onClick={() => update({ page: String(page - 1) })} aria-label="이전 페이지">‹</button>{pageButtons.map((number) => <button key={number} aria-current={page === number ? 'page' : undefined} aria-label={`${number} 페이지`} className={`min-h-11 min-w-11 rounded-lg px-2 text-sm font-semibold ${page === number ? 'bg-primary text-white' : 'hover:bg-slate-100'}`} onClick={() => update({ page: String(number) })}>{number}</button>)}<button className={`${buttonClass} !px-3`} disabled={page >= totalPages} onClick={() => update({ page: String(page + 1) })} aria-label="다음 페이지">›</button><button className={`${buttonClass} !px-3`} disabled={page >= totalPages} onClick={() => update({ page: String(totalPages) })} aria-label="마지막 페이지">»</button></div>
             </nav>
           </section>}
@@ -300,7 +307,7 @@ export function AdminConsole() {
       </div>
     </div>
     {!action && view?.kind === 'list' && <AdminRelatedList view={view} onChange={next=>setViews(previous=>[...previous.slice(0,-1),next])} onOpen={row=>pushView({kind:'record',section:view.section,row})} onClose={closeDetail}/>}
-    {!action && activeRow && <AdminDetail key={activeSection+'-'+activeRow.id} row={activeRow} section={activeSection} rowAction={rowAction(activeSection,activeRow)} onClose={closeDetail} onSaved={()=>{closeDetail();setRefresh(n=>n+1);showToast(activeSection==='lessons'?'수업 변경 사항을 저장했습니다':'쌤 신청을 승인했습니다')}} onAction={setAction} onRelated={openRelated}/>}
+    {!action && activeRow && <AdminDetail key={activeSection+'-'+activeRow.id} row={activeRow} section={activeSection} rowAction={rowAction(activeSection,activeRow,lang)} onClose={closeDetail} onSaved={()=>{closeDetail();setRefresh(n=>n+1);showToast(activeSection==='lessons'?'수업 변경 사항을 저장했습니다':'쌤 신청을 승인했습니다')}} onAction={setAction} onRelated={openRelated}/>}
     {action && <AdminActionDialog key={action.kind+'-'+action.id} action={action} onClose={()=>setAction(null)} onSaved={()=>{setAction(null);closeDetail();setRefresh(n=>n+1);showToast('변경 사항을 저장하고 관리 이력에 기록했습니다')}}/>}
-  </main>;
+  </main></UiCopy>;
 }

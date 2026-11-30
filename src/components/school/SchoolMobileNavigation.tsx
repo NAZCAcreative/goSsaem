@@ -1,4 +1,5 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import Link from 'next/link';
 import { Bell, BookOpen, CalendarDays, CircleHelp, CirclePlus, GraduationCap, Home, Link2, Megaphone, MessageCircle, Search, Star, UserRound } from 'lucide-react';
@@ -27,7 +28,7 @@ export default function SchoolMobileNavigation({ items, pathname, role }: {
   role?: UserRole;
 }) {
   const { lang, t } = useSchoolLanguage();
-  return <nav aria-label={t('Mobile navigation', '모바일 하단 메뉴')} lang={lang} className={`global-bottom-nav ${styles.nav}`}>
+  return <UiCopy><nav aria-label={t('Mobile navigation', '모바일 하단 메뉴')} lang={lang} className={`global-bottom-nav ${styles.nav}`}>
     {items.map(item => {
       const original = DEFAULT_STUDENT_ITEMS.find(candidate => candidate.id === item.id);
       const label = original?.label === item.label ? t(englishLabels[item.id], item.label) : item.label;
@@ -42,5 +43,5 @@ export default function SchoolMobileNavigation({ items, pathname, role }: {
         <span>{label}</span>
       </Link>;
     })}
-  </nav>;
+  </nav></UiCopy>;
 }

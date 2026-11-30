@@ -5,7 +5,8 @@ export type WrittenReviewRow = {
   teacherId: string;
   teacherName: string;
   teacherAvatarUrl: string | null;
-  meta: string;
+  createdAt: string;
+  sessionTitle: string | null;
   stars: number;
   text: string;
   teacherReply: string | null;
@@ -36,15 +37,13 @@ export async function listMyWrittenReviews(
     const session = Array.isArray(row.lesson_sessions)
       ? row.lesson_sessions[0]
       : row.lesson_sessions;
-    const dateLabel = new Date(row.created_at).toLocaleDateString("ko-KR", {
-      timeZone: "Asia/Seoul",
-    });
     return {
       id: row.id,
       teacherId: row.teacher_id,
       teacherName: teacherProfile?.name ?? "쌤",
       teacherAvatarUrl: teacherProfile?.avatar_url ?? null,
-      meta: session?.title ? `${dateLabel} • ${session.title}` : dateLabel,
+      createdAt: row.created_at,
+      sessionTitle: session?.title ?? null,
       stars: row.rating,
       text: row.text ?? "",
       teacherReply: row.teacher_reply,

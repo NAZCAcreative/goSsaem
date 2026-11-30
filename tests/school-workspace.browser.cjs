@@ -19,7 +19,7 @@ const pages = new Map([
   [home, [home, /Test Student/]], [search, [search, /수업을 찾아보세요/]], [lessonDetail, [search, lesson.title]],
   [bookings, [bookings, '내 예약']], [reservation, [bookings, '예약 상세']],
   [campus, [campus, /가상 캠퍼스|Virtual Campus/]], [preview, [campus, /캠퍼스 광장|Campus Plaza/]],
-  [plazaPath, [campus, 'Campus Plaza']], [record, [record, '내 학습 기록']],
+  [plazaPath, [campus, '캠퍼스 광장']], [record, [record, '내 학습 기록']],
   [news, [news, /학교 소식|School news/]], [account, [account, '계정·보안 설정']], [security, [account, '2단계 인증']],
   [profile, [account, student.name]], [coupons, [account, '쿠폰함']], [chat, [bookings, '채팅']],
 ]);

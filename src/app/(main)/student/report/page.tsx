@@ -1,4 +1,5 @@
 "use client";
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ServicePage, actionClass } from "@/components/shared/ServicePage";
@@ -49,7 +50,7 @@ export default function Page() {
     };
   }, [user, page]);
   return (
-    <ServicePage
+    <UiCopy><ServicePage
       title="내 학습 기록"
       description="수업 종료 후 쌤이 출석을 확정한 수업을 기준으로 집계합니다."
     >
@@ -87,7 +88,7 @@ export default function Page() {
                 key={lesson.id}
                 className="rounded-xl border border-outline-variant/30 p-5"
               >
-                <h3 className="font-bold">{lesson.title}</h3>
+                <h3 translate="no" className="font-bold">{lesson.title}</h3>
                 <p className="mt-2">
                   {lesson.teacherName} · {lesson.duration}분
                 </p>
@@ -122,6 +123,6 @@ export default function Page() {
           </div>
         </>
       )}
-    </ServicePage>
+    </ServicePage></UiCopy>
   );
 }

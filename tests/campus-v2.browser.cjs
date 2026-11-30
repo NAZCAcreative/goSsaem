@@ -122,7 +122,7 @@ async function verifyServerForms(browser, errors) {
 }
 
 const screens = [
-  ['01-student-landing', '/student', /Learn Korean/i, 'main a[href="/signup/student"]'],
+  ['01-student-landing', '/student', /Welcome to GO SSAEM/i, 'main a[href="/signup/student"]'],
   ['02-student-login', '/login', /Welcome to GO SSAEM/i, 'form button[type=submit]'],
   ['03-student-admission', '/signup/student', /Welcome to your new school/i, 'form button[type=submit]'],
   ['04-student-dashboard', '/student/dashboard', /Welcome back/i, 'main a[href="/student/campus/plaza"]'],
@@ -148,13 +148,9 @@ async function captureScreens(guest, signedIn) {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), name + ' overflows at ' + width);
       assert.deepEqual(await page.locator('main img').evaluateAll(images => images.filter(img => img.getBoundingClientRect().width > 0 && !img.naturalWidth).map(img => img.currentSrc)), [], name + ' has broken images');
       if (pathname === '/student') {
-        assert.equal(await page.locator('.school-art-names svg use').count(), 5);
-        const lineCounts = await page.locator('.school-art-names > span').evaluateAll(labels => labels.map(label => {
-          const range = document.createRange();
-          range.selectNodeContents(label.firstChild);
-          return range.getClientRects().length;
-        }));
-        assert.deepEqual(lineCounts, [1, 1, 1, 1, 1], 'Each character name must fit on one line at ' + width);
+        assert.equal(await page.locator('[data-school-workspace="school"]').count(), 1);
+        assert.equal(await page.locator('[data-school-sidebar]').isVisible(), width > 900);
+        assert.equal(await page.locator('header[data-student-navigation]').count(), 1);
       }
       if (width <= 768 && ['/login', '/signup/student'].includes(pathname)) {
         assert.equal(await page.locator('.school-art-names').isVisible(), false, 'Compact auth illustration has no small captions');
@@ -186,11 +182,11 @@ async function verifyRepeatedEntry(browser) {
   await signIn(adminPage, operator);
   for (let round = 1; round <= 18; round++) {
     await visit(studentPage, '/student/payment?enrollment=' + enrollmentId);
-    await studentPage.getByRole('heading', { name: teacher.name + '쌤' }).waitFor();
+    await studentPage.getByRole('heading', { name: new RegExp(teacher.name) }).waitFor();
     await visit(guest, '/student/campus/preview');
     await guest.getByRole('heading', { level: 1, name: 'Campus Plaza' }).waitFor();
     await visit(adminPage, '/admin?section=members');
-    await adminPage.getByRole('heading', { name: '운영 관리' }).waitFor();
+    await adminPage.getByRole('heading', { name: 'Operations management' }).waitFor();
     assert.deepEqual(errors, [], 'Console or page errors during fresh entry round ' + round);
   }
   console.log('Verified 54 fresh documents across student payment, campus preview and admin');
@@ -202,7 +198,7 @@ async function verifyBrowser(browser) {
   await visit(guest, '/student');
   if (rollback) {
     assert.equal(await guest.locator('.school-v2').count(), 0);
-    await guest.getByRole('heading', { name: /한국어로 말하고/ }).waitFor();
+    await guest.getByRole('heading', { name: /Speak Korean/i }).waitFor();
     await visit(guest, '/login');
     assert.equal(await guest.locator('.school-v2').count(), 0);
     await visit(guest, '/student/search');
@@ -251,10 +247,10 @@ async function verifyBrowser(browser) {
   await visit(guest, '/student/search');
   await guest.getByText(lesson.title, { exact: true }).first().waitFor();
   await visit(signedIn, '/student/bookings');
-  await signedIn.getByRole('heading', { name: '내 예약' }).waitFor();
+  await signedIn.getByRole('heading', { name: 'My bookings' }).waitFor();
   await visit(signedIn, '/student/payment?enrollment=' + enrollmentId);
-  await signedIn.getByRole('heading', { name: teacher.name + '쌤' }).waitFor();
-  assert.ok(await signedIn.getByRole('button', { name: '유료 결제 준비 중' }).isDisabled());
+  await signedIn.getByRole('heading', { name: new RegExp(teacher.name) }).waitFor();
+  assert.ok(await signedIn.getByRole('button', { name: 'Paid checkout coming soon' }).isDisabled());
   await visit(guest, '/student/campus');
   for (const room of ['Campus Plaza', 'Student Cafe', 'K-POP Club', 'Library', 'Rooftop Garden', 'Beginner Lounge']) {
     await guest.getByRole('heading', { name: room, exact: true }).waitFor();
@@ -289,16 +285,16 @@ async function verifyBrowser(browser) {
   const adminPage = await openPage(browser, errors);
   await signIn(adminPage, operator);
   await visit(adminPage, '/admin?section=members');
-  await adminPage.getByRole('heading', { name: '운영 관리' }).waitFor();
-  await adminPage.getByText('아직 등록된 데이터가 없습니다.').waitFor();
+  await adminPage.getByRole('heading', { name: 'Operations management' }).waitFor();
+  await adminPage.getByText('No records yet.').waitFor();
   assert.equal(await adminPage.locator('.school-v2').count(), 0);
   const preview = await openTab(signedIn.context(), errors);
   await visit(preview, '/student/campus/preview');
   await preview.getByText(student.name, { exact: true }).first().waitFor();
   const logout = await openTab(signedIn.context(), errors);
   await visit(logout, '/student/bookings');
-  await logout.getByRole('button', { name: '내 계정 메뉴' }).click();
-  await logout.getByRole('button', { name: '로그아웃', exact: true }).click();
+  await logout.getByRole('button', { name: 'My account menu' }).click();
+  await logout.getByRole('button', { name: 'Sign out', exact: true }).click();
   await logout.waitForURL('**/student');
   await signedIn.waitForURL('**/login?**');
   await signedIn.getByText('완료한 테스트 수업', { exact: true }).first().waitFor({ state: 'hidden' });

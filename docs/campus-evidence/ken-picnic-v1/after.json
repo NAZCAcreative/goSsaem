@@ -1,0 +1,41 @@
+{
+  "browserErrors": [],
+  "views": {
+    "front": {
+      "foot": {
+        "x": 754.95,
+        "y": 814
+      },
+      "camera": "matrix(0.639648, 0, 0, 0.639648, -113.9, 0)",
+      "look": "ken-picnic-v1/peach/bright/curtains/original/daisy/skirt/loafers/beret/satchel"
+    },
+    "left": {
+      "foot": {
+        "x": 755.06,
+        "y": 814
+      },
+      "camera": "matrix(0.639648, 0, 0, 0.639648, -113.97, 0)",
+      "look": "ken-picnic-v1/peach/bright/curtains/original/daisy/skirt/loafers/beret/satchel"
+    },
+    "back": {
+      "foot": {
+        "x": 755,
+        "y": 814
+      },
+      "camera": "matrix(0.639648, 0, 0, 0.639648, -113.93, 0)",
+      "look": "ken-picnic-v1/peach/bright/curtains/original/daisy/skirt/loafers/beret/satchel"
+    }
+  },
+  "video": {
+    "capturedFrames": 78,
+    "seconds": 2.524423122406006,
+    "foot": {
+      "x": 755,
+      "y": 814
+    }
+  },
+  "mapPreviewWidth": {
+    "preview": 85.703125,
+    "plaza": 85.712890625
+  }
+}

@@ -1,4 +1,5 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -37,7 +38,7 @@ export function ChatFab() {
   if (!user || hidden || (isTeacher && (pathname.startsWith('/student/') || pathname.startsWith('/lessons/')))) return null;
 
   return (
-    <>
+    <UiCopy><>
       <button
         type="button"
         onClick={() => setOpen(true)}
@@ -52,6 +53,6 @@ export function ChatFab() {
         )}
       </button>
       <ChatLayer open={open} onClose={() => setOpen(false)} />
-    </>
+    </></UiCopy>
   );
 }

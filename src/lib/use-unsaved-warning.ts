@@ -1,6 +1,8 @@
 "use client";
+import { useUiLanguage } from "./i18n/language";
 import { useEffect } from "react";
 export function useUnsavedWarning(dirty: boolean) {
+  const { t } = useUiLanguage();
   useEffect(() => {
     if (!dirty) return;
     const before = (event: BeforeUnloadEvent) => {
@@ -29,7 +31,7 @@ export function useUnsavedWarning(dirty: boolean) {
         return;
       if (
         !window.confirm(
-          "저장하지 않은 내용이 있습니다. 다른 화면으로 이동할까요?",
+          t("You have unsaved changes. Leave this page?", "저장하지 않은 내용이 있습니다. 다른 화면으로 이동할까요?"),
         )
       ) {
         event.preventDefault();
@@ -42,5 +44,5 @@ export function useUnsavedWarning(dirty: boolean) {
       window.removeEventListener("beforeunload", before);
       document.removeEventListener("click", click, true);
     };
-  }, [dirty]);
+  }, [dirty, t]);
 }

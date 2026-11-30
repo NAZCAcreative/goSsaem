@@ -1,4 +1,6 @@
 'use client';
+import { useUiLanguage } from '@/lib/i18n/language';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { PageLoading } from '@/components/shared/PageLoading';
 import { useEffect, useRef, useState } from 'react';
@@ -19,11 +21,12 @@ import { ChatSafetyActions } from '@/components/shared/ChatSafetyActions';
 
 const EMOJIS = ['😊', '👍', '🙏', '📚', '❤️', '🎉'];
 
-function formatMessageTime(iso: string) {
-  return new Date(iso).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
+function formatMessageTime(iso: string, locale: string) {
+  return new Date(iso).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
 }
 
 export default function ChatDetailPage() {
+  const { lang } = useUiLanguage();
   const params = useParams<{ id: string }>();
   const user = useAuthStore((s) => s.user);
   const isHydrated = useAuthStore((s) => s.isHydrated);
@@ -109,24 +112,24 @@ export default function ChatDetailPage() {
 
   if (!room) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-container-margin text-center">
+      <UiCopy><div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-container-margin text-center">
         <p className="font-headline-md text-headline-md text-on-surface">채팅방을 찾을 수 없습니다</p>
         <Link href="/student/chat" className="rounded-lg bg-primary px-6 py-3 font-label-lg text-on-primary">
           채팅 목록으로 돌아가기
         </Link>
-      </div>
+      </div></UiCopy>
     );
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-on-surface">
+    <UiCopy><div className="flex min-h-screen flex-col bg-background text-on-surface">
       <div className="glass-card sticky top-0 z-50 flex w-full items-center justify-between px-container-margin py-4 shadow-sm">
         <div className="flex items-center gap-stack-sm">
           <Link href="/student/chat" className="min-h-11 min-w-11 rounded-lg p-2 transition-colors duration-150 hover:bg-surface-container active:scale-[0.98]" aria-label="뒤로">
             <span className="material-symbols-outlined text-primary">arrow_back</span>
           </Link>
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-primary-container bg-primary/10 font-label-lg text-label-lg text-primary">
+            <div translate="no" className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-primary-container bg-primary/10 font-label-lg text-label-lg text-primary">
               {room.otherUserName.slice(0, 1)}
             </div>
             <div>
@@ -160,17 +163,17 @@ export default function ChatDetailPage() {
                         <span className="material-symbols-outlined">description</span>
                       </div>
                       <div className="flex-1 overflow-hidden">
-                        <p className="truncate font-label-lg text-label-lg">{message.fileName}</p>
+                        <p translate="no" className="truncate font-label-lg text-label-lg">{message.fileName}</p>
                         <p className="font-label-sm text-label-sm opacity-80">{message.fileSize}</p>
                       </div>
                     </div>
                   </div>
                 ) : (
-                  <p className="font-body-md text-body-md">{message.text}</p>
+                  <p translate="no" className="font-body-md text-body-md">{message.text}</p>
                 )}
                 <div className={`mt-1 ${isMine ? 'text-left' : 'text-right'}`}>
                   <span className={`font-label-sm text-xs ${isMine ? 'text-white opacity-80' : 'text-on-surface-variant'}`}>
-                    {formatMessageTime(message.createdAt)}
+                    {formatMessageTime(message.createdAt, lang)}
                   </span>
                 </div>
               </div>
@@ -230,6 +233,6 @@ export default function ChatDetailPage() {
         </div>
         <div className="h-2" />
       </footer>
-    </div>
+    </div></UiCopy>
   );
 }

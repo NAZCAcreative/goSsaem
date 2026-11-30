@@ -1,4 +1,5 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { useAlertState } from '@/components/shared/AlertDialog';
 
@@ -6,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { AdminLessonDetail } from './AdminLessonDetail';
 import { TeacherQuickApproval } from './TeacherQuickApproval';
-import { adminDisplay, ADMIN_SECTIONS, DETAIL_LABELS, STATUS_LABELS, type AdminAction, type AdminMember, type AdminRow, type AdminSection } from '@/lib/admin';
+import { adminAuthoredFields, adminDisplay, ADMIN_SECTIONS, DETAIL_LABELS, STATUS_LABELS, type AdminAction, type AdminMember, type AdminRow, type AdminSection } from '@/lib/admin';
 
 export function AdminModal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -18,22 +19,22 @@ export function AdminModal({ title, onClose, children }: { title: string; onClos
     return () => { dialog?.close(); document.body.style.overflow = overflow; };
   }, []);
   return (
-    <dialog ref={ref} aria-label={title} onCancel={(event) => { event.preventDefault(); onClose(); }} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }} className="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-3xl overflow-y-auto rounded-2xl bg-white p-0 text-on-surface shadow-2xl backdrop:bg-black/40">
+    <UiCopy><dialog ref={ref} aria-label={title} onCancel={(event) => { event.preventDefault(); onClose(); }} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }} className="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-3xl overflow-y-auto rounded-2xl bg-white p-0 text-on-surface shadow-2xl backdrop:bg-black/40">
       <div className="sticky top-0 z-10 flex items-center justify-between border-b bg-white px-6 py-3">
         <h2 className="text-lg font-bold">{title}</h2>
         <button autoFocus type="button" onClick={onClose} aria-label="닫기" className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-slate-100"><span className="material-symbols-outlined" aria-hidden="true">close</span></button>
       </div>
       <div className="space-y-6 p-4 sm:p-6">{children}</div>
-    </dialog>
+    </dialog></UiCopy>
   );
 }
 
 function RecordFields({ row }: { row: Record<string, unknown> }) {
-  return <dl className="divide-y divide-slate-100">{Object.entries(row).filter(([key, value]) => DETAIL_LABELS[key] && value !== null && key !== 'avatar_url').map(([key, value]) => (
+  return <UiCopy><dl className="divide-y divide-slate-100">{Object.entries(row).filter(([key, value]) => DETAIL_LABELS[key] && value !== null && key !== 'avatar_url').map(([key, value]) => (
     <div key={key} className="grid gap-1 py-2 text-sm sm:grid-cols-[140px_1fr]">
-      <dt className="font-medium text-slate-500">{DETAIL_LABELS[key]}</dt><dd className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{adminDisplay(key, value, row)}</dd>
+      <dt className="font-medium text-slate-500">{DETAIL_LABELS[key]}</dt><dd translate={adminAuthoredFields.has(key) ? 'no' : undefined} className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{adminDisplay(key, value, row)}</dd>
     </div>
-  ))}</dl>;
+  ))}</dl></UiCopy>;
 }
 
 export function AdminDetail({ row, section, rowAction, onClose, onAction, onRelated, onSaved }: {
@@ -56,19 +57,19 @@ export function AdminDetail({ row, section, rowAction, onClose, onAction, onRela
   }, [memberMode, row.id, setError]);
   const button = 'min-h-11 rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold hover:bg-slate-50';
   return (
-    <AdminModal title={memberMode ? `${String(row.name)} 회원 상세` : section === 'lessons' ? '수업 상세·관리' : (ADMIN_SECTIONS.find(item=>item.id===section)?.label || '') + ' 상세'} onClose={onClose}>
+    <UiCopy><AdminModal title={memberMode ? `${String(row.name)} 회원 상세` : section === 'lessons' ? '수업 상세·관리' : (ADMIN_SECTIONS.find(item=>item.id===section)?.label || '') + ' 상세'} onClose={onClose}>
       {error && <p role="alert" className="text-red-600">{error}</p>}
       {memberMode && !member && !error && <p role="status">회원 정보를 불러오는 중...</p>}
       {member && <>
         <div className="rounded-xl bg-slate-50 p-4">
-          <p className="font-bold">{String(member.profile.name)}</p><p className="mt-1 break-all text-sm text-slate-500">{member.email}</p>
+          <p translate="no" className="font-bold">{String(member.profile.name)}</p><p className="mt-1 break-all text-sm text-slate-500">{member.email}</p>
           <p className="mt-2 text-xs text-slate-500">최근 로그인: {adminDisplay('last_sign_in_at', member.lastSignInAt)}</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <button className={button} onClick={() => onAction({ kind: 'profile', id: row.id, title: '회원 정보 수정', description: String(member.profile.name), data: { name: member.profile.name, native_language: member.profile.native_language || '', korean_level: member.profile.korean_level }, expected: { updated_at: member.profile.updated_at } })}>회원 정보 수정</button>
             <button className={button} onClick={() => onAction({ kind: 'note', id: row.id, title: '관리 메모 수정', description: `${String(member.profile.name)} · 관리자만 볼 수 있는 메모`, data: { note: member.note }, expected: { updated_at: member.noteUpdatedAt } })}>관리 메모 작성</button>
           </div>
         </div>
-        <section><h3 className="mb-2 font-bold">관리 메모</h3><p className="whitespace-pre-wrap rounded-xl border p-4 text-sm">{member.note || '등록된 관리 메모가 없습니다.'}</p></section>
+        <section><h3 className="mb-2 font-bold">관리 메모</h3><p className="whitespace-pre-wrap rounded-xl border p-4 text-sm">{member.note ? <span translate="no">{member.note}</span> : '등록된 관리 메모가 없습니다.'}</p></section>
         <section><h3 className="mb-2 font-bold">관련 활동</h3>
           <div className="flex flex-wrap gap-2">{([
             ['bookings', `예약 내역 · ${member.bookings}건 (학생)`], ['payments', '결제 내역'], ['reviews', `리뷰 · ${member.reviews}건`],
@@ -92,7 +93,7 @@ export function AdminDetail({ row, section, rowAction, onClose, onAction, onRela
         {section === 'audit' && row.actor_id ? <button className={button} onClick={() => onRelated('members', String(row.actor_id), String(row.actor_name || '작업자'))}>작업자 정보</button> : null}
         {section === 'audit' && <div className="grid gap-6 sm:grid-cols-2"><section><h3 className="font-bold">변경 전</h3><RecordFields row={(row.before_data || {}) as Record<string, unknown>} /></section><section><h3 className="font-bold">변경 후</h3><RecordFields row={(row.after_data || {}) as Record<string, unknown>} /></section></div>}
       </>}
-    </AdminModal>
+    </AdminModal></UiCopy>
   );
 }
 
@@ -116,9 +117,9 @@ export function AdminActionDialog({ action, onClose, onSaved }: { action: AdminA
     } catch { setError('연결에 실패했습니다. 잠시 후 다시 시도해주세요.'); }
     finally { setSaving(false); }
   };
-  return <AdminModal title={action.title} onClose={() => { if (!saving) onClose(); }}>
+  return <UiCopy><AdminModal title={action.title} onClose={() => { if (!saving) onClose(); }}>
     <form onSubmit={save} className="space-y-5">
-      <p className="rounded-xl bg-slate-50 p-4 text-sm">{action.description}</p>
+      <p translate={['profile', 'support_ticket'].includes(action.kind) ? 'no' : undefined} className="rounded-xl bg-slate-50 p-4 text-sm">{action.description}</p>
       {action.kind === 'profile' && <>
         <label className="block text-sm font-semibold">이름<input required maxLength={80} className={input} value={String(data.name)} onChange={(e) => setData({ ...data, name: e.target.value })} /></label>
         <label className="block text-sm font-semibold">모국어<input maxLength={80} className={input} value={String(data.native_language)} onChange={(e) => setData({ ...data, native_language: e.target.value })} /></label>
@@ -150,5 +151,5 @@ export function AdminActionDialog({ action, onClose, onSaved }: { action: AdminA
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       <div className="grid grid-cols-2 gap-2 border-t pt-4 sm:flex sm:justify-end"><button type="button" disabled={saving} onClick={onClose} className="min-h-11 rounded-lg border px-5 text-sm disabled:opacity-50">취소</button><button type="submit" disabled={saving || reason.trim().length < 3} className="min-h-11 rounded-lg bg-primary px-5 text-sm font-bold text-white disabled:opacity-50">{saving ? '저장 중...' : '변경 저장'}</button></div>
     </form>
-  </AdminModal>;
+  </AdminModal></UiCopy>;
 }

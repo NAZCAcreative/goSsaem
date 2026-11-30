@@ -1,4 +1,6 @@
 'use client';
+import { useUiLanguage } from '@/lib/i18n/language';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { PageLoading } from '@/components/shared/PageLoading';
 import Link from 'next/link';
@@ -17,11 +19,12 @@ import {
 import { useAuthStore } from '@/stores/auth-store';
 import { ChatSafetyActions } from '@/components/shared/ChatSafetyActions';
 
-function formatMessageTime(iso: string) {
-  return new Date(iso).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
+function formatMessageTime(iso: string, locale: string) {
+  return new Date(iso).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
 }
 
 export default function TeacherChatDetailPage() {
+  const { lang, t } = useUiLanguage();
   const params = useParams<{ id: string }>();
   const user = useAuthStore((s) => s.user);
   const isHydrated = useAuthStore((s) => s.isHydrated);
@@ -106,17 +109,17 @@ export default function TeacherChatDetailPage() {
 
   if (!room) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-container-margin text-center">
+      <UiCopy><div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-container-margin text-center">
         <p className="font-headline-md text-headline-md text-on-surface">채팅방을 찾을 수 없습니다</p>
         <Link href="/teacher/chat" className="rounded-lg bg-primary px-6 py-3 font-label-lg text-on-primary">
           채팅 목록으로 돌아가기
         </Link>
-      </div>
+      </div></UiCopy>
     );
   }
 
   return (
-    <main className="desktop-chat flex h-[calc(100vh-144px)] flex-col overflow-hidden bg-background font-body-md text-on-background">
+    <UiCopy><main className="desktop-chat flex h-[calc(100vh-144px)] flex-col overflow-hidden bg-background font-body-md text-on-background">
       <section className="z-40 flex h-16 w-full items-center justify-between bg-surface px-container-margin shadow-sm">
         <div className="flex items-center gap-4">
           <Link href="/teacher/chat" className="-ml-2 flex items-center justify-center min-h-11 min-w-11 rounded-lg p-2 text-on-surface-variant transition-opacity hover:opacity-80 active:scale-[0.98]" aria-label="채팅 목록으로 돌아가기">
@@ -127,7 +130,7 @@ export default function TeacherChatDetailPage() {
               {room.otherUserName.slice(0, 1)}
             </div>
             <div>
-              <h1 className="font-headline-md text-headline-md font-bold leading-tight text-on-surface">{room.otherUserName} 학생</h1>
+              <h1 className="font-headline-md text-headline-md font-bold leading-tight text-on-surface"><span translate="no">{room.otherUserName}</span>{t("", " 학생")}</h1>
               <span className="block font-label-sm text-label-sm font-medium text-outline">1:1 메시지</span>
             </div>
           </div>
@@ -144,12 +147,12 @@ export default function TeacherChatDetailPage() {
           {messages.map((message) => {
           const isMine = message.senderId === user?.id;
           return isMine ? (
-            <TeacherBubble key={message.id} time={formatMessageTime(message.createdAt)}>
-              {message.text}
+            <TeacherBubble key={message.id} time={formatMessageTime(message.createdAt, lang)}>
+              <span translate="no">{message.text}</span>
             </TeacherBubble>
           ) : (
-            <StudentBubble key={message.id} initial={room.otherUserName.slice(0, 1)} time={formatMessageTime(message.createdAt)}>
-              {message.text}
+            <StudentBubble key={message.id} initial={room.otherUserName.slice(0, 1)} time={formatMessageTime(message.createdAt, lang)}>
+              <span translate="no">{message.text}</span>
             </StudentBubble>
           );
         })}
@@ -183,26 +186,26 @@ export default function TeacherChatDetailPage() {
           </button>
         </div>
       </section>
-    </main>
+    </main></UiCopy>
   );
 }
 
 function TeacherBubble({ children, time }: { children: React.ReactNode; time: string }) {
   return (
-    <div className="flex items-end justify-end gap-2">
+    <UiCopy><div className="flex items-end justify-end gap-2">
       <div className="flex max-w-[80%] flex-col items-end gap-1">
         <div className="rounded-xl rounded-br-sm bg-primary px-4 py-3 text-on-primary shadow-md">
           <p className="whitespace-pre-line font-body-md text-body-md">{children}</p>
         </div>
         <span className="mr-1 text-right font-label-sm text-label-sm text-outline">{time}</span>
       </div>
-    </div>
+    </div></UiCopy>
   );
 }
 
 function StudentBubble({ children, time, initial }: { children: React.ReactNode; time: string; initial: string }) {
   return (
-    <div className="flex items-end justify-start gap-2">
+    <UiCopy><div className="flex items-end justify-start gap-2">
       <div className="mb-5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-variant font-label-sm text-label-sm text-on-surface-variant">
         {initial}
       </div>
@@ -212,6 +215,6 @@ function StudentBubble({ children, time, initial }: { children: React.ReactNode;
         </div>
         <span className="ml-1 font-label-sm text-label-sm text-outline">{time}</span>
       </div>
-    </div>
+    </div></UiCopy>
   );
 }

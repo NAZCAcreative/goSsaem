@@ -1,11 +1,11 @@
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
-import { defaultLook, isAvatarLook, type AvatarLook } from './plaza-avatar';
+import { storedAvatarLook, type AvatarLook } from './plaza-avatar';
 import { CHAT_HISTORY, PLAZA_ROOM, type PlazaMessage } from './plaza-protocol';
 
 // One embedded Postgres instance serves the local development plaza, including after sign-out.
-export async function openPlazaDatabase(directory = path.resolve(process.cwd(), '.tmp', 'campus-local', 'plaza-db')) {
+export async function openPlazaDatabase(directory = process.env.CAMPUS_ROOM_DB_DIR || path.resolve(process.cwd(), '.tmp', 'campus-local', 'plaza-db')) {
   await mkdir(directory, { recursive: true });
   const db = await PGlite.create(directory);
   await db.exec(`
@@ -31,12 +31,11 @@ export async function openPlazaDatabase(directory = path.resolve(process.cwd(), 
     close: () => db.close(),
     async appearance(id: string) {
       const { rows } = await db.query<{ appearance: unknown }>('SELECT appearance FROM campus_avatars WHERE student_id=$1', [id]);
-      const look = rows[0]?.appearance;
-      return isAvatarLook(look) ? look : defaultLook(id);
+      return storedAvatarLook(rows[0]?.appearance, id);
     },
     async equip(id: string, look: AvatarLook) {
       await db.query(`INSERT INTO campus_avatars VALUES ($1, $2::jsonb)
-        ON CONFLICT (student_id) DO UPDATE SET appearance=excluded.appearance`, [id, JSON.stringify(look)]);
+        ON CONFLICT (student_id) DO UPDATE SET appearance=excluded.appearance`, [id, JSON.stringify({version:2,look})]);
     },
     async history() {
       const { rows } = await db.query<PlazaMessage>(`SELECT ${fields} FROM campus_room_messages

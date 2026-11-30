@@ -1,0 +1,17 @@
+.picker { grid-column: 1 / -1; min-width: 0; scroll-margin: 22px; }
+.picker legend { margin: 0 0 .7rem .25rem; font-size: 1rem; font-weight: 700; }
+.preview { background: #eef2e6; border: 1px solid #d5decb; border-radius: 14px; min-height: 92px; padding: 14px 17px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 7px; }
+.preview > span { color: #526653; font-size: .76rem; font-weight: 650; }
+.preview strong { --profile-flag-width: 33px; max-width: 100%; display: inline-flex; align-items: center; gap: 9px; border-radius: 20px; padding: 5px 13px; background: #23523f; color: #fffdf6; font-size: 1rem; line-height: 1.4; }
+.preview strong > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.preview strong > [data-profile-flag] { flex: none; }
+.options { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 12px 0; }
+.options label { position: relative; cursor: pointer; }
+.options input { position: absolute; opacity: 0; }
+.options label > span { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 48px; padding: 6px 3px; border-radius: 10px; border: 1px solid #c9d4c8; color: #44594b; font-size: .84rem; font-weight: 650; background: #fff; }
+.options input:checked + span { color: #204d37; background: #e8f0e2; border-color: #608568; box-shadow: inset 0 0 0 1px #608568; }
+.options input:focus-visible + span { outline: 2px solid #325e48; outline-offset: 3px; }
+.country { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; font-size: .85rem; font-weight: 700; }
+.country select { width: min(100%,26rem); min-height: 44px; padding: 6px 10px; border: 1px solid #b9cbb9; border-radius: 9px; background: white; color: #243e32; }
+.picker p { margin: 8px 2px 0; font-size: .82rem; color: #506257; }
+@media (max-width: 450px) { .options label > span { flex-direction: column; gap: 4px; min-height: 61px; } }

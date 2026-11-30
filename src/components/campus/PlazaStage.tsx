@@ -1,4 +1,7 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
+
+import { useUiLanguage } from '@/lib/i18n/language';
 
 /* eslint-disable @next/next/no-img-element -- These WebP textures have a fixed world-space size and are packed for the renderer. */
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, type RefObject, type MutableRefObject } from 'react';
@@ -6,31 +9,34 @@ import { BLOSSOM, CAFE_TREE, ENTRANCES, FITTING_SPOT, SCENERY, SPAWN, WORLD, typ
 import { modelLook, type AvatarLook, type PlazaPose } from '@/lib/campus/plaza-avatar';
 import { mountPlaza, type PlazaController } from './plaza-controller';
 import { AvatarSprite, type SpriteHandle } from './PlazaAvatar';
+import { ProfileFlag } from '@/components/shared/ProfileFlag';
 import styles from './Plaza.module.css';
 
-export type PlazaPeer = PlazaPose & { id: string; name: string; look: AvatarLook; speech: string; speechId?: string };
+export type PlazaPeer = PlazaPose & { id: string; name: string; displayFlag: string; look: AvatarLook; speech: string; speechId?: string };
 type Props = {
-  controller: MutableRefObject<PlazaController | null>; look: AvatarLook; name: string; fitting: boolean; speech: string; speechId?: string;
+  controller: MutableRefObject<PlazaController | null>; look: AvatarLook; name: string; displayFlag: string; fitting: boolean; speech: string; speechId?: string;
   peers: PlazaPeer[]; onPose: (pose: PlazaPose) => void;
   onEntrance: (id: EntranceId | null) => void; onBlocked: () => void;
 };
 
-function Actor({ look, name, sample, speech, speechId, peer, anchorRef, spriteRef }: {
-  look: AvatarLook; name: string; sample?: boolean; speech: string; speechId?: string; peer?: PlazaPeer;
+function Actor({ look, name, displayFlag, sample, speech, speechId, peer, anchorRef, spriteRef }: {
+  look: AvatarLook; name: string; displayFlag?: string; sample?: boolean; speech: string; speechId?: string; peer?: PlazaPeer;
   anchorRef?: RefObject<HTMLDivElement>; spriteRef?: RefObject<SpriteHandle>;
 }) {
   const foot = useRef(peer || (sample ? FITTING_SPOT : SPAWN)).current;
-  return <div ref={anchorRef} className={styles.actor} data-plaza-player={sample || peer ? undefined : ''} data-plaza-sample={sample ? '' : undefined} data-plaza-peer={peer?.id} data-x={foot.x} data-y={foot.y}
+  return <UiCopy><div ref={anchorRef} className={styles.actor} data-plaza-player={sample || peer ? undefined : ''} data-plaza-sample={sample ? '' : undefined} data-plaza-peer={peer?.id} data-x={foot.x} data-y={foot.y}
     style={{ transform: 'translate(' + foot.x + 'px,' + foot.y + 'px)', zIndex: Math.round(foot.y * 10) }}>
     <i className={styles.footShadow} />
     <div className={styles.figure}>
-      <AvatarSprite ref={spriteRef} className={styles.sprite} look={look} />
+      <AvatarSprite ref={spriteRef} className={styles.sprite} look={look} trackCrown animateIdle />
       <div className={styles.nameStack}>
-        {speech && <span key={speechId ?? speech} className={styles.bubble} data-plaza-speech="" data-message-id={speechId} lang="ko">{speech}</span>}
-        <span className={sample ? styles.sampleTag : styles.nameTag}>{name}{sample && <small>검수용</small>}</span>
+        {speech && <span key={speechId ?? speech} className={styles.bubble} data-plaza-speech="" data-message-id={speechId} translate="no" dir="auto">{speech}</span>}
+        <span className={sample ? styles.sampleTag : styles.nameTag} data-plaza-name-tag="">
+          <ProfileFlag flag={displayFlag} symbolOnly /><span className={styles.nickname} translate="no">{name}</span>{sample && <small>검수용</small>}
+        </span>
       </div>
     </div>
-  </div>;
+  </div></UiCopy>;
 }
 
 function RemoteActor({ peer, onMove }: { peer: PlazaPeer; onMove: () => void }) {
@@ -58,12 +64,12 @@ function RemoteActor({ peer, onMove }: { peer: PlazaPeer; onMove: () => void }) 
       el.dataset.facing = facing;
       sprite.current?.show(facing, motion, now - motionSince);
       if (travel > .01 || (now === received && previous.motion !== motion)) onMove();
-      if ((t < 1 && travel > .01) || motion === 'walk' || motion === 'dance' || motion === 'bow') raf = requestAnimationFrame(tick);
+      if ((t < 1 && travel > .01) || motion === 'walk' || motion === 'dance' || motion === 'bow' || motion === 'wave') raf = requestAnimationFrame(tick);
     }
     tick(received);
     return () => cancelAnimationFrame(raf);
   }, [x, y, facing, motion, onMove]);
-  return <Actor look={peer.look} name={peer.name} speech={peer.speech} speechId={peer.speechId} peer={peer} anchorRef={anchor} spriteRef={sprite} />;
+  return <Actor look={peer.look} name={peer.name} displayFlag={peer.displayFlag} speech={peer.speech} speechId={peer.speechId} peer={peer} anchorRef={anchor} spriteRef={sprite} />;
 }
 
 // Speech stays in its actor's depth layer. Lift intersecting rectangles starting with
@@ -100,7 +106,8 @@ function arrangeSpeech(world: HTMLElement) {
   }
 }
 
-export function PlazaStage({ controller, look, name, speech, speechId, fitting, peers, onPose, onEntrance, onBlocked }: Props) {
+export function PlazaStage({ controller, look, name, displayFlag, speech, speechId, fitting, peers, onPose, onEntrance, onBlocked }: Props) {
+  const { t } = useUiLanguage();
   const stage = useRef<HTMLDivElement>(null), world = useRef<HTMLDivElement>(null);
   const player = useRef<HTMLDivElement>(null), sprite = useRef<SpriteHandle>(null), destination = useRef<HTMLSpanElement>(null);
   const events = useRef({ onPose, onEntrance, onBlocked });
@@ -131,7 +138,7 @@ export function PlazaStage({ controller, look, name, speech, speechId, fitting, 
     return () => { controller.current = null; scene.destroy(); };
   }, [controller, queueSpeech]);
 
-  return <div ref={stage} className={styles.stage} data-plaza-stage="" tabIndex={0} role="region"
+  return <UiCopy><div ref={stage} className={styles.stage} data-plaza-stage="" tabIndex={0} role="region"
     aria-label="Campus Plaza · 바닥을 눌러 이동 · Click to walk, drag to look around, or use arrow keys">
     <div ref={world} className={styles.world} data-plaza-world="" style={{ width: WORLD.width, height: WORLD.height }}>
       <img className={styles.ground} src="/campus/plaza/courtyard.webp" alt="" draggable={false} fetchPriority="high" />
@@ -144,12 +151,12 @@ export function PlazaStage({ controller, look, name, speech, speechId, fitting, 
         style={{ zIndex: object.depth * 10, clipPath: 'polygon(' + object.outline.map(([x,y]) => x + 'px ' + y + 'px').join(',') + ')' }} />)}
       <img className={styles.fountainFront} src="/campus/plaza/fountain.webp" data-depth="fountain" alt="" draggable={false} />
       {Object.values(ENTRANCES).map(door => <button type="button" key={door.id} data-entrance={door.id} className={styles.threshold}
-        style={{ left: door.x, top: door.y }} aria-label={door.ko + ' · Walk to ' + door.en}
+        style={{ left: door.x, top: door.y }} aria-label={t('Walk to ' + door.en, door.ko + ' · Walk to ' + door.en)}
         onClick={event => { if (event.detail === 0) controller.current?.walkTo(door); }} />)}
       <span ref={destination} hidden className={styles.destination} aria-hidden="true" />
       {peers.map(peer => <RemoteActor key={peer.id} peer={peer} onMove={queueSpeech} />)}
       {fitting && <Actor look={modelLook(look.model === 'hana' ? 'ken' : 'hana')} name={look.model === 'hana' ? 'Ken' : 'Hana'} sample speech="같이 카페에 갈까요?" />}
-      <Actor anchorRef={player} spriteRef={sprite} look={look} name={name} speech={speech || (fitting ? '안녕하세요!' : '')} speechId={speechId} />
+      <Actor anchorRef={player} spriteRef={sprite} look={look} name={name} displayFlag={displayFlag} speech={speech || (fitting ? '안녕하세요!' : '')} speechId={speechId} />
     </div>
-  </div>;
+  </div></UiCopy>;
 }

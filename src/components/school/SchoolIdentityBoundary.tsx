@@ -1,4 +1,5 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { useEffect, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
@@ -16,9 +17,9 @@ export function SchoolIdentityBoundary({ owner, children }: { owner: string; chi
     if (ready && !error && !matches) router.refresh();
   }, [ready, error, matches, owner, router]);
   if (ready && !error && matches) return children;
-  if (error) return <div lang={lang} role="alert" className="school-state">
+  if (error) return <UiCopy><div lang={lang} role="alert" className="school-state">
     {t('Your session could not be verified.', '로그인 상태를 확인할 수 없어요.')} {' '}
     <button type="button" onClick={() => window.location.reload()}>{t('Try again', '다시 확인')}</button>
-  </div>;
-  return <SchoolLoadingState>{t('Checking your session…', '로그인 상태 확인 중…')}</SchoolLoadingState>;
+  </div></UiCopy>;
+  return <UiCopy><SchoolLoadingState>{t('Checking your session…', '로그인 상태 확인 중…')}</SchoolLoadingState></UiCopy>;
 }

@@ -82,7 +82,7 @@
 .fieldLabel { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
 .fieldLabel a, .terms a, .switchMode a, .confirmation > a:not(.primary), .notice a, .status a { text-decoration: underline; text-underline-offset: 3px; font-weight: 750; }
 .fieldLabel a { color: #476043; font-size: 12px; padding-block: 4px; }
-.field input {
+.field input, .field select {
   width: 100%;
   height: 47px;
   min-width: 0;

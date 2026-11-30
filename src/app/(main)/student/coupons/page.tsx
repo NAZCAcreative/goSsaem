@@ -1,4 +1,6 @@
 'use client';
+import { useUiLanguage } from '@/lib/i18n/language';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { showError, showWarning } from '@/components/shared/AlertDialog';
 
@@ -10,6 +12,7 @@ import { listMyCoupons, registerCouponByCode, type MyCouponRow } from '@/lib/que
 import { useAuthStore } from '@/stores/auth-store';
 
 export default function CouponsPage() {
+  const { lang } = useUiLanguage();
   const user = useAuthStore((s) => s.user);
   const isHydrated = useAuthStore((s) => s.isHydrated);
   const [code, setCode] = useState('');
@@ -54,7 +57,7 @@ export default function CouponsPage() {
   };
 
   return (
-    <PageContent loading={loading}>
+    <UiCopy><PageContent loading={loading}>
     <div className="min-h-screen bg-surface pb-24 text-on-surface antialiased">
       <div className="flex h-16 w-full items-center gap-3 px-container-margin">
         <Link href="/student/profile" className="rounded-lg p-2 text-primary transition-transform hover:opacity-80 active:scale-[0.98]" aria-label="뒤로가기">
@@ -111,7 +114,7 @@ export default function CouponsPage() {
               <div className="flex items-end justify-between bg-surface-container-lowest p-4">
                 <div>
                   <p className="font-body-md text-body-md text-on-surface-variant">
-                    {coupon.expiresAt ? `유효기간: ${new Date(coupon.expiresAt).toLocaleDateString('ko-KR')} 까지` : '유효기간 없음'}
+                    {coupon.expiresAt ? `유효기간: ${new Date(coupon.expiresAt).toLocaleDateString(lang)} 까지` : '유효기간 없음'}
                   </p>
                   {coupon.minOrderAmount > 0 && (
                     <p className="mt-1 font-label-sm text-label-sm text-outline">* {coupon.minOrderAmount.toLocaleString()}원 이상 결제 시 사용 가능</p>
@@ -124,6 +127,6 @@ export default function CouponsPage() {
         </section>
       </main>
     </div>
-    </PageContent>
+    </PageContent></UiCopy>
   );
 }

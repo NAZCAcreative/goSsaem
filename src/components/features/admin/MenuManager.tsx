@@ -1,6 +1,8 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { showWarning, showConfirm } from '@/components/shared/AlertDialog';
+import { SchoolLogo } from '@/components/shared/SchoolBrand';
 
 import { useState } from 'react';
 import { useNavigationStore, type NavItem } from '@/stores/navigation-store';
@@ -86,7 +88,7 @@ export function MenuManager() {
   };
 
   return (
-    <div className="space-y-6">
+    <UiCopy><div className="space-y-6">
       {/* Top Banner & Description */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -258,8 +260,7 @@ export function MenuManager() {
           </span>
           <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3">
             <div className="flex items-center gap-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/img/gossaem_logo02.png" alt="GoSsaem" className="h-6 w-auto object-contain" />
+              <SchoolLogo className="h-6 w-auto" />
             </div>
             <div className="flex items-center gap-1">
               {items
@@ -458,7 +459,7 @@ export function MenuManager() {
           </div>
         </div>
       )}
-    </div>
+    </div></UiCopy>
   );
 }
 

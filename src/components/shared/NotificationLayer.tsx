@@ -1,4 +1,7 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
+
+import { useUiLanguage } from '@/lib/i18n/language';
 
 import Link from 'next/link';
 import { ListPager } from './ListPager';
@@ -12,6 +15,18 @@ import {
   type NotificationRow,
 } from '@/lib/queries/notifications';
 import { useAuthStore } from '@/stores/auth-store';
+
+// The notification table also stores original messages, class titles, and staff replies.
+const originalBodyTitles = new Set([
+  '곧 수업이 시작돼요', '곧 수업이 시작됩니다', '수업 예약이 확정되었습니다', '수업 링크를 등록해주세요',
+  '수업 출석을 확정해주세요', '계정 이용 상태 안내', '출금 처리 상태가 변경되었습니다',
+  '예약 요청이 처리되었습니다', '예약 변경 내역을 확인해주세요',
+]);
+
+function hasOriginalBody(row: NotificationRow) {
+  if (row.type === 'chat_message') return !row.title.startsWith('[푸시 테스트]') && row.body !== '파일을 보냈습니다';
+  return originalBodyTitles.has(row.title);
+}
 
 type AlertSlide = {
   id: string;
@@ -77,16 +92,17 @@ const REQUIRED_ALERTS: AlertSlide[] = [
   },
 ];
 
-function formatRelativeTime(iso: string) {
+function formatRelativeTime(iso: string, locale: 'en' | 'ko') {
   const diffMs = Date.now() - new Date(iso).getTime();
   const minutes = Math.floor(diffMs / 60000);
-  if (minutes < 1) return '방금 전';
-  if (minutes < 60) return `${minutes}분 전`;
+  if (minutes < 1) return locale === 'en' ? 'Just now' : '방금 전';
+  const relative = new Intl.RelativeTimeFormat(locale);
+  if (minutes < 60) return relative.format(-minutes, 'minute');
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}시간 전`;
+  if (hours < 24) return relative.format(-hours, 'hour');
   const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}일 전`;
-  return new Date(iso).toLocaleDateString('ko-KR', { month: 'short', day: 'numeric' });
+  if (days < 7) return relative.format(-days, 'day');
+  return new Date(iso).toLocaleDateString(locale, { month: 'short', day: 'numeric' });
 }
 
 type NotificationCenterContentProps = {
@@ -95,6 +111,7 @@ type NotificationCenterContentProps = {
 };
 
 export function NotificationCenterContent({ compact = false, onNavigate }: NotificationCenterContentProps) {
+  const { lang } = useUiLanguage();
   const [page, setPage] = useState(1);
   const user = useAuthStore((s) => s.user);
   const isHydrated = useAuthStore((s) => s.isHydrated);
@@ -153,7 +170,7 @@ export function NotificationCenterContent({ compact = false, onNavigate }: Notif
   };
 
   return (
-    <PageContent loading={loading} compact={compact}>
+    <UiCopy><PageContent loading={loading} compact={compact}>
     <div className={`flex flex-col ${compact ? 'gap-stack-lg' : 'gap-section-gap'}`}>
       <section className="flex flex-col gap-stack-sm">
         <p className="font-label-lg text-label-lg text-primary">필수 알림</p>
@@ -286,9 +303,9 @@ export function NotificationCenterContent({ compact = false, onNavigate }: Notif
                     {!alert.isRead ? <span className="h-2 w-2 rounded-full bg-error" aria-hidden="true" /> : null}
                     {alert.title}
                   </span>
-                  <span className="shrink-0 font-label-sm text-label-sm text-outline">{formatRelativeTime(alert.createdAt)}</span>
+                  <span className="shrink-0 font-label-sm text-label-sm text-outline">{formatRelativeTime(alert.createdAt, lang)}</span>
                 </span>
-                {alert.body && <span className="mt-1 block font-body-md text-body-md text-on-surface-variant">{alert.body}</span>}
+                {alert.body && <span translate={hasOriginalBody(alert) ? 'no' : undefined} className="mt-1 block font-body-md text-body-md text-on-surface-variant">{alert.body}</span>}
               </span>
             </Link>
           ))}
@@ -296,7 +313,7 @@ export function NotificationCenterContent({ compact = false, onNavigate }: Notif
       </section>
       {user && <ListPager page={page} count={alerts.length} loading={loading} onPage={setPage} />}
     </div>
-    </PageContent>
+    </PageContent></UiCopy>
   );
 }
 
@@ -318,7 +335,7 @@ export function NotificationLayer({ open, onClose }: { open: boolean; onClose: (
   }, [onClose, open]);
 
   return (
-    <div className={`fixed inset-0 z-[90] ${open ? 'visible pointer-events-auto' : 'invisible pointer-events-none'}`} aria-hidden={!open}>
+    <UiCopy><div className={`fixed inset-0 z-[90] ${open ? 'visible pointer-events-auto' : 'invisible pointer-events-none'}`} aria-hidden={!open}>
       <button
         type="button"
         aria-label="알림 닫기"
@@ -358,6 +375,6 @@ export function NotificationLayer({ open, onClose }: { open: boolean; onClose: (
           <NotificationCenterContent compact onNavigate={onClose} />
         </div>
       </aside>
-    </div>
+    </div></UiCopy>
   );
 }

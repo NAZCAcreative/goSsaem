@@ -1,4 +1,7 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
+
+import { useUiLanguage } from '@/lib/i18n/language';
 
 import Image from 'next/image';
 import Link from 'next/link';
@@ -9,6 +12,7 @@ import { LessonCard } from './LessonDiscovery';
 import styles from './StudentLanding.module.css';
 import { useAuthStore } from '@/stores/auth-store';
 import { StudentNavigation } from '@/components/shared/StudentNavigation';
+import { SchoolLogo } from '@/components/shared/SchoolBrand';
 import { DiscoveryGateway } from '@/components/shared/DiscoveryGateway';
 import { TeacherSpotlight } from './TeacherSpotlight';
 import experience from '@/components/shared/StudentExperience.module.css';
@@ -19,6 +23,7 @@ const PHRASES = [
   { korean: '감사합니다', emoji: '💙', meaning: '고마움을 전할 때' },
 ];
 export function StudentLanding() {
+  const { lang } = useUiLanguage();
   const user = useAuthStore(s => s.user);
   const ready = useAuthStore(s => s.isHydrated);
   const student = user?.role === 'student';
@@ -55,7 +60,7 @@ export function StudentLanding() {
   }
 
   return (
-    <main className={`${styles.page} ${experience.experience}`} lang="ko">
+    <UiCopy><main className={`${styles.page} ${experience.experience}`} lang={lang}>
       <StudentNavigation landing />
       <div className={styles.heroBackdrop}>
         <div className={styles.mobileScenery} aria-hidden="true" />
@@ -72,7 +77,7 @@ export function StudentLanding() {
               {playing ? <iframe src="https://www.youtube-nocookie.com/embed/9wG_Y4pL5Zc?autoplay=1&rel=0&playsinline=1" title="고쌤 한국어 소개 영상" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /> : <button className={styles.videoPoster} onClick={() => setPlaying(true)} aria-label="한국어 소개 영상 재생">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/img/generated/landing-video-cover.png" alt="인사하는 한국어 쌤 일러스트 · 인공지능 생성 이미지" />
-                <span className={styles.videoBrand}><CirclePlay size={27} /><span><strong>고쌤</strong><small>한국어 한마디로 넓어지는 세상</small></span></span>
+                <span className={styles.videoBrand}><SchoolLogo /><small>한국어 한마디로 넓어지는 세상</small></span>
                 <span className={styles.play}><Play fill="currentColor" size={33} /></span>
                 <span className={styles.videoCaption}><CirclePlay size={20} /> 소개 영상 보기</span>
               </button>}
@@ -80,7 +85,7 @@ export function StudentLanding() {
             <a className={styles.youtubeLink} href="https://youtu.be/9wG_Y4pL5Zc" target="_blank" rel="noopener noreferrer">유튜브에서 보기 <ArrowRight size={13} /></a>
           </div>
           <div className={styles.phrases} aria-label="처음 배우는 한국어">
-            {PHRASES.map((phrase, index) => <div key={phrase.korean} className={`${styles.phrase} ${styles[`phrase${index}`]}`}><h2 lang="ko">{phrase.korean} <span>{phrase.emoji}</span></h2><strong>{phrase.meaning}</strong><button onClick={() => speak(phrase.korean)} aria-label={`${phrase.korean} 발음 듣기`}><Volume2 size={19} /></button></div>)}
+            {PHRASES.map((phrase, index) => <div key={phrase.korean} className={`${styles.phrase} ${styles[`phrase${index}`]}`}><h2 lang="ko" translate="no">{phrase.korean} <span>{phrase.emoji}</span></h2><strong>{phrase.meaning}</strong><button onClick={() => speak(phrase.korean)} aria-label={`${phrase.korean} 발음 듣기`}><Volume2 size={19} /></button></div>)}
             <p className={styles.speechStatus} role="status">{speechMessage}</p>
           </div>
         </section>
@@ -96,14 +101,14 @@ export function StudentLanding() {
         <div className={styles.challenge}>
           <div className={styles.challengeTitle}><Trophy aria-hidden="true" /><h2>하루 1분<br /><em>한국어 퀴즈</em></h2></div>
           <div className={styles.challengeCta}><h3>어떤 상황에서 쓰는 말일까요?</h3><p>짧은 퀴즈로 한국어 표현을 익혀보세요.</p><button ref={quizTrigger} className={styles.primary} onClick={() => { setAnswer(null); setQuizOpen(true); }}>퀴즈 풀어보기 <ArrowRight size={19} /></button></div>
-          <div className={styles.quizPreview} aria-hidden="true"><div><b>이거 뭐예요?</b><Image src="/img/generated/seoul-walk.png" alt="" width={160} height={95} /></div><ul><li>①　물건의 이름을 물을 때 <Check size={14} /></li><li>②　상대의 위치를 물을 때</li><li>③　가격을 물을 때</li></ul></div>
+          <div className={styles.quizPreview} aria-hidden="true"><div><b lang="ko" translate="no">이거 뭐예요?</b><Image src="/img/generated/seoul-walk.png" alt="" width={160} height={95} /></div><ul><li>①　물건의 이름을 물을 때 <Check size={14} /></li><li>②　상대의 위치를 물을 때</li><li>③　가격을 물을 때</li></ul></div>
         </div>
         <aside className={styles.community} id="community"><span className={styles.quoteMark} aria-hidden="true">“</span><div><h2>한국어 한마디로,<br />새로운 만남이 시작돼요.</h2><p>대화를 나누고 문화를 알아가며 함께 배우는 즐거움을 느껴보세요.</p><Link href="/signup/student">함께 배우기 <ArrowRight size={16} /></Link></div><Sparkles className={styles.communityStar} aria-hidden="true" /></aside>
       </section>
       <footer className={styles.footer}><span>한국어로 만나요. 새로운 이야기가 시작됩니다.</span><Link href="/support">고객센터 <ArrowRight size={14} /></Link></footer>
       <dialog ref={quizRef} className={styles.quizDialog} onCancel={() => setQuizOpen(false)} onClose={() => { setQuizOpen(false); quizTrigger.current?.focus(); }} onClick={event => { if (event.target === event.currentTarget) setQuizOpen(false); }} aria-label="하루 1분 한국어 퀴즈">
-        <button className={styles.closeQuiz} aria-label="퀴즈 닫기" onClick={() => setQuizOpen(false)}><X /></button><Trophy className={styles.quizTrophy} /><p className={styles.quizEyebrow}>하루 1분 한국어 퀴즈</p><h2 lang="ko">이거 뭐예요?</h2><p>이 표현은 어떤 상황에서 사용할까요?</p><div className={styles.quizOptions}>{['물건의 이름을 물을 때', '상대의 위치를 물을 때', '가격을 물을 때'].map((option, index) => <button key={option} onClick={() => setAnswer(index)} className={answer === index ? (index === 0 ? styles.correct : styles.incorrect) : ''}>{index + 1}<span>{option}</span>{answer === index && (index === 0 ? <Check /> : <X />)}</button>)}</div><p className={styles.quizFeedback} role="status">{answer === null ? '상황에 맞는 답을 골라보세요.' : answer === 0 ? '정답이에요! 모르는 물건의 이름을 물을 때 쓰는 표현입니다.' : '다시 생각해보세요. 눈앞의 물건이 무엇인지 궁금할 때 쓰는 말이에요.'}</p>{answer === 0 && <Link className={styles.primary} href="/signup/student">계속 배우기 <ArrowRight size={18} /></Link>}
+        <button className={styles.closeQuiz} aria-label="퀴즈 닫기" onClick={() => setQuizOpen(false)}><X /></button><Trophy className={styles.quizTrophy} /><p className={styles.quizEyebrow}>하루 1분 한국어 퀴즈</p><h2 lang="ko" translate="no">이거 뭐예요?</h2><p>이 표현은 어떤 상황에서 사용할까요?</p><div className={styles.quizOptions}>{['물건의 이름을 물을 때', '상대의 위치를 물을 때', '가격을 물을 때'].map((option, index) => <button key={option} onClick={() => setAnswer(index)} className={answer === index ? (index === 0 ? styles.correct : styles.incorrect) : ''}>{index + 1}<span>{option}</span>{answer === index && (index === 0 ? <Check /> : <X />)}</button>)}</div><p className={styles.quizFeedback} role="status">{answer === null ? '상황에 맞는 답을 골라보세요.' : answer === 0 ? '정답이에요! 모르는 물건의 이름을 물을 때 쓰는 표현입니다.' : '다시 생각해보세요. 눈앞의 물건이 무엇인지 궁금할 때 쓰는 말이에요.'}</p>{answer === 0 && <Link className={styles.primary} href="/signup/student">계속 배우기 <ArrowRight size={18} /></Link>}
       </dialog>
-    </main>
+    </main></UiCopy>
   );
 }

@@ -26,7 +26,7 @@ async function countStudents(page, total) {
 }
 
 async function wardrobe(page) {
-  await page.getByRole('button', { name: /내 아바타/ }).first().click();
+  await page.getByRole('button', { name: /내 아바타|My avatar/i }).first().click();
   const dialog = page.getByRole('dialog').filter({ has: page.locator('[data-avatar-preview]') });
   await dialog.waitFor();
   return dialog;

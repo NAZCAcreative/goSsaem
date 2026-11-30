@@ -1,4 +1,5 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { showError, showWarning } from '@/components/shared/AlertDialog';
 
@@ -7,7 +8,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { showToast } from '@/components/shared/Toast';
-import { getStudentProfile, updateStudentProfile } from '@/lib/queries/studentProfile';
+import { getStudentProfileForEdit } from '@/lib/queries/studentProfile';
+import { flagMode, isCountryCode, suggestedCountry, type FlagMode } from '@/lib/profile-flag';
+import { ProfileFlagPicker } from '@/components/features/ProfileFlagPicker';
+import { saveStudentProfile } from './actions';
 import { useAuthStore } from '@/stores/auth-store';
 import type { LanguageLevel } from '@/types';
 
@@ -33,51 +37,67 @@ const LANGUAGE_OPTIONS = [
 ];
 
 export default function StudentProfileEditPage() {
-  const router = useRouter();
-  const user = useAuthStore((s) => s.user);
+  const owner = useAuthStore((s) => s.user?.id);
   const isHydrated = useAuthStore((s) => s.isHydrated);
-  const [loading, setLoading] = useState(true);
+  if (!isHydrated) return <PageLoading />;
+  if (!owner) return <UiCopy><main className="mx-auto max-w-5xl p-6"><Link className="text-primary" href="/login?role=student&next=%2Fstudent%2Fprofile%2Fedit">로그인하고 프로필 수정하기</Link></main></UiCopy>;
+  return <StudentProfileForm key={owner} owner={owner} />;
+}
+
+function StudentProfileForm({ owner }: { owner: string }) {
+  const router = useRouter();
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState('');
   const [koreanLevel, setKoreanLevel] = useState<LanguageLevel>('beginner');
-  const [nativeLanguage, setNativeLanguage] = useState('en');
+  const [nativeLanguage, setNativeLanguage] = useState('');
+  const [mode, setMode] = useState<FlagMode>('country');
+  const [country, setCountry] = useState('');
 
   useEffect(() => {
-    if (!isHydrated) return;
-    if (!user) {
-      setLoading(false);
-      return;
-    }
     let cancelled = false;
-
-    getStudentProfile(user.id)
+    getStudentProfileForEdit(owner)
       .then((profile) => {
-        if (cancelled || !profile) return;
+        if (cancelled) return;
         setName(profile.name);
         setKoreanLevel(profile.koreanLevel);
-        setNativeLanguage(profile.nativeLanguage ?? 'en');
+        setNativeLanguage(profile.nativeLanguage ?? '');
+        setMode(flagMode(profile.displayFlag));
+        setCountry(profile.country ?? (isCountryCode(profile.displayFlag) ? profile.displayFlag :
+          profile.displayFlag ? '' : suggestedCountry(navigator.languages)));
+        setStatus('ready');
       })
       .catch(() => {
-        if (!cancelled) showError('프로필 정보를 불러오지 못했습니다');
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setStatus('error');
       });
 
     return () => {
       cancelled = true;
     };
-  }, [user, isHydrated]);
+  }, [owner]);
+
+  useEffect(() => {
+    if (status === 'ready' && window.location.hash === '#profile-flag') document.getElementById('profile-flag')?.scrollIntoView({ block: 'center' });
+  }, [status]);
 
   const handleSave = async () => {
-    if (!user) return;
+    if (saving || status !== 'ready') return;
     if (!name.trim()) {
       showWarning('이름을 입력해주세요');
       return;
     }
+    if (mode === 'country' && !country) {
+      showWarning('공개할 국가·지역을 선택해주세요.');
+      return;
+    }
     setSaving(true);
     try {
-      await updateStudentProfile(user.id, { name: name.trim(), koreanLevel, nativeLanguage });
+      const saved = await saveStudentProfile({ owner, name: name.trim(), koreanLevel, nativeLanguage: nativeLanguage || null, flagMode: mode, country: country || null });
+      if (useAuthStore.getState().user?.id !== owner) return;
+      if (!saved) throw new Error('저장 실패');
+      useAuthStore.setState(state => state.user?.id === owner ? {
+        user: { ...state.user, name: name.trim(), koreanLevel, nativeLanguage: nativeLanguage || undefined, displayFlag: mode === 'country' ? country : mode },
+      } : {});
       showToast('프로필 정보가 저장되었습니다');
       router.push('/student/profile');
     } catch {
@@ -87,10 +107,14 @@ export default function StudentProfileEditPage() {
     }
   };
 
-  if (loading) return <PageLoading />;
+  if (status === 'loading') return <PageLoading />;
+  if (status === 'error') return <UiCopy><main className="mx-auto max-w-5xl p-6">
+    <p role="alert">프로필 정보를 불러오지 못했습니다.</p>
+    <button className="min-h-11 font-semibold text-primary" onClick={() => window.location.reload()}>다시 불러오기</button>
+  </main></UiCopy>;
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-5xl bg-background px-container-margin pb-32 pt-stack-lg font-body-md text-on-background">
+    <UiCopy><main className="mx-auto min-h-screen w-full max-w-5xl bg-background px-container-margin pb-32 pt-stack-lg font-body-md text-on-background">
       <Link href="/student/profile/matching" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-5"><span><strong className="block text-sm text-on-surface">언어·성향·맞춤 추천 설정</strong><span className="mt-1 block text-xs text-on-surface-variant">언어별 레벨, 관심사, 수업 방식과 MBTI를 설정하세요.</span></span><span className="text-sm font-semibold text-primary">설정하기 →</span></Link>
       <div className="mb-stack-lg flex h-16 items-center justify-between">
         <Link href="/student/profile" className="flex items-center text-on-surface transition-opacity hover:opacity-80 active:scale-[0.98]" aria-label="뒤로가기">
@@ -100,7 +124,7 @@ export default function StudentProfileEditPage() {
         <div className="w-10" />
       </div>
 
-      <form className="grid gap-6 lg:grid-cols-2" onSubmit={(event) => event.preventDefault()}>
+      <form className="grid gap-6 lg:grid-cols-2" onSubmit={event => { event.preventDefault(); void handleSave(); }}>
         <Field label="이름">
           <input
             className="h-12 w-full rounded-xl border border-outline-variant bg-surface-container-lowest px-4 text-body-lg transition-all focus:border-primary focus:ring-1 focus:ring-primary"
@@ -117,6 +141,7 @@ export default function StudentProfileEditPage() {
             value={nativeLanguage}
             onChange={(event) => setNativeLanguage(event.target.value)}
           >
+            <option value="">선택 안 함</option>
             {LANGUAGE_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
@@ -148,10 +173,10 @@ export default function StudentProfileEditPage() {
           </div>
         </Field>
 
+        <ProfileFlagPicker name={name} mode={mode} country={country} onMode={setMode} onCountry={setCountry} disabled={saving} />
         <div className="pt-4 lg:col-span-2">
           <button
-            type="button"
-            onClick={() => void handleSave()}
+            type="submit"
             disabled={saving}
             className="block h-14 w-full rounded-xl primary-gradient-btn py-3.5 text-center font-headline-md text-headline-md font-bold text-white shadow-sm transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-60"
           >
@@ -159,15 +184,15 @@ export default function StudentProfileEditPage() {
           </button>
         </div>
       </form>
-    </main>
+    </main></UiCopy>
   );
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <section className="space-y-2">
+    <UiCopy><section className="space-y-2">
       <label className="block px-1 font-headline-md text-label-lg font-semibold text-on-surface-variant">{label}</label>
       {children}
-    </section>
+    </section></UiCopy>
   );
 }

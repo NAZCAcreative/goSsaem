@@ -1,18 +1,24 @@
+import { localizedMetadata } from '@/lib/i18n/server';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import type { Metadata } from 'next';
-import Image from 'next/image';
+import { SchoolLogo } from '@/components/shared/SchoolBrand';
+import { SchoolLanguageSelect } from '@/components/school/SchoolUI';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: '회원가입 안내 | GoSsaem' };
+export async function generateMetadata(): Promise<Metadata> {
+  return localizedMetadata({ title: '회원가입 안내 | GoSsaem' });
+}
 
 export default async function SignupPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ role?: string }> }) {
   const searchParams = await searchParamsPromise;
   if (searchParams.role === 'teacher' || searchParams.role === 'student') redirect(`/signup/${searchParams.role}`);
   return (
-    <main className="mx-auto max-w-lg space-y-6 px-container-margin py-12 pb-28">
+    <UiCopy><main className="mx-auto max-w-lg space-y-6 px-container-margin py-12 pb-28">
+      <div className="flex justify-end"><SchoolLanguageSelect /></div>
       <div className="flex justify-center mb-6">
         <Link href="/student" aria-label="GoSsaem 홈으로 이동" className="transition-opacity hover:opacity-85">
-          <Image src="/img/gossaem_logo02.png" alt="GoSsaem" width={2172} height={724} className="h-10 w-auto object-contain sm:h-12" priority />
+          <SchoolLogo className="h-10 w-auto sm:h-12" priority />
         </Link>
       </div>
       <h1 className="text-3xl font-bold text-on-surface text-center">GoSsaem 회원가입</h1>
@@ -47,6 +53,6 @@ export default async function SignupPage({ searchParams: searchParamsPromise }: 
         </Link>
       </div>
       <p className="text-sm text-on-surface-variant">이미 가입하셨나요? <Link href="/login" className="inline-flex min-h-11 items-center font-bold text-primary">로그인</Link></p>
-    </main>
+    </main></UiCopy>
   );
 }

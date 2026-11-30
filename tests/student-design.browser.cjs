@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const ts = require('typescript');
 const { chromium } = require("playwright");
+const { installUiFixture } = require('./helpers/ui-language-fixture.cjs');
 const base = process.env.TEST_BASE_URL || "http://localhost:3110";
 const first = "11111111-1111-4111-8111-111111111111";
 const people = ["소연", "민준", "지우", "서연"].map((name, index) => ({
@@ -51,11 +52,14 @@ async function checkAccountMenu(page){
     await page.addScriptTag({path:require.resolve('react').replace(/index\.js$/,'umd/react.development.js')});
     await page.addScriptTag({path:require.resolve('react-dom').replace(/index\.js$/,'umd/react-dom.development.js')});
     await page.evaluate(()=>{window.react=window.React;});await page.addScriptTag({path:'node_modules/lucide-react/dist/umd/lucide-react.js'});
+    await installUiFixture(page, 'ko');
     await page.evaluate(({code,base})=>{
       const R=window.React,user={id:'student-fixture',name:'지민',role:'student'},exports={};
       const jsx=(type,props,key)=>R.createElement(type,{...props,key});
       const items=[['s-home','홈','/student'],['s-search','수업 찾기','/student/search'],['s-bookings','내 수업','/student/bookings'],['s-chat','채팅','/student/chat'],['s-profile','마이페이지','/student/profile']].map(([id,label,href])=>({id,label,href,isActive:true}));
-      const imports={react:R,'react/jsx-runtime':{jsx,jsxs:jsx,Fragment:R.Fragment},'lucide-react':window.LucideReact,'next/link':{default:props=>R.createElement('a',props)},'next/image':{default:({priority,...props})=>R.createElement('img',{...props,src:new URL(props.src,base).href})},'next/navigation':{usePathname:()=>'/student/home'},'@/stores/auth-store':{useAuthStore:select=>select({user,isHydrated:true})},'@/stores/navigation-store':{useNavigationStore:select=>select({getItems:()=>items}),isNavItemActive:item=>item.id==='s-home'},'./LogoutButton':{LogoutButton:()=>R.createElement('button',null,'로그아웃')},'./StudentNavigation.module.css':{default:new Proxy({},{get:(_target,key)=>key})}};
+      const imports={...window.uiFixtureImports,react:R,'react/jsx-runtime':{jsx,jsxs:jsx,Fragment:R.Fragment},'lucide-react':window.LucideReact,'next/link':{default:props=>R.createElement('a',props)},'next/image':{default:({priority,...props})=>R.createElement('img',{...props,src:new URL(props.src,base).href})},'next/navigation':{usePathname:()=>'/student/home'},'@/stores/auth-store':{useAuthStore:select=>select({user,isHydrated:true})},'@/stores/navigation-store':{useNavigationStore:select=>select({getItems:()=>items}),isNavItemActive:item=>item.id==='s-home'},'./LogoutButton':{LogoutButton:()=>R.createElement('button',null,'로그아웃')},'./StudentNavigation.module.css':{default:new Proxy({},{get:(_target,key)=>key})}};
+      imports['@/components/school/SchoolUI'] = { SchoolLanguageSelect: () => R.createElement('select', { 'aria-label': '언어' }, R.createElement('option', null, '한국어')) };
+      imports['./ProfileFlag'] = { ProfileFlag: () => null };
       imports['./SchoolBrand'] = {SchoolBrand: ({href, label}) => R.createElement('a', {href, 'aria-label':label}, 'GO SSAEM')};
       new Function('exports','require',code)(exports,name=>{if(!imports[name])throw Error(name);return imports[name];});
       window.ReactDOM.createRoot(document.getElementById('fixture')).render(R.createElement(exports.StudentNavigation,{unreadCount:2,onNotifications:()=>{}}));
@@ -79,6 +83,7 @@ async function checkAccountMenu(page){
   try {
     const page = await browser.newPage(),
       errors = [];
+    await page.context().addCookies([{ name: 'gossaem-school-language', value: 'ko', url: base }]);
     page.on("pageerror", (error) => errors.push(error.message));
     page.setDefaultTimeout(15000);
     await page.route("**/rest/v1/rpc/public_lesson_catalog", (route) =>

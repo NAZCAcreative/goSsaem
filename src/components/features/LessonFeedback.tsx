@@ -1,4 +1,5 @@
 "use client";
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useUnsavedWarning } from "@/lib/use-unsaved-warning";
@@ -106,7 +107,7 @@ export function LessonFeedback({
     }
   };
   return (
-    <section
+    <UiCopy><section
       className="space-y-3 rounded-xl border bg-white p-5"
       aria-label="수업 피드백"
     >
@@ -141,11 +142,13 @@ export function LessonFeedback({
             ),
           )}
           <p className="text-xs">
-            현재 상태: {data.published ? "학생에게 공개됨" : "비공개 초안"}
+            현재 상태: <span>{data.published ? "학생에게 공개됨" : "비공개 초안"}</span>
           </p>
           <p className="whitespace-pre-wrap break-words rounded-lg bg-slate-50 p-3 text-sm">
             공개 내용 미리보기
-            {`\n잘한 점: ${data.strengths}\n복습: ${data.practice}\n다음 준비: ${data.next_steps}`}
+            <br />잘한 점: <span translate="no">{data.strengths}</span>
+            <br />복습: <span translate="no">{data.practice}</span>
+            <br />다음 준비: <span translate="no">{data.next_steps}</span>
           </p>
           <button
             disabled={
@@ -169,13 +172,13 @@ export function LessonFeedback({
       ) : exists ? (
         <>
           <h3 className="text-sm font-bold">잘한 점</h3>
-          <p className="whitespace-pre-wrap break-words">{data.strengths}</p>
+          <p translate="no" className="whitespace-pre-wrap break-words">{data.strengths}</p>
           <h3 className="text-sm font-bold">복습할 표현·연습</h3>
-          <p className="whitespace-pre-wrap break-words">{data.practice}</p>
+          <p translate="no" className="whitespace-pre-wrap break-words">{data.practice}</p>
           {data.next_steps && (
             <>
               <h3 className="text-sm font-bold">다음 수업 준비</h3>
-              <p className="whitespace-pre-wrap break-words">
+              <p translate="no" className="whitespace-pre-wrap break-words">
                 {data.next_steps}
               </p>
             </>
@@ -214,6 +217,6 @@ export function LessonFeedback({
           {notice}
         </p>
       )}
-    </section>
+    </section></UiCopy>
   );
 }

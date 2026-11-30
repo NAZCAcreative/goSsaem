@@ -1,4 +1,6 @@
 "use client";
+import { useUiLanguage } from '@/lib/i18n/language';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Star, Users } from "lucide-react";
@@ -6,6 +8,7 @@ import { searchTeachers, type TeacherCard } from "@/lib/queries/teachers";
 import { TeacherImage } from "@/components/shared/LearningImage";
 import styles from "./TeacherSpotlight.module.css";
 export function TeacherSpotlight() {
+  const { lang } = useUiLanguage();
   const [teachers, setTeachers] = useState<TeacherCard[]>([]),
     [loading, setLoading] = useState(true),
     [error, setError] = useState(false),
@@ -37,7 +40,7 @@ export function TeacherSpotlight() {
     };
   }, [retry]);
   return (
-    <section className={styles.section} aria-label="함께 배울 쌤">
+    <UiCopy><section className={styles.section} aria-label="함께 배울 쌤">
       <div className={styles.heading}>
         <div>
           <p>MEET YOUR TEACHER</p>
@@ -78,10 +81,10 @@ export function TeacherSpotlight() {
               />
               <div className={styles.body}>
                 <div className={styles.name}>
-                  <h3>{teacher.name} 쌤</h3>
+                  <h3 translate="no">{lang === 'ko' ? `${teacher.name} 쌤` : teacher.name}</h3>
                   <ArrowUpRight size={18} />
                 </div>
-                <p>{teacher.headline || "함께 이야기하며 배우는 한국어"}</p>
+                <p translate={teacher.headline ? 'no' : undefined}>{teacher.headline || "함께 이야기하며 배우는 한국어"}</p>
                 <div className={styles.tags}>
                   {teacher.specialties.slice(0, 2).map((tag) => (
                     <span key={tag}>{tag}</span>
@@ -92,7 +95,7 @@ export function TeacherSpotlight() {
                     <span>
                       <Star size={12} />
                       {teacher.ratingAvg.toFixed(1)}{" "}
-                      <small>후기 {teacher.ratingCount}개</small>
+                      <small>{lang === 'ko' ? `후기 ${teacher.ratingCount}개` : teacher.ratingCount === 1 ? '1 review' : `${teacher.ratingCount} reviews`}</small>
                     </span>
                   ) : (
                     <small>쌤 소개를 만나보세요</small>
@@ -101,7 +104,7 @@ export function TeacherSpotlight() {
                     <strong>
                       {teacher.minPrice === 0
                         ? "무료 수업부터"
-                        : `${teacher.minPrice.toLocaleString("ko-KR")}원부터`}
+                        : `${teacher.minPrice.toLocaleString(lang)}원부터`}
                     </strong>
                   )}
                 </div>
@@ -116,6 +119,6 @@ export function TeacherSpotlight() {
           <Link href="/student/teachers">쌤 찾기 둘러보기 →</Link>
         </div>
       )}
-    </section>
+    </section></UiCopy>
   );
 }

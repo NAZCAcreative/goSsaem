@@ -1,4 +1,6 @@
 'use client';
+import { useUiLanguage } from '@/lib/i18n/language';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { useAlertState, showError, showWarning } from '@/components/shared/AlertDialog';
 
@@ -25,6 +27,7 @@ function buildMonthGrid(year: number, month: number) {
 }
 
 function BookingConfirmContent() {
+  const { lang } = useUiLanguage();
   const zone = useTimeZone();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -50,7 +53,7 @@ function BookingConfirmContent() {
   const [slotError, setSlotError] = useAlertState<string>('');
 
   const viewedMonth = useMemo(() => new Date(today.getFullYear(), today.getMonth() + monthOffset, 1), [today, monthOffset]);
-  const monthLabel = `${viewedMonth.getFullYear()}년 ${viewedMonth.getMonth() + 1}월`;
+  const monthLabel = viewedMonth.toLocaleDateString(lang, { month: 'long', year: 'numeric' });
   const calendarCells = useMemo(() => buildMonthGrid(viewedMonth.getFullYear(), viewedMonth.getMonth()), [viewedMonth]);
 
   useEffect(() => {
@@ -129,7 +132,7 @@ function BookingConfirmContent() {
       else {
         const available = (data as { start: string; duration: number }[]).map(slot => {
           const hour = Number(new Date(slot.start).toLocaleString('en-GB', { timeZone: 'Asia/Seoul', hour: '2-digit', hourCycle: 'h23' }));
-          return { ...slot, label: new Date(slot.start).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false }), period: (hour < 12 ? '오전' : hour < 18 ? '오후' : '저녁') as BookingSlot['period'] };
+          return { ...slot, label: new Date(slot.start).toLocaleTimeString(lang, { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false }), period: (hour < 12 ? '오전' : hour < 18 ? '오후' : '저녁') as BookingSlot['period'] };
         });
         const requestedDay = requestedStart ? new Date(new Date(requestedStart).getTime()+9*3600000).toISOString().slice(0,10) : null;
         const needsExact = selectedLessonId === requestedLesson && date === requestedDay;
@@ -140,7 +143,7 @@ function BookingConfirmContent() {
       setSlotsLoading(false);
     });
     return () => { cancelled = true; };
-  }, [selectedLessonId, selectedDay, viewedMonth, user, setSlotError, requestedStart, requestedLesson]);
+  }, [selectedLessonId, selectedDay, viewedMonth, user, setSlotError, requestedStart, requestedLesson, lang]);
 
   const handleSubmit = async () => {
     if (!user) {
@@ -179,17 +182,17 @@ function BookingConfirmContent() {
 
   if (!teacherId || !teacher) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-container-margin text-center">
+      <UiCopy><div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-container-margin text-center">
         <p className="font-headline-md text-headline-md text-on-surface">예약할 쌤을 찾을 수 없습니다</p>
         <a href="/student/search" className="rounded-lg bg-primary px-6 py-3 font-label-lg text-on-primary">
           쌤 검색으로 돌아가기
         </a>
-      </div>
+      </div></UiCopy>
     );
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background font-body-md text-on-surface">
+    <UiCopy><div className="flex min-h-screen flex-col bg-background font-body-md text-on-surface">
       <div className="flex h-16 w-full items-center px-container-margin">
         <button
           type="button"
@@ -203,11 +206,11 @@ function BookingConfirmContent() {
       <main className="booking-desktop-grid mx-auto w-full max-w-6xl flex-grow overflow-y-auto pb-64 lg:pb-8">
         <section className="px-container-margin py-stack-lg">
           <div className="mb-stack-md flex items-center gap-4">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-primary-fixed bg-primary/10 font-headline-md text-headline-md text-primary shadow-sm">
+            <div translate="no" className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-primary-fixed bg-primary/10 font-headline-md text-headline-md text-primary shadow-sm">
               {teacher.name.slice(0, 1)}
             </div>
             <div>
-              <h1 className="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">{selectedLesson?.title || '예약할 수업을 선택해주세요'}</h1>
+              <h1 translate={selectedLesson?.title ? 'no' : undefined} className="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">{selectedLesson?.title || '예약할 수업을 선택해주세요'}</h1>
               <p className="mt-2 text-body-md text-on-surface-variant">{teacher.name} 쌤 · 수업 예약</p>
             </div>
           </div>
@@ -243,7 +246,7 @@ function BookingConfirmContent() {
                     }`}
                   >
                     <div className="flex items-center gap-1.5">
-                      <p className="font-label-lg text-label-lg text-on-surface">{lesson.title}</p>
+                      <p translate="no" className="font-label-lg text-label-lg text-on-surface">{lesson.title}</p>
                       {lesson.type === 'free_trial' && (
                         <span className="rounded bg-secondary/10 px-1.5 py-0.5 text-xs font-bold text-secondary">무료체험</span>
                       )}
@@ -382,7 +385,7 @@ function BookingConfirmContent() {
           </button>
         </div>
       </div>
-    </div>
+    </div></UiCopy>
   );
 }
 

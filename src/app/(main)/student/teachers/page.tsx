@@ -1,4 +1,7 @@
 'use client';
+import { translateUi } from '@/lib/i18n/messages';
+import { useUiLanguage } from '@/lib/i18n/language';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { PageLoading } from '@/components/shared/PageLoading';
 import Link from 'next/link';
@@ -53,8 +56,9 @@ function TeacherCard({
   onToggleFavorite: () => void;
   recentBookings: number;
 }) {
+  const { lang } = useUiLanguage();
   return (
-    <article className="group relative overflow-hidden rounded-2xl border border-[#e8dfef] bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-[#c8b1df] hover:shadow-lg">
+    <UiCopy><article className="group relative overflow-hidden rounded-2xl border border-[#e8dfef] bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-[#c8b1df] hover:shadow-lg">
       <Link href={`/teachers/${teacher.id}`} aria-label={`${teacher.name} 쌤 상세 소개 보기`} className="absolute inset-0 z-10 rounded-xl focus-visible:outline-offset-[-3px]" />
       <div className="flex gap-4">
         <div className="relative flex-shrink-0">
@@ -87,9 +91,9 @@ function TeacherCard({
                 <span className="font-label-lg text-label-lg">{teacher.ratingCount ? teacher.ratingAvg.toFixed(1) : '신규 쌤'}</span>
                 <span className="font-body-md text-body-md opacity-70">{teacher.ratingCount>0 ? '후기 '+teacher.ratingCount+'개' : ''}</span>
               </div>
-              {!!teacher.lessonTypes?.length && <p className="mb-1 text-xs">{teacher.lessonTypes.map(type=>type==='1on1'?'1:1':type==='group'?'그룹':'체험').join(' · ')}</p>}
-              {teacher.nextStart && <p className="mb-1 text-xs">다음 수업 · {new Date(teacher.nextStart).toLocaleString('ko-KR',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</p>}
-              {!!teacher.interests?.length && <p className="mb-2 break-words text-xs text-secondary">함께 이야기해요 · {teacher.interests.join(' · ')}</p>}
+              {!!teacher.lessonTypes?.length && <p className="mb-1 text-xs">{teacher.lessonTypes.map(type=>type==='1on1'?'1:1':type==='group'?'그룹':'체험').map(label => translateUi(label, lang)).join(' · ')}</p>}
+              {teacher.nextStart && <p className="mb-1 text-xs">다음 수업 · {new Date(teacher.nextStart).toLocaleString(lang,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</p>}
+              {!!teacher.interests?.length && <p className="mb-2 break-words text-xs text-secondary">함께 이야기해요 · {teacher.interests.map(interest => translateUi(interest, lang)).join(' · ')}</p>}
               {recentBookings > 0 && (
                 <p className="mb-2 flex items-center gap-1 font-label-sm text-label-sm font-semibold text-secondary">
                   <span className="material-symbols-outlined text-[14px]">local_fire_department</span>
@@ -109,7 +113,7 @@ function TeacherCard({
             </button>
           </div>
 
-          {teacher.headline && <p className="mb-2 font-body-md text-body-md text-on-surface-variant">{teacher.headline}</p>}
+          {teacher.headline && <p translate="no" className="mb-2 font-body-md text-body-md text-on-surface-variant">{teacher.headline}</p>}
 
           <div className="mb-3 flex flex-wrap gap-1.5">
             {teacher.specialties.map((label, index) => (
@@ -146,11 +150,12 @@ function TeacherCard({
           </Link>
         </div>
       </div>
-    </article>
+    </article></UiCopy>
   );
 }
 
 function SearchContent() {
+  const { t } = useUiLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
   const user = useAuthStore((s) => s.user);
@@ -241,7 +246,7 @@ function SearchContent() {
   };
 
   return (
-    <div className={`${experience.experience} teacher-recommend-page min-h-screen bg-background pb-32 font-body-md text-on-background`}>
+    <UiCopy><div className={`${experience.experience} teacher-recommend-page min-h-screen bg-background pb-32 font-body-md text-on-background`}>
       <div className="mx-auto flex w-full max-w-7xl items-center gap-3 px-container-margin pt-stack-md">
         <button
           type="button"
@@ -388,7 +393,12 @@ function SearchContent() {
         </section>
 
         <section className={experience.teacherResults} aria-label="쌤 검색 결과">
-          <p role="status" className="font-label-sm text-label-sm text-on-surface-variant">{loading ? '' : `${query ? `“${query}” 검색 결과` : '전체 쌤'} · ${total}명`}</p>
+          <p role="status" translate="no" className="font-label-sm text-label-sm text-on-surface-variant">
+            {loading ? '' : t(
+              `${query ? `Results for “${query}”` : 'All teachers'} · ${total} ${total === 1 ? 'teacher' : 'teachers'}`,
+              `${query ? `“${query}” 검색 결과` : '전체 쌤'} · ${total}명`,
+            )}
+          </p>
           {loading && <p className="py-16 text-center font-body-md text-on-surface-variant">쌤을 찾고 있어요...</p>}
           {loadError && <div role="alert" className="rounded-xl bg-error-container/20 p-4 text-error">검색을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.<button onClick={() => setRetry(value => value + 1)} className="ml-3 min-h-11 font-semibold">다시 시도</button></div>}
           {!loading && !loadError && visibleTeachers.length === 0 && (
@@ -441,7 +451,7 @@ function SearchContent() {
           <Link href="/guide" className="block rounded-xl bg-primary/5 p-6 text-primary">처음이신가요? 예약과 수업 이용 방법 확인하기 →</Link>
         </section>
       </main>
-    </div>
+    </div></UiCopy>
   );
 }
 

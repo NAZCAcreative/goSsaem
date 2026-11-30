@@ -1,4 +1,5 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -28,7 +29,7 @@ function LanguageDetails({ teacherId, editable }: { teacherId: string; editable:
     })();
     return () => { cancelled = true; };
   }, [teacherId, revision]);
-  return <section aria-label="쌤의 사용 언어" className="rounded-2xl border border-outline-variant/25 bg-white p-5 sm:p-6">
+  return <UiCopy><section aria-label="쌤의 사용 언어" className="rounded-2xl border border-outline-variant/25 bg-white p-5 sm:p-6">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-lg font-bold">사용 가능한 언어</h2>
       {editable && <Link href="/teacher/profile/matching" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary">언어·수준 수정 →</Link>}
@@ -37,5 +38,5 @@ function LanguageDetails({ teacherId, editable }: { teacherId: string; editable:
       <ul className="mt-4 flex flex-wrap gap-3">{rows.map(row => <li key={row.language} className="rounded-xl bg-primary/5 px-4 py-3 text-sm"><span className="font-semibold">{languages[row.language]}</span><span className="ml-3 text-on-surface-variant">{proficiency[row.level]}</span></li>)}</ul>
       <p className="mt-3 text-xs leading-relaxed text-on-surface-variant">쌤이 직접 등록한 수준이며, 공식 인증 결과가 아닙니다. 실제 수업 진행 언어는 각 수업에서 확인해주세요.</p>
     </> : <p className="mt-3 text-sm text-on-surface-variant">{editable ? '사용할 수 있는 언어와 수준을 등록하면 학생에게 공개됩니다.' : '아직 등록된 언어 정보가 없습니다.'}</p>}
-  </section>;
+  </section></UiCopy>;
 }

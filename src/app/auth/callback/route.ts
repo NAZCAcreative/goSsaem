@@ -31,6 +31,11 @@ export async function GET(request: Request) {
           const registration = result.data as { role?: string };
           if (registration.role !== 'student' && registration.role !== 'teacher') return NextResponse.redirect(new URL('/login?error=oauth_registration_unavailable', origin));
           role = registration.role;
+          const country = searchParams.get('country');
+          if (role === 'student' && country) {
+            const flag = await supabase.rpc('save_student_flag', { p_flag_mode: 'country', p_country: country });
+            if (flag.error) return NextResponse.redirect(new URL('/student/profile/edit#profile-flag', origin));
+          }
         } else if (profile.oauth_role_pending === undefined && requestedRole === 'teacher' && role !== 'teacher') {
           // Missing migration: never turn a just-created default student into a teacher.
           // Established student accounts still get the mismatch notice below.

@@ -5,6 +5,8 @@ const vm = require('node:vm');
 const ts = require('typescript');
 
 function compile(file, imports, globals = {}) {
+  // These isolated auth fixtures exercise the Korean interface.
+  imports = { '@/lib/i18n/UiCopy': { UiCopy: ({ children }) => children }, '@/lib/i18n/language': { useUiLanguage: () => ({ lang: 'ko', t: (_en, ko) => ko }) }, '@/components/school/SchoolUI': { SchoolLanguageSelect: () => null }, ...imports };
   if (file === 'src/stores/auth-store.ts') imports = { ...imports, '@/lib/error-message': compile('src/lib/error-message.ts', {}) };
   const context = { exports: {}, URL, URLSearchParams, setTimeout, clearTimeout, ...globals, require: name => imports[name] ?? require(name) };
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(file, 'utf8'), {
@@ -13,7 +15,7 @@ function compile(file, imports, globals = {}) {
   return context.exports;
 }
 const redirects = compile('src/lib/auth-redirect.ts', {});
-const schoolOff = compile('src/lib/school-flags.ts', {}, { process: { env: {} } });
+const schoolOff = compile('src/lib/school-flags.ts', {}, { process: { env: { NEXT_PUBLIC_SCHOOL_V2: 'false' } } });
 const schoolBrand = compile('src/components/shared/SchoolBrand.tsx', {
   'next/link': { default: props => require('react').createElement('a', props) },
 });
@@ -64,6 +66,7 @@ test('student landing never sends a teacher session to teacher workspace', () =>
   let state = { user: null, isHydrated: true };
   const studentNavigation=compile('src/components/shared/StudentNavigation.tsx',{
     './SchoolBrand': schoolBrand,
+    './ProfileFlag': { ProfileFlag: () => null },
     '@/components/school/SchoolUI': { SchoolLanguageSelect: () => null },
     'next/link':{default:props=>React.createElement('a',props)},'next/image':{default:()=>null},'next/navigation':{usePathname:()=>'/student'},
     './StudentNavigation.module.css':{default:{}},'./LogoutButton':{LogoutButton:()=>null},
@@ -71,6 +74,7 @@ test('student landing never sends a teacher session to teacher workspace', () =>
     '@/stores/navigation-store':{isNavItemActive:(item,path)=>item.href===path,useNavigationStore:selector=>selector({getItems:()=>[{id:'home',href:'/student',label:'홈',isActive:true},{id:'bad',href:'/teacher/home',label:'쌤 공간',isActive:true}]})},
   });
   const { StudentLanding } = compile('src/components/features/StudentLanding.tsx', {
+    '@/components/shared/SchoolBrand': schoolBrand,
     'next/link': { default: props => React.createElement('a', props) },
     'next/image': { default: () => null },
     './StudentLanding.module.css': { default: {} },
@@ -127,8 +131,9 @@ test('login resumes a matching session only after hydration and preserves role e
   let state = { user: { role: 'teacher' }, isHydrated: false };
   let params = new URLSearchParams('next=/teacher/home');
   let destinations = [];
-  const flags = { ...schoolOff };
+  const flags = compile('src/lib/school-flags.ts', {}, { process: { env: { NEXT_PUBLIC_SCHOOL_V2: 'false' } } });
   const { default: LoginPage } = compile('src/app/(auth)/login/page.tsx', {
+    '@/components/shared/SchoolBrand': schoolBrand,
     react: { ...React, useState: value => [value, () => {}], useEffect: effect => effect() },
     'next/image': { default: () => null },
     'next/link': { default: () => null },
@@ -369,7 +374,7 @@ test('shared navigation follows account role and admin hides participant navigat
   let pathname = '/support';
   let role = 'teacher';
   let language = 'en';
-  const flags = { ...schoolOff };
+  const flags = compile('src/lib/school-flags.ts', {}, { process: { env: { NEXT_PUBLIC_SCHOOL_V2: 'false' } } });
   const navigation = compile('src/stores/navigation-store.ts', { 'zustand/middleware': { persist: config => config } });
   const link = { default: props => React.createElement('a', props) };
   const { default: SchoolMobileNavigation } = compile('src/components/school/SchoolMobileNavigation.tsx', {
@@ -417,6 +422,10 @@ test('shared navigation follows account role and admin hides participant navigat
   pathname = '/student/campus';
   assert.match(render(), /href="\/student\/dashboard" aria-label="Home"/);
   assert.doesNotMatch(render(), /aria-current="page"/);
+  for (pathname of ['/account', '/student/profile', '/student/profile/edit', '/student/profile/avatar']) {
+    assert.match(render(), /aria-label="Mobile navigation"/);
+    assert.equal((render().match(/<svg/g) || []).length, 5);
+  }
   role = null;
   pathname = '/student';
   assert.match(render(), /href="\/student" aria-current="page"/);
@@ -434,7 +443,7 @@ test('shared navigation follows account role and admin hides participant navigat
   assert.match(render(), /href="\/guide" aria-label="Guide"/);
   assert.doesNotMatch(render(), /href="\/student\/dashboard"/);
   pathname = '/student/home';
-  assert.match(render(), /material-symbols/);
+  assert.match(render(), /school-mobile/);
   pathname = '/student/campus/preview';
   assert.equal(render(), '');
 });
@@ -481,6 +490,9 @@ test('dedicated signup pages fix account role and offer Google signup for both r
   const React = require('react');
   const { renderToStaticMarkup } = require('react-dom/server');
   const { SignupForm } = compile('src/components/features/auth/SignupForm.tsx', {
+    '@/components/features/CountryOptions': { CountryOptions: () => React.createElement('option', { value: 'JP' }, '일본') },
+    '@/lib/profile-flag': { suggestedCountry: () => 'JP' },
+    '@/components/shared/SchoolBrand': schoolBrand,
     '@/lib/school-flags': schoolOff,
     '@/lib/auth-redirect': redirects,
     '@/components/school/AuthPanel': { AuthPanel: () => null },
@@ -497,6 +509,8 @@ test('dedicated signup pages fix account role and offer Google signup for both r
   assert.match(teacher, /data-google-auth/);
   assert.doesNotMatch(student + teacher, /type="radio"/);
   assert.match(student, /학생 회원가입/);
+  assert.match(student, /내 국가·지역/);
+  assert.doesNotMatch(teacher, /내 국가·지역/);
   assert.match(teacher, /쌤 회원가입/);
 });
 
@@ -576,6 +590,15 @@ test('OAuth finalizes only pending accounts and sends existing student accounts 
   assert.equal(await GET(request), 'https://vora.example/teacher/home');
   assert.equal(calls[0].name, 'complete_oauth_registration');
   assert.equal(calls[0].params.p_role, 'teacher');
+  const studentSignup = { url: 'https://vora.example/auth/callback?code=good&role=student&country=BR&next=/student/dashboard' };
+  assert.equal(await GET(studentSignup), 'https://vora.example/student/dashboard');
+  assert.equal(calls.at(-1).name, 'save_student_flag');
+  assert.equal(calls.at(-1).params.p_country, 'BR');
+  profile.oauth_role_pending = false;
+  const count = calls.length;
+  await GET(studentSignup);
+  assert.equal(calls.length, count, 'Existing students retain their saved flag');
+  profile.oauth_role_pending = true;
   rpcError = { message: 'Migration missing' };
   result = new URL(await GET(request));
   assert.equal(result.searchParams.get('error'), 'oauth_registration_unavailable');

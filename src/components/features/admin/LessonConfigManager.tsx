@@ -1,4 +1,7 @@
 'use client';
+import { useUiLanguage } from '@/lib/i18n/language';
+import { translateUi } from '@/lib/i18n/messages';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { showWarning, showConfirm } from '@/components/shared/AlertDialog';
 import { useState } from 'react';
@@ -6,6 +9,7 @@ import { useLessonConfigStore, DEFAULT_SUPPORTED_LANGUAGES } from '@/stores/less
 import { showToast } from '@/components/shared/Toast';
 
 export function LessonConfigManager() {
+  const { lang } = useUiLanguage();
   const {
     languages,
     supportedLanguages: rawSupportedLanguages,
@@ -136,7 +140,7 @@ export function LessonConfigManager() {
   };
 
   return (
-    <div className="space-y-6">
+    <UiCopy><div className="space-y-6">
       {/* Top Banner & Header */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -1050,15 +1054,15 @@ export function LessonConfigManager() {
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-1">
             <span className="font-bold text-slate-700 block">수업 진행 & 지원 언어</span>
             <p className="text-slate-600">
-              • 진행 언어: {languages.filter((l) => l.isActive).map((l) => l.label).join(', ')}<br />
-              • 지원 언어: {supportedLanguages.filter((l) => l.isActive).map((l) => l.label).join(', ')}
+              • 진행 언어: {languages.filter((l) => l.isActive).map((l) => translateUi(l.label, lang)).join(', ')}<br />
+              • 지원 언어: {supportedLanguages.filter((l) => l.isActive).map((l) => translateUi(l.label, lang)).join(', ')}
             </p>
           </div>
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-1">
             <span className="font-bold text-slate-700 block">수업 시간 & 날짜</span>
             <p className="text-slate-600">
               • 시작 시간: 30분 단위 스크롤 선택<br />
-              • 수업 시간: {durations.filter((d) => d.isActive).map((d) => d.label).join(', ')}<br />
+              • 수업 시간: {durations.filter((d) => d.isActive).map((d) => translateUi(d.label, lang)).join(', ')}<br />
               • 수업 날짜: 오늘 기준 최대 3개월
             </p>
           </div>
@@ -1073,6 +1077,6 @@ export function LessonConfigManager() {
           </div>
         </div>
       </section>
-    </div>
+    </div></UiCopy>
   );
 }

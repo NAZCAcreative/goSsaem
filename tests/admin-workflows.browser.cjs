@@ -1,5 +1,6 @@
 // Local React fixtures exercise the actual components; SQL tests cover the real DB.
 // Requires Playwright, a running dev server, and optionally CHROME_PATH.
+const { installUiFixture } = require('./helpers/ui-language-fixture.cjs');
 const fs = require('node:fs');
 const ts = require('typescript');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -23,13 +24,14 @@ const code = Object.entries(files).map(([id, file]) => `modules[${JSON.stringify
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
 }).outputText}\n};`).join('\n');
 
-async function mount(page, mode, section = 'teachers') {
+async function mount(page, mode, section = 'teachers', language = 'ko') {
   const html = await (await page.request.get(base + '/guide')).text();
   const styles = [...html.matchAll(/href="([^"]+\.css[^"]*)"/g)].map(match => `<link rel="stylesheet" href="${new URL(match[1],base)}">`).join('');
   await page.goto(base + '/__ui_fixture');
   await page.setContent(`<html lang="ko" data-design="gossaem"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">${styles}</head><body><div id="fixture"></div></body></html>`);
   await page.addScriptTag({ path: require.resolve('react').replace(/index\.js$/, 'umd/react.development.js') });
   await page.addScriptTag({ path: require.resolve('react-dom').replace(/index\.js$/, 'umd/react-dom.development.js') });
+  await installUiFixture(page, language);
   await page.evaluate(({ code, mode, section }) => {
     const R = window.React;
     const teacherId = 'teacher-fixture';
@@ -72,6 +74,7 @@ async function mount(page, mode, section = 'teachers') {
     const Nav = R.createContext(null);
     const link = ({ children, href, ...props }) => R.createElement('a', { href, ...props }, children);
     const stubs = {
+      ...window.uiFixtureImports,
       '@/components/shared/AlertDialog': { useAlertState: R.useState },
       '@/components/shared/PageContent': { PageContent: ({ children }) => R.createElement('main', null, children) },
       './MenuManager': { MenuManager: () => null },
@@ -109,6 +112,12 @@ async function mount(page, mode, section = 'teachers') {
     // No login, credentials or remote DB traffic is used by these fixtures.
     await page.route('**/*', route => new URL(route.request().url()).origin === new URL(base).origin ? route.continue() : route.abort());
     await page.route(base + '/__ui_fixture', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><body></body></html>' }));
+    await mount(page, 'admin', 'teachers', 'en');
+    await page.getByRole('heading', { name: 'Operations management', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'View 샘플 쌤 details' }).click();
+    await page.getByRole('dialog').getByText('한국어 회화를 가르칩니다.', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Close', exact: true }).click();
+    console.log('PASS English admin console and member detail: labels translated, authored names and bio preserved');
     for (const width of [390, 1440]) {
       await page.setViewportSize({width,height:900});
       await mount(page,'admin','lessons');

@@ -1,4 +1,5 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
@@ -6,6 +7,7 @@ import { BookOpen, CalendarDays, ChevronDown, Compass, Flag, GraduationCap, Map,
 import { useSchoolLanguage } from './SchoolUI';
 import { TopNavigation } from '@/components/shared/TopNavigation';
 import { isSchoolWorkspacePath, type SchoolSection } from '@/lib/school-flags';
+import { useAuthStore } from '@/stores/auth-store';
 import styles from './Workspace.module.css';
 
 const menu = [
@@ -23,12 +25,13 @@ const menu = [
 
 function SchoolSidebar({ active, onSelect }: { active: SchoolSection; onSelect: (news: boolean) => void }) {
   const { t } = useSchoolLanguage();
-  return <nav className={styles.sideLinks} aria-label={t('School navigation', '학교 메뉴')}>
+  const student = useAuthStore(state => state.user?.role === 'student');
+  return <UiCopy><nav className={styles.sideLinks} aria-label={t('School navigation', '학교 메뉴')}>
     {menu.map(({ key, en, ko, icon: Icon, href }) => href
-      ? <Link key={key} href={href} onNavigate={() => onSelect(key === 'news')} aria-current={key === active ? 'page' : undefined}><Icon size={17} aria-hidden />{t(en, ko)}</Link>
+      ? <Link key={key} href={key === 'school' && !student ? '/student' : href} onNavigate={() => onSelect(key === 'news')} aria-current={key === active ? 'page' : undefined}><Icon size={17} aria-hidden />{t(en, ko)}</Link>
       : <span key={key}><Icon size={17} aria-hidden />{t(en, ko)}<small>{t('Soon', '준비 중')}</small></span>
     )}
-  </nav>;
+  </nav></UiCopy>;
 }
 
 export function SchoolShell({ section, path, children }: { section: SchoolSection; path: string; children: ReactNode }) {
@@ -37,7 +40,7 @@ export function SchoolShell({ section, path, children }: { section: SchoolSectio
   const mobileMenu = useRef<HTMLDetailsElement>(null);
   const [news, setNews] = useState(false);
   const mode = path === '/student/campus/plaza' ? 'plaza' : path === '/student/campus/preview' ? 'preview'
-    : isSchoolWorkspacePath(path) ? 'school' : 'service';
+    : path === '/student' || isSchoolWorkspacePath(path) ? 'school' : 'service';
   const active = path === '/student/dashboard' && news ? 'news' : section;
 
   useLayoutEffect(() => {
@@ -67,12 +70,12 @@ export function SchoolShell({ section, path, children }: { section: SchoolSectio
     if (mobileMenu.current) mobileMenu.current.open = false;
     setNews(showNews);
   }
-  return <div className={styles.shell} data-school-workspace={mode}>
+  return <UiCopy><div className={styles.shell} data-school-workspace={mode}>
     <div className={'school-v2 ' + styles.shellHeader} lang={lang}><TopNavigation workspace /></div>
     <div className={styles.workspace}>
       <aside className={styles.side} data-school-sidebar="" lang={lang}><SchoolSidebar active={active} onSelect={select} /></aside>
       <div className={styles.body} ref={pane} data-school-content="">
-        {mode === 'school' && <details ref={mobileMenu} className={styles.mobileMenu} lang={lang}>
+        {(mode === 'school' || mode === 'service') && <details ref={mobileMenu} className={styles.mobileMenu} lang={lang}>
           <summary>{t('School menu', '학교 메뉴')}<ChevronDown size={16} aria-hidden /></summary>
           <SchoolSidebar active={active} onSelect={select} />
         </details>}
@@ -81,5 +84,5 @@ export function SchoolShell({ section, path, children }: { section: SchoolSectio
           : children}
       </div>
     </div>
-  </div>;
+  </div></UiCopy>;
 }

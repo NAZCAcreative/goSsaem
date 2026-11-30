@@ -1,4 +1,6 @@
 "use client";
+import { useUiLanguage } from '@/lib/i18n/language';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
@@ -60,6 +62,7 @@ const statuses: Record<string, string> = {
   expired: "만료",
 };
 export default function Page() {
+  const { t } = useUiLanguage();
   const [operations, setOperations] = useState<Operations | null>(null);
   const [payments, setPayments] = useState<Payments | null>(null);
   const [page, setPage] = useState(1);
@@ -110,7 +113,7 @@ export default function Page() {
     }
   };
   return (
-    <ServicePage
+    <UiCopy><ServicePage
       title="거래·운영 처리"
       description="금융 처리는 실제 결제·은행 결과를 확인한 뒤 기록하세요. 환불·지급에는 2단계 인증이 필요합니다."
     >
@@ -145,9 +148,7 @@ export default function Page() {
       <RuntimeHealth />
       {payments && (
         <p className="rounded-xl bg-surface-container-low p-5">
-          결제 대사 필요 {payments.paymentReview}건 · 메일 대기{" "}
-          {payments.mailPending}건 · 발송 중단 {payments.mailFailed}건 · 데모
-          쌤 {payments.demoTeachers}명
+          {t(`Payments to reconcile: ${payments.paymentReview} · Emails queued: ${payments.mailPending} · Delivery failures: ${payments.mailFailed} · Demo teachers: ${payments.demoTeachers}`, `결제 대사 필요 ${payments.paymentReview}건 · 메일 대기 ${payments.mailPending}건 · 발송 중단 ${payments.mailFailed}건 · 데모 쌤 ${payments.demoTeachers}명`)}
         </p>
       )}
       {operations &&
@@ -212,7 +213,7 @@ export default function Page() {
             key={order.id}
           >
             <p className="font-bold">
-              {order.name} · {order.amount.toLocaleString()} {order.currency} ·{" "}
+              <span translate="no">{order.name}</span> · {order.amount.toLocaleString()} {order.currency} ·{" "}
               {statuses[order.status] || order.status}
             </p>
             <p className="break-all text-sm">
@@ -314,7 +315,7 @@ export default function Page() {
           다음
         </button>
       </div>
-    </ServicePage>
+    </ServicePage></UiCopy>
   );
 }
 function ReasonForm({
@@ -328,7 +329,7 @@ function ReasonForm({
 }) {
   const [reason, setReason] = useState("");
   return (
-    <form
+    <UiCopy><form
       className="flex flex-wrap gap-3"
       onSubmit={(event) => {
         event.preventDefault();
@@ -349,7 +350,7 @@ function ReasonForm({
       <button disabled={busy} className={actionClass}>
         {label}
       </button>
-    </form>
+    </form></UiCopy>
   );
 }
 function RequestCard({
@@ -367,16 +368,16 @@ function RequestCard({
   const [response, setResponse] = useState("");
   const [start, setStart] = useState("");
   return (
-    <article className="space-y-3 rounded-xl border border-outline-variant/30 p-5">
+    <UiCopy><article className="space-y-3 rounded-xl border border-outline-variant/30 p-5">
       <p className="font-bold">
-        {row.name} · {statuses[row.status]}
+        <span translate="no">{row.name}</span> · {statuses[row.status]}
       </p>
       {row.enrollment_id && (
         <p className="break-all text-sm">예약 {row.enrollment_id}</p>
       )}
-      <p className="whitespace-pre-wrap break-words">{row.reason}</p>
+      <p translate="no" className="whitespace-pre-wrap break-words">{row.reason}</p>
       {row.response && (
-        <p className="whitespace-pre-wrap text-primary">{row.response}</p>
+        <p translate="no" className="whitespace-pre-wrap text-primary">{row.response}</p>
       )}
       {["requested", "processing"].includes(row.status) && (
         <form
@@ -442,7 +443,7 @@ function RequestCard({
           </button>
         </form>
       )}
-    </article>
+    </article></UiCopy>
   );
 }
 function PayoutCard({
@@ -458,9 +459,9 @@ function PayoutCard({
   const [reference, setReference] = useState("");
   const [reason, setReason] = useState("");
   return (
-    <article className="space-y-3 rounded-xl border border-outline-variant/30 p-5">
+    <UiCopy><article className="space-y-3 rounded-xl border border-outline-variant/30 p-5">
       <p className="font-bold">
-        {row.name} · {row.amount.toLocaleString()} KRW · {statuses[row.status]}
+        <span translate="no">{row.name}</span> · {row.amount.toLocaleString()} KRW · {statuses[row.status]}
       </p>
       {row.payout_reference && <p>은행 거래 증빙: {row.payout_reference}</p>}
       {["requested", "processing"].includes(row.status) && (
@@ -512,7 +513,7 @@ function PayoutCard({
           </button>
         </form>
       )}
-    </article>
+    </article></UiCopy>
   );
 }
 function DemoForm({
@@ -526,7 +527,7 @@ function DemoForm({
   const [demo, setDemo] = useState(true);
   const [reason, setReason] = useState("");
   return (
-    <form
+    <UiCopy><form
       className="max-w-xl space-y-3"
       onSubmit={(event) => {
         event.preventDefault();
@@ -564,6 +565,6 @@ function DemoForm({
       <button disabled={busy} className={actionClass}>
         구분 저장
       </button>
-    </form>
+    </form></UiCopy>
   );
 }

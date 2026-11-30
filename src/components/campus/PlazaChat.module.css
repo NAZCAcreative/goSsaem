@@ -15,13 +15,20 @@
 .roster li { gap: 9px; padding: 4px 0; }
 .roster li > i { margin-left: auto; width: 6px; height: 6px; }
 .roster b, .roster small, .empty small { display: block; }
-.roster b { font-size: .81rem; }
+.roster b { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .81rem; --profile-flag-width: 24px; }
 .roster small, .empty small { font-size: .69rem; color: var(--muted); }
 .portrait { width: 33px; height: 33px; border-radius: 50%; background: #e8ecd9; overflow: hidden; position: relative; }
 .chat { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 14px 15px; }
 .chatHead > span { gap: 6px; }
 .chatHead h3 { font-size: .94rem; font-weight: 800; }
-.chatHead > small { margin-left: auto; color: var(--muted); font-size: .69rem; }
+.flagButton { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 38px; margin-left: auto; padding-inline: 5px; color: var(--pine); font-size: .76rem; font-weight: 650; }
+.flagDialog { width: min(440px, calc(100vw - 24px)); max-height: 88dvh; overflow: auto; padding: 18px; margin: auto; background: #fffdf7; color: #193f30; border: 1px solid #c5d0bd; border-radius: 16px; box-shadow: 0 20px 60px #172c2140; }
+.flagDialog::backdrop { background: #193b2c60; }
+.flagHeading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.flagHeading h3 { font-size: 1.2rem; font-weight: 750; }
+.flagHeading button { display: grid; place-items: center; height: 40px; width: 40px; }
+.flagDialog form > button { display: block; margin: 16px 0 0 auto; padding: 8px 16px; min-height: 44px; border-radius: 8px; color: #fff; background: #254b38; font-weight: 650; }
+.flagDialog button:disabled { opacity: .55; }
 .sound { display: grid; place-items: center; min-width: 35px; min-height: 35px; margin-left: 5px; border-radius: 50%; color: var(--muted); }
 .sound[aria-pressed=true] { color: var(--pine); }
 .sound:hover, .sound:focus-visible { background: var(--moss); }
@@ -29,7 +36,7 @@
 .empty { color: #5e7259; background: #f3f2e7; padding: 10px 13px; border-radius: 10px; font-size: .78rem; }
 .line { align-self: flex-start; max-width: 93%; }
 .line[data-own=true] { align-self: flex-end; text-align: right; }
-.byline { display: flex; align-items: baseline; gap: 4px; padding: 0 2px 2px; font-size: .7rem; }
+.byline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 0 2px 2px; font-size: .7rem; --profile-flag-width: 21px; }
 .line[data-own=true] .byline { justify-content: flex-end; }
 .byline time { color: var(--muted); font-size: .62rem; }
 .line p { display: inline-block; border-radius: 3px 11px 11px; padding: 6px 10px; background: #efeee3; color: var(--ink); font-size: .83rem; text-align: start; overflow-wrap: anywhere; white-space: pre-wrap; }

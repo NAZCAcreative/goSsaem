@@ -1,4 +1,6 @@
 'use client';
+import { useUiLanguage } from '@/lib/i18n/language';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { showError } from '@/components/shared/AlertDialog';
 
@@ -13,6 +15,7 @@ import { useAuthStore } from '@/stores/auth-store';
 const FILTERS = ['미답변순', '최신순', '높은 평점순'];
 
 export default function TeacherReviewRepliesPage() {
+  const { lang } = useUiLanguage();
   const [page, setPage] = useState(1);
   const user = useAuthStore((s) => s.user);
   const isHydrated = useAuthStore((s) => s.isHydrated);
@@ -72,7 +75,7 @@ export default function TeacherReviewRepliesPage() {
   };
 
   return (
-    <PageContent loading={loading}>
+    <UiCopy><PageContent loading={loading}>
     <main className="mx-auto min-h-screen w-full max-w-5xl bg-background px-container-margin pb-32 pt-stack-lg font-body-md text-on-background">
       <section className="mb-8">
         <div className="mb-2 flex items-center gap-3">
@@ -129,10 +132,10 @@ export default function TeacherReviewRepliesPage() {
                       <div className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-container-highest font-bold text-primary">{review.studentName.slice(0, 1)}</div>
                     )}
                     <div>
-                      <h2 className="font-bold text-on-surface">{review.studentName}</h2>
+                      <h2 translate="no" className="font-bold text-on-surface">{review.studentName}</h2>
                       <div className="flex items-center gap-1">
                         <Stars count={review.rating} />
-                        <span className="ml-1 text-label-sm text-on-surface-variant">{new Date(review.createdAt).toLocaleDateString('ko-KR')}</span>
+                        <span className="ml-1 text-label-sm text-on-surface-variant">{new Date(review.createdAt).toLocaleDateString(lang)}</span>
                       </div>
                     </div>
                   </div>
@@ -140,7 +143,7 @@ export default function TeacherReviewRepliesPage() {
                     {!review.teacherReply ? '답변 대기' : '답변 완료'}
                   </span>
                 </div>
-                <p className={`mb-6 text-body-md leading-relaxed text-on-surface-variant ${review.teacherReply ? 'italic' : ''}`}>
+                <p translate="no" className={`mb-6 text-body-md leading-relaxed text-on-surface-variant ${review.teacherReply ? 'italic' : ''}`}>
                   {review.teacherReply ? `"${review.text}"` : review.text}
                 </p>
                 {review.teacherReply && !editing ? (
@@ -149,7 +152,7 @@ export default function TeacherReviewRepliesPage() {
                       <span className="material-symbols-outlined text-[18px] text-primary">subdirectory_arrow_right</span>
                       <span className="font-label-sm text-label-sm font-bold text-primary">쌤의 답변</span>
                     </div>
-                    <p className="text-body-md text-on-surface">{review.teacherReply}</p>
+                    <p translate="no" className="text-body-md text-on-surface">{review.teacherReply}</p>
                     <button
                       type="button"
                       onClick={() => setEditingId(review.id)}
@@ -175,28 +178,28 @@ export default function TeacherReviewRepliesPage() {
       </section>
     {user && <ListPager page={page} count={reviews.length} loading={loading || busy} onPage={setPage} />}
       </main>
-    </PageContent>
+    </PageContent></UiCopy>
   );
 }
 
 function Stat({ label, value, className, highlight = false }: { label: string; value: string; className: string; highlight?: boolean }) {
   return (
-    <article className={`rounded-xl border p-5 shadow-[0_4px_20px_rgba(0,0,0,0.04)] ${highlight ? 'border-primary-container/20 bg-primary-container/10' : 'border-outline-variant/30 bg-surface-container-lowest'}`}>
+    <UiCopy><article className={`rounded-xl border p-5 shadow-[0_4px_20px_rgba(0,0,0,0.04)] ${highlight ? 'border-primary-container/20 bg-primary-container/10' : 'border-outline-variant/30 bg-surface-container-lowest'}`}>
       <span className="mb-1 block text-label-sm text-on-surface-variant">{label}</span>
       <span className={`text-2xl font-bold ${className}`}>{value}</span>
-    </article>
+    </article></UiCopy>
   );
 }
 
 function Stars({ count }: { count: number }) {
   return (
-    <div className="flex text-amber-400">
+    <UiCopy><div className="flex text-amber-400">
       {Array.from({ length: 5 }).map((_, index) => (
         <span key={index} className="material-symbols-outlined text-[18px]" style={index < count ? { fontVariationSettings: "'FILL' 1" } : undefined}>
           star
         </span>
       ))}
-    </div>
+    </div></UiCopy>
   );
 }
 
@@ -204,7 +207,7 @@ function ReplyBox({ initialValue, onCancel, onSubmit, busy }: { initialValue: st
   const [value, setValue] = useState(initialValue);
 
   return (
-    <div className="space-y-3">
+    <UiCopy><div className="space-y-3">
       <textarea
         aria-label="쌤 답변"
         disabled={busy}
@@ -228,6 +231,6 @@ function ReplyBox({ initialValue, onCancel, onSubmit, busy }: { initialValue: st
           {busy ? '등록 중…' : '등록하기'}
         </button>
       </div>
-    </div>
+    </div></UiCopy>
   );
 }

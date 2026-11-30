@@ -1,4 +1,5 @@
 "use client";
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -41,7 +42,7 @@ export function TeacherPreparation({
     };
   }, [id, refreshKey, revision]);
   return (
-    <section
+    <UiCopy><section
       className="mb-6 rounded-2xl border bg-white p-5"
       aria-label="자동 수업 준비 목록"
     >
@@ -76,7 +77,7 @@ export function TeacherPreparation({
                 className="flex min-h-14 flex-wrap items-center justify-between gap-2 py-3"
               >
                 <span className="text-sm">
-                  {item.title}
+                  <span translate="no">{item.title}</span>
                   <small className="mt-1 block text-slate-500">
                     {formatLessonTime(item.scheduledAt)}
                   </small>
@@ -93,6 +94,6 @@ export function TeacherPreparation({
           현재 확인이 필요한 수업이 없습니다.
         </p>
       )}
-    </section>
+    </section></UiCopy>
   );
 }

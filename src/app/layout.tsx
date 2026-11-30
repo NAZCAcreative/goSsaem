@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { Suspense } from 'react';
 import './globals.css';
+import { LanguageProvider } from '@/lib/i18n/language';
+import { requestLanguage } from '@/lib/i18n/server';
 import { Providers } from './providers';
 import { BottomNavigation } from '@/components/shared/BottomNavigation';
 import { TopNavigation } from '@/components/shared/TopNavigation';
@@ -17,29 +19,37 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_ORIGIN || 'http://localhost:3000'),
   title: 'GoSsaem | Learn Korean',
   description: 'Korean language education platform for global learners',
-  openGraph: {title:'GoSsaem | Learn Korean',description:'나에게 맞는 한국어 쌤을 만나보세요.',type:'website',images:['/img/gossaem_logo02.png']},
+  openGraph: {
+    title: 'GoSsaem | Learn Korean',
+    description: 'Find the right Korean teacher for you.',
+    type: 'website',
+    images: [{ url: '/img/gossaem_logo_han01_share.png', width: 1200, height: 630, alt: 'GoSsaem' }],
+  },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const language = await requestLanguage();
   return (
-    <html lang="ko" data-design="gossaem" suppressHydrationWarning>
+    <html lang={language} data-design="gossaem" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: "try{document.documentElement.dataset.design=localStorage.getItem('gossaem-design-mode')==='classic'?'classic':'gossaem'}catch(e){}" }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
       </head>
       <body>
-        <Providers>
-          <TopNavigation />
-          <AccountRestrictionNotice />
-          <TeacherWorkspaceFrame>
-            <Suspense fallback={<PageLoading />}>{children}</Suspense>
-          </TeacherWorkspaceFrame>
-          <BottomNavigation />
-          <ChatFab />
-          <ToastHost />
-        </Providers>
-        <AlertDialogHost />
+        <LanguageProvider initialLanguage={language}>
+          <Providers>
+            <TopNavigation />
+            <AccountRestrictionNotice />
+            <TeacherWorkspaceFrame>
+              <Suspense fallback={<PageLoading />}>{children}</Suspense>
+            </TeacherWorkspaceFrame>
+            <BottomNavigation />
+            <ChatFab />
+            <ToastHost />
+          </Providers>
+          <AlertDialogHost />
+        </LanguageProvider>
       </body>
     </html>
   );

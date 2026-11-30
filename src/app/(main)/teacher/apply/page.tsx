@@ -1,4 +1,5 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -71,7 +72,7 @@ export default function TeacherApplyPage() {
     : status === 'approved'
       ? '대시보드로 이동하고 있습니다. 잠시만 기다려주세요.'
       : '소개를 작성하고 쌤 신청을 완료해주세요. 운영자 승인 후 대시보드를 이용할 수 있습니다.';
-  return <main className="mx-auto w-full max-w-3xl px-container-margin pb-28 pt-10 sm:pt-16">
+  return <UiCopy><main className="mx-auto w-full max-w-3xl px-container-margin pb-28 pt-10 sm:pt-16">
     <section aria-labelledby="application-title" className="space-y-6">
       <div className="max-w-2xl"><p className="text-sm font-semibold text-primary">쌤 시작하기</p><h1 id="application-title" className="mt-3 break-keep text-2xl font-bold leading-snug sm:text-3xl">{labels[status || ''] || '신청 상태 확인'}</h1><p className="mt-4 break-keep text-sm leading-7 text-on-surface-variant sm:text-base">{description}</p></div>
       {error && <p role="alert" className="text-sm text-error">{error}</p>}
@@ -84,5 +85,5 @@ export default function TeacherApplyPage() {
         <button disabled={saving} onClick={() => setRevision(value => value + 1)} className="min-h-12 rounded-lg border border-outline-variant/40 px-5 text-sm disabled:opacity-50">신청 상태 새로고침</button>
       </div>
     </section>
-  </main>;
+  </main></UiCopy>;
 }

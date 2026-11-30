@@ -6,7 +6,7 @@ export const CHAT_HISTORY = 80;
 export const CHAT_LENGTH = 240;
 export const BUBBLE_DURATION = 5000;
 
-export type PlazaMember = PlazaPose & { id: string; name: string; look: AvatarLook };
+export type PlazaMember = PlazaPose & { id: string; name: string; look: AvatarLook; displayFlag: string };
 export type PlazaMessage = { id: string; studentId: string; name: string; text: string; sentAt: number };
 export type PlazaEvent =
   | { kind: 'snapshot'; session: string; members: PlazaMember[]; messages: PlazaMessage[] }

@@ -1,4 +1,5 @@
 "use client";
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -106,7 +107,7 @@ export default function Page() {
     }
   };
   return (
-    <ServicePage title="예약 상세" description={`예약 번호 ${params.id}`}>
+    <UiCopy><ServicePage title="예약 상세" description={`예약 번호 ${params.id}`}>
       {loading && <p role="status">예약을 불러오는 중...</p>}
       {error && (
         <p role="alert" className="text-error">
@@ -117,10 +118,9 @@ export default function Page() {
         <>
           <section className="grid gap-6 rounded-xl border border-outline-variant/30 bg-surface p-6 md:grid-cols-2">
             <div>
-              <h2 className="text-xl font-bold">{booking.sessionTitle}</h2>
+              <h2 translate="no" className="text-xl font-bold">{booking.sessionTitle}</h2>
               <p className="mt-2">
-                {booking.teacherName} 쌤 ·{" "}
-                {statuses[booking.status] || booking.status}
+                <span>{`${booking.teacherName} 쌤`}</span> · <span>{statuses[booking.status] || booking.status}</span>
               </p>
               <p className="mt-4 font-semibold">
                 {formatLessonTime(booking.scheduledAt, zone)}
@@ -256,6 +256,6 @@ export default function Page() {
       >
         예약 목록으로
       </Link>
-    </ServicePage>
+    </ServicePage></UiCopy>
   );
 }

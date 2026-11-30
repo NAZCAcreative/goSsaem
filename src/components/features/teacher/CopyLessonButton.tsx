@@ -1,4 +1,5 @@
 "use client";
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import { useRouter } from "next/navigation";
 import { useLessonDraftStore } from "@/stores/lesson-draft-store";
 import type { TeacherLessonRow } from "@/lib/queries/teacherLessons";
@@ -25,12 +26,12 @@ export function CopyLessonButton({ lesson }: { lesson: TeacherLessonRow }) {
   };
   if (lesson.type !== "group") return null;
   return (
-    <button
+    <UiCopy><button
       type="button"
       onClick={copy}
       className="min-h-11 px-3 text-sm font-semibold text-primary"
     >
       내용 복사해 새 수업 개설
-    </button>
+    </button></UiCopy>
   );
 }

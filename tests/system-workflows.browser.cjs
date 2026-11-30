@@ -1,6 +1,7 @@
 // Actual React components, local RPC fixtures only. No real account or financial writes.
 const fs = require('node:fs');
 const ts = require('typescript');
+const { installUiFixture } = require('./helpers/ui-language-fixture.cjs');
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const base = process.env.TEST_BASE_URL || 'http://localhost:3005';
@@ -10,6 +11,7 @@ const sources = {
   booking: 'src/app/(main)/student/booking/confirm/page.tsx',
   withdraw: 'src/app/(main)/teacher/settlement/page.tsx',
   '@/components/shared/ListPager': 'src/components/shared/ListPager.tsx',
+  '@/lib/time': 'src/lib/time.ts',
 };
 const code = Object.entries(sources).map(([id, path]) => `modules[${JSON.stringify(id)}]=function(exports,require){${ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText}};`).join('\n');
 async function mount(page, mode, amount = 0, query = '') {
@@ -17,6 +19,7 @@ async function mount(page, mode, amount = 0, query = '') {
   await page.setContent(`<html lang="ko" data-design="gossaem"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="${base}/_next/static/css/app/layout.css"></head><body><div id="fixture"></div></body></html>`);
   await page.addScriptTag({path:require.resolve('react').replace(/index\.js$/,'umd/react.development.js')});
   await page.addScriptTag({path:require.resolve('react-dom').replace(/index\.js$/,'umd/react-dom.development.js')});
+  await installUiFixture(page, 'ko');
   await page.evaluate(({code,mode,amount,query}) => {
     const R=window.React, prefs={lesson_start:true,chat_message:true,marketing:false};
     window.fixtureCalls=[]; window.fixtureNavigation=[];
@@ -28,6 +31,9 @@ async function mount(page, mode, amount = 0, query = '') {
     };
     const client={rpc,from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{...prefs},error:null})})})})};
     const imports={
+      ...window.uiFixtureImports,
+      '@/lib/use-time-zone':{useTimeZone:()=>'Asia/Seoul'},
+      '@/lib/payment-client':{startPaidCheckout:async()=>{throw Error('Paid checkout is disabled in this fixture');}},
       '@/components/shared/AlertDialog':{useAlertState:R.useState,showError:message=>window.fixtureCalls.push({name:'error',message}),showWarning:message=>window.fixtureCalls.push({name:'warning',message}),showConfirm:async()=>true},
       '@/components/shared/PageLoading':{PageLoading:()=>R.createElement('p',null,'Loading')},
       '@/components/shared/PageContent':{PageContent:({children})=>children},

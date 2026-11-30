@@ -1,4 +1,5 @@
 "use client";
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -37,7 +38,7 @@ export function ChatSafetyActions({ userId }: { userId: string }) {
     setBusy(false);
   };
   return (
-    <div className="flex flex-wrap items-center gap-3 px-container-margin py-2 text-sm">
+    <UiCopy><div className="flex flex-wrap items-center gap-3 px-container-margin py-2 text-sm">
       <button
         disabled={!ready || busy}
         className="min-h-11 text-error disabled:opacity-50"
@@ -61,6 +62,6 @@ export function ChatSafetyActions({ userId }: { userId: string }) {
           {error}
         </span>
       )}
-    </div>
+    </div></UiCopy>
   );
 }

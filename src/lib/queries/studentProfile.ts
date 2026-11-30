@@ -7,31 +7,30 @@ export type StudentProfile = {
   avatarUrl: string | null;
   koreanLevel: LanguageLevel;
   nativeLanguage: string | null;
+  displayFlag: string;
 };
 
 export async function getStudentProfile(userId: string): Promise<StudentProfile | null> {
   const supabase = createClient();
   const { data, error } = await supabase
     .from('profiles')
-    .select('name, avatar_url, korean_level, native_language')
+    .select('name, avatar_url, korean_level, native_language, display_flag')
     .eq('id', userId)
     .maybeSingle();
 
   if (error) throw new Error(error.message);
   if (!data) return null;
-  return { name: data.name, avatarUrl: data.avatar_url, koreanLevel: data.korean_level, nativeLanguage: data.native_language };
+  return { name: data.name, avatarUrl: data.avatar_url, koreanLevel: data.korean_level, nativeLanguage: data.native_language, displayFlag: data.display_flag ?? '' };
 }
 
-export async function updateStudentProfile(
-  userId: string,
-  input: { name: string; koreanLevel: LanguageLevel; nativeLanguage: string | null },
-): Promise<void> {
-  const supabase = createClient();
-  const { error } = await supabase
-    .from('profiles')
-    .update({ name: input.name, korean_level: input.koreanLevel, native_language: input.nativeLanguage })
-    .eq('id', userId);
-  if (error) throw new Error(error.message);
+export async function getStudentProfileForEdit(userId: string) {
+  const [profile, preferences] = await Promise.all([
+    getStudentProfile(userId),
+    createClient().from('account_preferences').select('flag_country').eq('user_id', userId).maybeSingle(),
+  ]);
+  if (preferences.error) throw new Error(preferences.error.message);
+  if (!profile) throw new Error('학생 프로필을 찾을 수 없습니다.');
+  return { ...profile, country: preferences.data?.flag_country ?? null };
 }
 
 export type StudentStats = {

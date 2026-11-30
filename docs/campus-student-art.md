@@ -1,4 +1,16 @@
-# 광장 학생 스프라이트
+# 광장 아바타
+
+광장과 옷장은 하나, 켄, 고양이 미소, 토끼 보미의 같은 3D 모델을 사용한다. 모델의 기본 모습을 바꾼 뒤 `node scripts/render-plaza-posters.cjs`를 실행하면 첫 화면에 쓰이는 투명 WebP 네 장을 갱신할 수 있다. [캐릭터와 의상 모델](../src/components/campus/avatar-student.ts) · [색상과 착장 저장 형식](../src/lib/campus/plaza-avatar.ts)
+
+현재 기본 플레이어는 금발과 올리브 매듭 베레모, 하늘색 바시티 재킷을 입은 봄 캠퍼스 학생이다. 광장과 초상화, 옷장에서 같은 부품을 조합한다. [봄 학생의 3D 모델](../src/components/campus/avatar-spring.ts) · [디자인 보드와 분수 앞 전후 캡처](campus-evidence/spring-avatar/README.md)
+
+## 소장 아바타 ‘켄 · 봄날의 소풍’ v2
+
+켄의 상품 카드, 옷장, 프로필, 광장은 저장된 상품 버전과 착장에 따라 같은 정사영 3D 렌더러를 사용한다. v2의 메시, 리그, 무늬와 애니메이션은 이 프로젝트에서 작성했다. 사용자 제공 전신·광장 시안은 디자인과 조명 참고용으로 사용했다. 상품에 포함된 외부 모델, 이미지 텍스처, 모션 캡처 파일은 없다. [편집용 3D 원본](../src/components/campus/ken-picnic-v2/) · [배포 에셋 및 SHA-256 목록](../public/campus/avatars/ken-picnic/v2/integrity.r2.json)
+
+`node scripts/pack-ken-picnic-v2.cjs`로 원본에서 게임 모듈과 투명 초상화를 다시 만들 수 있다. `--release`는 이미 발행한 파일의 내용이 달라지면 중단한다. DB 마이그레이션 0065는 기존 켄의 외형 버전을 올리며, 영구 개체 ID와 구매 당시 영수증 버전을 보존한다. [분수 앞 전후 비교와 영상](campus-evidence/ken-picnic-v2/index.html) · [DB 이관 검증](campus-evidence/ken-picnic-v2/migration.json)
+
+## 초기 2D 원화 기록
 
 Hana는 초록 베레모와 코럴 카디건을, Ken은 짧은 금발과 청색 후드를 착용한다. 두 학생 모두 솔기와 주머니가 있는 밤색 재킷을 미리 입어볼 수 있다. 낮은 해상도에서도 헤어스타일과 의상을 알아볼 수 있도록 얼굴의 윤곽과 옷깃에 명암을 주었다.
 

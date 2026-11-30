@@ -1,114 +1,156 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
-/* eslint-disable @next/next/no-img-element -- All character art is pre-sized, same-origin game texture data. */
-import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
-import { avatarChoices, modelLook, type AvatarLook, type Facing, type Motion } from '@/lib/campus/plaza-avatar';
-import { composeStudent, type SpriteFrame } from './plaza-costume';
-import { studentTexture } from './plaza-controller';
+/* eslint-disable @next/next/no-img-element -- The small static posters also work before canvas is available. */
+import { forwardRef, useImperativeHandle, useLayoutEffect, useRef } from 'react';
+import type { AvatarLook, Facing, Motion } from '@/lib/campus/plaza-avatar';
+import { isPicnicKen, picnicAssetRoot, picnicKenLook } from '@/lib/campus/plaza-avatar';
+import { appearanceKey, facingAngle, poseFrame, studentFrame, wrapAngle } from './plaza-costume';
 import css from './PlazaAvatar.module.css';
 
-export type SpriteHandle = { show: (facing: Facing, motion: Motion, elapsed: number) => void };
+export type SpriteHandle = {
+  show: (facing: Facing, motion: Motion, elapsed: number) => void;
+  turn: (angle: number, motion: Motion, elapsed: number) => void;
+};
+type Props = { look: AvatarLook; className?: string; resolution?: number; trackCrown?: boolean; animateIdle?: boolean };
+type View = { angle: number; motion: Motion; elapsed: number; map?: boolean };
 
-function animationFrame(facing: Facing, motion: Motion, elapsed: number): SpriteFrame {
-  if (motion === 'sit') return 'sit';
-  if (motion === 'wave') return 'wave';
-  if (motion === 'dance') return Math.floor(elapsed / 260) % 2 ? 'walk-front' : 'wave';
-  if (motion === 'bow') return 'left';
-  const view = facing === 'right' ? 'left' : facing;
-  return motion === 'walk' && Math.floor(elapsed / 155) % 2 ? `walk-${view}` : view;
-}
-
-function bowFrame(context: CanvasRenderingContext2D, image: HTMLCanvasElement, depth: number) {
-  // Keep the feet planted. The upper body arcs toward the nose around a world-space hip joint.
-  const hip = 197, overlap = 7;
-  context.drawImage(image, 0, hip - overlap, 224, 280 - hip + overlap, 0, hip - overlap, 224, 280 - hip + overlap);
-  context.save();
-  context.translate(112, hip);
-  context.rotate(-depth * Math.PI / 180);
-  context.drawImage(image, 0, 0, 224, hip + 3, -112, -hip, 224, hip + 3);
-  context.restore();
-}
-
-export const AvatarSprite = forwardRef<SpriteHandle, { look: AvatarLook; className?: string }>(function AvatarSprite({ look, className }, ref) {
-  const outer = useRef<HTMLSpanElement>(null);
-  const backup = useRef<HTMLImageElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const painter = useRef<SpriteHandle['show']>(() => {});
-  const last = useRef<{ facing: Facing; motion: Motion; elapsed: number }>({ facing: 'front', motion: 'idle', elapsed: 0 });
-  const { model, hair, hairColor, skin, top, bottom, shoes, accessory } = look;
-  useImperativeHandle(ref, () => ({ show: (facing, motion, elapsed) => painter.current(facing, motion, elapsed) }), []);
+export const AvatarSprite = forwardRef<SpriteHandle, Props>(function AvatarSprite(
+  { look, className, resolution = 224, trackCrown, animateIdle = false },
+  ref
+) {
+  const outer = useRef<HTMLSpanElement>(null),
+    canvas = useRef<HTMLCanvasElement>(null);
+  const view = useRef<View>({ angle: 0, motion: 'idle', elapsed: 0 });
+  const drawn = useRef('');
+  const blink = useRef(0),
+    lastAngle = useRef(0),
+    waveFrom = useRef(0);
+  const paint = useRef<(next: View) => void>(() => {});
+  const poster = isPicnicKen(look.model)
+    ? appearanceKey(look) === appearanceKey(picnicKenLook(look.model)) && picnicAssetRoot(look.model) + '/portrait.webp'
+    : '/campus/plaza/students/' + look.model + '-3d.webp';
+  useImperativeHandle(
+    ref,
+    () => ({
+      show: (facing, motion, elapsed) => {
+        const angle = motion === 'wave' && !isPicnicKen(look.model) ? (facing === 'left' ? -15 : facing === 'right' ? 15 : 0) : facingAngle[facing];
+        paint.current({ angle, motion, elapsed, map: true });
+      },
+      turn: (angle, motion, elapsed) => paint.current({ angle, motion, elapsed }),
+    }),
+    [look.model]
+  );
   useLayoutEffect(() => {
-    const appearance = { model, hair, hairColor, skin, top, bottom, shoes, accessory };
-    const element = outer.current!, original = backup.current!, buffer = canvas.current!;
-    const context = buffer.getContext('2d');
-    let currentFrame: SpriteFrame | undefined, bend = -1, active = true;
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const base = modelLook(model);
-    const custom = hair !== base.hair || hairColor !== base.hairColor || skin !== base.skin ||
-      bottom !== base.bottom || shoes !== base.shoes || accessory !== base.accessory || top === 'mint';
-    function show(facing: Facing, motion: Motion, elapsed: number) {
-      last.current = { facing, motion, elapsed };
-      const frame = animationFrame(facing, motion, elapsed);
-      const phase = Math.max(0, Math.min(1, elapsed / 420, (1450 - elapsed) / 470));
-      const nextBend = motion === 'bow' ? Math.round(18 * (reducedMotion ? 1 : phase * phase * (3 - 2 * phase))) : -1;
-      element.dataset.motion = motion;
-      element.style.scale = motion !== 'sit' && (facing === 'right' || (motion === 'dance' && Math.floor(elapsed / 520) % 2)) ? '-1 1' : '1 1';
-      if (frame === currentFrame && nextBend === bend) return;
-      currentFrame = frame; bend = nextBend;
-      const src = studentTexture(appearance, frame);
-      if (original.getAttribute('src') !== src) original.setAttribute('src', src);
-      if ((!custom && motion !== 'bow') || !context) { element.dataset.composite = 'base'; return; }
-      void composeStudent(appearance, frame).then(image => {
-        if (!active || currentFrame !== frame || bend !== nextBend) return;
-        context.clearRect(0, 0, 224, 280);
-        if (nextBend > 0) bowFrame(context, image, nextBend);
-        else context.drawImage(image, 0, 0);
-        element.dataset.composite = 'ready';
-      }).catch(() => { if (active && frame === currentFrame) element.dataset.composite = 'base'; });
+    const element = outer.current!, target = canvas.current!;
+    const context = target.getContext('2d');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const appearance = appearanceKey(look);
+    let width = resolution;
+    let lastStep: number | undefined;
+    function draw(next: View) {
+      let yaw = next.angle;
+      let turnDirection: number | undefined;
+      if (next.map && next.motion === 'wave' && !reduced.matches) {
+        if (view.current.motion !== 'wave') waveFrom.current = lastAngle.current;
+        const turnTime = isPicnicKen(look.model) ? Math.max(0, next.elapsed-130) : next.elapsed;
+        const remaining = Math.max(0, 1 - turnTime / 300);
+        const turnDelta = wrapAngle(waveFrom.current - next.angle + 180) - 180;
+        yaw += turnDelta * remaining * remaining;
+        if (look.model === 'ken-picnic-v2') turnDirection = -Math.sign(turnDelta);
+      }
+      view.current = next;
+      if (!context) return;
+      const angle = wrapAngle(Math.round(yaw / 3) * 3),
+        frame =
+          next.motion === 'idle' && !reduced.matches ? blink.current : poseFrame(next.motion, next.elapsed, reduced.matches, look.model);
+      lastAngle.current = angle;
+      if (next.map && look.model === 'ken-picnic-v2' && next.motion === 'walk') {
+        lastStep = frame % 6 === 0 ? undefined : frame / 12;
+      } else if (!next.map || (next.motion !== 'idle' && next.motion !== 'wave')) {
+        lastStep = undefined;
+      }
+      // A released movement key can interrupt any step. Keep each shoe's
+      // fore/aft position as the lifted foot returns to the lawn.
+      const plantedPhase = next.motion === 'idle' || next.motion === 'wave' ? lastStep : undefined;
+      const key = [appearance, angle, next.motion, frame, width, plantedPhase, turnDirection].join(':');
+      if (drawn.current === key) return;
+      const source = studentFrame(look, angle, next.motion, frame, width, plantedPhase, turnDirection);
+      if (!source) return;
+      context.clearRect(0, 0, source.canvas.width, source.canvas.height);
+      context.drawImage(source.canvas, 0, 0);
+      if (trackCrown) element.parentElement?.style.setProperty('--crown-inset', source.crownInset * 100 + '%');
+      element.dataset.composite = 'ready';
+      element.dataset.angle = String(angle);
+      element.dataset.motion = next.motion;
+      element.dataset.blink =
+        next.motion === 'idle' && frame === 2 ? 'closed' : next.motion === 'idle' && frame === 1 ? 'half' : 'open';
+      drawn.current = key;
     }
-    painter.current = show;
-    show(last.current.facing, last.current.motion, last.current.elapsed);
-    return () => { active = false; };
-  }, [model, hair, hairColor, skin, bottom, shoes, accessory, top]);
-
-  return <span ref={outer} className={css.sprite + (className ? ' ' + className : '')} data-avatar-sprite="">
-    <img ref={backup} src={studentTexture(look)} alt="" draggable={false} />
-    <canvas ref={canvas} width={224} height={280} aria-hidden="true" />
-  </span>;
+    function resize() {
+      // The fitting-room detail view is enlarged again on a Retina display.
+      // Keep a bounded backing store at least as sharp as the existing plaza buffer.
+      const deviceWidth = element.getBoundingClientRect().width * Math.min(window.devicePixelRatio || 1, 3);
+      width = look.model === 'ken-picnic-v2' ? Math.max(resolution, Math.min(896, Math.ceil(deviceWidth / 32) * 32)) : resolution;
+      if (target.width !== width || target.height !== Math.round(width * 1.25)) {
+        target.width = width;
+        target.height = Math.round(width * 1.25);
+        drawn.current = '';
+      }
+      if (context && look.model === 'ken-picnic-v2') context.imageSmoothingQuality = 'high';
+      draw(view.current);
+    }
+    paint.current = draw;
+    resize();
+    const observer = look.model === 'ken-picnic-v2' ? new ResizeObserver(resize) : undefined;
+    observer?.observe(element);
+    return () => {
+      observer?.disconnect();
+      paint.current = () => {};
+    };
+  }, [look, resolution, trackCrown]);
+  useLayoutEffect(() => {
+    if (!animateIdle) return;
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let timer: ReturnType<typeof setTimeout>;
+    const eyelids = [0, 1, 2, 1],
+      duration = [4350, 55, 95, 55];
+    function step(index: number) {
+      blink.current = eyelids[index];
+      if (view.current.motion === 'idle') paint.current(view.current);
+      if (!document.hidden && !preference.matches) timer = setTimeout(() => step((index + 1) % 4), duration[index]);
+    }
+    function resume() {
+      clearTimeout(timer);
+      step(0);
+    }
+    resume();
+    document.addEventListener('visibilitychange', resume);
+    preference.addEventListener('change', resume);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', resume);
+      preference.removeEventListener('change', resume);
+    };
+  }, [animateIdle]);
+  return (
+    <UiCopy><span
+      ref={outer}
+      className={[css.sprite, className].filter(Boolean).join(' ')}
+      data-avatar-sprite=""
+      data-avatar-top={look.top}
+      data-avatar-hat={look.hat}
+      data-avatar-look={appearanceKey(look)}>
+      {poster && <img src={poster} alt="" draggable={false} />}
+      <canvas ref={canvas} width={resolution} height={Math.round(resolution * 1.25)} aria-hidden="true" />
+    </span></UiCopy>
+  );
 });
 
 export function AvatarPortrait({ look }: { look: AvatarLook }) {
-  return <span className={css.portrait}><AvatarSprite look={look} /></span>;
-}
-
-const labels = {
-  model: { title: '기본 아바타', en: 'Base', hana: 'Hana', ken: 'Ken' },
-  skin: { title: '피부톤', en: 'Skin', peach: '복숭앗빛', honey: '허니', umber: '엄버' },
-  hair: { title: '헤어스타일', en: 'Hair', signature: '기본 헤어', tied: '묶은 머리' },
-  hairColor: { title: '머리 색', en: 'Hair color', original: '원래 색', chestnut: '밤색', auburn: '적갈색', ink: '흑갈색' },
-  top: { title: '상의', en: 'Top', spring: '기본 착장', mint: '민트 니트', jacket: '갈색 재킷' },
-  bottom: { title: '하의', en: 'Bottom', skirt: '주름치마', shorts: '반바지' },
-  shoes: { title: '신발', en: 'Shoes', loafers: '갈색 구두', sneakers: '스니커즈' },
-  accessory: { title: '액세서리', en: 'Accessory', none: '없음', glasses: '동그란 안경', blossom: '벚꽃 핀' },
-} as const;
-const swatches: Record<string, string> = { peach: '#edb991', honey: '#cb936c', umber: '#87563d', chestnut: '#634537', auburn: '#a85a45', ink: '#38312f', mint: '#86a88a', jacket: '#885535' };
-
-export function AvatarEditor({ draft, onChange }: { draft: AvatarLook; onChange: (look: AvatarLook) => void }) {
-  const [view, setView] = useState<Facing>('front');
-  const ref = useRef<SpriteHandle>(null);
-  useEffect(() => { ref.current?.show(view, 'idle', 0); }, [view, draft]);
-  return <div className={css.editor}>
-    <div className={css.turntable} data-avatar-preview="">
-      <AvatarSprite ref={ref} look={draft} />
-      <div className={css.views}>{(['front', 'left', 'back'] as const).map((direction, index) =>
-        <button key={direction} type="button" aria-pressed={view === direction} onClick={() => setView(direction)}>{['앞', '옆', '뒤'][index]}</button>)}</div>
-    </div>
-    <div className={css.parts}>{(Object.keys(avatarChoices) as (keyof AvatarLook)[]).map(part =>
-      <fieldset key={part} data-avatar-part={part}><legend>{labels[part].title} <small>{labels[part].en}</small></legend>
-        <div>{avatarChoices[part].map(value => <button key={value} type="button" data-avatar-value={value} aria-pressed={draft[part] === value}
-          onClick={() => onChange({ ...draft, [part]: value })}>
-          {swatches[value] && <i style={{ background: swatches[value] }} />}{(labels[part] as Record<string, string>)[value]}
-        </button>)}</div>
-      </fieldset>)}</div>
-  </div>;
+  return (
+    <span className={css.portrait} data-avatar-portrait="">
+      <AvatarSprite look={look} resolution={112} />
+    </span>
+  );
 }

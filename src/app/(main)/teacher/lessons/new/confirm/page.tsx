@@ -1,4 +1,8 @@
 'use client';
+import { useUiLanguage } from '@/lib/i18n/language';
+import { weekdayLabel } from '@/lib/i18n/teacher-format';
+import { translateUi } from '@/lib/i18n/messages';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { showError, showWarning } from '@/components/shared/AlertDialog';
 import Link from 'next/link';
@@ -34,6 +38,7 @@ function durationMinutes(start: string, end: string): number {
 }
 
 export default function LessonCreationConfirmPage() {
+  const { lang } = useUiLanguage();
   const router = useRouter();
   const draft = useLessonDraftStore();
   const reset = useLessonDraftStore((s) => s.reset);
@@ -103,7 +108,7 @@ export default function LessonCreationConfirmPage() {
   };
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col bg-background px-container-margin pb-32 pt-stack-md font-body-md text-on-background">
+    <UiCopy><main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col bg-background px-container-margin pb-32 pt-stack-md font-body-md text-on-background">
       <div className="sticky top-16 lg:static z-40 -mx-container-margin bg-surface px-container-margin shadow-sm">
         <div className="flex h-16 items-center justify-between">
           <Link
@@ -180,7 +185,7 @@ export default function LessonCreationConfirmPage() {
                   </span>
                   <span className="inline-flex items-center gap-1 rounded bg-teal-50 px-2 py-1 font-label-sm text-label-sm text-teal-800 font-semibold">
                     <span className="material-symbols-outlined text-[14px]">support_agent</span>
-                    대응: {(draft.supportedLanguages || ['한국어']).join(', ')}
+                    대응: {(draft.supportedLanguages || ['한국어']).map(label => translateUi(label, lang)).join(', ')}
                   </span>
                   <span className="inline-flex items-center gap-1 rounded bg-blue-50 px-2 py-1 font-label-sm text-label-sm text-blue-700 font-bold">
                     <span className="material-symbols-outlined text-[14px]">groups</span>
@@ -221,7 +226,7 @@ export default function LessonCreationConfirmPage() {
               <IconBadge icon="title" className="bg-tertiary-fixed text-tertiary" />
               <div className="flex-grow">
                 <span className="mb-1 block font-label-sm text-label-sm text-on-surface-variant">수업 제목</span>
-                <p className="font-body-lg text-body-lg text-on-background font-semibold">{draft.title}</p>
+                <p translate="no" className="font-body-lg text-body-lg text-on-background font-semibold">{draft.title}</p>
               </div>
             </div>
 
@@ -234,7 +239,7 @@ export default function LessonCreationConfirmPage() {
                 <p className="font-body-lg text-body-lg text-on-background">
                   {draft.schedulingMode === 'fixed'
                     ? `${draft.date} ${draft.startTime} ~ ${draft.endTime} (한국 시간, ${calculatedDuration}분 수업)`
-                    : `학생 신청형 · 매주 ${draft.weekdays.map((day) => ['일', '월', '화', '수', '목', '금', '토'][day]).join(', ')} ${draft.startTime} ~ ${draft.endTime} · 회당 ${calculatedDuration}분 수업`}
+                    : `학생 신청형 · 매주 ${draft.weekdays.map((day) => weekdayLabel(day, lang)).join(', ')} ${draft.startTime} ~ ${draft.endTime} · 회당 ${calculatedDuration}분 수업`}
                 </p>
               </div>
             </div>
@@ -246,7 +251,7 @@ export default function LessonCreationConfirmPage() {
               <div className="flex-grow">
                 <span className="mb-1 block font-label-sm text-label-sm text-on-surface-variant">수업 가격 (1회 기준)</span>
                 <p className="font-headline-md text-headline-md text-on-background">
-                  {price === 0 ? '무료' : price.toLocaleString()}
+                  {price === 0 ? '무료' : price.toLocaleString(lang)}
                   {price !== 0 && <span className="ml-1 font-body-md text-body-md text-on-surface-variant">KRW</span>}
                 </p>
               </div>
@@ -266,7 +271,7 @@ export default function LessonCreationConfirmPage() {
               <div className="flex-grow">
                 <span className="mb-1 block font-label-sm text-label-sm text-on-surface-variant">상세 설명</span>
                 <p className="line-clamp-3 font-body-md text-sm text-on-surface">
-                  {draft.description || '설명이 입력되지 않았습니다.'}
+                  {draft.description ? <span translate="no">{draft.description}</span> : '설명이 입력되지 않았습니다.'}
                 </p>
               </div>
             </div>
@@ -289,7 +294,7 @@ export default function LessonCreationConfirmPage() {
           등록 후 수업 일정 관리가 가능합니다.
         </p>
       </section>
-    </main>
+    </main></UiCopy>
   );
 }
 
@@ -303,9 +308,9 @@ function SummaryCard({ children }: { children: React.ReactNode }) {
 
 function IconBadge({ icon, className }: { icon: string; className: string }) {
   return (
-    <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${className}`}>
+    <UiCopy><div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${className}`}>
       <span className="material-symbols-outlined">{icon}</span>
-    </div>
+    </div></UiCopy>
   );
 }
 

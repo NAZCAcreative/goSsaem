@@ -1,4 +1,6 @@
 'use client';
+import { useUiLanguage } from '@/lib/i18n/language';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { showError } from '@/components/shared/AlertDialog';
 
@@ -9,16 +11,17 @@ import { useEffect, useRef, useState } from 'react';
 import { listChatRooms, type ChatRoomSummary } from '@/lib/queries/chat';
 import { useAuthStore } from '@/stores/auth-store';
 
-function formatTime(iso: string | null) {
+function formatTime(iso: string | null, locale: string) {
   if (!iso) return '';
   const date = new Date(iso);
   const now = new Date();
   const sameDay = date.toDateString() === now.toDateString();
-  if (sameDay) return date.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
-  return date.toLocaleDateString('ko-KR', { month: 'short', day: 'numeric' });
+  if (sameDay) return date.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+  return date.toLocaleDateString(locale, { month: 'short', day: 'numeric' });
 }
 
 export default function TeacherChatPage() {
+  const { lang, t } = useUiLanguage();
   const [page, setPage] = useState(1);
   const user = useAuthStore((s) => s.user);
   const isHydrated = useAuthStore((s) => s.isHydrated);
@@ -56,7 +59,7 @@ export default function TeacherChatPage() {
   const filteredRooms = rooms;
 
   return (
-    <PageContent loading={loading}>
+    <UiCopy><PageContent loading={loading}>
     <main className="mx-auto min-h-screen max-w-[1200px] space-y-stack-md bg-background px-container-margin pb-28 pt-stack-lg font-body-md text-on-background">
       <section>
         <div className="mb-stack-md flex items-center justify-between">
@@ -111,13 +114,13 @@ export default function TeacherChatPage() {
 
               <div className="min-w-0 flex-grow">
                 <div className="mb-1 flex items-baseline justify-between">
-                  <h2 className="truncate font-headline-md text-body-lg font-bold text-on-surface">{room.otherUserName} 학생</h2>
+                  <h2 className="truncate font-headline-md text-body-lg font-bold text-on-surface"><span translate="no">{room.otherUserName}</span>{t("", " 학생")}</h2>
                   <span className={`ml-2 whitespace-nowrap text-label-sm ${room.unreadCount ? 'font-semibold text-primary' : 'text-outline-variant'}`}>
-                    {formatTime(room.lastMessageAt)}
+                    {formatTime(room.lastMessageAt, lang)}
                   </span>
                 </div>
                 <p className={`truncate text-body-md ${room.unreadCount ? 'font-medium text-on-surface' : 'text-on-surface-variant'}`}>
-                  {room.lastMessagePreview ?? '대화를 시작해보세요'}
+                  {room.lastMessagePreview != null ? <span translate="no">{room.lastMessagePreview}</span> : '대화를 시작해보세요'}
                 </p>
               </div>
 
@@ -134,6 +137,6 @@ export default function TeacherChatPage() {
       </ul>
     {user && <ListPager page={page} count={rooms.length} loading={loading} onPage={setPage} />}
       </main>
-    </PageContent>
+    </PageContent></UiCopy>
   );
 }

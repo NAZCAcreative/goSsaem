@@ -1,4 +1,5 @@
 "use client";
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
@@ -63,7 +64,7 @@ function Result() {
     };
   }, [key, order, amount, failed, retry]);
   return (
-    <ServicePage title="결제 결과">
+    <UiCopy><ServicePage title="결제 결과">
       {testPayment && <p className="rounded-xl bg-primary/5 p-4 text-sm">테스트 결제 결과입니다. 실제 금액은 청구되지 않습니다.</p>}
       <p role="status">{message}</p>
       {error && (
@@ -99,7 +100,7 @@ function Result() {
           내 예약
         </Link>
       </div>
-    </ServicePage>
+    </ServicePage></UiCopy>
   );
 }
 export default function Page() {

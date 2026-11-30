@@ -5,6 +5,7 @@ const base = process.env.TEST_BASE_URL || 'http://localhost:3005';
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
   try {
     const page = await browser.newPage();
+    await page.context().addCookies([{ name: 'gossaem-school-language', value: 'ko', url: base }]);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(base + '/');

@@ -1,4 +1,5 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -38,7 +39,7 @@ export function AccountRoleGuard() {
   };
 
   return (
-    <dialog ref={dialog} aria-labelledby="account-role-title" aria-describedby="account-role-description" className="account-role-dialog" onCancel={event => { event.preventDefault(); setDismissed(noticeKey); }}>
+    <UiCopy><dialog ref={dialog} aria-labelledby="account-role-title" aria-describedby="account-role-description" className="account-role-dialog" onCancel={event => { event.preventDefault(); setDismissed(noticeKey); }}>
       <div className="p-7 sm:p-8">
         <span className="material-symbols-outlined mb-5 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-2xl text-primary" aria-hidden="true">account_circle</span>
         <h2 id="account-role-title" className="break-keep text-xl font-bold leading-snug text-on-surface">{notice.title}</h2>
@@ -50,6 +51,6 @@ export function AccountRoleGuard() {
           <button type="button" disabled={busy} className="min-h-11 text-sm text-on-surface-variant" onClick={() => setDismissed(noticeKey)}>닫기</button>
         </div>
       </div>
-    </dialog>
+    </dialog></UiCopy>
   );
 }

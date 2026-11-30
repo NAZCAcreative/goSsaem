@@ -1,4 +1,5 @@
 "use client";
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -45,7 +46,7 @@ export function NextLesson() {
   }, [id, revision]);
   if (!id) return null;
   return (
-    <section
+    <UiCopy><section
       aria-label="다음 수업"
       className="space-y-3 rounded-2xl border border-outline-variant bg-surface-container p-6"
     >
@@ -92,6 +93,6 @@ export function NextLesson() {
       ) : (
         <p>예정된 수업이 없습니다. 관심 있는 수업을 찾아보세요.</p>
       )}
-    </section>
+    </section></UiCopy>
   );
 }

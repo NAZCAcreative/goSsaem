@@ -1,4 +1,5 @@
 "use client";
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { formatLessonTime } from "@/lib/time";
@@ -42,7 +43,7 @@ export function RescheduleChoices({
     };
   }, [lessonId, day]);
   return (
-    <div className="space-y-3 rounded-lg border p-4">
+    <UiCopy><div className="space-y-3 rounded-lg border p-4">
       <label className="block text-sm">
         희망 날짜 · 한국 시간
         <input
@@ -87,6 +88,6 @@ export function RescheduleChoices({
         선택한 시간은 요청 사항이며 자리가 확보되지 않습니다. 처리 시 예약 가능
         여부를 다시 확인합니다.
       </p>
-    </div>
+    </div></UiCopy>
   );
 }

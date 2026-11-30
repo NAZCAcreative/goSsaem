@@ -1,4 +1,6 @@
 'use client';
+import { useUiLanguage } from '@/lib/i18n/language';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { showError, showWarning } from '@/components/shared/AlertDialog';
 
@@ -19,6 +21,7 @@ const SPECIALTY_OPTIONS = ['TOPIK', '회화', '비즈니스 한국어', '발음 
 
 export default function TeacherProfileEditPage() { return <Suspense fallback={<PageLoading />}><TeacherProfileEditContent /></Suspense>; }
 function TeacherProfileEditContent() {
+  const { t } = useUiLanguage();
   const searchParams = useSearchParams();
   const returnHref = searchParams.get('from') === 'application' ? '/teacher/apply' : '/teacher/profile';
   const router = useRouter();
@@ -86,7 +89,7 @@ function TeacherProfileEditContent() {
     try{sessionStorage.setItem('basic-profile:'+profileId,JSON.stringify({name,headline,bio,specialties}))}catch{}
   },[name,headline,bio,specialties,draftReady,profileId,loading,loadError]);
   const [suggestion,setSuggestion]=useState('');
-  const suggest=()=>setSuggestion(specialties.length?specialties.slice(0,3).join(' · ')+'에 대해 함께 이야기해요.':'');
+  const suggest=()=>setSuggestion(specialties.length?t(`Let's talk about ${specialties.slice(0,3).join(', ')}.`, specialties.slice(0,3).join(' · ')+'에 대해 함께 이야기해요.'):'');
   const handleSave = async () => {
     if (!user || uploading || saving || loading || loadError) return;
     if (!name.trim()) {
@@ -123,10 +126,10 @@ function TeacherProfileEditContent() {
   };
 
   if (loading) return <PageLoading />;
-  if (loadError) return <main className="mx-auto max-w-3xl p-6"><p role="alert">소개 정보를 불러오지 못했습니다. 다시 불러온 후 작성해주세요.</p><button onClick={() => setRevision(value => value + 1)} className="min-h-12 text-primary">다시 불러오기</button></main>;
+  if (loadError) return <UiCopy><main className="mx-auto max-w-3xl p-6"><p role="alert">소개 정보를 불러오지 못했습니다. 다시 불러온 후 작성해주세요.</p><button onClick={() => setRevision(value => value + 1)} className="min-h-12 text-primary">다시 불러오기</button></main></UiCopy>;
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-5xl bg-background px-container-margin pb-32 pt-stack-lg font-body-md text-on-background">
+    <UiCopy><main className="mx-auto min-h-screen w-full max-w-5xl bg-background px-container-margin pb-32 pt-stack-lg font-body-md text-on-background">
       <Link href="/teacher/profile/matching" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-5"><span><strong className="block text-sm text-on-surface">언어·성향·맞춤 추천 설정</strong><span className="mt-1 block text-xs text-on-surface-variant">언어별 레벨, 관심사, 수업 방식과 MBTI를 설정하세요.</span></span><span className="text-sm font-semibold text-primary">설정하기 →</span></Link>
       <div className="mb-stack-lg flex h-16 items-center justify-between">
         <Link href={returnHref} className="flex items-center text-on-surface transition-opacity hover:opacity-80 active:scale-[0.98]" aria-label="뒤로가기">
@@ -141,7 +144,7 @@ function TeacherProfileEditContent() {
           <input maxLength={160} value={headline} onChange={event => setHeadline(event.target.value)} placeholder="어떤 학습자를 어떻게 돕는 쌤인가요?" className="mt-2 w-full rounded-lg border border-outline-variant/30 bg-surface-container-lowest px-4 py-3" />
         </label>
         <div className="space-y-2 lg:col-span-2"><p className="text-sm text-on-surface-variant">{headline.length}자 · 80자 안팎 권장</p>
-          {headline.trim() && <p className="rounded-xl bg-surface-container-low p-4"><strong>{name} 쌤</strong> · {headline}</p>}
+          {headline.trim() && <p className="rounded-xl bg-surface-container-low p-4"><strong><span translate="no">{name}</span>{t('', ' 쌤')}</strong> · <span translate="no">{headline}</span></p>}
           {specialties.length>0 && <button type="button" className="min-h-11 text-sm text-primary" onClick={suggest}>선택한 전문 분야로 소개 초안 보기</button>}
           {suggestion && <div className="rounded-lg border p-3"><p>{suggestion}</p><button type="button" className="min-h-11 text-primary" onClick={()=>{setHeadline(suggestion);setSuggestion('')}}>편집란에 사용</button></div>}
         </div>
@@ -232,15 +235,15 @@ function TeacherProfileEditContent() {
           </button>
         </div>
       </form>
-    </main>
+    </main></UiCopy>
   );
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <section className="space-y-2">
+    <UiCopy><section className="space-y-2">
       <label className="block px-1 font-headline-md text-label-lg font-semibold text-on-surface-variant">{label}</label>
       {children}
-    </section>
+    </section></UiCopy>
   );
 }

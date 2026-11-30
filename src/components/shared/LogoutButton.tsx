@@ -1,10 +1,12 @@
 'use client';
+import { useUiLanguage } from '@/lib/i18n/language';
 
 import { useRef, useState } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
 import { showError } from './AlertDialog';
 
 export function LogoutButton() {
+  const { t } = useUiLanguage();
   const user = useAuthStore(state => state.user);
   const logout = useAuthStore(state => state.logout);
   const locked = useRef(false);
@@ -26,5 +28,5 @@ export function LogoutButton() {
       setBusy(false);
     }
   };
-  return <button type="button" disabled={busy} onClick={() => void signOut()} className="inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-2 text-xs font-semibold text-on-surface-variant hover:bg-surface-container-low disabled:opacity-50 sm:px-3">{busy ? '로그아웃 중…' : '로그아웃'}</button>;
+  return <button type="button" disabled={busy} onClick={() => void signOut()} className="inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-2 text-xs font-semibold text-on-surface-variant hover:bg-surface-container-low disabled:opacity-50 sm:px-3">{busy ? t('Signing out…', '로그아웃 중…') : t('Sign out', '로그아웃')}</button>;
 }

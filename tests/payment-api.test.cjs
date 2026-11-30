@@ -196,7 +196,7 @@ test("provider requests use server credentials, stable idempotency and a timeout
 });
 
 test("time filters preserve minutes and lesson timestamps have explicit timezone", () => {
-  const time = compile("src/lib/time.ts");
+  const time = compile("src/lib/time.ts", { "./i18n/locale": compile("src/lib/i18n/locale.ts") });
   assert.deepEqual(Array.from(time.periodsForTimeRange("11:30", "12:30")), [
     "morning",
     "afternoon",

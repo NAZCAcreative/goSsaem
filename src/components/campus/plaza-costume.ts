@@ -1,121 +1,80 @@
-import type { AvatarLook } from '@/lib/campus/plaza-avatar';
+import { avatarChoices, isPicnicKen, type AvatarLook, type Facing, type Motion } from '@/lib/campus/plaza-avatar';
+import { renderModel } from './avatar-mesh';
+import { studentModel } from './avatar-student';
+import { renderPicnic } from '../../../public/campus/avatars/ken-picnic/v1/renderer.mjs';
+import { renderPicnic as renderPicnicV2 } from '../../../public/campus/avatars/ken-picnic/v2/renderer.r2.mjs';
 
-const frames = ['front', 'back', 'left', 'wave', 'walk-front', 'walk-back', 'walk-left'] as const;
-export type SpriteFrame = typeof frames[number] | 'sit';
-const width = 224, height = 280;
-type Mark = { waist: number; eyes: [number, number][] };
-type Atlas = { art: HTMLImageElement; masks: HTMLImageElement; marks: Mark[][] };
-type RGB = [number, number, number];
-const students = new Map<string, Promise<Atlas>>();
-const cache = new Map<string, Promise<HTMLCanvasElement>>();
+export const facingAngle: Record<Facing, number> = { front: 0, left: -90, back: 180, right: 90 };
+const parts = Object.keys(avatarChoices) as (keyof AvatarLook)[];
+export const appearanceKey = (look: AvatarLook) => parts.map((part) => look[part]).join('/');
+export const wrapAngle = (angle: number) => ((angle % 360) + 360) % 360;
 
-function loadImage(src: string) {
-  const image = new Image();
-  image.src = src;
-  return image.decode().then(() => image);
+export function poseFrame(motion: Motion, elapsed: number, reduced: boolean, model?: AvatarLook['model']) {
+  if (motion === 'idle' || motion === 'sit') return 0;
+  if (motion === 'wave' && model && isPicnicKen(model)) return reduced ? 11 : Math.max(0,Math.min(24,Math.round(elapsed*24/1700)));
+  if (reduced) return motion === 'bow' ? 6 : 3;
+  if (motion === 'bow') return Math.round(Math.min(1, Math.max(0, elapsed / 1450)) * 12);
+  const period = motion === 'walk' ? 620 : motion === 'dance' ? 900 : 540;
+  return Math.floor((Math.max(0, elapsed) * 12) / period) % 12;
 }
-function getAtlas(model: string) {
-  const cached = students.get(model);
-  if (cached) return cached;
-  const path = '/campus/plaza/students/rig/' + model;
-  const loading = Promise.all([loadImage(path + '.webp'), loadImage(path + '-materials.png'),
-    fetch(path + '.json').then(response => {
-      if (!response.ok) throw new Error('Could not read costume anchors');
-      return response.json() as Promise<Mark[][]>;
-    })]).then(([art, masks, marks]) => ({ art, masks, marks })).catch(error => { students.delete(model); throw error; });
-  students.set(model, loading);
-  return loading;
-}
-function surface() {
+
+// Share identical poses between the map, roster and fitting room. Bound the cache
+// by pixels because the larger turntable frames cost more memory than portraits.
+type RenderedFrame = { canvas: HTMLCanvasElement; crownInset: number };
+const frames = new Map<string, RenderedFrame>();
+const pixelBudget = 4_000_000;
+let usedPixels = 0;
+let sampleSurface: { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D; image: ImageData } | undefined;
+
+export function studentFrame(look: AvatarLook, yaw: number, motion: Motion, frame: number, width: number, plantedPhase?: number, turnDirection?: number) {
+  const key = [appearanceKey(look), yaw, motion, frame, width, plantedPhase, turnDirection].join(':');
+  const existing = frames.get(key);
+  if (existing) {
+    frames.delete(key);
+    frames.set(key, existing);
+    return existing;
+  }
   const canvas = document.createElement('canvas');
-  canvas.width = width; canvas.height = height;
-  return canvas;
-}
-
-const skinColours = { peach: [238, 182, 146], honey: [185, 126, 84], umber: [125, 76, 55] } satisfies Record<AvatarLook['skin'], RGB>;
-const hairColours = { chestnut: [91, 63, 47], auburn: [157, 77, 48], ink: [55, 48, 46] } satisfies Record<Exclude<AvatarLook['hairColor'], 'original'>, RGB>;
-function ratios(target: RGB, source: RGB): RGB {
-  return [target[0] / source[0] - 1, target[1] / source[1] - 1, target[2] / source[2] - 1];
-}
-
-function accessory(ctx: CanvasRenderingContext2D, item: AvatarLook['accessory'], eyes: Mark['eyes'], frame: SpriteFrame) {
-  if (item === 'none') return;
-  const side = frame.endsWith('left');
-  ctx.save();
-  if (item === 'glasses' && eyes.length) {
-    const [first, second] = eyes;
-    const radius = side ? 9 : Math.max(9, Math.abs(second[0] - first[0]) * .33);
-    ctx.strokeStyle = '#594334'; ctx.lineWidth = 2.8; ctx.lineCap = 'round';
-    for (const [x,y] of eyes) {
-      ctx.beginPath(); ctx.ellipse(x, y + 1, radius, side ? 12 : radius * .92, 0, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255,248,212,0.08)'; ctx.fill(); ctx.stroke();
+  canvas.width = width;
+  canvas.height = Math.round(width * 1.25);
+  const context = canvas.getContext('2d');
+  if (!context) return null;
+  let output: ImageData;
+  if (look.model === 'ken-picnic-v2') {
+    // Resolve subpixel coverage of lashes, hair ends and seams in premultiplied
+    // alpha before the browser scales or composites the player onto the lawn.
+    const sampleWidth = Math.min(1024, Math.ceil(width * 1.5));
+    const sampleHeight = Math.round(sampleWidth * 1.25);
+    if (!sampleSurface || sampleSurface.canvas.width !== sampleWidth) {
+      const surface = document.createElement('canvas');
+      surface.width = sampleWidth;
+      surface.height = sampleHeight;
+      const samples = surface.getContext('2d');
+      if (!samples) return null;
+      sampleSurface = { canvas: surface, context: samples, image: samples.createImageData(sampleWidth, sampleHeight) };
     }
-    ctx.beginPath();
-    if (side) { ctx.moveTo(first[0] + radius, first[1]); ctx.lineTo(first[0] + 28, first[1] - 3); }
-    else {
-      ctx.moveTo(first[0] + radius, first[1]); ctx.quadraticCurveTo((first[0] + second[0]) / 2, first[1] - 4, second[0] - radius, second[1]);
-    }
-    ctx.stroke();
-  } else if (item === 'blossom') {
-    const x = eyes.length ? eyes[0][0] + (side ? 37 : -12) : 126;
-    const y = eyes.length ? eyes[0][1] - 31 : 46;
-    ctx.translate(x,y);
-    ctx.shadowColor = '#75483d77'; ctx.shadowBlur = 2; ctx.shadowOffsetY = 1.4;
-    for (let i = 0; i < 5; i++) {
-      ctx.rotate(Math.PI * 2 / 5); ctx.beginPath();
-      ctx.ellipse(0,-6,4.8,7.2,0,0,Math.PI*2); ctx.fillStyle = i % 2 ? '#f4a9b4' : '#ffd1d1'; ctx.fill();
-    }
-    ctx.shadowColor = 'transparent'; ctx.beginPath(); ctx.arc(0,0,3.4,0,Math.PI*2); ctx.fillStyle = '#f6d48a'; ctx.fill();
+    output = sampleSurface.image;
+    const phase = frame / (motion === 'wave' ? 24 : 12);
+    renderPicnicV2(look, yaw, motion, phase, sampleWidth, sampleHeight, output.data, plantedPhase, turnDirection);
+    sampleSurface.context.putImageData(output, 0, 0);
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(sampleSurface.canvas, 0, 0, width, canvas.height);
+  } else {
+    output = context.createImageData(width, canvas.height);
+    if (look.model === 'ken-picnic-v1') {
+      renderPicnic(look,yaw,motion,frame / (motion === 'wave' ? 24 : 12),width,canvas.height,output.data);
+    } else renderModel(studentModel(look, motion, frame / 12), yaw, width, canvas.height, output.data);
+    context.putImageData(output, 0, 0);
   }
-  ctx.restore();
-}
-
-async function makeSprite(look: AvatarLook, frame: SpriteFrame) {
-  const seated = frame === 'sit';
-  const atlas = await getAtlas(seated ? look.model + '-sit' : look.model);
-  const col = seated ? 0 : frames.indexOf(frame);
-  const jacketRow = look.top === 'jacket' ? 2 : 0;
-  const originalSkirt = look.model === 'hana';
-  const head = jacketRow + Number(look.hair === 'tied');
-  const lower = jacketRow + Number((look.bottom === 'skirt') !== originalSkirt);
-  const shoes = jacketRow + Number((look.shoes === 'loafers') !== originalSkirt);
-  const mark = atlas.marks[head][col], waist = atlas.marks[0][col].waist;
-  // Crossed shins and footwear were drawn together for each style of seated lower body.
-  const ankle = seated ? 250 : frame === 'walk-left' ? 235 : 238;
-  const shoeRow = seated ? lower : shoes;
-  const shoeCol = seated ? Number((look.bottom === 'skirt') !== (look.shoes === 'loafers')) : col;
-  const bands = [
-    [head, col, 0, mark.waist, 0, waist],
-    [lower, col, atlas.marks[lower][col].waist, ankle, waist, ankle],
-    [shoeRow, shoeCol, ankle, height, ankle, height],
-  ];
-  const output = surface(), mask = surface();
-  const context = output.getContext('2d', { willReadFrequently: true })!, materials = mask.getContext('2d', { willReadFrequently: true })!;
-  for (const [row, column, first, end, dest, destEnd] of bands) {
-    context.drawImage(atlas.art, column * width, row * height + first, width, end - first, 0, dest, width, destEnd - dest);
-    materials.drawImage(atlas.masks, column * width, row * height + first, width, end - first, 0, dest, width, destEnd - dest);
+  let alpha = 3;
+  while (alpha < output.data.length && output.data[alpha] <= 128) alpha += 4;
+  const rendered = { canvas, crownInset: Math.floor(alpha / (4 * output.width)) / output.height };
+  usedPixels += canvas.width * canvas.height;
+  while (usedPixels > pixelBudget && frames.size) {
+    const [oldKey, old] = frames.entries().next().value!;
+    frames.delete(oldKey);
+    usedPixels -= old.canvas.width * old.canvas.height;
   }
-  if (look.skin !== 'peach' || look.hairColor !== 'original' || look.top === 'mint') {
-    const image = context.getImageData(0,0,width,height), weights = materials.getImageData(0,0,width,height).data;
-    const skin = ratios(skinColours[look.skin], skinColours.peach);
-    const hair = look.hairColor === 'original' ? [0,0,0] : ratios(hairColours[look.hairColor], originalSkirt ? [138,93,64] : [226,172,114]);
-    const top = look.top === 'mint' ? ratios([124,158,124], originalSkirt ? [204,115,94] : [99,113,135]) : [0,0,0];
-    for (let i = 0; i < image.data.length; i += 4) {
-      if (image.data[i+3] < 3) continue;
-      for (let c = 0; c < 3; c++) image.data[i+c] *= 1 + (skin[c]*weights[i] + hair[c]*weights[i+1] + top[c]*weights[i+2]) / 255;
-    }
-    context.putImageData(image,0,0);
-  }
-  accessory(context, look.accessory, mark.eyes, frame);
-  return output;
-}
-
-export function composeStudent(look: AvatarLook, frame: SpriteFrame) {
-  const key = [look.model, look.hair, look.hairColor, look.skin, look.top, look.bottom, look.shoes, look.accessory, frame].join('/');
-  const hit = cache.get(key);
-  if (hit) { cache.delete(key); cache.set(key, hit); return hit; }
-  if (cache.size >= 128) cache.delete(cache.keys().next().value!);
-  const pending = makeSprite(look, frame).catch(error => { cache.delete(key); throw error; });
-  cache.set(key, pending);
-  return pending;
+  frames.set(key, rendered);
+  return rendered;
 }

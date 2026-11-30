@@ -213,17 +213,18 @@
   top: 17px;
   left: 16px;
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
   background: #fffef3e8;
   color: rgb(var(--color-on-surface-variant));
   border-radius: 12px;
   padding: 8px 12px;
   backdrop-filter: blur(8px);
 }
-.videoBrand strong {
-  display: block;
-  font-size: 13px;
+.videoBrand img {
+  width: 80px;
+  height: auto;
 }
 .videoBrand small {
   display: block;

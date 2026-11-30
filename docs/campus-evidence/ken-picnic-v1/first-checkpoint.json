@@ -1,0 +1,42 @@
+{
+  "first": {
+    "equippedId": "1ecc0b13-2ee8-45cd-87a0-e45810c9535b",
+    "look": {
+      "hat": "beret",
+      "top": "daisy",
+      "face": "bright",
+      "hair": "curtains",
+      "skin": "peach",
+      "model": "ken-picnic-v1",
+      "shoes": "loafers",
+      "bottom": "skirt",
+      "accessory": "bookbag",
+      "hairColor": "original"
+    },
+    "balance": 250,
+    "instances": [
+      "1ecc0b13-2ee8-45cd-87a0-e45810c9535b"
+    ]
+  },
+  "restored": {
+    "equippedId": "1ecc0b13-2ee8-45cd-87a0-e45810c9535b",
+    "look": {
+      "hat": "beret",
+      "top": "daisy",
+      "face": "bright",
+      "hair": "curtains",
+      "skin": "peach",
+      "model": "ken-picnic-v1",
+      "shoes": "loafers",
+      "bottom": "skirt",
+      "accessory": "bookbag",
+      "hairColor": "original"
+    },
+    "balance": 250,
+    "instances": [
+      "1ecc0b13-2ee8-45cd-87a0-e45810c9535b"
+    ]
+  },
+  "plazaLook": "ken-picnic-v1/peach/bright/curtains/original/daisy/skirt/loafers/beret/bookbag",
+  "freshBrowser": true
+}

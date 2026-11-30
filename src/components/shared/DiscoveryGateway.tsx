@@ -1,4 +1,5 @@
 "use client";
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -13,7 +14,7 @@ export function DiscoverySwitcher({
 }) {
   const suffix = query ? `?${new URLSearchParams({ q: query })}` : "";
   return (
-    <nav className={styles.switcher} aria-label="수업과 쌤 찾기">
+    <UiCopy><nav className={styles.switcher} aria-label="수업과 쌤 찾기">
       <Link
         href={`/student/search${suffix}`}
         aria-current={active === "lessons" ? "page" : undefined}
@@ -30,14 +31,14 @@ export function DiscoverySwitcher({
         <Users size={18} />
         쌤으로 찾기<span>소개·전문 분야</span>
       </Link>
-    </nav>
+    </nav></UiCopy>
   );
 }
 export function DiscoveryGateway() {
   const [mode, setMode] = useState<"lessons" | "teachers">("lessons");
   const router = useRouter();
   return (
-    <section className={styles.gateway} aria-label="나에게 맞는 배움 찾기">
+    <UiCopy><section className={styles.gateway} aria-label="나에게 맞는 배움 찾기">
       <div className={styles.intro}>
         <span className={styles.eyebrow}>
           <Sparkles size={13} /> FIND YOUR CONNECTION
@@ -112,6 +113,6 @@ export function DiscoveryGateway() {
           ))}
         </div>
       </div>
-    </section>
+    </section></UiCopy>
   );
 }

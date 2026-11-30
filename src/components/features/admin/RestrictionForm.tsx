@@ -1,4 +1,5 @@
 "use client";
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { actionClass, fieldClass } from "@/components/shared/ServicePage";
@@ -32,7 +33,7 @@ export function RestrictionForm() {
     }
   };
   return (
-    <section className="space-y-4">
+    <UiCopy><section className="space-y-4">
       <h2 className="text-xl font-bold">회원 이용 제한·해제</h2>
       <form className="max-w-xl space-y-4" onSubmit={submit}>
         <label className="block">
@@ -90,6 +91,6 @@ export function RestrictionForm() {
           </p>
         )}
       </form>
-    </section>
+    </section></UiCopy>
   );
 }

@@ -1,4 +1,5 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -31,7 +32,7 @@ export function AdminEntry() {
   if (!userId || authorizedId !== userId) return null;
 
   return (
-    <Link
+    <UiCopy><Link
       href="/admin"
       className="flex items-center justify-between gap-4 rounded-2xl border border-purple-200 bg-purple-50/80 p-5 transition-all hover:bg-purple-100 shadow-xs"
     >
@@ -49,6 +50,6 @@ export function AdminEntry() {
       <span aria-hidden="true" className="material-symbols-outlined text-purple-700">
         chevron_right
       </span>
-    </Link>
+    </Link></UiCopy>
   );
 }

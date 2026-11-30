@@ -1,0 +1,189 @@
+{
+  "database": "on-disk PGlite PostgreSQL",
+  "accounts": {
+    "seller": "Hana",
+    "buyer": "Ken"
+  },
+  "issuedInstance": "6dfae8fd-cfc9-4557-a7b3-3c2a8164cf44",
+  "issuedAt": "2026-11-30T07:20:56.472+00:00",
+  "serverRestarted": true,
+  "clearedSiteData": true,
+  "relaunchedBrowser": true,
+  "officialPrice": 120,
+  "bagPrice": 90,
+  "listing": {
+    "id": "b8813a4c-4a03-4232-ba28-5252784dd632",
+    "price": 120,
+    "sellerId": "10000000-0000-4000-8000-000000000002",
+    "instanceId": "6dfae8fd-cfc9-4557-a7b3-3c2a8164cf44",
+    "sellerName": "Hana",
+    "productVersionId": "ken-picnic-v1"
+  },
+  "resaleReceipt": {
+    "id": "112798c2-7ebf-45bf-bb25-0fa0d79d7fd5",
+    "kind": "resale",
+    "price": 120,
+    "buyerId": "10000000-0000-4000-8000-000000000003",
+    "sellerId": "10000000-0000-4000-8000-000000000002",
+    "createdAt": "2026-11-30T07:21:31.338+00:00",
+    "instanceId": "6dfae8fd-cfc9-4557-a7b3-3c2a8164cf44"
+  },
+  "beforeResale": {
+    "seller": {
+      "coins": 40,
+      "wearing": null,
+      "equippedLook": {
+        "hat": "olive",
+        "top": "varsity",
+        "face": "bright",
+        "hair": "curtains",
+        "skin": "peach",
+        "model": "ken",
+        "shoes": "loafers",
+        "bottom": "cocoa",
+        "accessory": "bookbag",
+        "hairColor": "original"
+      },
+      "instanceIds": [
+        "6dfae8fd-cfc9-4557-a7b3-3c2a8164cf44"
+      ],
+      "personalBag": true
+    },
+    "buyer": {
+      "coins": 250,
+      "wearing": null,
+      "equippedLook": {
+        "hat": "olive",
+        "top": "varsity",
+        "face": "bright",
+        "hair": "curtains",
+        "skin": "peach",
+        "model": "ken",
+        "shoes": "loafers",
+        "bottom": "cocoa",
+        "accessory": "bookbag",
+        "hairColor": "original"
+      },
+      "instanceIds": [],
+      "personalBag": false
+    }
+  },
+  "afterResale": {
+    "seller": {
+      "coins": 160,
+      "wearing": null,
+      "equippedLook": {
+        "hat": "olive",
+        "top": "varsity",
+        "face": "bright",
+        "hair": "curtains",
+        "skin": "peach",
+        "model": "ken",
+        "shoes": "loafers",
+        "bottom": "cocoa",
+        "accessory": "bookbag",
+        "hairColor": "original"
+      },
+      "instanceIds": [],
+      "personalBag": true
+    },
+    "buyer": {
+      "coins": 130,
+      "wearing": "6dfae8fd-cfc9-4557-a7b3-3c2a8164cf44",
+      "equippedLook": {
+        "hat": "beret",
+        "top": "daisy",
+        "face": "bright",
+        "hair": "curtains",
+        "skin": "peach",
+        "model": "ken-picnic-v1",
+        "shoes": "loafers",
+        "bottom": "skirt",
+        "accessory": "satchel",
+        "hairColor": "original"
+      },
+      "instanceIds": [
+        "6dfae8fd-cfc9-4557-a7b3-3c2a8164cf44"
+      ],
+      "personalBag": false
+    }
+  },
+  "saved": {
+    "coins": 40,
+    "wearing": "6dfae8fd-cfc9-4557-a7b3-3c2a8164cf44",
+    "equippedLook": {
+      "hat": "beret",
+      "top": "daisy",
+      "face": "bright",
+      "hair": "curtains",
+      "skin": "peach",
+      "model": "ken-picnic-v1",
+      "shoes": "loafers",
+      "bottom": "skirt",
+      "accessory": "bookbag",
+      "hairColor": "original"
+    },
+    "instanceIds": [
+      "6dfae8fd-cfc9-4557-a7b3-3c2a8164cf44"
+    ],
+    "personalBag": true
+  },
+  "restored": {
+    "coins": 40,
+    "wearing": "6dfae8fd-cfc9-4557-a7b3-3c2a8164cf44",
+    "equippedLook": {
+      "hat": "beret",
+      "top": "daisy",
+      "face": "bright",
+      "hair": "curtains",
+      "skin": "peach",
+      "model": "ken-picnic-v1",
+      "shoes": "loafers",
+      "bottom": "skirt",
+      "accessory": "bookbag",
+      "hairColor": "original"
+    },
+    "instanceIds": [
+      "6dfae8fd-cfc9-4557-a7b3-3c2a8164cf44"
+    ],
+    "personalBag": true
+  },
+  "publishedLook": "ken-picnic-v1/peach/bright/curtains/original/daisy/skirt/loafers/beret/satchel",
+  "staleEquipRejected": true,
+  "staleSaveHttpStatus": 200,
+  "databaseRows": {
+    "instance": {
+      "owner_id": "10000000-0000-4000-8000-000000000003",
+      "product_version_id": "ken-picnic-v1",
+      "saved_look": null,
+      "listed": false
+    },
+    "listing": {
+      "seller_id": "10000000-0000-4000-8000-000000000002",
+      "buyer_id": "10000000-0000-4000-8000-000000000003",
+      "status": "sold",
+      "price": 120
+    },
+    "receipts": [
+      {
+        "id": "112798c2-7ebf-45bf-bb25-0fa0d79d7fd5",
+        "buyer_id": "10000000-0000-4000-8000-000000000003",
+        "seller_id": "10000000-0000-4000-8000-000000000002",
+        "instance_id": "6dfae8fd-cfc9-4557-a7b3-3c2a8164cf44",
+        "price": 120
+      }
+    ],
+    "ledger": [
+      {
+        "student_id": "10000000-0000-4000-8000-000000000002",
+        "delta": 120,
+        "balance_after": 160
+      },
+      {
+        "student_id": "10000000-0000-4000-8000-000000000003",
+        "delta": -120,
+        "balance_after": 130
+      }
+    ]
+  }
+}

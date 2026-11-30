@@ -1,4 +1,6 @@
 'use client';
+import { useUiLanguage } from '@/lib/i18n/language';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { PageLoading } from '@/components/shared/PageLoading';
 import { Suspense, useEffect, useState } from 'react';
@@ -11,12 +13,13 @@ import { useAuthStore } from '@/stores/auth-store';
 import { showToast } from '@/components/shared/Toast';
 import { startPaidCheckout } from '@/lib/payment-client';
 
-function formatScheduledAt(iso: string) {
+function formatScheduledAt(iso: string, locale: string) {
   const date = new Date(iso);
-  return date.toLocaleString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  return date.toLocaleString(locale, { month: 'long', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' });
 }
 
 function PaymentContent() {
+  const { lang } = useUiLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
   const user = useAuthStore((s) => s.user);
@@ -109,17 +112,17 @@ function PaymentContent() {
 
   if (!enrollment) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-container-margin text-center">
+      <UiCopy><div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-container-margin text-center">
         <p className="font-headline-md text-headline-md text-on-surface">결제할 예약 정보를 찾을 수 없습니다</p>
         <Link href="/student/search" className="rounded-lg bg-primary px-6 py-3 font-label-lg text-on-primary">
           쌤 검색으로 돌아가기
         </Link>
-      </div>
+      </div></UiCopy>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background font-body-md text-on-surface">
+    <UiCopy><div className="min-h-screen bg-background font-body-md text-on-surface">
       <div className="flex min-h-14 w-full items-center justify-between bg-surface px-container-margin">
         <Link
           href={`/student/booking/confirm?teacher=${enrollment.teacherId}`}
@@ -144,17 +147,17 @@ function PaymentContent() {
       <main className="mx-auto max-w-lg px-container-margin pb-48 pt-stack-lg">
         <p role="status" className="mb-5 rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm">{totalDue > 0 && !paidEnabled && mockAvailable ? '관리자 전용 모의 결제입니다. 카드나 Toss 키 없이 예약 확정 이후 흐름을 확인할 수 있습니다. 실제 청구나 정산은 없습니다.' : totalDue > 0 ? paidMode === 'test' ? paidEnabled ? '테스트 결제입니다. 실제 금액은 청구되지 않으며, 완료하면 테스트 예약이 확정됩니다. 테스트 금액은 정산·출금에 포함되지 않습니다.' : '테스트 결제를 준비 중입니다. 현재 실제 금액은 청구되지 않습니다.' : paidEnabled ? '결제창에서 결제를 완료한 뒤 예약 확정 상태를 확인해주세요.' : '유료 결제는 준비 중입니다. 현재 금액이 청구되거나 예약이 확정되지 않습니다.' : '무료 예약은 금액과 쿠폰을 확인한 뒤 확정됩니다.'} 예약 대기 좌석은 15분간 유지됩니다. {paidMode !== 'test' && <Link href="/account" className="underline">정책 동의·계정 설정</Link>}</p>
         <section className="soft-card-shadow mb-stack-lg flex items-center gap-4 rounded-xl bg-surface-container-lowest p-4">
-          <div className="flex h-20 w-20 items-center justify-center rounded-lg bg-primary/10 font-headline-lg text-headline-lg text-primary">
+          <div translate="no" className="flex h-20 w-20 items-center justify-center rounded-lg bg-primary/10 font-headline-lg text-headline-lg text-primary">
             {enrollment.teacherName.slice(0, 1)}
           </div>
           <div className="flex-1">
             <div className="flex items-start justify-between">
-              <h2 className="font-headline-md text-headline-md">{enrollment.teacherName}쌤</h2>
+              <h2 translate="no" className="font-headline-md text-headline-md">{lang === 'ko' ? `${enrollment.teacherName}쌤` : enrollment.teacherName}</h2>
             </div>
             {enrollment.teacherHeadline && <p className="mt-1 font-body-md text-on-surface-variant">{enrollment.teacherHeadline}</p>}
             <div className="mt-2 flex items-center gap-2 font-label-sm text-label-sm text-primary">
               <span className="material-symbols-outlined text-sm">calendar_today</span>
-              <span>{formatScheduledAt(enrollment.scheduledAt)}</span>
+              <span>{formatScheduledAt(enrollment.scheduledAt, lang)}</span>
             </div>
           </div>
         </section>
@@ -220,7 +223,7 @@ function PaymentContent() {
           </button>
         </div>
       </footer>
-    </div>
+    </div></UiCopy>
   );
 }
 

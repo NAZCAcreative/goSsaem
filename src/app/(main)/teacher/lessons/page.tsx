@@ -1,4 +1,7 @@
 'use client';
+import { useUiLanguage } from '@/lib/i18n/language';
+import { formatWon } from '@/lib/i18n/teacher-format';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { showError } from '@/components/shared/AlertDialog';
 
@@ -25,15 +28,16 @@ function isToday(iso: string) {
   return day(new Date(iso)) === day(new Date());
 }
 
-function formatDateTime(iso: string) {
+function formatDateTime(iso: string, locale: string) {
   const date = new Date(iso);
   return {
-    date: date.toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'short' }),
-    time: date.toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false }) + ' KST',
+    date: date.toLocaleDateString(locale, { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'short' }),
+    time: date.toLocaleTimeString(locale, { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false }) + ' KST',
   };
 }
 
 export default function TeacherLessonsPage() {
+  const { lang } = useUiLanguage();
   const [page, setPage] = useState(1);
   const [lessonPage, setLessonPage] = useState(1);
   const user = useAuthStore((s) => s.user);
@@ -95,7 +99,7 @@ export default function TeacherLessonsPage() {
   };
 
   return (
-    <PageContent loading={loading}>
+    <UiCopy><PageContent loading={loading}>
     <>
       <main className="mx-auto min-h-screen max-w-[1200px] bg-background pb-28 font-body-md text-on-background">
         <section className="border-b border-surface-container-high bg-background px-container-margin pb-stack-md pt-stack-lg">
@@ -119,7 +123,7 @@ export default function TeacherLessonsPage() {
         <section className="space-y-4 px-container-margin pt-6">
           {loadError && <p role="alert" className="rounded-xl bg-error-container/20 p-4 text-sm">수업 목록을 불러오지 못했습니다. 상단 새로고침으로 다시 시도해주세요.</p>}
           <h2 className="text-xl font-bold">등록한 수업</h2>
-          {lessons.map(lesson => <article key={lesson.id}><Link href={`/teacher/lessons/${lesson.id}`} className="block rounded-xl border bg-surface p-4"><h3 className="font-bold">{lesson.title}</h3><p>{lesson.category} · {lesson.schedulingMode === 'request' ? '학생 신청형' : '시간 확정형'} · {lesson.price.toLocaleString()}원</p></Link><CopyLessonButton lesson={lesson} /></article>)}
+          {lessons.map(lesson => <article key={lesson.id}><Link href={`/teacher/lessons/${lesson.id}`} className="block rounded-xl border bg-surface p-4"><h3 translate="no" className="font-bold">{lesson.title}</h3><p>{lesson.category} · {lesson.schedulingMode === 'request' ? '학생 신청형' : '시간 확정형'} · {formatWon(lesson.price, lang)}</p></Link><CopyLessonButton lesson={lesson} /></article>)}
           <ListPager page={lessonPage} count={lessons.length} loading={loading} onPage={setLessonPage} />
         </section>
         <section className="flex flex-col gap-stack-md px-container-margin py-stack-md">
@@ -153,19 +157,20 @@ export default function TeacherLessonsPage() {
 
 
     </>
-    </PageContent>
+    </PageContent></UiCopy>
   );
 }
 
 function SessionCard({ session }: { session: MySessionRow }) {
+  const { lang, t } = useUiLanguage();
   const badge = BADGE_BY_TYPE[session.type];
-  const { date, time } = formatDateTime(session.scheduledAt);
+  const { date, time } = formatDateTime(session.scheduledAt, lang);
   const ready = isToday(session.scheduledAt);
   const editHref = session.teacherLessonId ? `/teacher/lessons/edit?id=${session.teacherLessonId}` : '/teacher/lessons';
   const attendanceHref = `/teacher/lessons/attendance?session=${session.id}`;
 
   return (
-    <article className="group relative flex flex-col gap-4 overflow-hidden rounded-xl border border-surface-container-high bg-surface-container-lowest p-4 shadow-[0px_4px_20px_rgba(0,0,0,0.04)] transition-shadow hover:shadow-md md:flex-row md:items-center">
+    <UiCopy><article className="group relative flex flex-col gap-4 overflow-hidden rounded-xl border border-surface-container-high bg-surface-container-lowest p-4 shadow-[0px_4px_20px_rgba(0,0,0,0.04)] transition-shadow hover:shadow-md md:flex-row md:items-center">
       <div className={`absolute left-0 top-0 h-full w-1.5 rounded-l-xl ${ACCENT_BY_TYPE[session.type]}`} />
       <div className={`flex flex-1 items-start gap-4 ${ready ? '' : 'opacity-80'}`}>
         <div className="flex min-w-[76px] flex-col items-center">
@@ -179,7 +184,7 @@ function SessionCard({ session }: { session: MySessionRow }) {
         </div>
         <div className="flex min-w-0 flex-1 flex-col justify-center">
           <div className="mb-1 flex flex-wrap items-center gap-2">
-            <h3 className="font-label-lg text-label-lg font-bold text-on-surface">{session.title}</h3>
+            <h3 translate="no" className="font-label-lg text-label-lg font-bold text-on-surface">{session.title}</h3>
             <span className={`rounded px-2 py-0.5 text-xs font-bold ${BADGE_CLASS}`}>{badge}</span>
             {ready && <span className="rounded bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">오늘</span>}
           </div>
@@ -189,7 +194,7 @@ function SessionCard({ session }: { session: MySessionRow }) {
             <span>{session.level ?? '전체 레벨'}</span>
             <span aria-hidden="true">·</span>
             <span>
-              {session.enrolledCount}/{session.capacity}명 예약
+              {t(`${session.enrolledCount}/${session.capacity} seats booked`, `${session.enrolledCount}/${session.capacity}명 예약`)}
             </span>
           </div>
         </div>
@@ -203,6 +208,6 @@ function SessionCard({ session }: { session: MySessionRow }) {
           출석 관리
         </Link>
         <Link href={`/sessions/${session.id}`} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary">수업방·자료 관리</Link></div>
-    </article>
+    </article></UiCopy>
   );
 }

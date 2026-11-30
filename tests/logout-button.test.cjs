@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const ts = require('typescript');
 function fixture(logout, role='teacher') {
  const destinations=[],errors=[];
- const imports={react:{useRef:value=>({current:value}),useState:value=>[value,()=>{}]},'@/stores/auth-store':{useAuthStore:select=>select({user:role?{role}:null,logout})},'./AlertDialog':{showError:message=>errors.push(message)}};
+ const imports={'@/lib/i18n/language':{useUiLanguage:()=>({t:(_en,ko)=>ko})},react:{useRef:value=>({current:value}),useState:value=>[value,()=>{}]},'@/stores/auth-store':{useAuthStore:select=>select({user:role?{role}:null,logout})},'./AlertDialog':{showError:message=>errors.push(message)}};
  const context={exports:{},require:name=>imports[name]||require(name),window:{location:{replace:path=>destinations.push(path)}}};
  vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/components/shared/LogoutButton.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,context);
  return {button:context.exports.LogoutButton(),destinations,errors};

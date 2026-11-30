@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "felt": "#687044", "feltEdge": "#4b5132", "feltUnder": "#353a24", "feltShadow": "#515733",
+  "brass": "#c79547", "bronze": "#8b5f31", "glint": "#ffdb8f",
+  "honey": "#f4b967", "honeyLight": "#ffcf80", "honeyShade": "#ac652f",
+  "skin": "#ffd1ac", "blush": "#f39b7c", "ear": "#e99b76", "brow": "#975d32",
+  "sclera": "#fff1d8", "iris": "#aa6a2d", "irisRim": "#653913", "pupil": "#321e12", "lash": "#513120", "lip": "#ac6043",
+  "knit": "#e9b659", "knitShade": "#ca9247", "hem": "#dca650", "ivory": "#fff2cf",
+  "leaf": "#546045", "leafShade": "#35402e", "leafLight": "#75815a",
+  "leather": "#89512e", "flap": "#a3683d", "welt": "#603922", "stitch": "#ddad72", "sole": "#48332c",
+  "pink": "#f6d1c1", "flowerStem": "#7d8c4e", "sock": "#f4e2bd"
+}

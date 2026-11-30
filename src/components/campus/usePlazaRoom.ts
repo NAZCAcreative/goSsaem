@@ -90,7 +90,8 @@ export function usePlazaRoom(id: string, placeAt: (position: PlazaPose) => void,
           case 'member':
             setMembers(previous => {
               const existing = previous.find(member => member.id === event.member.id);
-              if (existing && existing.id === id && JSON.stringify(existing.look) === JSON.stringify(event.member.look)) return previous;
+              if (existing && existing.id === id && existing.name === event.member.name &&
+                existing.displayFlag === event.member.displayFlag && JSON.stringify(existing.look) === JSON.stringify(event.member.look)) return previous;
               return existing ? previous.map(member => member.id === existing.id ? event.member : member) : [...previous, event.member];
             });
             break;

@@ -1,4 +1,5 @@
 "use client";
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -11,6 +12,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useAuthStore } from "@/stores/auth-store";
 import { DEFAULT_TIME_ZONE, validTimeZone } from "@/lib/time";
 import { serviceConfig } from "@/lib/service-config";
+import { AvatarSettingsCard } from "@/components/campus/AvatarSettingsCard";
 
 export default function Page() {
   const user = useAuthStore((state) => state.user);
@@ -82,10 +84,11 @@ export default function Page() {
     }
   };
   return (
-    <ServicePage
+    <UiCopy><ServicePage
       title="계정·보안 설정"
       description="계정 복구, 시간대와 개인정보 요청을 관리하세요."
     >
+      {user?.role === "student" && <AvatarSettingsCard student={user} />}
       {error && (
         <p role="alert" className="text-error">
           {error}
@@ -261,7 +264,7 @@ export default function Page() {
               }
             </p>
             {request.response && (
-              <p className="mt-2 whitespace-pre-wrap">{request.response}</p>
+              <p translate="no" className="mt-2 whitespace-pre-wrap">{request.response}</p>
             )}
           </div>
         ))}
@@ -304,6 +307,6 @@ export default function Page() {
           </form>
         )}
       </section>
-    </ServicePage>
+    </ServicePage></UiCopy>
   );
 }

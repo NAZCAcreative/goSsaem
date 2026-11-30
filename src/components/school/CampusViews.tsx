@@ -1,4 +1,5 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import Image from 'next/image';
 import Link from 'next/link';
@@ -7,13 +8,14 @@ import { ArrowLeft, BookOpen, ChevronDown, Heart, MapPin, MessageCircle, Smile, 
 import { campusRooms, type CampusRoom } from '@/lib/campus/rooms';
 import type { SchoolStudent } from '@/lib/school-identity';
 import { CampusEntranceButton, StudentAvatar, useSchoolLanguage } from './SchoolUI';
+import { ProfileFlag } from '@/components/shared/ProfileFlag';
 import { SchoolIdentityBoundary } from './SchoolIdentityBoundary';
 import styles from './Workspace.module.css';
 
 export function CampusRoomCard({ room, preview }: { room: CampusRoom; preview: boolean }) {
   const { t } = useSchoolLanguage();
   const title = t(room.name, room.ko);
-  return <article className={styles.roomCard}>
+  return <UiCopy><article className={styles.roomCard}>
     <div className={styles.roomArt}><Image src={room.id === 'plaza' && preview ? '/campus/illustrations/plaza-postcard.webp' : '/campus/rooms/' + room.id + '.webp'} alt="" fill sizes="(max-width: 600px) 95vw, (max-width: 1180px) 45vw, 320px" /></div>
     <div className={styles.roomBody}>
       <p className={styles.eyebrow}>{t(room.category[0], room.category[1])}</p>
@@ -22,12 +24,12 @@ export function CampusRoomCard({ room, preview }: { room: CampusRoom; preview: b
         <CampusEntranceButton room={room.id} available={preview} className={styles.textLink} label={t('Preview ' + room.name, room.ko + ' 미리보기')} />
       </div>
     </div>
-  </article>;
+  </article></UiCopy>;
 }
 
 export function CampusDirectory({ preview }: { preview: boolean }) {
   const { t } = useSchoolLanguage();
-  return <main className={styles.sections}>
+  return <UiCopy><main className={styles.sections}>
     <header className={styles.directoryHero}>
       <div><p className={styles.eyebrow}><MapPin size={15} aria-hidden />{t('Campus directory', '학교 공간 안내')}</p>
         <h1>{t('Virtual Campus', '가상 캠퍼스')}</h1>
@@ -37,15 +39,15 @@ export function CampusDirectory({ preview }: { preview: boolean }) {
       <div className={styles.directoryMap} aria-hidden="true" />
     </header>
     <div className={styles.roomGrid}>{campusRooms.map(room => <CampusRoomCard key={room.id} room={room} preview={preview} />)}</div>
-  </main>;
+  </main></UiCopy>;
 }
 
 export function CampusPreview({ room, student, profileError }: { room: CampusRoom; student: SchoolStudent | null; profileError: boolean }) {
-  const { t } = useSchoolLanguage();
+  const { t, lang } = useSchoolLanguage();
   const router = useRouter();
   const title = t(room.name, room.ko);
   const art = room.id === 'plaza' ? '/campus/maps/plaza.webp' : '/campus/rooms/' + room.id + '.webp';
-  return <main className={styles.preview}>
+  return <UiCopy><main className={styles.preview}>
       <header className={styles.previewHead}>
         <div><p className={styles.eyebrow}>{t('Development preview', '개발 프리뷰')}</p><h1>{title}</h1></div>
         {room.id === 'plaza' && <Link className={styles.pill} href="/student/campus/plaza" prefetch={false}>{t('Enter campus', '캠퍼스 입장')}</Link>}
@@ -60,13 +62,13 @@ export function CampusPreview({ room, student, profileError }: { room: CampusRoo
           </figure>
           <section className={styles.helper}>
             <BookOpen aria-hidden size={22} /><div><h2>{t('Korean practice', '한국어 학습 도우미')}</h2>
-              <p lang="ko">{room.phrase[0]}</p><details key={room.id}><summary>{t('Show meaning', '뜻 보기')}<ChevronDown aria-hidden size={14} /></summary><p lang="en">{room.phrase[1]}</p></details>
+              <p lang="ko" translate="no">{room.phrase[0]}</p><details key={room.id}><summary>{t('Show meaning', '뜻 보기')}<ChevronDown aria-hidden size={14} /></summary><p lang="en">{room.phrase[1]}</p></details>
             </div>
           </section>
         </div>
         <aside className={styles.previewAside} aria-label={t('Campus tools', '캠퍼스 도구')}>
           <section className={styles.tool}><h2>{t('Student profile', '학생 프로필')}</h2>
-            {student ? <SchoolIdentityBoundary owner={student.id}><div className={styles.profile}><StudentAvatar name={student.name} imageUrl={student.avatarUrl} /><span>{student.name}</span></div></SchoolIdentityBoundary>
+            {student ? <SchoolIdentityBoundary owner={student.id}><div className={styles.profile}><StudentAvatar name={student.name} imageUrl={student.avatarUrl} /><span translate="no">{student.name}</span><ProfileFlag flag={student.displayFlag} locale={lang} /></div></SchoolIdentityBoundary>
               : profileError ? <div role="alert"><p>{t('Your profile could not be loaded.', '프로필을 불러오지 못했어요.')}</p><button type="button" className={styles.textLink} onClick={() => router.refresh()}>{t('Try again', '다시 확인')}</button></div>
               : <p>{t('Browsing as a visitor.', '방문자로 둘러보는 중이에요.')}</p>}
           </section>
@@ -79,5 +81,5 @@ export function CampusPreview({ room, student, profileError }: { room: CampusRoo
           </div><p>{t('Available with campus characters in a later phase.', '캐릭터 감정 표현은 후속 단계에서 열려요.')}</p></section>}
         </aside>
       </div>
-  </main>;
+  </main></UiCopy>;
 }

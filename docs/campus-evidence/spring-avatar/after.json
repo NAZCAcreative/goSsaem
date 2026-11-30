@@ -1,0 +1,79 @@
+{
+  "browserErrors": [],
+  "devices": {
+    "desktop": {
+      "initialLook": {
+        "model": "ken",
+        "face": "bright",
+        "skin": "peach",
+        "hair": "curtains",
+        "hairColor": "original",
+        "top": "varsity",
+        "bottom": "cocoa",
+        "shoes": "loafers",
+        "hat": "olive",
+        "accessory": "bookbag"
+      },
+      "foot": {
+        "x": 755,
+        "y": 814
+      },
+      "camera": "matrix(0.639648, 0, 0, 0.639648, -113.93, 0)",
+      "walkSamples": 28,
+      "tagGap": 5.108651297433084,
+      "portrait": {
+        "silhouette": 0.9892127176381529,
+        "colourDifference": 4.389005803201327
+      },
+      "equipped": {
+        "model": "ken",
+        "face": "bright",
+        "skin": "peach",
+        "hair": "curtains",
+        "hairColor": "original",
+        "top": "varsity",
+        "bottom": "cocoa",
+        "shoes": "loafers",
+        "hat": "olive",
+        "accessory": "bookbag"
+      }
+    },
+    "mobile": {
+      "initialLook": {
+        "model": "ken",
+        "face": "bright",
+        "skin": "peach",
+        "hair": "curtains",
+        "hairColor": "original",
+        "top": "varsity",
+        "bottom": "cocoa",
+        "shoes": "loafers",
+        "hat": "olive",
+        "accessory": "bookbag"
+      },
+      "foot": {
+        "x": 755,
+        "y": 814
+      },
+      "camera": "matrix(0.88, 0, 0, 0.88, -421.63, -199.12)",
+      "walkSamples": 32,
+      "tagGap": 7.02820914132252,
+      "portrait": {
+        "silhouette": 0.9892127176381529,
+        "colourDifference": 4.389005803201327
+      },
+      "equipped": {
+        "model": "ken",
+        "face": "bright",
+        "skin": "peach",
+        "hair": "curtains",
+        "hairColor": "original",
+        "top": "varsity",
+        "bottom": "cocoa",
+        "shoes": "loafers",
+        "hat": "olive",
+        "accessory": "bookbag"
+      }
+    }
+  }
+}

@@ -1,4 +1,7 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
+import { useUiLanguage } from '@/lib/i18n/language';
+import { translateUi } from '@/lib/i18n/messages';
 
 import { showError } from '@/components/shared/AlertDialog';
 
@@ -28,17 +31,13 @@ function isCanceled(status: PaymentHistoryItem['status']) {
   return status === 'cancelled' || status === 'refunded';
 }
 
-function formatDate(iso: string) {
-  const date = new Date(iso);
-  return `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}.${String(date.getDate()).padStart(2, '0')}`;
-}
-
 function formatAmount(amount: number, currency: string) {
   if (currency !== 'KRW') return `${amount.toLocaleString()} ${currency}`;
   return `₩${amount.toLocaleString()}`;
 }
 
 export default function PaymentHistoryPage() {
+  const { lang, t } = useUiLanguage();
   const [page, setPage] = useState(1);
   const user = useAuthStore((s) => s.user);
   const isHydrated = useAuthStore((s) => s.isHydrated);
@@ -76,7 +75,7 @@ export default function PaymentHistoryPage() {
   const visiblePayments = payments;
 
   return (
-    <PageContent loading={loading}>
+    <UiCopy><PageContent loading={loading}>
     <div className="flex min-h-screen flex-col bg-background pb-24 text-on-background">
       <div className="w-full bg-surface shadow-sm">
         <div className="relative mx-auto flex h-16 w-full max-w-4xl items-center justify-between px-container-margin">
@@ -121,7 +120,7 @@ export default function PaymentHistoryPage() {
       <main className="mx-auto flex w-full max-w-4xl flex-grow flex-col gap-stack-lg px-container-margin pt-stack-lg">
         <div className="flex items-center justify-between rounded-lg bg-surface-container-lowest p-4 shadow-sm">
           <span className="font-label-lg text-label-lg text-on-surface">전체 내역</span>
-          <span className="font-label-sm text-label-sm text-outline">{activeFilter} 표시 중</span>
+          <span className="font-label-sm text-label-sm text-outline">{t(`Showing ${translateUi(activeFilter, lang)}`, `${activeFilter} 표시 중`)}</span>
         </div>
 
         <div className="grid gap-stack-md lg:grid-cols-2">
@@ -142,7 +141,7 @@ export default function PaymentHistoryPage() {
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-label-sm text-label-sm text-on-surface-variant">{formatDate(payment.createdAt)}</span>
+                  <span className="font-label-sm text-label-sm text-on-surface-variant">{new Date(payment.createdAt).toLocaleDateString(lang, { year: 'numeric', month: 'short', day: 'numeric' })}</span>
                   <span className={`rounded-full px-2 py-1 font-label-sm text-label-sm ${canceled ? 'bg-error-container/20 text-error' : 'bg-primary-container/10 text-primary'}`}>
                     {payment.mode === 'test' && '테스트 · '}{payment.verified ? STATUS_LABEL[payment.status] : '미검증된 기존 기록'}
                   </span>
@@ -171,6 +170,6 @@ export default function PaymentHistoryPage() {
       {user && <ListPager page={page} count={payments.length} loading={loading} onPage={setPage} />}
       </main>
     </div>
-    </PageContent>
+    </PageContent></UiCopy>
   );
 }

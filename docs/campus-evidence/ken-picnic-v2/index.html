@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>켄 · 봄날의 소풍 | 플레이어 에셋 비교</title>
+<style>
+  :root { color-scheme:light; font-family:system-ui,sans-serif; color:#273d31; background:#faf8f0 }
+  body { max-width:1020px; margin:auto; padding:24px 16px 52px }
+  h1 { margin:0 0 4px; font-size:clamp(1.6rem,4vw,2.4rem) }
+  h2 { margin:30px 0 8px; font-size:1.25rem }
+  p { margin:5px 0 18px; line-height:1.55 }
+  img,video { max-width:100%; height:auto; vertical-align:top }
+  a { color:#215c42 }
+  figure { margin:0; min-width:0 }
+  figcaption { margin-bottom:6px; font-weight:650 }
+  .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+  .grid img { border-radius:5px }
+  nav { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px }
+  button { border:1px solid #9daea1; background:white; color:#234534; padding:8px 14px; border-radius:20px; cursor:pointer }
+  button[aria-pressed=true] { background:#234534; color:white }
+  @media(max-width:560px){ .grid { grid-template-columns:1fr } }
+</style>
+<main>
+  <h1>켄 · 봄날의 소풍</h1>
+  <p>실제 플레이어를 광장과 옷장에서 촬영했습니다. 분수 앞에서 이름표를 끄고 같은 착장을 정면·옆면·뒷면으로 비교했습니다.</p>
+  <p><a href="ken-full-body.png">게임 모델로 렌더한 투명 전신 PNG</a> · <a href="capture.md">측정 방법과 렌더 경로</a></p>
+  <a href="comparison.png"><img src="comparison.png" width="844" alt="광장 기본 줌과 옷장 전신 보기의 정면·옆면·뒷면 수정 전후 비교"></a>
+  <h2>분수 앞에서 친구에게 인사하기</h2>
+  <video src="walk-stop-turn-wave.mp4" controls playsinline preload="metadata" aria-label="켄이 분수로 걸어가 멈춘 뒤 친구에게 돌아서 손을 흔드는 실제 광장 화면"></video>
+  <h2>원본 크기로 비교하기</h2>
+  <nav id="screens" aria-label="촬영 화면"></nav>
+  <nav id="directions" aria-label="방향"></nav>
+  <div class="grid" id="comparison" aria-live="polite"></div>
+  <h2>모자를 벗은 머리</h2>
+  <div class="grid">
+    <figure><figcaption>정면</figcaption><a href="after-hat-off-front.png"><img src="after-hat-off-front.png" alt="모자를 벗은 켄의 정면"></a></figure>
+    <figure><figcaption>뒷면</figcaption><a href="after-hat-off-back.png"><img src="after-hat-off-back.png" alt="모자를 벗은 켄의 뒷머리"></a></figure>
+  </div>
+  <p><a href="before.json">수정 전 실측값</a> · <a href="after.json">수정 후 실측값</a> · <a href="rig-qa.json">손·발 프레임 검사</a> · <a href="migration.json">DB 이관 결과</a></p>
+  <h2>다른 브라우저에서 복원하고 학생에게 되팔기</h2>
+  <p>개인 가방을 저장하고 사이트 데이터를 지운 뒤 브라우저와 개발 서버를 다시 시작했습니다. 같은 계정에서 켄의 개체 ID, 착장과 잔액이 복원됐습니다. <a href="restore.json">재로그인 전후 기록</a></p>
+  <p>Hana가 착용한 개인 가방은 Hana의 옷장에 남고, 구매자는 매물에 보인 기본 가방과 같은 켄을 받았습니다. 120코인에 거래해 판매자 잔액은 40 → 160, 구매자는 250 → 130이 됐습니다. 재판매 영수증은 한 건입니다. <a href="market-browser.json">두 계정의 브라우저 기록</a> · <a href="trading-postgres.json">PostgreSQL 거래·동시 구매·롤백 검사</a></p>
+  <div class="grid">
+    <figure><figcaption>판매 등록 시 구매자에게 보이는 기본 가방</figcaption><a href="market-list-preview.png"><img src="market-list-preview.png" alt="판매 등록 화면에서 기본 가방을 착용한 켄"></a></figure>
+    <figure><figcaption>구매 뒤 구매자의 광장</figcaption><a href="market-buyer-plaza.png"><img src="market-buyer-plaza.png" alt="구매자가 같은 개체의 켄을 광장에서 착용"></a></figure>
+  </div>
+</main>
+<script>
+  const screens = { plaza:'광장 기본 줌', wardrobe:'옷장 전신', face:'얼굴 확대', bag:'가방 확대' };
+  const directions = { front:'정면', left:'옆면', back:'뒷면' };
+  let screen = 'plaza', direction = 'front';
+  function controls(id, options, selected, select) {
+    const nav = document.getElementById(id);
+    nav.replaceChildren();
+    for (const [key, title] of Object.entries(options)) {
+      const button = document.createElement('button');
+      button.textContent = title;
+      button.setAttribute('aria-pressed', String(selected === key));
+      button.onclick = () => { select(key); render(); };
+      nav.append(button);
+    }
+  }
+  function render() {
+    controls('screens',screens,screen,key => screen=key);
+    const angled = screen === 'wardrobe' || screen === 'plaza';
+    controls('directions',angled ? directions : {},direction,key => direction=key);
+    const grid = document.getElementById('comparison');
+    grid.replaceChildren();
+    for (const [version, label] of [['before','수정 전 · v1'], ['after','수정 후 · v2']]) {
+      const file = version+'-'+screen+(angled ? '-'+direction : '')+'.png';
+      const figure = document.createElement('figure');
+      const caption = document.createElement('figcaption');
+      caption.textContent = label;
+      const link = document.createElement('a');
+      link.href = file;
+      const image = document.createElement('img');
+      image.src = file; image.alt = [label,screens[screen],angled ? directions[direction] : ''].join(' ');
+      link.append(image); figure.append(caption, link); grid.append(figure);
+    }
+  }
+  render();
+</script>
+</html>

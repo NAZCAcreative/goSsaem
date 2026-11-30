@@ -48,21 +48,10 @@ body {
   line-height: 1.6;
 }
 
-.school-brand { display: inline-flex; flex: none; align-items: center; gap: 8px; width: max-content; max-width: 100%; color: #214534; text-decoration: none; }
-.school-brand strong, .school-brand small { display: block; }
-.school-brand strong { font: 800 clamp(1.16rem,1.65vw,1.5rem)/1 'Plus Jakarta Sans',system-ui,sans-serif; letter-spacing: -.045em; }
-.school-brand small { margin-top: 4px; font: 700 .57rem/1.2 system-ui,sans-serif; letter-spacing: .12em; }
-.school-crest { display: grid; flex: none; justify-items: center; align-content: center; width: 42px; height: 44px; border: 2px solid currentColor; border-radius: 48% 48% 52% 52% / 42% 42% 68% 68%; }
-.school-crest b { font: bold 1.65rem/.8 Georgia,serif; }
-.school-crest svg { height: 12px; }
+.school-brand { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; }
+.school-brand img { width: clamp(106px, 31vw, 160px); height: auto; }
 .school-campus-invite { display: flex; align-items: center; gap: 12px; padding: 18px 22px; border: 1px solid #cbd6be; background: linear-gradient(100deg,#e9efdd,#faf7eb); color: #234c3a; border-radius: 16px; }
 .school-campus-invite span { margin-left: auto; font-size: .875rem; }
-@media (max-width: 460px) {
-  .school-crest { width: 31px; height: 35px; }
-  .school-brand { gap: 5px; }
-  .school-brand strong { font-size: 1.05rem; }
-  .school-brand small { font-size: .46rem; }
-}
 
 @layer base {
   :where(button, a, input, select, textarea):focus-visible {

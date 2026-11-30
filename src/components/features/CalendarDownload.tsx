@@ -1,4 +1,5 @@
 "use client";
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import { lessonCalendar } from "@/lib/calendar";
 export function CalendarDownload({
   id,
@@ -26,7 +27,7 @@ export function CalendarDownload({
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   return (
-    <div>
+    <UiCopy><div>
       <button
         type="button"
         onClick={download}
@@ -37,6 +38,6 @@ export function CalendarDownload({
       <p className="text-xs text-slate-500">
         자동 동기화되지 않습니다. 예약 변경·취소 시 캘린더 일정도 수정해주세요.
       </p>
-    </div>
+    </div></UiCopy>
   );
 }

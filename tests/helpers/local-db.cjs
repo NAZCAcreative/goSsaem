@@ -2,9 +2,14 @@ const { PGlite } = require("@electric-sql/pglite");
 const fs = require("node:fs");
 const path = require("node:path");
 
-async function createTestDb() {
-  const db = new PGlite();
-  await db.exec(`
+async function createTestDb(directory, connection, throughMigration) {
+  if (directory) fs.mkdirSync(directory, { recursive: true });
+  const db = connection || new PGlite(directory);
+  const { rows } = await db.query("select to_regclass('fixture_meta.migrations') as journal");
+  if (!rows[0].journal) await db.exec(`
+    begin;
+    create schema fixture_meta;
+    create table fixture_meta.migrations(name text primary key);
     create role anon; create role authenticated; create role service_role bypassrls;
     create publication supabase_realtime;
     create schema auth; create schema storage; create schema extensions; create schema cron;
@@ -23,18 +28,24 @@ async function createTestDb() {
     grant execute on function auth.uid(),auth.role(),auth.jwt() to anon,authenticated,service_role;
     alter default privileges in schema public grant all on tables to anon,authenticated,service_role;
     alter default privileges in schema public grant all on sequences to anon,authenticated,service_role;
+    commit;
   `);
+  const applied = new Set((await db.query("select name from fixture_meta.migrations")).rows.map(row => row.name));
   for (const name of fs
     .readdirSync("supabase/migrations")
-    .filter((name) => name.endsWith(".sql"))
+    .filter((name) => name.endsWith(".sql") && (!throughMigration || name <= throughMigration))
     .sort()) {
+    if (applied.has(name)) continue;
     let sql = fs.readFileSync(path.join("supabase/migrations", name), "utf8");
     // Supabase infrastructure is mocked; application SQL is executed unmodified.
     sql = sql
       .replace(/^create extension[^;]+;/gm, "")
       .replace(/^alter publication[^;]+;/gm, "");
     try {
-      await db.exec(sql);
+      // Keep the marker in the same transaction as the migration for crash-safe restart.
+      const marker = "insert into fixture_meta.migrations values ('" + name.replaceAll("'", "''") + "');";
+      if (/^commit;\s*$/im.test(sql)) await db.exec(sql.replace(/^commit;\s*$/im, marker + "\ncommit;"));
+      else await db.exec("begin;\n" + sql + "\n" + marker + "\ncommit;");
     } catch (error) {
       await db.close();
       throw new Error(`${name}: ${error.message}`, { cause: error });

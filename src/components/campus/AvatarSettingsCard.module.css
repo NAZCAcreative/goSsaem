@@ -1,0 +1,37 @@
+.card { display: flex; align-items: center; gap: clamp(14px, 3vw, 28px); padding: clamp(14px, 2.6vw, 23px); border: 1px solid #cbd9c7; border-radius: 16px; background: #f1f5eb; color: #254a39; }
+.preview { flex: none; display: grid; place-items: center; width: clamp(70px, 15vw, 108px); aspect-ratio: 4/5; overflow: hidden; border-radius: 14px; background: radial-gradient(ellipse at 50% 87%, #c7d5b7, #e5edda 66%); }
+.info { min-width: 0; }
+.info h2 { font-size: 1.28rem; font-weight: 780; }
+.name, .links, .links a { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.name { margin: 3px 0 11px; --profile-flag-width: 29px; overflow-wrap: anywhere; }
+.links a { min-height: 44px; padding: 6px 12px; border: 1px solid #bfcdba; border-radius: 10px; background: #fffdf6; font-size: .84rem; font-weight: 700; }
+.links a:first-child { background: #28543e; color: #fff; border-color: #28543e; }
+.wardrobe { width: 100%; max-width: 900px; margin: 0 auto; padding: 14px clamp(12px, 3vw, 28px) 78px; color: #284637; }
+.back { display: inline-flex; min-height: 44px; align-items: center; gap: 6px; color: #526b58; font-weight: 650; font-size: .87rem; }
+.heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; }
+.wardrobe h1 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 780; }
+.wardrobe .name { margin: 0; }
+.editor { display: flex; min-height: 440px; height: clamp(440px, 65dvh, 620px); }
+.wardrobe footer { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 9px; margin-top: 14px; }
+.wardrobe footer a, .wardrobe footer button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 5px 15px; border: 1px solid #bbcdba; border-radius: 10px; font-size: .88rem; font-weight: 700; }
+.wardrobe footer button { background: #28543e; color: #fff; }
+.wardrobe footer button:disabled { opacity: .48; }
+.wardrobe footer p { margin-right: auto; color: #994c31; }
+.fitting { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.fitting .editor { flex: 1; min-height: 0; }
+.wardrobe .fitting .editor { flex: auto; min-height: 380px; }
+.inventoryBar, .fittingActions, .load { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.inventoryBar { justify-content: space-between; padding: 4px 0 10px; color: #345740; font-size: .82rem; font-weight: 700; }
+.inventoryBar label { display: flex; align-items: center; gap: 8px; }
+.inventoryBar select, .fittingActions button, .load button { min-height: 40px; border: 1px solid #bfcdba; background: #fffdf6; color: #28543e; border-radius: 9px; padding: 6px 10px; font-weight: 700; }
+.shopCard { display: flex; align-items: center; gap: 7px; border: 1px solid #c7d5bb; background: #f3f6e9; border-radius: 10px; padding: 1px 8px; }
+.shopCard > span { width: 31px; height: 39px; }
+.shopCard small { display: block; color: #56714e; font-weight: 600; }
+.fittingActions { margin-top: 10px; justify-content: flex-end; }
+.fittingActions p { flex: 1; font-size: .8rem; }
+.fittingActions [role=alert] { color: #994c31; }
+.fittingActions button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.fittingActions button:last-child { background: #28543e; color: white; }
+.fittingActions button:disabled { opacity: .55; }
+.load { padding: 18px; }
+@media (max-width: 460px) { .links { gap: 4px; } .links a { padding: 5px 8px; gap: 4px; } }

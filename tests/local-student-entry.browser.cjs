@@ -95,6 +95,8 @@ async function checkLoginReturn(browser, failures) {
     const entry = await checkNarrowButton(page, englishEntry);
     await entry.click();
     await page.waitForURL(url => url.origin === origin && url.pathname === '/student/bookings');
+    await page.getByRole('heading', { name: 'My bookings', exact: true }).waitFor();
+    await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('ko');
     await page.getByRole('heading', { name: '내 예약', exact: true }).waitFor();
     const bookings = page.locator('main article');
     await bookings.filter({ hasText: '캠퍼스 테스트 수업' }).waitFor();

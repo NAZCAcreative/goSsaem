@@ -1,15 +1,17 @@
 const http = require('node:http');
 const { randomUUID } = require('node:crypto');
+const fs = require('node:fs');
+const { openAvatarFixture, avatarCalls } = require('./avatar-fixture-db.cjs');
 
 // Synthetic records shared by the local preview and isolated browser tests.
 const password = 'only-for-this-local-fixture';
-const student = { id: '10000000-0000-4000-8000-000000000001', name: 'Test Student', role: 'student', email: 'student@campus.invalid' };
+const student = { id: '10000000-0000-4000-8000-000000000001', name: 'Test Student', role: 'student', email: 'student@campus.invalid', countryCode: 'US' };
 const plazaStudents = ['Hana', 'Ken', 'Mina'].map((name, index) => ({
   id: '10000000-0000-4000-8000-00000000000' + (index + 2),
-  name, role: 'student', email: name.toLowerCase() + '@campus.invalid',
+  name, role: 'student', email: name.toLowerCase() + '@campus.invalid', countryCode: ['KR','JP','CA'][index],
 }));
 const teacher = { id: '20000000-0000-4000-8000-000000000002', name: 'Test Teacher', role: 'teacher', email: 'teacher@campus.invalid' };
-const operator = { id: '60000000-0000-4000-8000-000000000006', name: 'Test Operator', role: 'student', email: 'operator@campus.invalid' };
+const operator = { id: '60000000-0000-4000-8000-000000000006', name: 'Test Operator', role: 'student', email: 'operator@campus.invalid', countryCode: 'GB' };
 const enrollmentId = '30000000-0000-4000-8000-000000000003';
 const sessionId = '40000000-0000-4000-8000-000000000004';
 const lesson = {
@@ -19,10 +21,12 @@ const lesson = {
   scheduling_mode: 'request', sessions: [], next_start: null, image_url: null,
 };
 const sessionStart = '2030-05-22T09:00:00Z';
-const profile = account => ({ ...account, native_language: 'en', korean_level: 'beginner', avatar_url: null, created_at: '2025-01-01T00:00:00Z' });
 const authUser = account => ({ id: account.id, email: account.email, aud: 'authenticated', role: 'authenticated', identities: [], app_metadata: {}, user_metadata: {}, created_at: '2025-01-01T00:00:00Z' });
 
-function startCampusFixture({ port, appPort, testMode = false, state = { dashboard: 'populated', registrations: 0 } }) {
+function startCampusFixture({ port, appPort, testMode = false, profileFile, avatarDirectory, seedKen = false, legacyRoom,
+  state = { dashboard: 'populated', registrations: 0 } }) {
+  let avatarStore;
+  const savedProfiles = profileFile && fs.existsSync(profileFile) ? JSON.parse(fs.readFileSync(profileFile, 'utf8')) : {};
   const access = new Map();
   const refresh = new Map();
   const origins = new Set(['http://localhost:' + appPort, 'http://127.0.0.1:' + appPort]);
@@ -120,6 +124,14 @@ function startCampusFixture({ port, appPort, testMode = false, state = { dashboa
         specialties: ['회화'], ratingAvg: 0, ratingCount: 0, minPrice: lesson.price, recentBookings: 0, isVerified: true,
       }], total: 1 });
       if (!account) return reply({ message: 'Sign in required' }, 401);
+      if (Object.hasOwn(avatarCalls, name)) {
+        if (req.method !== 'POST') return reply({ message: 'POST required' }, 405);
+        try {
+          return reply(await (await avatarStore).rpc(account.id, name, body));
+        } catch (error) {
+          return reply({ code: error.code, message: error.message }, error.code === '42501' ? 403 : 400);
+        }
+      }
       if (name === 'my_chat_rooms') return reply([]);
       if (name === 'my_chat_unread_count') return reply(0);
       if (name === 'my_account_restriction') return reply(null);
@@ -138,8 +150,12 @@ function startCampusFixture({ port, appPort, testMode = false, state = { dashboa
     if (req.method !== 'GET' && req.method !== 'HEAD') return reply({ message: 'Read-only fixture' }, 405);
     let rows = [];
     const match = (column, value) => !url.searchParams.has(column) || url.searchParams.get(column) === 'eq.' + value;
-    if (name === 'profiles' && account && match('id', account.id)) rows = [profile(account)];
-    if (name === 'account_preferences' && account && match('user_id', account.id)) rows = [{ time_zone: 'Asia/Seoul' }];
+    if (name === 'profiles' && account && match('id', account.id)) rows = [{ id: account.id, role: account.role, email: account.email,
+      ...await (await avatarStore).profile(account.id) }];
+    if (name === 'account_preferences' && account && match('user_id', account.id)) {
+      rows = [{ time_zone: 'Asia/Seoul', flag_country: null,
+        ...await (await avatarStore).appearance(account.id) }];
+    }
     if (name === 'lesson_sessions' && account?.id === student.id && state.dashboard === 'populated' && url.searchParams.get('enrollments.student_id') === 'eq.' + student.id) {
       rows = [{ id: sessionId, title: lesson.title, scheduled_at: upcomingAt, enrollments: [{ id: enrollmentId }] }];
     }
@@ -162,7 +178,14 @@ function startCampusFixture({ port, appPort, testMode = false, state = { dashboa
   });
   return new Promise((resolve, reject) => {
     server.once('error', reject);
-    server.listen(port, '127.0.0.1', () => resolve(server));
+    server.listen(port, '127.0.0.1', () => {
+      avatarStore = openAvatarFixture({ directory: avatarDirectory, accounts: [student,teacher,operator,...plazaStudents],
+        seedStudent: seedKen ? student : null, profiles: savedProfiles, legacyRoom });
+      let closing;
+      server.closeAvatarStore = () => closing ??= avatarStore.then(store => store.close());
+      server.once('close', () => { void server.closeAvatarStore().catch(() => {}); });
+      avatarStore.then(() => resolve(server), error => { server.close(); reject(error); });
+    });
   });
 }
 

@@ -1,4 +1,5 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { useEffect, useState } from 'react';
 
@@ -31,7 +32,7 @@ export function ToastHost() {
   }, []);
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-24 z-[100] flex flex-col items-center gap-2 px-4">
+    <UiCopy><div className="pointer-events-none fixed inset-x-0 bottom-24 z-[100] flex flex-col items-center gap-2 px-4">
       {toasts.map((toast) => (
         <div
           key={toast.id}
@@ -41,6 +42,6 @@ export function ToastHost() {
           {toast.message}
         </div>
       ))}
-    </div>
+    </div></UiCopy>
   );
 }

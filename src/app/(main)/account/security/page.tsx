@@ -1,4 +1,5 @@
 "use client";
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import {
@@ -79,7 +80,7 @@ export default function Page() {
     }
   };
   return (
-    <ServicePage
+    <UiCopy><ServicePage
       title="2단계 인증"
       description="환불·지급 등 관리자 금융 처리에는 인증기 확인이 필요합니다."
     >
@@ -136,6 +137,6 @@ export default function Page() {
           </button>
         </form>
       )}
-    </ServicePage>
+    </ServicePage></UiCopy>
   );
 }

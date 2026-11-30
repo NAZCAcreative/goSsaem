@@ -1,4 +1,8 @@
 'use client';
+import { useUiLanguage } from '@/lib/i18n/language';
+import { formatWon, weekdayLabel } from '@/lib/i18n/teacher-format';
+import { translateUi } from '@/lib/i18n/messages';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { useAlertState } from '@/components/shared/AlertDialog';
 import Link from 'next/link';
@@ -11,6 +15,7 @@ import { useParams } from 'next/navigation';
 type Session = { id: string; scheduled_at: string; duration_minutes: number; enrolled_count: number; capacity: number; status: string; meeting_link: string | null };
 
 export default function LessonDetailPage() {
+  const { lang, t } = useUiLanguage();
   const params = useParams<{ id: string }>();
   const user = useAuthStore(s => s.user);
   const [lesson, setLesson] = useState<TeacherLessonRow | null>(null);
@@ -46,7 +51,7 @@ export default function LessonDetailPage() {
     return () => { active = false; };
   }, [params.id, user, revision, setError]);
 
-  return <main className="mx-auto max-w-3xl space-y-6 px-container-margin py-8 pb-32 font-body-md">
+  return <UiCopy><main className="mx-auto max-w-3xl space-y-6 px-container-margin py-8 pb-32 font-body-md">
     <Link href="/teacher/lessons" className="text-primary font-semibold">← 수업관리</Link>
     {loading ? <p>불러오는 중...</p> : error ? <p role="alert">{error}</p> : lesson && <>
       {lesson.imageUrl && (
@@ -57,12 +62,12 @@ export default function LessonDetailPage() {
           </div>
         </div>
       )}
-      <h1 className="font-headline-lg text-headline-lg text-on-surface">{lesson.title}</h1>
+      <h1 translate="no" className="font-headline-lg text-headline-lg text-on-surface">{lesson.title}</h1>
       <div className="flex flex-wrap items-center gap-2">
         <span className="rounded bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">🗣 진행 언어: {lesson.language || '한국어'}</span>
         {lesson.supportedLanguages && lesson.supportedLanguages.length > 0 && (
           <span className="rounded bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-800 border border-teal-200">
-            💬 대응 언어: {lesson.supportedLanguages.join(', ')}
+            💬 대응 언어: {lesson.supportedLanguages.map(label => translateUi(label, lang)).join(', ')}
           </span>
         )}
         <span className="rounded bg-secondary/10 px-2.5 py-1 text-xs font-semibold text-secondary">{lesson.category}</span>
@@ -81,23 +86,23 @@ export default function LessonDetailPage() {
           </a>
         )}
       </div>
-      <p className="font-semibold text-on-surface">{lesson.price.toLocaleString()}원 · 정원 {lesson.capacity}명</p>
-      <p className="whitespace-pre-wrap text-on-surface-variant">{lesson.description || '등록된 설명이 없습니다.'}</p>
+      <p className="font-semibold text-on-surface">{formatWon(lesson.price, lang)} · {t(`Capacity: ${lesson.capacity}`, `정원 ${lesson.capacity}명`)}</p>
+      <p className="whitespace-pre-wrap text-on-surface-variant">{lesson.description ? <span translate="no">{lesson.description}</span> : '등록된 설명이 없습니다.'}</p>
       {lesson.schedulingMode === 'request' && <section className="rounded-xl border p-5">
         <h2 className="font-bold">매주 신청 가능한 시간 (한국 시간)</h2>
-        {lesson.availability.map((window, i) => <p key={i}>{['일', '월', '화', '수', '목', '금', '토'][window.weekday]}요일 {window.start}–{window.end}</p>)}
-        <p className="mt-2 text-primary font-semibold">회당 {lesson.durationMinutes}분 수업 · 학생이 시간을 선택하면 수업 일정이 생성됩니다.</p>
+        {lesson.availability.map((window, i) => <p key={i}>{weekdayLabel(window.weekday, lang, 'long')} {window.start}–{window.end}</p>)}
+        <p className="mt-2 text-primary font-semibold">{t(`${lesson.durationMinutes} min per class · A session is scheduled when a student chooses a time.`, `회당 ${lesson.durationMinutes}분 수업 · 학생이 시간을 선택하면 수업 일정이 생성됩니다.`)}</p>
       </section>}
       <div className="flex gap-4"><Link className="text-primary font-bold hover:underline" href={`/teacher/lessons/edit?id=${lesson.id}`}>수업 정보 수정</Link><Link className="text-primary hover:underline" href={`/teachers/${lesson.teacherId}`}>학생에게 보이는 수업 확인</Link></div>
       <section className="space-y-3"><h2 className="text-xl font-bold">수업 일정</h2>
         {!sessions.length && <p className="text-on-surface-variant">아직 개설된 일정이 없습니다. 학생 신청을 기다리고 있습니다.</p>}
         {sessions.map(session => <article key={session.id} className="rounded-xl border p-4 bg-surface-container-lowest shadow-xs">
-          <p className="font-semibold text-slate-900">{new Date(session.scheduled_at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })} (한국 시간) · {session.duration_minutes}분 수업</p>
-          <p className="text-sm text-on-surface-variant">{session.enrolled_count}/{session.capacity}명 예약 · {session.status === 'scheduled' ? '예정' : session.status}</p>
+          <p className="font-semibold text-slate-900">{new Date(session.scheduled_at).toLocaleString(lang, { timeZone: 'Asia/Seoul' })} {t(`(Korea time) · ${session.duration_minutes} min`, `(한국 시간) · ${session.duration_minutes}분 수업`)}</p>
+          <p className="text-sm text-on-surface-variant">{t(`${session.enrolled_count}/${session.capacity} seats booked`, `${session.enrolled_count}/${session.capacity}명 예약`)} · {session.status === 'scheduled' ? '예정' : session.status}</p>
           <Link className="mt-2 inline-block text-sm text-primary font-bold hover:underline" href={`/teacher/lessons/attendance?session=${session.id}`}>예약 학생 및 출석 확인</Link>
           <Link href={`/sessions/${session.id}`} className="inline-flex min-h-11 items-center text-primary underline">수업방·자료 관리</Link>
         </article>)}
       </section>
     </>}
-  </main>;
+  </main></UiCopy>;
 }

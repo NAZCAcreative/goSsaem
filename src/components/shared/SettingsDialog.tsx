@@ -1,4 +1,5 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
@@ -16,7 +17,7 @@ export function SettingsDialog() {
   useEffect(() => { dialog.current?.close(); }, [pathname]);
 
   return (
-    <>
+    <UiCopy><>
       <button type="button" disabled={!ready} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-surface-container-low" aria-label="설정" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
         <span className="material-symbols-outlined text-on-surface-variant" aria-hidden="true">settings</span>
       </button>
@@ -37,6 +38,6 @@ export function SettingsDialog() {
           </section>
         </div>
       </dialog>
-    </>
+    </></UiCopy>
   );
 }

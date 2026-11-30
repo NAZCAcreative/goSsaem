@@ -1,8 +1,10 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { SchoolBrand } from '@/components/shared/SchoolBrand';
+import { SchoolBrand, SchoolLogo } from '@/components/shared/SchoolBrand';
+import { SchoolLanguageSelect } from '@/components/school/SchoolUI';
 import { useState, useEffect } from 'react';
 import {
   ShieldCheck,
@@ -73,7 +75,7 @@ export function TeacherLanding() {
   };
 
   return (
-    <div className={styles.page}>
+    <UiCopy><div className={styles.page}>
       {/* 1. Header (must have data-landing-header to be visible) */}
       <header className={styles.headerWrap} data-landing-header>
         <div className={styles.header}>
@@ -106,7 +108,7 @@ export function TeacherLanding() {
           </nav>
 
           {/* Actions */}
-          <div className={styles.headerActions}>
+          <div className={styles.headerActions}><SchoolLanguageSelect />
             {isAdmin && (
               <Link
                 href="/admin"
@@ -491,7 +493,7 @@ export function TeacherLanding() {
       <footer className={styles.footer}>
         <div className={`${styles.container} ${styles.footerInner}`}>
           <div className="flex items-center gap-2">
-            <span className="font-bold text-secondary">Go Ssaem</span>
+            <SchoolLogo className="h-6 w-auto shrink-0" />
             <span>· 전 세계 한국어 학습자와 쌤을 잇는 플랫폼</span>
           </div>
 
@@ -503,6 +505,6 @@ export function TeacherLanding() {
           </div>
         </div>
       </footer>
-    </div>
+    </div></UiCopy>
   );
 }

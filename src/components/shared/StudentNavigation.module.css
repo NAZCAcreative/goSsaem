@@ -189,6 +189,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.accountFlag { display: inline-flex; --profile-flag-width: 22px; }
+.accountFlag:empty { display: none; }
 .discovery,
 .accountMenu {
   position: absolute;
@@ -416,7 +418,6 @@
   .header[data-school-navigation] .navigation, .header[data-school-navigation] .mobileSearch { display: none; }
 }
 @media (max-width: 900px) {
-  .header[data-school-navigation=service] .schoolLanguage { display: none; }
   .header[data-school-navigation=school] { background: var(--school-ivory); border-color: var(--school-line); }
   .header[data-school-navigation=school] .inner { min-height: 0; padding: 9px clamp(16px,4.5vw,76px); }
   .header[data-school-navigation=school] .navigation,

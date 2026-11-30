@@ -1,4 +1,5 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { useAlertState } from '@/components/shared/AlertDialog';
 
@@ -29,7 +30,7 @@ const GROUPS = [
 
 function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (checked: boolean) => void; label: string }) {
   return (
-    <button
+    <UiCopy><button
       type="button"
       role="switch"
       aria-checked={checked}
@@ -42,7 +43,7 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (che
       <span
         className={`h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${checked ? 'translate-x-5' : 'translate-x-0'}`}
       />
-    </button>
+    </button></UiCopy>
   );
 }
 
@@ -82,7 +83,7 @@ export default function NotificationSettingsPage() {
   };
 
   return (
-    <PageContent loading={loading}>
+    <UiCopy><PageContent loading={loading}>
     <div className="min-h-screen bg-background text-on-background selection:bg-primary-container selection:text-on-primary-container">
       <div className="w-full bg-surface shadow-sm">
         <div className="flex h-16 w-full items-center justify-between px-container-margin">
@@ -120,6 +121,6 @@ export default function NotificationSettingsPage() {
         </div>
       </main>
     </div>
-    </PageContent>
+    </PageContent></UiCopy>
   );
 }

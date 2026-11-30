@@ -1,3 +1,4 @@
+import { getUiLocale } from './i18n/locale';
 export const ADMIN_SECTIONS = [
   { id: 'dashboard', label: '운영 현황', icon: 'dashboard', group: '개요' },
   { id: 'members', label: '회원 관리', icon: 'manage_accounts', group: '회원' },
@@ -105,6 +106,13 @@ export const DETAIL_LABELS: Record<string, string> = {
   featured_rank: '메인 노출 순서', tag: '배너 태그', cta_label: '배너 버튼 문구', cta_href: '배너 버튼 링크', image_scene: '배너 배경 이미지',
 };
 
+// Keep member names, descriptions and correspondence exactly as submitted.
+export const adminAuthoredFields = new Set([
+  'account_holder', 'actor_name', 'admin_note', 'bio', 'body', 'code', 'description',
+  'email', 'feedback', 'headline', 'internal_note', 'name', 'note', 'reason',
+  'requester_name', 'response', 'student_name', 'teacher_name', 'teacher_reply', 'text', 'title',
+]);
+
 export function adminDisplay(key: string, value: unknown, row: Record<string, unknown> = {}): string {
   if (key === 'payment_environment') return value === 'test' ? '테스트 · 실제 청구 없음' : value === 'live' ? '실결제' : '—';
   if (value === null || value === undefined || value === '') return '—';
@@ -119,10 +127,10 @@ export function adminDisplay(key: string, value: unknown, row: Record<string, un
   if (typeof value === 'object') return '상세 내역';
   if (/_at$/.test(key)) {
     const date = new Date(String(value));
-    return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+    return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString(getUiLocale(), { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
   }
   if (['amount', 'price', 'gross_amount', 'platform_fee', 'net_amount', 'min_order_amount'].includes(key)) {
-    return `${Number(value).toLocaleString('ko-KR')} ${String(row.currency || 'KRW')}`;
+    return `${Number(value).toLocaleString(getUiLocale())} ${String(row.currency || 'KRW')}`;
   }
   if (key === 'discount_value') return `${Number(value).toLocaleString()}${row.discount_type === 'percent' ? '%' : '원'}`;
   if (['status', 'review_status', 'requester_role', 'kind', 'category', 'action', 'role', 'active_role', 'type', 'korean_level', 'method', 'discount_type', 'image_scene'].includes(key)) return STATUS_LABELS[String(value)] || String(value);

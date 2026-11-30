@@ -1,4 +1,6 @@
 'use client';
+import { useUiLanguage } from '@/lib/i18n/language';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { showError } from '@/components/shared/AlertDialog';
 
@@ -25,11 +27,12 @@ const STATUS_OPTIONS: { label: string; value: AttendanceStatus }[] = [
   { label: '결석', value: 'absent' },
 ];
 
-function formatSessionDate(iso: string) {
-  return new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'long', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' });
+function formatSessionDate(iso: string, locale: string) {
+  return new Date(iso).toLocaleString(locale, { timeZone: 'Asia/Seoul', year: 'numeric', month: 'long', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
 function TeacherAttendanceContent() {
+  const { lang, t } = useUiLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
   const user = useAuthStore((s) => s.user);
@@ -116,12 +119,12 @@ function TeacherAttendanceContent() {
 
   if (sessions.length === 0 || !currentSession) {
     return (
-      <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col items-center justify-center gap-4 bg-background px-container-margin text-center">
+      <UiCopy><main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col items-center justify-center gap-4 bg-background px-container-margin text-center">
         <p className="font-headline-md text-headline-md text-on-surface">출석을 관리할 수업이 없습니다</p>
         <Link href="/teacher/lessons" className="rounded-lg bg-primary px-6 py-3 font-label-lg text-on-primary">
           수업관리로 돌아가기
         </Link>
-      </main>
+      </main></UiCopy>
     );
   }
 
@@ -130,7 +133,7 @@ function TeacherAttendanceContent() {
     .filter((stat): stat is StudentAttendanceStat => Boolean(stat));
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-5xl bg-background px-container-margin pb-32 pt-stack-lg font-body-md text-on-surface">
+    <UiCopy><main className="mx-auto min-h-screen w-full max-w-5xl bg-background px-container-margin pb-32 pt-stack-lg font-body-md text-on-surface">
       <section className="mb-6 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Link href="/teacher/lessons" className="rounded-lg p-2 transition-colors hover:bg-surface-container-high active:scale-[0.98]" aria-label="뒤로가기">
@@ -151,7 +154,7 @@ function TeacherAttendanceContent() {
             </div>
             <div className="flex flex-col items-end">
               <span className="text-lg font-bold text-secondary">
-                {currentSession.enrolledCount}/{currentSession.capacity}명
+                {t(`${currentSession.enrolledCount}/${currentSession.capacity} students`, `${currentSession.enrolledCount}/${currentSession.capacity}명`)}
               </span>
               <span className="text-xs text-outline">수강 인원</span>
             </div>
@@ -169,7 +172,7 @@ function TeacherAttendanceContent() {
             </button>
             <div className="flex items-center gap-2">
               <span className="material-symbols-outlined text-xl font-bold text-primary">calendar_today</span>
-              <span className="font-body-md text-body-md font-bold text-on-surface">{formatSessionDate(currentSession.scheduledAt)}</span>
+              <span className="font-body-md text-body-md font-bold text-on-surface">{formatSessionDate(currentSession.scheduledAt, lang)}</span>
             </div>
             <button
               type="button"
@@ -209,7 +212,7 @@ function TeacherAttendanceContent() {
 
                   <div className="mb-2 flex items-end justify-between">
                     <span className="font-label-sm text-label-sm text-on-surface-variant">
-                      {stat.present}/{stat.total}회 참여
+                      {t(`${stat.present}/${stat.total} attended`, `${stat.present}/${stat.total}회 참여`)}
                     </span>
                     <span className="font-headline-md text-headline-md text-primary">{rate}%</span>
                   </div>
@@ -234,7 +237,7 @@ function TeacherAttendanceContent() {
             <article key={student.enrollmentId} className="flex flex-col gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3">
                 <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-fixed font-bold text-primary">{student.studentName.slice(0, 1)}</div>
-                <span className="font-bold text-on-surface">{student.studentName}</span>
+                <span translate="no" className="font-bold text-on-surface">{student.studentName}</span>
               </div>
               <div className="grid grid-cols-3 gap-2 sm:flex">
                 {STATUS_OPTIONS.map((option) => (
@@ -262,7 +265,7 @@ function TeacherAttendanceContent() {
           {saving ? '저장 중...' : '출석 완료 저장'}
         </button>
       </div>
-    </main>
+    </main></UiCopy>
   );
 }
 

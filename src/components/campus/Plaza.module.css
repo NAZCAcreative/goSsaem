@@ -11,8 +11,6 @@
 .app button, .app a { -webkit-tap-highlight-color: transparent; }
 .app button:not(:disabled), .app a { cursor: pointer; }
 .top { height: 68px; flex: none; padding: 0 clamp(14px,1.5vw,28px); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 15px; border-bottom: 1px solid var(--line); background: var(--paper); }
-.top :global(.school-brand strong) { font-size: 1.33rem; }
-.top :global(.school-crest) { width: 40px; height: 43px; }
 .brandGroup { display: flex; align-items: center; gap: clamp(10px,1.5vw,24px); }
 .heading, .headerTools, .avatarButton, .playerCard, .mapTools, .actionBar, .actionButtons, .sectionHead, .dialogHead { display: flex; align-items: center; }
 .heading { gap: 10px; }
@@ -44,15 +42,14 @@
 .footShadow { position: absolute; left: -34px; top: -8px; width: 76px; height: 18px; border-radius: 50%; background: radial-gradient(ellipse, #4d512b83, #5c642d32 55%, transparent 73%); }
 .figure { width: 134px; height: 167.5px; position: absolute; bottom: 0; left: -67px; }
 .sprite { width: 100%; height: 100%; max-width: none; transform-origin: 50% 98%; }
-.actor[data-motion=walk] .sprite { animation: walkBob .31s ease-in-out infinite alternate; }
-.actor[data-motion=wave] .sprite { animation: waveTilt .39s ease-in-out infinite alternate; }
-@keyframes walkBob { from { transform: translateY(0) rotate(-1deg); } to { transform: translateY(-3px) rotate(1deg); } }
-@keyframes waveTilt { to { transform: rotate(-3deg); } }
-.nameStack { position: absolute; bottom: calc(100% - 1px); left: 50%; transform: translateX(-50%); display: grid; justify-items: center; gap: 7px; }
-.actor[data-motion=sit] .nameStack { bottom: calc(100% - 32.11px); }
+.nameStack { position: absolute; bottom: calc(100% - var(--crown-inset, 4%) + 8px); left: 50%; transform: translateX(-50%); display: grid; justify-items: center; gap: 7px; }
 .actor[data-motion=sit] .footShadow { left: -43px; width: 87px; height: 16px; }
 .nameTag, .sampleTag, .bubble { width: max-content; max-width: 214px; padding: 3px 13px; border-radius: 18px; background: #1f513e; color: white; font: 800 18px/1.35 system-ui,sans-serif; text-align: center; box-shadow: 0 2px 5px #405a2c2e; overflow-wrap: anywhere; }
 .sampleTag { background: #fffbed; color: var(--ink); }
+.app[data-names='hidden'] .nameTag, .app[data-names='hidden'] .sampleTag { visibility: hidden; }
+.nameTag { display: inline-flex; gap: 8px; align-items: center; justify-content: center; max-width: 285px; --profile-flag-width: 31px; }
+.nickname { min-width: 0; overflow-wrap: anywhere; }
+.nameTag > [data-profile-flag] { flex: none; }
 .sampleTag small { margin-inline-start: 7px; color: #657352; font-size: 13px; }
 .bubble { position: relative; max-width: min(214px,var(--speech-width,214px)); background: #fffcf2; color: var(--ink); padding: 7px 16px; font-size: 20px; }
 .bubble::after { content: ''; position: absolute; bottom: -5px; left: clamp(10px,calc(50% - var(--speech-shift,0px) - 5px),calc(100% - 20px)); width: 10px; height: 10px; transform: rotate(45deg); background: inherit; }
@@ -67,7 +64,7 @@
 .playerCard { left: 15px; top: 15px; gap: 9px; padding: 7px 14px 7px 7px; border-radius: 15px; max-width: 70%; pointer-events: none; }
 .cardPortrait { width: 43px; height: 43px; }
 .playerCard strong, .playerCard small { display: block; }
-.playerCard strong { font-weight: 800; font-size: .98rem; }
+.playerCard strong { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-weight: 800; font-size: .98rem; --profile-flag-width: 25px; }
 .walkHint { position: absolute; top: 15px; right: 15px; display: flex; align-items: center; gap: 6px; padding: 7px 11px; background: #fffaf0ee; border-radius: 18px; font-size: .74rem; font-weight: 650; pointer-events: none; transition: opacity .25s; }
 .walkHint svg { color: #a58044; }
 .walkHint span { font-weight: 500; color: var(--muted); }
@@ -123,7 +120,6 @@
 .instructions p { display: flex; gap: 10px; font-size: .9rem; }
 .instructions svg { flex: none; color: #687b60; width: 19px; }
 .instructions small { display: block; margin-top: 3px; color: var(--muted); }
-.wardrobe p { margin: 16px 0 8px; font-weight: 700; }
 .guide .placeList { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .guide .place { gap: 6px; padding: 5px; }
 .guide .place > svg { display: none; }
@@ -131,12 +127,15 @@
 .guide .place small { font-size: .61rem; }
 .guide .cafeThumb, .guide .classThumb { width: 34px; height: 37px; }
 .guide .meta { margin-bottom: 8px; }
-.dialog[data-sheet="내 아바타"] { width: min(550px,calc(100% - 22px)); }
-.wardrobe .previewNote { margin: 12px 0 9px; font-size: .78rem; color: var(--muted); font-weight: 500; }
-.previewNote small { display: inline; font-size: .7rem; }
-.wardrobeActions { display: flex; gap: 8px; position: sticky; bottom: 0; z-index: 2; padding-block: 7px 3px; background: var(--paper); }
-.wardrobeActions button { min-height: 41px; padding: 8px 15px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line); border-radius: 11px; font-weight: 700; }
-.wardrobeActions button:last-child { flex: 1; background: var(--pine); color: white; }
+.dialog[data-sheet="내 아바타"] { width: min(860px,calc(100% - 28px)); height: min(590px,91dvh); max-height: 91dvh; overflow: hidden; }
+.dialog[data-sheet="내 아바타"] .dialogInner { height: 100%; display: flex; flex-direction: column; }
+.dialog[data-sheet="내 아바타"] .dialogHead { flex: none; margin-bottom: 10px; }
+.wardrobe { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.wardrobeActions { display: flex; align-items: center; gap: 8px; flex: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.wardrobe .previewNote { margin-right: auto; font-size: .78rem; color: var(--muted); }
+.wardrobe .previewNote[role=alert] { color: #944b40; }
+.wardrobeActions button { min-height: 44px; padding: 8px 15px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line); border-radius: 11px; font-weight: 700; white-space: nowrap; }
+.wardrobeActions button:last-child { background: var(--pine); color: white; }
 .wardrobeActions button:disabled { opacity: .6; }
 .chatSheet { display: flex; flex-direction: column; min-height: 0; height: min(560px,calc(79dvh - 65px)); }
 @media (min-width: 901px) {
@@ -170,8 +169,8 @@
 }
 @container plaza (max-width: 575px) {
   .top { height: 59px; grid-template-columns: auto 1fr auto; gap: 10px; padding: 0 10px; }
-  .top :global(.school-brand > span:last-child) { display: none; }
-  .top :global(.school-crest) { width: 33px; height: 36px; }
+  .top :global(.school-brand) { width: 44px; justify-content: center; }
+  .top :global(.school-brand img) { width: 36px; height: 36px; object-fit: cover; object-position: left; }
   .headingIcon { display: none; }
   .heading h1 { font-size: .94rem; }
   .heading small { font-size: .68rem; }
@@ -200,6 +199,15 @@
   .liveStatus { padding: 0; font-size: 0; background: transparent; }
   .heading { gap: 5px; }
   .dialog { width: 100%; max-height: 83dvh; margin: auto auto 0; border-radius: 20px 20px 0 0; }
-  .dialog[data-sheet="내 아바타"] { width: 100%; }
+  .dialog[data-sheet="내 아바타"] { width: 100%; max-width: 100%; height: min(760px,94dvh); max-height: 94dvh; }
+  .dialog[data-sheet="내 아바타"] .dialogInner { padding: 10px 12px max(10px,env(safe-area-inset-bottom)); }
+  .wardrobeActions { gap: 6px; margin-top: 6px; padding-top: 6px; }
+  .wardrobeActions button { padding-inline: 11px; font-size: .82rem; }
+  .wardrobe .previewNote { font-size: .69rem; max-width: 19ch; }
   .dialogInner { padding-bottom: max(18px,env(safe-area-inset-bottom)); }
+}
+@container plaza (max-width: 374px) {
+  .top { gap: 6px; }
+  .avatarButton { width: 40px; justify-content: center; padding: 0; }
+  .avatarButton > span:last-child { @apply sr-only; }
 }

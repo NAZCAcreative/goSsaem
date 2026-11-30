@@ -1,4 +1,5 @@
 "use client";
+import { UiCopy } from '@/lib/i18n/UiCopy';
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useAuthStore } from "@/stores/auth-store";
@@ -53,7 +54,7 @@ export function StudentFeedbackList({ studentId }: { studentId: string }) {
     };
   }, [teacherId, studentId, page, revision]);
   return (
-    <section className="mt-6 space-y-4">
+    <UiCopy><section className="mt-6 space-y-4">
       <h2 className="text-xl font-bold">수업별 공개 피드백</h2>
       {loading ? (
         <p role="status">완료 수업을 불러오는 중…</p>
@@ -73,7 +74,7 @@ export function StudentFeedbackList({ studentId }: { studentId: string }) {
           {rows.map((row) => (
             <details key={row.id} className="rounded-xl border bg-white p-4">
               <summary className="cursor-pointer py-2 text-sm font-semibold">
-                {row.title} · {formatLessonTime(row.at)}
+                <span translate="no">{row.title}</span> · {formatLessonTime(row.at)}
               </summary>
               <LessonFeedback enrollmentId={row.id} teacher />
             </details>
@@ -97,6 +98,6 @@ export function StudentFeedbackList({ studentId }: { studentId: string }) {
           </div>
         </>
       )}
-    </section>
+    </section></UiCopy>
   );
 }

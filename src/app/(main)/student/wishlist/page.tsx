@@ -1,4 +1,5 @@
 'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { showError } from '@/components/shared/AlertDialog';
 
@@ -53,7 +54,7 @@ export default function WishlistPage() {
   };
 
   return (
-    <PageContent loading={loading}>
+    <UiCopy><PageContent loading={loading}>
     <div className="min-h-screen bg-surface pb-24 text-on-surface antialiased">
       <div className="sticky top-0 z-40 flex w-full items-center justify-between bg-surface px-container-margin py-4 shadow-sm">
         <Link href="/student/profile" className="flex items-center justify-center rounded-lg p-2 text-primary transition-colors hover:bg-surface-container-high active:scale-[0.98]" aria-label="뒤로가기">
@@ -96,7 +97,7 @@ export default function WishlistPage() {
                     </span>
                   </button>
                 </div>
-                {teacher.headline && <p className="mb-2 font-label-sm text-label-sm text-on-surface-variant">{teacher.headline}</p>}
+                {teacher.headline && <p translate="no" className="mb-2 font-label-sm text-label-sm text-on-surface-variant">{teacher.headline}</p>}
                 <div className="mb-3 flex items-center justify-center gap-1 md:justify-start">
                   <span className="material-symbols-outlined text-[16px] text-yellow-400" style={{ fontVariationSettings: "'FILL' 1" }}>
                     star
@@ -122,6 +123,6 @@ export default function WishlistPage() {
         ))}
       </main>
     </div>
-    </PageContent>
+    </PageContent></UiCopy>
   );
 }
