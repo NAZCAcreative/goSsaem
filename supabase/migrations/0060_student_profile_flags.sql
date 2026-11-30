@@ -1,5 +1,23 @@
 begin;
 
+-- Some hosted installations have teacher workspace migrations through 0059 but
+-- have not enabled the broader account-operations release. Install only its
+-- owner-readable preferences table so that the campus has the same foundation.
+do $$
+begin
+  if to_regclass('public.account_preferences') is null then
+    create table public.account_preferences (
+      user_id uuid primary key references public.profiles(id) on delete cascade,
+      time_zone text not null default 'Asia/Seoul',
+      updated_at timestamptz not null default now()
+    );
+    alter table public.account_preferences enable row level security;
+    revoke all on public.account_preferences from public,anon,authenticated;
+    grant select on public.account_preferences to authenticated;
+    create policy account_preferences_own on public.account_preferences for select using(user_id=auth.uid());
+  end if;
+end $$;
+
 -- Only the chosen public badge goes on the publicly readable profile. The
 -- remembered country stays behind the existing owner-only preferences policy.
 create domain public.student_flag_code as text check (

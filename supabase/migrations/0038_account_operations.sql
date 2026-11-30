@@ -1,5 +1,6 @@
 begin;
-create table public.account_preferences (
+-- The campus release can install this shared preferences table on its own.
+create table if not exists public.account_preferences (
   user_id uuid primary key references public.profiles(id) on delete cascade,
   time_zone text not null default 'Asia/Seoul',updated_at timestamptz not null default now()
 );
@@ -19,7 +20,15 @@ alter table public.policy_acceptances enable row level security;
 alter table public.account_closure_requests enable row level security;
 revoke all on public.account_preferences,public.policy_acceptances,public.account_closure_requests from public,anon,authenticated;
 grant select on public.account_preferences,public.policy_acceptances,public.account_closure_requests to authenticated;
-create policy account_preferences_own on public.account_preferences for select using(user_id=auth.uid());
+do $$
+begin
+  if not exists (
+    select 1 from pg_catalog.pg_policy
+    where polrelid='public.account_preferences'::regclass and polname='account_preferences_own'
+  ) then
+    create policy account_preferences_own on public.account_preferences for select using(user_id=auth.uid());
+  end if;
+end $$;
 create policy policy_acceptances_own on public.policy_acceptances for select using(user_id=auth.uid());
 create policy account_closure_own on public.account_closure_requests for select using(user_id=auth.uid() or public.admin_is_authorized());
 create function public.save_account_preferences(p_time_zone text) returns void language plpgsql security definer set search_path='' as $$
