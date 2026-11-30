@@ -62,7 +62,7 @@ function SheetDialog({ title, children, onClose }: { title: string; children: Re
   </dialog></UiCopy>;
 }
 
-export function Plaza({ student, home, fitting, wardrobe = false, greet = false }: { student: SchoolStudent; home: string; fitting: boolean; wardrobe?: boolean; greet?:boolean }) {
+export function Plaza({ student, hosted, home, fitting, wardrobe = false, greet = false }: { student: SchoolStudent; hosted: boolean; home: string; fitting: boolean; wardrobe?: boolean; greet?:boolean }) {
   const app = useRef<HTMLDivElement>(null);
   const [narrow, setNarrow] = useState(false);
   const controller = useRef<PlazaController | null>(null);
@@ -80,7 +80,7 @@ export function Plaza({ student, home, fitting, wardrobe = false, greet = false 
   const speechTimer = useRef<ReturnType<typeof setTimeout>>(), hintTimer = useRef<ReturnType<typeof setTimeout>>();
   const placeAt = useCallback((pose: PlazaPose) => { controller.current?.placeAt(pose); }, []);
   const sound = usePlazaChatSound();
-  const room = usePlazaRoom(student.id, placeAt, sound.play);
+  const room = usePlazaRoom(student.id, placeAt, sound.play, hosted);
   const greeted=useRef(false);
   useEffect(()=>{
     if(greet && !wardrobe && !greeted.current && room.status==='online' && controller.current) {

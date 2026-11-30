@@ -48,7 +48,8 @@ function RemoteActor({ peer, onMove }: { peer: PlazaPeer; onMove: () => void }) 
     const el = anchor.current!, start = { ...shown.current }, received = performance.now();
     const previous = clock.current;
     const travel = Math.hypot(start.x - x, start.y - y);
-    const duration = previous.received && travel < 250 ? Math.min(180, Math.max(65, received - previous.received)) : 0;
+    const maxInterval = previous.motion === 'walk' && motion === 'walk' ? 500 : 180;
+    const duration = previous.received && travel < 250 ? Math.min(maxInterval, Math.max(65, received - previous.received)) : 0;
     const motionSince = previous.motion === motion && previous.motionSince ? previous.motionSince : received;
     clock.current = { received, motion, motionSince };
     let raf = 0;

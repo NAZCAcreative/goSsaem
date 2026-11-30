@@ -160,3 +160,9 @@ node tests/campus-v2.browser.cjs
 앉기 추가 후 기존 소셜 시나리오 12개를 09:50 KST에, 지도 회귀를 09:51 KST에 다시 통과했다. 두 화면 모두 카페 (1234, 653)와 교실 (705, 455)에 도착하고 학생 대시보드로 돌아왔다. 두 검수의 브라우저·HTTP 오류는 0건이었다. 같은 검수를 다시 실행할 때 PowerShell에서 `$env:CAMPUS_EVIDENCE_DIR='.tmp/seat-regression'`을 지정하면 이전 캡처를 보존할 수 있다. [최종 개발 검증 기록](campus-evidence/development-checks.json)
 
 다음 작업은 `cafe` 문턱에서 서버가 방 이동을 승인하도록 연결하고, Hana가 광장의 Ken에게서 사라져 카페의 Mina에게 나타나는 한 경로를 검증하는 것이다.
+
+## 운영 분수 광장
+
+학생은 대시보드의 **Enter campus** 또는 `/student/campus/plaza`로 입장한다. 운영 브라우저는 학생 세션으로 Supabase의 `campus_plaza` 함수를 호출한다. 이 함수가 20명 정원, 접속과 퇴장, 위치, 채팅을 관리하고 프로필과 옷장에서 확정된 외형을 읽는다. 학생이 같은 계정으로 탭을 여러 개 열어도 자리는 하나만 차지한다. 연결이 끊긴 세션은 마지막 갱신 후 75초가 지나면 정원에서 빠진다.
+
+운영 모드의 독립 Next 서버 두 개와 별도 Chrome 두 개를 사용해 이동·인사, 채팅, 재접속, 국기·닉네임 변경, 개인 착장 저장과 퇴장을 재현했다. 저장 전 옷장 미리보기는 상대 학생에게 보이지 않았다. [브라우저 검증 기록](campus-evidence/ken-picnic-v2/hosted-plaza.json) · [공유 광장 마이그레이션](../supabase/migrations/0066_hosted_campus_plaza.sql)

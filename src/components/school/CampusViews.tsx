@@ -12,33 +12,33 @@ import { ProfileFlag } from '@/components/shared/ProfileFlag';
 import { SchoolIdentityBoundary } from './SchoolIdentityBoundary';
 import styles from './Workspace.module.css';
 
-export function CampusRoomCard({ room, preview }: { room: CampusRoom; preview: boolean }) {
+export function CampusRoomCard({ room, preview, plazaOpen }: { room: CampusRoom; preview: boolean; plazaOpen: boolean }) {
   const { t } = useSchoolLanguage();
   const title = t(room.name, room.ko);
   return <UiCopy><article className={styles.roomCard}>
-    <div className={styles.roomArt}><Image src={room.id === 'plaza' && preview ? '/campus/illustrations/plaza-postcard.webp' : '/campus/rooms/' + room.id + '.webp'} alt="" fill sizes="(max-width: 600px) 95vw, (max-width: 1180px) 45vw, 320px" /></div>
+    <div className={styles.roomArt}><Image src={room.id === 'plaza' && plazaOpen ? '/campus/illustrations/plaza-postcard.webp' : '/campus/rooms/' + room.id + '.webp'} alt="" fill sizes="(max-width: 600px) 95vw, (max-width: 1180px) 45vw, 320px" /></div>
     <div className={styles.roomBody}>
       <p className={styles.eyebrow}>{t(room.category[0], room.category[1])}</p>
       <h2>{title}</h2><p className={styles.description}>{t(room.description[0], room.description[1])}</p>
-      <div className={styles.roomMeta}><span><Users size={15} aria-hidden />{t('Capacity', room.id === 'plaza' && preview ? '정원' : '예정 정원')} {room.capacity}</span>
-        <CampusEntranceButton room={room.id} available={preview} className={styles.textLink} label={t('Preview ' + room.name, room.ko + ' 미리보기')} />
+      <div className={styles.roomMeta}><span><Users size={15} aria-hidden />{t('Capacity', room.id === 'plaza' && plazaOpen ? '정원' : '예정 정원')} {room.capacity}</span>
+        {room.id === 'plaza' && plazaOpen && !preview ? <Link href="/student/campus/plaza" className={styles.textLink}>{t('Enter plaza', '광장 입장')}</Link> : <CampusEntranceButton room={room.id} available={preview} className={styles.textLink} label={t('Preview ' + room.name, room.ko + ' 미리보기')} />}
       </div>
     </div>
   </article></UiCopy>;
 }
 
-export function CampusDirectory({ preview }: { preview: boolean }) {
+export function CampusDirectory({ preview, plazaOpen }: { preview: boolean; plazaOpen: boolean }) {
   const { t } = useSchoolLanguage();
   return <UiCopy><main className={styles.sections}>
     <header className={styles.directoryHero}>
       <div><p className={styles.eyebrow}><MapPin size={15} aria-hidden />{t('Campus directory', '학교 공간 안내')}</p>
         <h1>{t('Virtual Campus', '가상 캠퍼스')}</h1>
-        <p>{preview ? t('Meet classmates in Campus Plaza, or explore the illustrations of our other school spaces.', '캠퍼스 광장에서 친구를 만나거나 다른 학교 공간의 그림을 둘러보세요.') : t('Explore six spaces around our school. The capacities below are planned limits for future live rooms.', '학교의 여섯 공간을 둘러보세요. 정원은 향후 실시간 공간을 위해 계획한 인원이에요.')}</p>
-        {preview && <Link href="/student/campus/plaza" prefetch={false} className={styles.pill}><MapPin size={17} aria-hidden />{t('Enter campus', '캠퍼스 입장')}</Link>}
+        <p>{plazaOpen ? t('Meet classmates in Campus Plaza, or explore the illustrations of our other school spaces.', '캠퍼스 광장에서 친구를 만나거나 다른 학교 공간의 그림을 둘러보세요.') : t('Explore six spaces around our school. The capacities below are planned limits for future live rooms.', '학교의 여섯 공간을 둘러보세요. 정원은 향후 실시간 공간을 위해 계획한 인원이에요.')}</p>
+        {plazaOpen && <Link href="/student/campus/plaza" prefetch={false} className={styles.pill}><MapPin size={17} aria-hidden />{t('Enter campus', '캠퍼스 입장')}</Link>}
       </div>
       <div className={styles.directoryMap} aria-hidden="true" />
     </header>
-    <div className={styles.roomGrid}>{campusRooms.map(room => <CampusRoomCard key={room.id} room={room} preview={preview} />)}</div>
+    <div className={styles.roomGrid}>{campusRooms.map(room => <CampusRoomCard key={room.id} room={room} preview={preview} plazaOpen={plazaOpen} />)}</div>
   </main></UiCopy>;
 }
 

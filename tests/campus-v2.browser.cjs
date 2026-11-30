@@ -312,14 +312,17 @@ async function verifyBrowser(browser) {
     if (process.argv.includes('--repeat-entry')) await verifyRepeatedEntry(browser);
     else await verifyBrowser(browser);
     if (!development) {
-      // Even a locally preview-enabled bundle must deny this route on a production host.
+      // The static playground remains a preview. The live plaza requires a student.
       const guardPort = 33854;
       const productionHost = await openApp(guardPort, 'production');
       try {
-        for (const route of ['/student/campus/preview', '/student/campus/plaza']) {
-          const denied = await fetch('http://localhost:' + guardPort + route);
-          assert.equal(denied.status, 404, route + ' is a development feature');
-        }
+        const base = 'http://localhost:' + guardPort;
+        assert.equal((await fetch(base + '/student/campus/preview')).status, 404);
+        const guest = await fetch(base + '/student/campus/plaza', { redirect: 'manual' });
+        assert.equal(guest.status, 307);
+        const login = new URL(guest.headers.get('location'), base);
+        assert.equal(login.pathname, '/login');
+        assert.equal(login.searchParams.get('next'), '/student/campus/plaza');
       } finally {
         productionHost.kill();
       }

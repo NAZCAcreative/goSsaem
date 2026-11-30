@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { roleAuthNext, teacherLoginNext } from '@/lib/auth-redirect';
-import { allowCampusPreviewOnServer, schoolEnabled, isSchoolWorkspacePath } from '@/lib/school-flags';
+import { allowCampusPreviewOnServer, campusPlazaBackend, schoolEnabled, isSchoolWorkspacePath } from '@/lib/school-flags';
 
 // 로그인 없이 접근 가능한 라우트. 그 외 /student/*, /teacher/*, 알림 등은 전부 로그인이 필요하다.
 const PUBLIC_EXACT_PATHS = new Set(['/', '/student', '/student/home', '/teacher', '/login', '/onboarding', '/register', '/signup', '/support', '/student/search', '/student/teachers', '/forgot-password', '/reset-password', '/verify-email', '/guide', '/faq', '/teach', '/robots.txt', '/sitemap.xml']);
@@ -17,8 +17,8 @@ export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   if (isSchoolWorkspacePath(pathname)) {
     // Return the actual HTTP status before App Router can stream a 200 shell.
-    const developmentMap = pathname === '/student/campus/preview' || pathname === '/student/campus/plaza';
-    if (!schoolEnabled || (developmentMap && !allowCampusPreviewOnServer())) {
+    if (!schoolEnabled || (pathname === '/student/campus/preview' && !allowCampusPreviewOnServer()) ||
+        (pathname === '/student/campus/plaza' && !campusPlazaBackend())) {
       return new NextResponse('Not found', { status: 404, headers: { 'Cache-Control': 'private, no-store' } });
     }
     if (pathname === '/student/campus/preview') {
@@ -104,5 +104,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|campus/avatars/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'],
 };

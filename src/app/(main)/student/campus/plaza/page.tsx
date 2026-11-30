@@ -2,7 +2,7 @@ import { localizedMetadata } from '@/lib/i18n/server';
 import { notFound, redirect } from 'next/navigation';
 import { SchoolIdentityBoundary } from '@/components/school/SchoolIdentityBoundary';
 import { Plaza } from '@/components/campus/Plaza';
-import { allowCampusPreviewOnServer } from '@/lib/school-flags';
+import { campusPlazaBackend } from '@/lib/school-flags';
 import { readSchoolIdentity } from '@/lib/school-identity';
 import { WorkspaceAuthIssue } from '@/components/school/WorkspaceDashboard';
 
@@ -14,7 +14,8 @@ export async function generateMetadata() {
 export default async function PlazaPage({ searchParams }: {
   searchParams: Promise<{ fitting?: string; from?: string; wardrobe?: string; greeting?:string }>;
 }) {
-  if (!allowCampusPreviewOnServer()) notFound();
+  const backend = campusPlazaBackend();
+  if (!backend) notFound();
   const identity = await readSchoolIdentity();
   if (identity.kind === 'error') return <WorkspaceAuthIssue />;
   const { fitting, from, wardrobe, greeting } = await searchParams;
@@ -24,6 +25,6 @@ export default async function PlazaPage({ searchParams }: {
   }
   const home = from === 'home' ? '/student/home' : from === 'student' ? '/student' : '/student/dashboard';
   return <SchoolIdentityBoundary owner={identity.student.id}>
-    <Plaza key={identity.student.id} student={identity.student} home={home} fitting={fitting === '1'} wardrobe={wardrobe === '1'} greet={greeting==='1'} />
+    <Plaza key={identity.student.id} student={identity.student} hosted={backend === 'supabase'} home={home} fitting={fitting === '1'} wardrobe={wardrobe === '1'} greet={greeting==='1'} />
   </SchoolIdentityBoundary>;
 }

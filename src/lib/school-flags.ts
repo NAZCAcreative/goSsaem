@@ -1,6 +1,15 @@
 export const schoolEnabled = process.env.NEXT_PUBLIC_SCHOOL_V2 !== 'false';
 export const campusPreviewRequested = schoolEnabled && process.env.NEXT_PUBLIC_CAMPUS_PREVIEW === 'true';
 
+export function campusPlazaBackend(): 'supabase' | 'local' | null {
+  if (!schoolEnabled) return null;
+  const stage = process.env.VERCEL_ENV || process.env.NEXT_PUBLIC_VERCEL_ENV || process.env.NODE_ENV;
+  if (stage === 'production' || (stage === 'preview' && campusPreviewRequested)) {
+    return process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ? 'supabase' : null;
+  }
+  return allowCampusPreviewOnServer() ? 'local' : null;
+}
+
 /** Read the hosting environment on the server, including when the public Vercel variables are disabled. */
 export function allowCampusPreviewOnServer() {
   if (!campusPreviewRequested) return false;

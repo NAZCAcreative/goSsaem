@@ -3,11 +3,8 @@ import type { SchoolStudent } from '@/lib/school-identity';
 import { readAvatarLook, plazaMotions, type AvatarLook, type EquippedAvatar, type PlazaPose } from './plaza-avatar';
 import { openPlazaDatabase } from './plaza-database';
 import { FITTING_SPOT, SPAWN, walkable } from './plaza-map';
-import { CHAT_HISTORY, CHAT_LENGTH, PLAZA_CAPACITY, type PlazaEvent, type PlazaMember } from './plaza-protocol';
-
-export function isPlazaToken(value: unknown): value is string {
-  return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
-}
+import { CHAT_HISTORY, CHAT_LENGTH, PLAZA_CAPACITY, isPlazaToken, type PlazaEvent, type PlazaMember } from './plaza-protocol';
+export { isPlazaToken } from './plaza-protocol';
 
 type Connection = {
   id: string; session: string; sequence: number; seen: number;

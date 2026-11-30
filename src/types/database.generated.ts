@@ -526,6 +526,81 @@ Update: {
 };
 Relationships: [{foreignKeyName:"campus_coin_ledger_student_id_fkey";columns:["student_id"];isOneToOne:false;referencedRelation:"campus_wallets";referencedColumns:["student_id"]}];
 };
+"campus_plaza_members": {
+Row: {
+"student_id": string;
+"x": number;
+"y": number;
+"facing": string;
+"motion": string;
+};
+Insert: {
+"student_id": string;
+"x": number;
+"y": number;
+"facing"?: string;
+"motion"?: string;
+};
+Update: {
+"student_id"?: string;
+"x"?: number;
+"y"?: number;
+"facing"?: string;
+"motion"?: string;
+};
+Relationships: [{foreignKeyName:"campus_plaza_members_student_id_fkey";columns:["student_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]}];
+};
+"campus_plaza_messages": {
+Row: {
+"id": number;
+"student_id": string;
+"nonce": string;
+"name": string;
+"body": string;
+"sent_at": string;
+};
+Insert: {
+"id"?: number;
+"student_id": string;
+"nonce": string;
+"name": string;
+"body": string;
+"sent_at"?: string;
+};
+Update: {
+"id"?: number;
+"student_id"?: string;
+"nonce"?: string;
+"name"?: string;
+"body"?: string;
+"sent_at"?: string;
+};
+Relationships: [{foreignKeyName:"campus_plaza_messages_student_id_fkey";columns:["student_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]}];
+};
+"campus_plaza_sessions": {
+Row: {
+"student_id": string;
+"client_id": string;
+"session_id": string;
+"sequence": number;
+"seen_at": string;
+};
+Insert: {
+"student_id": string;
+"client_id": string;
+"session_id"?: string;
+"sequence"?: number;
+"seen_at"?: string;
+};
+Update: {
+"student_id"?: string;
+"client_id"?: string;
+"session_id"?: string;
+"sequence"?: number;
+"seen_at"?: string;
+};
+Relationships: [{foreignKeyName:"campus_plaza_sessions_student_id_fkey";columns:["student_id"];isOneToOne:false;referencedRelation:"campus_plaza_members";referencedColumns:["student_id"]}];
+};
 "campus_wallets": {
 Row: {
 "student_id": string;
@@ -2051,6 +2126,11 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "avatar_product_json": {Args: {"p": string | null}; Returns: Json};
 "avatar_trade": {Args: {"p_action": string | null;"p_target": string | null;"p_request": string | null;"p_price"?: number | null}; Returns: Json};
 "begin_payment_confirmation": {Args: {"p_order": string | null;"p_key": string | null}; Returns: Json};
+"campus_plaza": {Args: {"p_client": string | null;"p_session": string | null;"p_action": Json | null}; Returns: Json};
+"campus_plaza_inside": {Args: {"x": number | null;"y": number | null;"outline": (string)[] | null}; Returns: boolean};
+"campus_plaza_message_json": {Args: {"m": string | null}; Returns: Json};
+"campus_plaza_snapshot": {Args: {"token": string | null;"cutoff": string | null;"after_id": number | null}; Returns: Json};
+"campus_plaza_walkable": {Args: {"x": number | null;"y": number | null}; Returns: boolean};
 "can_download_material": {Args: {"p_path": string | null}; Returns: boolean};
 "chat_message_page": {Args: {"p_room": string | null;"p_before"?: string | null;"p_before_id"?: string | null}; Returns: Json};
 "checkout_free_booking": {Args: {"p_enrollment": string | null;"p_coupon"?: string | null}; Returns: undefined};

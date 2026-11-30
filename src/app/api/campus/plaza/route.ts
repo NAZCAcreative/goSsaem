@@ -1,7 +1,7 @@
-import { allowCampusPreviewOnServer } from '@/lib/school-flags';
+import { campusPlazaBackend } from '@/lib/school-flags';
 import { readSchoolIdentity } from '@/lib/school-identity';
-import { isPlazaToken, plazaRoom } from '@/lib/campus/plaza-server';
-import type { PlazaEvent } from '@/lib/campus/plaza-protocol';
+import { isPlazaToken, type PlazaEvent } from '@/lib/campus/plaza-protocol';
+import { createClient } from '@/lib/supabase/server';
 import { accountAvatar, persistStudentLook } from '@/lib/server/student-avatar';
 
 export const runtime = 'nodejs';
@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 const headers = { 'Cache-Control': 'private, no-store, no-transform' };
 
 async function studentSession() {
-  if (!allowCampusPreviewOnServer()) return new Response(null, { status: 404, headers });
+  if (!campusPlazaBackend()) return new Response(null, { status: 404, headers });
   const identity = await readSchoolIdentity();
   if (identity.kind === 'student') return identity.student;
   return new Response(null, { status: identity.kind === 'error' ? 503 : identity.kind === 'wrong-role' ? 403 : 401, headers });
@@ -18,9 +18,11 @@ async function studentSession() {
 export async function GET(request: Request) {
   const student = await studentSession();
   if (student instanceof Response) return student;
+  if (campusPlazaBackend() === 'supabase') return new Response(null, { status: 405, headers: { ...headers, Allow: 'POST' } });
   const studentId = student.id;
   const client = new URL(request.url).searchParams.get('client');
   if (!isPlazaToken(client)) return new Response(null, { status: 400, headers });
+  const { plazaRoom } = await import('@/lib/campus/plaza-server');
   const room = await plazaRoom();
   const encoder = new TextEncoder();
   let session: string | null = null;
@@ -76,7 +78,20 @@ export async function POST(request: Request) {
   if (raw.length > 4096) return new Response(null, { status: 413, headers });
   let body;
   try { body = JSON.parse(raw); } catch { return new Response(null, { status: 400, headers }); }
-  if (!body || !isPlazaToken(body.client) || !isPlazaToken(body.session)) return new Response(null, { status: 400, headers });
+  if (!body || !isPlazaToken(body.client)) return new Response(null, { status: 400, headers });
+  if (body.expectedOwner !== undefined && body.expectedOwner !== student.id) return new Response(null, { status: 403, headers });
+  if (campusPlazaBackend() === 'supabase') {
+    const { client, session, ...action } = body;
+    if (action.kind !== 'join' && !isPlazaToken(session)) return new Response(null, { status: 400, headers });
+    const db = await createClient();
+    const { data, error } = await db.rpc('campus_plaza', { p_client: client, p_session: session ?? null, p_action: action });
+    if (error || !data || typeof data !== 'object' || !('status' in data)) {
+      return new Response(null, { status: error?.code === '42501' ? 403 : 503, headers });
+    }
+    return Response.json(data, { status: Number(data.status), headers });
+  }
+  if (!isPlazaToken(body.session)) return new Response(null, { status: 400, headers });
+  const { plazaRoom } = await import('@/lib/campus/plaza-server');
   const room = await plazaRoom();
   if (body.kind === 'heartbeat' && room.active(student.id, body.client, body.session)) {
     room.syncProfile(student);

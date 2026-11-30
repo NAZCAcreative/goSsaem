@@ -6,6 +6,7 @@ const { createTestDb } = require('./local-db.cjs');
 // Verified local auth sessions call the same restricted PostgreSQL functions as Supabase.
 // Neither the browser nor a request body can select a database role or student ID.
 const avatarCalls = {
+  campus_plaza: { sql: 'select public.campus_plaza($1,$2,$3) as result', args: ['p_client','p_session','p_action'] },
   avatar_market: { sql: 'select public.avatar_market() as result', args: [] },
   avatar_trade: { sql: 'select public.avatar_trade($1,$2,$3,$4) as result', args: ['p_action','p_target','p_request','p_price'] },
   student_wardrobe: { sql: 'select public.student_wardrobe() as result', args: [] },

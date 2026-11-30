@@ -92,7 +92,7 @@ async function send(page, text) {
 }
 
 async function leave(page) {
-  await page.getByRole('link', { name: '학생 홈 · Return to student home' }).click();
+  await page.getByRole('link', { name: /학생 홈으로 돌아가기|Return to student home/i }).click();
   await page.waitForURL('**/student/dashboard');
 }
 

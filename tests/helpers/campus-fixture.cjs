@@ -23,13 +23,13 @@ const lesson = {
 const sessionStart = '2030-05-22T09:00:00Z';
 const authUser = account => ({ id: account.id, email: account.email, aud: 'authenticated', role: 'authenticated', identities: [], app_metadata: {}, user_metadata: {}, created_at: '2025-01-01T00:00:00Z' });
 
-function startCampusFixture({ port, appPort, testMode = false, profileFile, avatarDirectory, seedKen = false, legacyRoom,
+function startCampusFixture({ port, appPort, appPorts = [appPort], testMode = false, profileFile, avatarDirectory, seedKen = false, legacyRoom,
   state = { dashboard: 'populated', registrations: 0 } }) {
   let avatarStore;
   const savedProfiles = profileFile && fs.existsSync(profileFile) ? JSON.parse(fs.readFileSync(profileFile, 'utf8')) : {};
   const access = new Map();
   const refresh = new Map();
-  const origins = new Set(['http://localhost:' + appPort, 'http://127.0.0.1:' + appPort]);
+  const origins = new Set(appPorts.flatMap(value => ['http://localhost:' + value, 'http://127.0.0.1:' + value]));
   const upcomingAt = testMode ? sessionStart : new Date(Date.now() + 2 * 86400000).toISOString();
   const completed = {
     id: testMode ? lesson.id : '30000000-0000-4000-8000-000000000013',

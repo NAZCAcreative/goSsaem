@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AvatarLook, PlazaPose } from '@/lib/campus/plaza-avatar';
 import { BUBBLE_DURATION, CHAT_HISTORY, type PlazaAction, type PlazaEvent, type PlazaMember, type PlazaMessage } from '@/lib/campus/plaza-protocol';
+import { requestHostedPlaza, subscribeHostedPlaza } from './hosted-plaza';
 
 export type ConnectionState = 'connecting' | 'online' | 'reconnecting' | 'full';
 type Session = { client: string; session: string; lifetime: AbortController };
@@ -11,7 +12,7 @@ function samePose(a: PlazaPose | null, b: PlazaPose) {
   return a && a.x === b.x && a.y === b.y && a.motion === b.motion && a.facing === b.facing;
 }
 
-export function usePlazaRoom(id: string, placeAt: (position: PlazaPose) => void, onMessage: (incoming: boolean) => void) {
+export function usePlazaRoom(id: string, placeAt: (position: PlazaPose) => void, onMessage: (incoming: boolean) => void, hosted: boolean) {
   const [status, setStatus] = useState<ConnectionState>('connecting');
   const [members, setMembers] = useState<PlazaMember[]>([]);
   const [messages, setMessages] = useState<PlazaMessage[]>([]);
@@ -23,14 +24,15 @@ export function usePlazaRoom(id: string, placeAt: (position: PlazaPose) => void,
   const post = useCallback(async (action: PlazaAction, session = active.current) => {
     if (!session) return false;
     try {
-      const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ client: session.client, session: session.session, ...action }),
-        signal: AbortSignal.any([session.lifetime.signal, AbortSignal.timeout(8000)]) });
+      const signal = AbortSignal.any([session.lifetime.signal, AbortSignal.timeout(8000)]);
+      const response = hosted ? await requestHostedPlaza(id, session.client, session.session, action, signal) :
+        await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ client: session.client, session: session.session, ...action }), signal });
       if (active.current !== session) return false;
       if ([401, 403, 409].includes(response.status)) retryConnection.current?.();
-      return response.ok;
+      return response.status >= 200 && response.status < 300;
     } catch { return false; }
-  }, []);
+  }, [id, hosted]);
   const move = useCallback((pose: PlazaPose) => { pendingPose.current = pose; }, []);
   const send = useCallback(async (text: string) => {
     const pending = pendingChat.current?.text === text ? pendingChat.current : { text, nonce: crypto.randomUUID() };
@@ -44,7 +46,7 @@ export function usePlazaRoom(id: string, placeAt: (position: PlazaPose) => void,
   useEffect(() => {
     let alive = true, joined = false, sequence = 0, poseInFlight = false;
     let lastPose: PlazaPose | null = null;
-    let source: EventSource | null = null;
+    let source: { close(): void } | null = null;
     let retryTimer: ReturnType<typeof setTimeout>;
     const client = crypto.randomUUID();
     const seenMessages = new Set<string>();
@@ -64,50 +66,56 @@ export function usePlazaRoom(id: string, placeAt: (position: PlazaPose) => void,
     function connect() {
       disconnect();
       if (!alive) return;
+      if (hosted) {
+        source = subscribeHostedPlaza(id, client, onEvent, retry);
+        return;
+      }
       const stream = new EventSource(endpoint + '?client=' + client);
       source = stream;
       stream.onerror = () => { if (source === stream) retry(); };
       stream.onmessage = ({ data }) => {
-        if (!alive || source !== stream) return;
-        const event = JSON.parse(data) as PlazaEvent;
-        switch (event.kind) {
-          case 'snapshot': {
-            active.current = { client, session: event.session, lifetime: new AbortController() };
-            seenMessages.clear();
-            for (const message of event.messages) seenMessages.add(message.id);
-            setMembers(event.members);
-            setMessages(event.messages);
-            setStatus('online');
-            const self = event.members.find(member => member.id === id);
-            if (!joined && self) {
-              placeAt(self);
-              pendingPose.current = self;
-              joined = true;
-            }
-            lastPose = null;
-            break;
-          }
-          case 'member':
-            setMembers(previous => {
-              const existing = previous.find(member => member.id === event.member.id);
-              if (existing && existing.id === id && existing.name === event.member.name &&
-                existing.displayFlag === event.member.displayFlag && JSON.stringify(existing.look) === JSON.stringify(event.member.look)) return previous;
-              return existing ? previous.map(member => member.id === existing.id ? event.member : member) : [...previous, event.member];
-            });
-            break;
-          case 'left': setMembers(previous => previous.filter(member => member.id !== event.id)); break;
-          case 'message': {
-            const message = event.message;
-            if (seenMessages.has(message.id)) break;
-            seenMessages.add(message.id);
-            if (seenMessages.size > CHAT_HISTORY * 2) seenMessages.delete(seenMessages.values().next().value!);
-            setMessages(previous => [...previous, message].slice(-CHAT_HISTORY));
-            onMessage(message.studentId !== id);
-            break;
-          }
-          case 'full': disconnect(); setStatus('full'); break;
-        }
+        if (source === stream) onEvent(JSON.parse(data) as PlazaEvent);
       };
+    }
+    function onEvent(event: PlazaEvent) {
+      if (!alive) return;
+      switch (event.kind) {
+        case 'snapshot': {
+          active.current = { client, session: event.session, lifetime: new AbortController() };
+          seenMessages.clear();
+          for (const message of event.messages) seenMessages.add(message.id);
+          setMembers(event.members);
+          setMessages(event.messages);
+          setStatus('online');
+          const self = event.members.find(member => member.id === id);
+          if (!joined && self) {
+            placeAt(self);
+            pendingPose.current = self;
+            joined = true;
+          }
+          lastPose = null;
+          break;
+        }
+        case 'member':
+          setMembers(previous => {
+            const existing = previous.find(member => member.id === event.member.id);
+            if (existing && existing.id === id && existing.name === event.member.name &&
+              existing.displayFlag === event.member.displayFlag && JSON.stringify(existing.look) === JSON.stringify(event.member.look)) return previous;
+            return existing ? previous.map(member => member.id === existing.id ? event.member : member) : [...previous, event.member];
+          });
+          break;
+        case 'left': setMembers(previous => previous.filter(member => member.id !== event.id)); break;
+        case 'message': {
+          const message = event.message;
+          if (seenMessages.has(message.id)) break;
+          seenMessages.add(message.id);
+          if (seenMessages.size > CHAT_HISTORY * 2) seenMessages.delete(seenMessages.values().next().value!);
+          setMessages(previous => [...previous, message].slice(-CHAT_HISTORY));
+          onMessage(message.studentId !== id);
+          break;
+        }
+        case 'full': disconnect(); setStatus('full'); break;
+      }
     }
     async function flushPose() {
       const pose = pendingPose.current, session = active.current;
@@ -118,7 +126,7 @@ export function usePlazaRoom(id: string, placeAt: (position: PlazaPose) => void,
     }
     function leave() {
       const session = active.current;
-      if (session) navigator.sendBeacon(endpoint, new Blob([JSON.stringify({ client: session.client, session: session.session, kind: 'leave' })], { type: 'application/json' }));
+      if (session) navigator.sendBeacon(endpoint, new Blob([JSON.stringify({ client: session.client, session: session.session, kind: 'leave', expectedOwner:id })], { type: 'application/json' }));
       disconnect();
     }
     const wake = (event: PageTransitionEvent) => { if (event.persisted) connect(); };
@@ -128,8 +136,8 @@ export function usePlazaRoom(id: string, placeAt: (position: PlazaPose) => void,
     window.addEventListener('pagehide', leave);
     window.addEventListener('pageshow', wake);
     connect();
-    const movement = setInterval(() => { void flushPose(); }, 100);
-    const heartbeat = setInterval(() => { if (active.current) void post({ kind: 'heartbeat' }); }, 18000);
+    const movement = setInterval(() => { void flushPose(); }, hosted ? 165 : 100);
+    const heartbeat = hosted ? undefined : setInterval(() => { if (active.current) void post({ kind: 'heartbeat' }); }, 18000);
     return () => {
       alive = false;
       retryConnection.current = undefined;
@@ -140,7 +148,7 @@ export function usePlazaRoom(id: string, placeAt: (position: PlazaPose) => void,
       window.removeEventListener('pagehide', leave);
       window.removeEventListener('pageshow', wake);
     };
-  }, [id, placeAt, post, onMessage]);
+  }, [id, placeAt, post, onMessage, hosted]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;

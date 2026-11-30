@@ -6,6 +6,10 @@ export const CHAT_HISTORY = 80;
 export const CHAT_LENGTH = 240;
 export const BUBBLE_DURATION = 5000;
 
+export function isPlazaToken(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
 export type PlazaMember = PlazaPose & { id: string; name: string; look: AvatarLook; displayFlag: string };
 export type PlazaMessage = { id: string; studentId: string; name: string; text: string; sentAt: number };
 export type PlazaEvent =

@@ -14,7 +14,7 @@ const desktopSize = { width: 1440, height: 900 };
 const mobileSize = { width: 390, height: 844 };
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-async function signIn(browser, name, email, mobile, report) {
+async function signIn(browser, name, email, mobile, report, base = origin) {
   const context = await browser.newContext({
     viewport: mobile ? mobileSize : desktopSize, isMobile: mobile, hasTouch: mobile,
     deviceScaleFactor: 1, locale: 'ko-KR', reducedMotion: 'reduce',
@@ -26,7 +26,7 @@ async function signIn(browser, name, email, mobile, report) {
   page.setDefaultNavigationTimeout(90000);
   page.on('pageerror', error => report.browserErrors.push({ name, path: new URL(page.url()).pathname, error: error.message }));
   page.on('response', res => {
-    if (new URL(res.url()).origin === origin && res.status() >= 400) {
+    if (new URL(res.url()).origin === base && res.status() >= 400) {
       const entry = { name, path: new URL(res.url()).pathname, http: res.status(), method: res.request().method(), page: new URL(page.url()).pathname };
       if (entry.path === '/api/campus/plaza' && entry.method === 'POST') {
         try { entry.action = res.request().postDataJSON()?.kind; } catch { /* Empty response without a JSON body. */ }
@@ -35,12 +35,12 @@ async function signIn(browser, name, email, mobile, report) {
     }
   });
   if (!mobile) {
-    await page.goto(origin + plazaPath, { waitUntil: 'load' });
+    await page.goto(base + plazaPath, { waitUntil: 'load' });
     assert.equal(new URL(page.url()).pathname, '/login', 'A guest should start with student sign-in');
     assert.equal(new URL(page.url()).searchParams.get('next'), plazaPath);
     await page.locator('form input[type=email]:enabled').waitFor();
   }
-  await page.goto(origin + '/login?role=student&next=%2Fstudent%2Fdashboard', { waitUntil: 'domcontentloaded' });
+  await page.goto(base + '/login?role=student&next=%2Fstudent%2Fdashboard', { waitUntil: 'domcontentloaded' });
   const language = page.getByRole('combobox', { name: /Language|언어/ });
   await language.selectOption('ko');
   await page.locator('form input[type=email]:enabled').fill(email);

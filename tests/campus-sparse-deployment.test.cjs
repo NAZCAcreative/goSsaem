@@ -19,7 +19,7 @@ test('campus preferences on a selectively migrated database survive later accoun
   try {
     await applyRange(53, 59);
     assert.equal((await db.query("select to_regclass('public.account_preferences') as t")).rows[0].t, null);
-    await applyRange(60, 65);
+    await applyRange(60, 66);
     assert.equal((await db.query("select to_regclass('public.account_closure_requests') as t")).rows[0].t, null);
     const privileges = await db.query(`select relrowsecurity as rls,
       has_table_privilege('authenticated',oid,'select') as own_select,
@@ -37,6 +37,18 @@ test('campus preferences on a selectively migrated database survive later accoun
     assert.deepEqual(await privateFlag(), []);
     await asUser(db, student);
     assert.deepEqual(await privateFlag(), [{ flag_country:'JP' }]);
+    const wardrobe = async () => (await db.query('select public.student_wardrobe() as value')).rows[0].value;
+    const catalog = await wardrobe();
+    assert.equal(catalog.balance,250);
+    assert.equal(catalog.product.versionId,'ken-picnic-v2');
+    assert.ok((await db.query('select public.avatar_market() as market')).rows[0].market);
+    const purchase = (await db.query("select public.avatar_trade('official','ken-picnic-v2',$1,null) as receipt",[randomUUID()])).rows[0].receipt;
+    await db.query('select public.equip_student_avatar($1,$2)',[purchase.instanceId,catalog.product.baseLook]);
+    const saved = await wardrobe();
+    assert.equal(saved.equippedId,purchase.instanceId);
+    const joined = (await db.query("select public.campus_plaza($1,null,'{\"kind\":\"join\"}') as room",[randomUUID()])).rows[0].room;
+    assert.equal(joined.status,200);
+    assert.deepEqual(joined.members[0].look,saved.look);
     await db.exec('reset role');
     await applyRange(36, 38);
     assert.deepEqual(await privateFlag(), [{ flag_country:'JP' }]);
