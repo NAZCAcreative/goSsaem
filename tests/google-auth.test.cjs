@@ -252,6 +252,44 @@ test('teacher middleware preserves entry intent for guests, students and teacher
   assert.equal(missing.searchParams.get('next'), '/teacher/home');
 });
 
+test('an existing student session completes its missing country on direct dashboard and plaza visits', async () => {
+  const { NextRequest } = require('next/server');
+  const env = {
+    NODE_ENV: 'production', NEXT_PUBLIC_SUPABASE_URL: 'https://example.test', NEXT_PUBLIC_SUPABASE_ANON_KEY: 'fixture',
+  };
+  const profile = { role: 'student', display_flag: null };
+  const { middleware } = compile('src/middleware.ts', {
+    '@/lib/auth-redirect': redirects,
+    '@/lib/school-flags': compile('src/lib/school-flags.ts', {}, { process: { env } }),
+    '@supabase/ssr': { createServerClient: () => ({
+      auth: { getUser: async () => ({ data: { user: { id: 'returning-student' } } }) },
+      from: () => ({ select: columns => ({ eq: () => ({
+        single: async () => ({ data: columns.includes('display_flag') ? profile : { role: profile.role } }),
+      }) }) }),
+    }) },
+  }, { process: { env } });
+  const visit = (path, method = 'GET') => middleware(new NextRequest(new URL(path, 'https://school.example'), { method }));
+  for (const path of ['/student/dashboard', '/student/campus/plaza?from=home&wardrobe=1']) {
+    profile.display_flag = null;
+    const first = await visit(path);
+    const picker = new URL(first.headers.get('location'));
+    assert.equal(picker.pathname, '/student/profile/country');
+    assert.equal(picker.searchParams.get('next'), path);
+    assert.equal(first.headers.get('Cache-Control'), 'private, no-store');
+    assert.equal((await visit(picker)).headers.get('location'), null);
+    assert.equal((await visit(path, 'POST')).headers.get('location'), null);
+    for (const chosen of ['KR', 'school', 'hidden']) {
+      profile.display_flag = chosen;
+      assert.equal((await visit(path)).headers.get('location'), null);
+    }
+  }
+  profile.display_flag = null;
+  assert.equal((await visit('/student/profile/edit')).headers.get('location'), null);
+  profile.role = 'teacher';
+  const mismatch = new URL((await visit('/student/campus/plaza')).headers.get('location'));
+  assert.equal(mismatch.searchParams.get('error'), 'student_account_required');
+});
+
 test('approval entry reloads the document instead of reusing a cached router redirect', () => {
   let destination;
   const navigation = compile('src/lib/auth-redirect.ts', {}, { window: { location: { replace: value => { destination = value; } } } });

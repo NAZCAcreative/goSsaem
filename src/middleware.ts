@@ -1,6 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
-import { roleAuthNext, teacherLoginNext } from '@/lib/auth-redirect';
+import { roleAuthNext, studentCountryHref, teacherLoginNext } from '@/lib/auth-redirect';
 import { allowCampusPreviewOnServer, campusPlazaBackend, schoolEnabled, isSchoolWorkspacePath } from '@/lib/school-flags';
 
 // 로그인 없이 접근 가능한 라우트. 그 외 /student/*, /teacher/*, 알림 등은 전부 로그인이 필요하다.
@@ -15,6 +15,7 @@ function isPublicPath(pathname: string): boolean {
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
   const pathname = request.nextUrl.pathname;
+  const studentWorkspace = pathname === '/student/dashboard' || pathname === '/student/campus/plaza';
   if (isSchoolWorkspacePath(pathname)) {
     // Return the actual HTTP status before App Router can stream a 200 shell.
     if (!schoolEnabled || (pathname === '/student/campus/preview' && !allowCampusPreviewOnServer()) ||
@@ -26,7 +27,7 @@ export async function middleware(request: NextRequest) {
       const { findCampusRoom } = await import('@/lib/campus/rooms');
       if (ids.length > 1 || !findCampusRoom(ids[0])) return new NextResponse('Not found', { status: 404 });
     }
-    if (pathname !== '/student/dashboard' && pathname !== '/student/campus/plaza') return response;
+    if (!studentWorkspace) return response;
   }
   // Public auth forms must render without waiting for a remote session lookup.
   if (pathname === '/login' || pathname === '/signup' || pathname.startsWith('/signup/')) return response;
@@ -73,7 +74,10 @@ export async function middleware(request: NextRequest) {
   }
 
   if (user && (pathname.startsWith('/student/') || pathname.startsWith('/teacher/'))) {
-    const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single();
+    const checkCountry = studentWorkspace && (request.method === 'GET' || request.method === 'HEAD');
+    const profiles = supabase.from('profiles');
+    const query = checkCountry ? profiles.select('role, display_flag') : profiles.select('role');
+    const { data: profile } = await query.eq('id', user.id).single();
     if (!profile) {
       const loginUrl = new URL(pathname.startsWith('/teacher/') ? teacherLoginNext(pathname + request.nextUrl.search) : '/login', request.url);
       loginUrl.searchParams.set('error', 'profile_unavailable');
@@ -81,9 +85,13 @@ export async function middleware(request: NextRequest) {
       response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
       return redirect;
     }
-    const destination = roleAuthNext(pathname + request.nextUrl.search, profile.role);
-    if (destination !== pathname + request.nextUrl.search) {
+    const next = pathname + request.nextUrl.search;
+    const chooseCountry = checkCountry && profile.role === 'student' && 'display_flag' in profile && profile.display_flag === null;
+    const destination = chooseCountry ? studentCountryHref(next) : roleAuthNext(next, profile.role);
+    if (destination !== next) {
       const redirect = NextResponse.redirect(new URL(destination, request.url));
+      redirect.headers.set('Cache-Control', 'private, no-store');
+      redirect.headers.set('x-middleware-cache', 'no-cache');
       response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
       return redirect;
     }
