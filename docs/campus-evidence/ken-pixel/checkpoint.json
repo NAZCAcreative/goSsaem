@@ -1,0 +1,40 @@
+{
+  "browserErrors": [],
+  "instance": "1ecc0b13-2ee8-45cd-87a0-e45810c9535b",
+  "original": {
+    "look": "ken-picnic-v2/peach/bright/curtains/original/daisy/skirt/loafers/beret/satchel",
+    "foot": [
+      754.94,
+      814
+    ],
+    "buffer": [
+      224,
+      280
+    ],
+    "box": [
+      85.712890625,
+      107.14111328125
+    ],
+    "visibleHeight": 95.66170828683036,
+    "soleInset": 0.7652936662946429,
+    "camera": "matrix(0.639648, 0, 0, 0.639648, -113.91, 0)"
+  },
+  "reference": {
+    "look": "ken-picnic-v2/peach/bright/curtains/original/daisy/skirt/loafers/beret/satchel",
+    "foot": [
+      754.94,
+      814
+    ],
+    "buffer": [
+      128,
+      128
+    ],
+    "box": [
+      107.14111328125,
+      107.14111328125
+    ],
+    "visibleHeight": 98.77071380615234,
+    "soleInset": 1.6740798950195312,
+    "camera": "matrix(0.639648, 0, 0, 0.639648, -113.91, 0)"
+  }
+}

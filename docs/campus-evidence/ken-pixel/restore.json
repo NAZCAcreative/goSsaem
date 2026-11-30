@@ -1,0 +1,63 @@
+{
+  "database": "on-disk PostgreSQL (PGlite)",
+  "authentication": "loopback campus development student login",
+  "storageCleared": true,
+  "browserRelaunched": true,
+  "serverRestarted": true,
+  "productVersion": "ken-picnic-v3",
+  "assets": {
+    "model": "/campus/avatars/ken-picnic/v3/ken.png",
+    "texture": "/campus/avatars/ken-picnic/v3/parts.png",
+    "renderer": "/campus/avatars/ken-picnic/v3/renderer.mjs",
+    "animation": "/campus/avatars/ken-picnic/v3/animation.json",
+    "integrity": "/campus/avatars/ken-picnic/v3/integrity.json",
+    "thumbnail": "/campus/avatars/ken-picnic/v3/reference.png"
+  },
+  "renderHash": "0a280a3ae572cc41764cf4e33ed325313597c15db7f3212b6c883fe2aa90afa6",
+  "surfaces": {
+    "productCard": "ken-picnic-v3/peach/bright/curtains/original/daisy/skirt/loafers/beret/satchel",
+    "wardrobeDefault": "ken-picnic-v3/peach/bright/curtains/original/daisy/skirt/loafers/beret/satchel",
+    "officialProduct": "ken-picnic-v3/peach/bright/curtains/original/daisy/skirt/loafers/beret/satchel",
+    "restoredWardrobe": "ken-picnic-v3/peach/bright/curtains/original/daisy/skirt/loafers/beret/bookbag",
+    "restoredProfile": "ken-picnic-v3/peach/bright/curtains/original/daisy/skirt/loafers/beret/bookbag",
+    "restoredPlaza": "ken-picnic-v3/peach/bright/curtains/original/daisy/skirt/loafers/beret/bookbag"
+  },
+  "saved": {
+    "equippedId": "1ecc0b13-2ee8-45cd-87a0-e45810c9535b",
+    "look": {
+      "hat": "beret",
+      "top": "daisy",
+      "face": "bright",
+      "hair": "curtains",
+      "skin": "peach",
+      "model": "ken-picnic-v3",
+      "shoes": "loafers",
+      "bottom": "skirt",
+      "accessory": "bookbag",
+      "hairColor": "original"
+    },
+    "balance": 250,
+    "instances": [
+      "1ecc0b13-2ee8-45cd-87a0-e45810c9535b"
+    ]
+  },
+  "restored": {
+    "equippedId": "1ecc0b13-2ee8-45cd-87a0-e45810c9535b",
+    "look": {
+      "hat": "beret",
+      "top": "daisy",
+      "face": "bright",
+      "hair": "curtains",
+      "skin": "peach",
+      "model": "ken-picnic-v3",
+      "shoes": "loafers",
+      "bottom": "skirt",
+      "accessory": "bookbag",
+      "hairColor": "original"
+    },
+    "balance": 250,
+    "instances": [
+      "1ecc0b13-2ee8-45cd-87a0-e45810c9535b"
+    ]
+  }
+}

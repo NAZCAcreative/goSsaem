@@ -8,7 +8,7 @@ const { plazaStudents } = require('./helpers/campus-fixture.cjs');
 // Isolate these two launches from the seeded first-checkpoint QA server.
 process.env.KEN_BROWSER_PORT = process.env.KEN_MARKET_PORT || '3088';
 process.env.KEN_FIXTURE_PORT = process.env.KEN_MARKET_FIXTURE_PORT || '33988';
-process.env.KEN_BROWSER_DIST = process.env.KEN_MARKET_DIST || '.tmp/ken-market-v2';
+process.env.KEN_BROWSER_DIST = process.env.KEN_MARKET_DIST || '.tmp/ken-market-v3';
 const { start, login, origin, out } = require('./ken-restore.browser.cjs');
 const [seller, buyer] = plazaStudents;
 const wardrobePath = '/student/profile/avatar', shopPath = wardrobePath + '/shop';
@@ -61,7 +61,7 @@ async function verifyDatabase(dataDirectory, instanceId, listingId, receiptId) {
     const listing = (await db.query('select seller_id,buyer_id,status,price from public.avatar_listings where id=$1', [listingId])).rows[0];
     const receipts = (await db.query('select id,buyer_id,seller_id,instance_id,price from public.avatar_receipts where listing_id=$1', [listingId])).rows;
     const ledger = (await db.query('select student_id,delta::int,balance_after::int from public.campus_coin_ledger where operation_id=$1 order by student_id', [receiptId])).rows;
-    assert.deepEqual(instance, { owner_id: buyer.id, product_version_id: 'ken-picnic-v2', saved_look: null, listed: false });
+    assert.deepEqual(instance, { owner_id: buyer.id, product_version_id: 'ken-picnic-v3', saved_look: null, listed: false });
     assert.deepEqual(listing, { seller_id: seller.id, buyer_id: buyer.id, status: 'sold', price: 120 });
     assert.deepEqual(receipts, [{ id: receiptId, buyer_id: buyer.id, seller_id: seller.id, instance_id: instanceId, price: 120 }]);
     assert.deepEqual(ledger, [{student_id:seller.id,delta:120,balance_after:160}, {student_id:buyer.id,delta:-120,balance_after:130}]);
@@ -89,7 +89,7 @@ async function main() {
     assert.equal(purchased.instances.length, 1);
     const id = purchased.instances[0].id;
     assert.match(id, /^[0-9a-f-]{36}$/);
-    assert.equal(purchased.instances[0].productVersionId, 'ken-picnic-v2');
+    assert.equal(purchased.instances[0].productVersionId, 'ken-picnic-v3');
     await trade(a.page, 'bag');
     await a.page.goto(origin + wardrobePath);
     await a.page.locator('[data-wardrobe-instance] select').selectOption(id);
@@ -112,11 +112,11 @@ async function main() {
     await stale.locator('[data-equipped-id="' + id + '"]').waitFor();
     const restored = await wardrobe(stale);
     assert.deepEqual(restored, saved);
-    await captureSprite(stale, '[data-avatar-preview]', /ken-picnic-v2.*bookbag/, 'market-personal-outfit.png');
+    await captureSprite(stale, '[data-avatar-preview]', /ken-picnic-v3.*bookbag/, 'market-personal-outfit.png');
     const sellPage = await newTab(stale, shopPath);
     const sellerPlaza = await newTab(stale, plazaPath);
     await sellerPlaza.locator('[data-connection="online"]').waitFor();
-    await captureSprite(sellerPlaza, '[data-plaza-player]', /ken-picnic-v2.*bookbag/, 'market-before-sale-plaza.png');
+    await captureSprite(sellerPlaza, '[data-plaza-player]', /ken-picnic-v3.*bookbag/, 'market-before-sale-plaza.png');
     b = await login(shopPath, buyer);
     const startB = await wardrobe(b.page);
     assert.equal(startB.balance, 250);
@@ -125,7 +125,7 @@ async function main() {
     await sellPage.getByLabel(/판매할 아바타|Avatar to sell/i).selectOption(id);
     await sellPage.getByLabel(/판매 가격|Sale price/i).fill('120');
     await sellPage.locator('[data-sale-equipped]').waitFor();
-    const previewKey = await captureSprite(sellPage, '[data-sale-preview]', /ken-picnic-v2.*satchel/, 'market-list-preview.png');
+    const previewKey = await captureSprite(sellPage, '[data-sale-preview]', /ken-picnic-v3.*satchel/, 'market-list-preview.png');
     await trade(sellPage, 'list');
     const listed = await wardrobe(sellPage);
     assert.equal(listed.equippedId, null);

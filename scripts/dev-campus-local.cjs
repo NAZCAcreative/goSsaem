@@ -3,7 +3,7 @@ const path = require('node:path');
 const { startCampusFixture, student, password } = require('../tests/helpers/campus-fixture.cjs');
 
 async function startLocalCampus({ appPort = 3005, fixturePort = 33855, dir = path.resolve(__dirname, '..'),
-  dataDir = path.join(dir, '.tmp/campus-local'), distDir = '.next-launch' } = {}) {
+  dataDir = path.join(dir, '.tmp/campus-local'), distDir = '.next-launch', equipSeedKen = false } = {}) {
   const hostname = '127.0.0.1';
   const origin = 'http://' + hostname + ':' + appPort;
   Object.assign(process.env, {
@@ -51,7 +51,7 @@ async function startLocalCampus({ appPort = 3005, fixturePort = 33855, dir = pat
   try {
     fixture = await startCampusFixture({ port: fixturePort, appPort, profileFile: path.join(dataDir, 'student-profiles.json'),
       avatarDirectory: process.env.CAMPUS_AVATAR_DB_DIR || path.join(dataDir, 'avatar-db'),
-      legacyRoom: path.join(dataDir, 'plaza-db'), seedKen: process.env.CAMPUS_KEN_QA_SEED === '1' });
+      legacyRoom: path.join(dataDir, 'plaza-db'), seedKen: process.env.CAMPUS_KEN_QA_SEED === '1', equipSeedKen });
     await new Promise((resolve, reject) => {
       web.once('error', reject);
       web.listen(appPort, hostname, resolve);

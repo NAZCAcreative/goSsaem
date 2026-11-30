@@ -7,7 +7,7 @@ import { useUiLanguage } from '@/lib/i18n/language';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, type RefObject, type MutableRefObject } from 'react';
 import { BLOSSOM, CAFE_TREE, ENTRANCES, FITTING_SPOT, SCENERY, SPAWN, WORLD, type EntranceId } from '@/lib/campus/plaza-map';
 import { modelLook, type AvatarLook, type PlazaPose } from '@/lib/campus/plaza-avatar';
-import { mountPlaza, type PlazaController } from './plaza-controller';
+import { mountPlaza, pixelStride, type PlazaController } from './plaza-controller';
 import { AvatarSprite, type SpriteHandle } from './PlazaAvatar';
 import { ProfileFlag } from '@/components/shared/ProfileFlag';
 import styles from './Plaza.module.css';
@@ -42,6 +42,8 @@ function Actor({ look, name, displayFlag, sample, speech, speechId, peer, anchor
 function RemoteActor({ peer, onMove }: { peer: PlazaPeer; onMove: () => void }) {
   const anchor = useRef<HTMLDivElement>(null), sprite = useRef<SpriteHandle>(null);
   const shown = useRef({ x: peer.x, y: peer.y });
+  const pixelPhase=useRef(0);
+  const pixel=peer.look.model==='ken-picnic-v3';
   const clock = useRef({ received: 0, motion: peer.motion, motionSince: 0 });
   const { x, y, facing, motion } = peer;
   useLayoutEffect(() => {
@@ -56,6 +58,7 @@ function RemoteActor({ peer, onMove }: { peer: PlazaPeer; onMove: () => void }) 
     function tick(now: number) {
       const t = duration ? Math.min(1, (now - received) / duration) : 1;
       const current = { x: start.x + (x - start.x) * t, y: start.y + (y - start.y) * t };
+      if (pixel && motion==='walk') pixelPhase.current+=Math.hypot(current.x-shown.current.x,(current.y-shown.current.y)/.82)/pixelStride(facing);
       shown.current = current;
       el.style.transform = 'translate3d(' + current.x + 'px,' + current.y + 'px,0)';
       el.style.zIndex = String(Math.round(current.y * 10));
@@ -63,13 +66,13 @@ function RemoteActor({ peer, onMove }: { peer: PlazaPeer; onMove: () => void }) 
       el.dataset.y = current.y.toFixed(2);
       el.dataset.motion = motion;
       el.dataset.facing = facing;
-      sprite.current?.show(facing, motion, now - motionSince);
+      sprite.current?.show(facing, motion, pixel && motion==='walk' ? pixelPhase.current*620 : now - motionSince);
       if (travel > .01 || (now === received && previous.motion !== motion)) onMove();
       if ((t < 1 && travel > .01) || motion === 'walk' || motion === 'dance' || motion === 'bow' || motion === 'wave') raf = requestAnimationFrame(tick);
     }
     tick(received);
     return () => cancelAnimationFrame(raf);
-  }, [x, y, facing, motion, onMove]);
+  }, [x, y, facing, motion, onMove,pixel]);
   return <Actor look={peer.look} name={peer.name} displayFlag={peer.displayFlag} speech={peer.speech} speechId={peer.speechId} peer={peer} anchorRef={anchor} spriteRef={sprite} />;
 }
 
@@ -112,6 +115,8 @@ export function PlazaStage({ controller, look, name, displayFlag, speech, speech
   const stage = useRef<HTMLDivElement>(null), world = useRef<HTMLDivElement>(null);
   const player = useRef<HTMLDivElement>(null), sprite = useRef<SpriteHandle>(null), destination = useRef<HTMLSpanElement>(null);
   const events = useRef({ onPose, onEntrance, onBlocked });
+  const currentModel=useRef(look.model);
+  useLayoutEffect(()=>{ currentModel.current=look.model; },[look.model]);
   const speechWork = useRef({ visible: false, raf: 0 });
   const queueSpeech = useCallback(() => {
     const work = speechWork.current;
@@ -134,7 +139,8 @@ export function PlazaStage({ controller, look, name, displayFlag, speech, speech
   useEffect(() => {
     const scene = mountPlaza({ stage: stage.current!, world: world.current!, player: player.current!, destination: destination.current! },
       (facing, motion, time) => { sprite.current?.show(facing, motion, time); queueSpeech(); },
-      id => events.current.onEntrance(id), () => events.current.onBlocked(), pose => events.current.onPose(pose), queueSpeech);
+      id => events.current.onEntrance(id), () => events.current.onBlocked(), pose => events.current.onPose(pose), queueSpeech,
+      ()=>currentModel.current==='ken-picnic-v3');
     controller.current = scene;
     return () => { controller.current = null; scene.destroy(); };
   }, [controller, queueSpeech]);

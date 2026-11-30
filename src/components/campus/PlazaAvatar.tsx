@@ -7,15 +7,20 @@ import type { AvatarLook, Facing, Motion } from '@/lib/campus/plaza-avatar';
 import { isPicnicKen, picnicAssetRoot, picnicKenLook } from '@/lib/campus/plaza-avatar';
 import { appearanceKey, facingAngle, poseFrame, studentFrame, wrapAngle } from './plaza-costume';
 import css from './PlazaAvatar.module.css';
+import { PixelKenSprite } from './PixelKenSprite';
 
 export type SpriteHandle = {
   show: (facing: Facing, motion: Motion, elapsed: number) => void;
   turn: (angle: number, motion: Motion, elapsed: number) => void;
 };
-type Props = { look: AvatarLook; className?: string; resolution?: number; trackCrown?: boolean; animateIdle?: boolean };
+export type SpriteProps = { look: AvatarLook; className?: string; resolution?: number; trackCrown?: boolean; animateIdle?: boolean };
 type View = { angle: number; motion: Motion; elapsed: number; map?: boolean };
 
-export const AvatarSprite = forwardRef<SpriteHandle, Props>(function AvatarSprite(
+export const AvatarSprite = forwardRef<SpriteHandle, SpriteProps>(function AvatarSprite(props, ref) {
+  return props.look.model === 'ken-picnic-v3' ? <PixelKenSprite ref={ref} {...props}/> : <LegacySprite ref={ref} {...props}/>;
+});
+
+const LegacySprite = forwardRef<SpriteHandle, SpriteProps>(function LegacySprite(
   { look, className, resolution = 224, trackCrown, animateIdle = false },
   ref
 ) {

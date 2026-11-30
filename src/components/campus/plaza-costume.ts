@@ -4,7 +4,7 @@ import { studentModel } from './avatar-student';
 import { renderPicnic } from '../../../public/campus/avatars/ken-picnic/v1/renderer.mjs';
 import { renderPicnic as renderPicnicV2 } from '../../../public/campus/avatars/ken-picnic/v2/renderer.r2.mjs';
 
-export const facingAngle: Record<Facing, number> = { front: 0, left: -90, back: 180, right: 90 };
+export const facingAngle: Record<Facing, number> = { front: 0, 'front-right':45, right:90, 'back-right':135, back:180, 'back-left':-135, left:-90, 'front-left':-45 };
 const parts = Object.keys(avatarChoices) as (keyof AvatarLook)[];
 export const appearanceKey = (look: AvatarLook) => parts.map((part) => look[part]).join('/');
 export const wrapAngle = (angle: number) => ((angle % 360) + 360) % 360;

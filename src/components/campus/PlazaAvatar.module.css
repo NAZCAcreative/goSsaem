@@ -2,6 +2,10 @@
 .sprite > img, .sprite > canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; }
 .sprite > canvas, .sprite[data-composite='ready'] > img { visibility: hidden; }
 .sprite[data-composite='ready'] > canvas { visibility: visible; }
+.sprite[data-pixel-ken] > :is(img, canvas) {
+  left: 50%; top: auto; bottom: var(--ken-bottom,-.85%); width: auto; height: 97%; aspect-ratio: 1;
+  transform: translateX(var(--ken-pivot-x,-50%)); image-rendering: pixelated;
+}
 .portrait { display: block; position: relative; width: 100%; height: 100%; border-radius: inherit; overflow: hidden; }
 .portrait .sprite { width: 160%; height: 200%; position: absolute; top: -16%; left: -30%; }
 

@@ -29,7 +29,7 @@ const titles: Record<Part, string> = {
   accessory: '액세서리',
 };
 const names: { [K in Part]: Record<AvatarLook[K], string> } = {
-  model: { hana: '하나', ken: '켄', miso: '고양이 미소', bomi: '토끼 보미', 'ken-picnic-v1': '켄 · 봄날의 소풍', 'ken-picnic-v2': '켄 · 봄날의 소풍' },
+  model: { hana: '하나', ken: '켄', miso: '고양이 미소', bomi: '토끼 보미', 'ken-picnic-v1': '켄 · 봄날의 소풍', 'ken-picnic-v2': '켄 · 봄날의 소풍', 'ken-picnic-v3': '켄 · 봄날의 소풍' },
   skin: { peach: '복숭앗빛', honey: '허니', umber: '엄버', mocha: '모카' },
   face: { bright: '초롱초롱', merry: '방긋 웃음', curious: '호기심', dreamy: '나른한 눈' },
   hair: { curtains: '물결 앞머리', signature: '기본 헤어', tied: '양갈래 번', curls: '곱슬머리', braids: '땋은 머리' },
@@ -287,7 +287,7 @@ function PartPicker({
         {available(part,allowed).map((value) => {
           const selected = draft[part] === value,
             look = { ...draft, [part]: value };
-          const picnicItemNames: Record<string, string> = { 'top/daisy':'버터색 데이지 가디건','bottom/skirt':'세이지 플리츠 스커트',
+          const picnicItemNames: Record<string, string> = { 'top/daisy':'버터색 데이지 가디건','bottom/skirt':draft.model === 'ken-picnic-v3' ? '올리브 반바지' : '세이지 플리츠 스커트',
             'hat/beret':'연두색 매듭 베레모','accessory/satchel':'소풍 크로스백' };
           const label = (isPicnicKen(draft.model) && picnicItemNames[part+'/'+value]) || (names[part] as Record<string, string>)[value];
           return (

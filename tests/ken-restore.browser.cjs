@@ -11,12 +11,12 @@ const { startLocalCampus } = require('../scripts/dev-campus-local.cjs');
 
 const appPort = Number(process.env.KEN_BROWSER_PORT || 3046), fixturePort = Number(process.env.KEN_FIXTURE_PORT || 33946);
 const origin = 'http://127.0.0.1:' + appPort;
-const out = path.resolve('docs/campus-evidence/ken-picnic-v2');
+const out = path.resolve('docs/campus-evidence/ken-pixel');
 const wardrobe = '/student/profile/avatar';
 
 async function serve() {
   const dataDir = process.env.KEN_TEST_DIRECTORY;
-  const app = await startLocalCampus({ appPort, fixturePort, dataDir, distDir: process.env.KEN_BROWSER_DIST || '.tmp/ken-restore-next-v2' });
+  const app = await startLocalCampus({ appPort, fixturePort, dataDir, distDir: process.env.KEN_BROWSER_DIST || '.tmp/ken-restore-next-v3' });
   process.once('message', async () => { await app.stop(); process.exit(0); });
   process.send('ready');
 }
@@ -53,8 +53,7 @@ async function login(target, account = student) {
       console.error('Script exception', issue.url, issue.lineNumber, issue.columnNumber, issue.exception?.description || issue.text);
     });
     page.setDefaultTimeout(65000);
-    await cdp.send('Network.enable');
-    await cdp.send('Network.setBlockedURLs', { urls: ['*://fonts.googleapis.com/*'] });
+    await context.route('https://fonts.googleapis.com/**', route => route.fulfill({contentType:'text/css',body:''}));
     await page.goto(loginUrl, { waitUntil: 'domcontentloaded' });
     await page.getByRole('combobox', { name: /Language|언어/ }).selectOption('ko');
     await page.locator('form input[type=email]:enabled').fill(account.email);
@@ -99,8 +98,8 @@ async function main() {
     const productVersion = state.instances.find(row=>row.id===instance).productVersionId;
     assert.equal(productVersion, state.product.versionId);
     const assets = state.product.assets;
-    assert.equal(assets.model,'/campus/avatars/ken-picnic/v2/model.r2.json');
-    assert.equal(assets.renderer,'/campus/avatars/ken-picnic/v2/renderer.r2.mjs');
+    assert.equal(assets.model,'/campus/avatars/ken-picnic/v3/ken.png');
+    assert.equal(assets.renderer,'/campus/avatars/ken-picnic/v3/renderer.mjs');
     const manifest = await (await first.request.get(origin+assets.integrity)).json();
     const payload = await first.request.get(origin+assets.renderer);
     assert.ok(payload.ok());
@@ -124,7 +123,7 @@ async function main() {
     const saved = await snapshot(first);
     assert.equal(saved.look.accessory,'bookbag');
     assert.equal(saved.equippedId, instance);
-    assert.equal(saved.look.model,'ken-picnic-v2');
+    assert.equal(saved.look.model,productVersion);
     const cdp = await first.context().newCDPSession(first);
     for (const address of [origin, 'http://127.0.0.1:' + fixturePort])
       await cdp.send('Storage.clearDataForOrigin',{ origin:address,storageTypes:'all' });

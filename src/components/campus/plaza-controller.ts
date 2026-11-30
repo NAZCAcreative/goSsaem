@@ -1,5 +1,6 @@
 import { ENTRANCES, FOUNTAIN_GREETING, SCENERY, SPAWN, WORLD, entranceAt, inPolygon, walkable, type EntranceId, type Point } from '@/lib/campus/plaza-map';
 import type { Facing, Motion, PlazaPose } from '@/lib/campus/plaza-avatar';
+import { headingAt } from '@/lib/campus/plaza-avatar';
 import { clearSegment, routeTo } from '@/lib/campus/plaza-navigation';
 
 type Action = Extract<Motion, 'wave' | 'bow' | 'dance'>;
@@ -11,9 +12,17 @@ const DIRECTIONS: Record<string, [number, number]> = {
 };
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 
+// Measured ground travel for two planted shoes from the 128 px exposures, in world units.
+export function pixelStride(facing: Facing) {
+  if (facing==='left' || facing==='right') return 80;
+  if (facing==='front' || facing==='back') return 32;
+  return 56;
+}
+
 /** The viewport has one transform. Picking reads its *displayed* rectangle, even during a camera pan. */
 export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Motion, time: number) => void,
-  onEntrance: (id: EntranceId | null) => void, onBlocked: () => void, onPose: (pose: PlazaPose) => void, onCamera: () => void) {
+  onEntrance: (id: EntranceId | null) => void, onBlocked: () => void, onPose: (pose: PlazaPose) => void, onCamera: () => void,
+  usesPixelKen: () => boolean = () => false) {
   const { stage, world, player, destination } = nodes;
   let position: Point = { ...SPAWN };
   let facing: Facing = 'front', action: Action = 'wave', actionStarted = -Infinity;
@@ -28,8 +37,12 @@ export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Mot
   let drag: { pointer: number; x: number; y: number; left: number; top: number; moved: boolean; door?: EntranceId } | null = null;
   const abort = new AbortController();
   const signal = abort.signal;
-  let raf = 0, previousTime = 0, walkingTime = 0, strideDistance = 0;
+  let raf = 0, previousTime = 0, walkingTime = 0, strideDistance = 0, pixelCycles = 0;
   const strideLength=64;
+  function direction(dx:number,dy:number): Facing {
+    if (usesPixelKen()) return headingAt(Math.atan2(dx,dy)*180/Math.PI);
+    return Math.abs(dx) > Math.abs(dy)*1.15 ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'back' : 'front');
+  }
 
   function followLeft() {
     const nearStart = clamp(1 - Math.hypot(position.x - SPAWN.x, position.y - SPAWN.y) / 300, 0, 1);
@@ -103,11 +116,11 @@ export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Mot
     let heading: Facing = facing;
     for (const peer of world.querySelectorAll<HTMLElement>('[data-plaza-peer]')) {
       const dx = Number(peer.dataset.x) - position.x;
-      const dy = (Number(peer.dataset.y) - position.y) / .82;
-      const distance = Math.hypot(dx, dy);
+      const dy = Number(peer.dataset.y) - position.y;
+      const distance = Math.hypot(dx, dy/.82);
       if (distance >= nearest) continue;
       nearest = distance;
-      heading = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'back' : 'front');
+      heading = usesPixelKen() ? direction(dx,dy) : Math.abs(dx)>Math.abs(dy/.82) ? (dx<0?'left':'right') : (dy<0?'back':'front');
     }
     return heading;
   }
@@ -144,7 +157,7 @@ export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Mot
   }
   function navigate(dt: number) {
     const before = position;
-    const budget = dt * 0.24;
+    const budget = dt * (usesPixelKen() ? .16 : .24);
     if (keys.size) {
       let dx = 0, dy = 0;
       for (const code of keys) { dx += DIRECTIONS[code][0]; dy += DIRECTIONS[code][1]; }
@@ -173,7 +186,14 @@ export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Mot
     }
     const dx = position.x - before.x, dy = position.y - before.y;
     if (Math.abs(dx) + Math.abs(dy) < 0.01) return false;
-    strideDistance+=Math.hypot(dx,dy/.82);
+    const distance=Math.hypot(dx,dy/.82);
+    facing=direction(dx,dy);
+    if (usesPixelKen()) {
+      pixelCycles+=distance/pixelStride(facing);
+      walkingTime=pixelCycles*620;
+      return true;
+    }
+    strideDistance+=distance;
     const remaining=path.length===1 ? Math.hypot(path[0].x-position.x,(path[0].y-position.y)/.82) : Infinity;
     // Shorten the last swing to a planted step. Animation distance comes from the
     // accepted movement, including collision slides and the slower approach.
@@ -181,7 +201,6 @@ export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Mot
     const planted=Math.round(phase*2)/2;
     const blend=keys.size ? 1 : path.length ? Math.min(1,remaining/(strideLength*.25)) : 0;
     walkingTime=(planted+(phase-planted)*blend)*620;
-    facing = Math.abs(dx) > Math.abs(dy) * 1.15 ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'back' : 'front');
     return true;
   }
 

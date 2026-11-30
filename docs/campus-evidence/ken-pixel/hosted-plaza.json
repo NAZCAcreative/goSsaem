@@ -1,0 +1,64 @@
+{
+  "environment": "Loopback production Next build with two workers, two Chromium processes, isolated PostgreSQL fixture",
+  "mode": "production",
+  "workers": [
+    36708,
+    24772
+  ],
+  "origins": [
+    "http://localhost:34270",
+    "http://localhost:34271"
+  ],
+  "publicAssetSha256": {
+    "reference.png": "ffecfe34fb186b652c61a99ba0efa8ad5ce94c59318ff04b58dda34d97893733",
+    "ken.png": "2b691c86f4c5d3c9c428ff2337b753b65572895907bd4e495d43dc3f43bcbda9",
+    "parts.png": "8d4ab59f0a329dfe2ae60244e68aa34cfba881195f05088f568fba23b6b12769",
+    "animation.json": "d714c9399092318af9a2afc7f65334fad330a4a87aa502f29f5cbabf348a588d",
+    "renderer.mjs": "0a280a3ae572cc41764cf4e33ed325313597c15db7f3212b6c883fe2aa90afa6"
+  },
+  "browserErrors": [],
+  "rpc": {
+    "student": {
+      "join": {
+        "count": 2
+      },
+      "pose": {
+        "count": 13
+      },
+      "snapshot": {
+        "count": 23
+      },
+      "message": {
+        "count": 1
+      }
+    },
+    "friend": {
+      "join": {
+        "count": 2
+      },
+      "pose": {
+        "count": 7
+      },
+      "snapshot": {
+        "count": 26
+      }
+    }
+  },
+  "peerMoved": true,
+  "greeted": true,
+  "pixelHeadings": [
+    "back-left",
+    "front-right"
+  ],
+  "reconnect": true,
+  "messageId": "1",
+  "owned": "1ecc0b13-2ee8-45cd-87a0-e45810c9535b",
+  "outfit": "bookbag",
+  "flag": "BR",
+  "profile": "Spring Walker",
+  "peerPositionAfterReconnect": {
+    "x": 755,
+    "y": 814
+  },
+  "departed": true
+}

@@ -80,7 +80,7 @@ test('official issue, private bag and fixed-price resale conserve coins and clea
     // listing of that instance pointing at the purchased assets and base kit.
     await db.exec(`insert into public.avatar_product_versions
       select 'test-ken-future',product_id,version+1,'Test future edition',150,base_look || '{"hairColor":"rose"}'::jsonb,included,
-        assets || '{"model":"/synthetic/future/model.json"}'::jsonb from public.avatar_product_versions where id='ken-picnic-v2'`);
+        assets || '{"model":"/synthetic/future/model.json"}'::jsonb from public.avatar_product_versions where product_id='ken-picnic' order by version desc limit 1`);
     await db.exec('set role authenticated');
     await asUser(db,b);
     const upgraded = await wardrobe();

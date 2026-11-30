@@ -23,7 +23,7 @@ const lesson = {
 const sessionStart = '2030-05-22T09:00:00Z';
 const authUser = account => ({ id: account.id, email: account.email, aud: 'authenticated', role: 'authenticated', identities: [], app_metadata: {}, user_metadata: {}, created_at: '2025-01-01T00:00:00Z' });
 
-function startCampusFixture({ port, appPort, appPorts = [appPort], testMode = false, profileFile, avatarDirectory, seedKen = false, legacyRoom,
+function startCampusFixture({ port, appPort, appPorts = [appPort], testMode = false, profileFile, avatarDirectory, seedKen = false, equipSeedKen = false, legacyRoom,
   state = { dashboard: 'populated', registrations: 0 } }) {
   let avatarStore;
   const savedProfiles = profileFile && fs.existsSync(profileFile) ? JSON.parse(fs.readFileSync(profileFile, 'utf8')) : {};
@@ -180,7 +180,7 @@ function startCampusFixture({ port, appPort, appPorts = [appPort], testMode = fa
     server.once('error', reject);
     server.listen(port, '127.0.0.1', () => {
       avatarStore = openAvatarFixture({ directory: avatarDirectory, accounts: [student,teacher,operator,...plazaStudents],
-        seedStudent: seedKen ? student : null, profiles: savedProfiles, legacyRoom });
+        seedStudent: seedKen ? student : null, equipSeedKen, profiles: savedProfiles, legacyRoom });
       let closing;
       server.closeAvatarStore = () => closing ??= avatarStore.then(store => store.close());
       server.once('close', () => { void server.closeAvatarStore().catch(() => {}); });

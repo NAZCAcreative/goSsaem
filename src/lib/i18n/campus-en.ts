@@ -4,6 +4,7 @@ const messages: Record<string, string> = {
   "황동 매듭 핀 베레모": "Brass knot-pin beret",
   "버터색 데이지 가디건": "Butter-yellow daisy cardigan",
   "세이지색 주름치마": "Sage pleated skirt",
+  "올리브 반바지": "Olive shorts",
   "갈색 로퍼": "Brown loafers",
   "소풍 크로스백": "Picnic crossbody bag",
   "상품 상세": "Product details",

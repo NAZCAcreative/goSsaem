@@ -33,7 +33,7 @@ async function main() {
   const outfit = async (c) => (await one(c, 'select public.student_wardrobe() as value')).value;
   const equip = (c, id, look) =>
     c.query('select public.equip_student_avatar($1,$2::jsonb)', [id, JSON.stringify(look)]);
-  const official = (c) => rpc(c, 'official', 'ken-picnic-v2');
+  const official = (c) => rpc(c, 'official', 'ken-picnic-v3');
   const failWith = (code) => (e) => e?.code === code;
   const userIds = [];
   async function signIn(c, id) {
@@ -166,13 +166,13 @@ async function main() {
       admin,
       'select version() as version,current_database() as database,(select max(name) from fixture_meta.migrations) as migration',
     );
-    assert.ok(environment.migration >= '0065_ken_picnic_art_v2.sql');
+    assert.ok(environment.migration >= '0067_ken_pixel_art.sql');
     report.environment = environment;
     const a = await student('Ken QA A'),
       b = await student('Ken QA B');
     const key = randomUUID();
-    const issued = await rpc(a.c, 'official', 'ken-picnic-v2', key);
-    assert.deepEqual(await rpc(a.c, 'official', 'ken-picnic-v2', key), issued);
+    const issued = await rpc(a.c, 'official', 'ken-picnic-v3', key);
+    assert.deepEqual(await rpc(a.c, 'official', 'ken-picnic-v3', key), issued);
     await assert.rejects(rpc(a.c, 'bag', 'bookbag', key), failWith('22023'));
     const base = (await outfit(a.c)).product.baseLook;
     const personal = { ...base, accessory: 'bookbag' };
@@ -335,8 +335,8 @@ async function main() {
       duplicate.id,
       [duplicate.c, same],
       [
-        () => rpc(duplicate.c, 'official', 'ken-picnic-v2', doubleKey),
-        () => rpc(same, 'official', 'ken-picnic-v2', doubleKey),
+        () => rpc(duplicate.c, 'official', 'ken-picnic-v3', doubleKey),
+        () => rpc(same, 'official', 'ken-picnic-v3', doubleKey),
       ],
     );
     assert.ok(twice.results.every((r) => r.status === 'fulfilled'));
@@ -354,7 +354,7 @@ async function main() {
     );
     assert.deepEqual(badBalances, []);
     report.walletsReconciled = userIds.length;
-    const out = path.resolve('docs/campus-evidence/ken-picnic-v2/trading-postgres.json');
+    const out = path.resolve('docs/campus-evidence/ken-pixel/trading-postgres.json');
     fs.writeFileSync(out, JSON.stringify(report, null, 2) + '\n');
     console.log(JSON.stringify(report, null, 2));
   } finally {

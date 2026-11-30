@@ -1,0 +1,324 @@
+{
+  "browserErrors": [],
+  "desktop": {
+    "look": "ken-picnic-v3/peach/bright/curtains/original/daisy/skirt/loafers/beret/satchel",
+    "foot": [
+      754.95,
+      814
+    ],
+    "buffer": [
+      128,
+      128
+    ],
+    "box": [
+      103.9228515625,
+      103.9228515625
+    ],
+    "visibleHeight": 95.80387878417969,
+    "soleInset": 1.6237945556640625,
+    "groundInset": 0.7143096923828125,
+    "camera": "matrix(0.639648, 0, 0, 0.639648, -113.91, 0)"
+  },
+  "video": {
+    "captures": 461,
+    "seconds": 7.02,
+    "fps": 30
+  },
+  "greeting": {
+    "ownFrames": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "peerFrames": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "heading": "front-right",
+    "walkHeadings": [
+      "back-right",
+      "back",
+      "back-left",
+      "left"
+    ],
+    "peerHeadings": [
+      "back-right",
+      "back",
+      "back-left",
+      "left"
+    ],
+    "stationaryPositions": [
+      "565.91,537"
+    ]
+  },
+  "keyboard": [
+    "front",
+    "front-right",
+    "right"
+  ],
+  "directionChanges": [
+    {
+      "from": "front",
+      "to": "front-right",
+      "previousFrame": 2,
+      "nextFrame": 2
+    },
+    {
+      "from": "front-right",
+      "to": "right",
+      "previousFrame": 5,
+      "nextFrame": 5
+    }
+  ],
+  "walkFrames": {
+    "front": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "back": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "left": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "right": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "front-right": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "back-left": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "front-left": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "back-right": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ]
+  },
+  "played": {
+    "dance": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "bow": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "sit": [
+      0,
+      1
+    ],
+    "idle": [
+      0,
+      1,
+      2,
+      3
+    ]
+  },
+  "desktopTree": [
+    {
+      "side": "behind",
+      "y": 718,
+      "playerDepth": 7180,
+      "treeDepth": 7480
+    },
+    {
+      "side": "in-front",
+      "y": 779,
+      "playerDepth": 7790,
+      "treeDepth": 7480
+    }
+  ],
+  "mobile": {
+    "look": "ken-picnic-v3/peach/bright/curtains/original/daisy/skirt/loafers/none/satchel",
+    "foot": [
+      836.82,
+      892.97
+    ],
+    "buffer": [
+      128,
+      128
+    ],
+    "box": [
+      142.9725341796875,
+      142.97247314453125
+    ],
+    "visibleHeight": 125.10091400146484,
+    "soleInset": 2.233944892883301,
+    "groundInset": 0.9827241897583008,
+    "camera": "matrix(0.88, 0, 0, 0.88, -488.3, -199.12)"
+  },
+  "mobileTree": [
+    {
+      "side": "behind",
+      "y": 718,
+      "playerDepth": 7180,
+      "treeDepth": 7480
+    },
+    {
+      "side": "in-front",
+      "y": 779,
+      "playerDepth": 7790,
+      "treeDepth": 7480
+    }
+  ],
+  "mobilePicnic": {
+    "look": "ken-picnic-v3/peach/bright/curtains/original/daisy/skirt/loafers/beret/satchel",
+    "foot": [
+      566,
+      536.97
+    ],
+    "buffer": [
+      128,
+      128
+    ],
+    "box": [
+      142.97247314453125,
+      142.97247314453125
+    ],
+    "visibleHeight": 131.80274868011475,
+    "soleInset": 2.233944892883301,
+    "groundInset": 0.9827241897583008,
+    "camera": "matrix(0.88, 0, 0, 0.88, -310.11, 0)"
+  },
+  "touch": {
+    "walkFrames": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "waveFrames": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "direction": "front-right",
+    "stationaryPositions": [
+      "566,536.97"
+    ]
+  },
+  "restore": {
+    "instance": "1ecc0b13-2ee8-45cd-87a0-e45810c9535b",
+    "balance": 250,
+    "otherOutfit": {
+      "hat": "none",
+      "top": "sailor",
+      "face": "bright",
+      "hair": "curtains",
+      "skin": "peach",
+      "model": "ken-picnic-v3",
+      "shoes": "sneakers",
+      "bottom": "shorts",
+      "accessory": "blossom",
+      "hairColor": "original"
+    },
+    "hatOffAfterLogin": {
+      "hat": "none",
+      "top": "daisy",
+      "face": "bright",
+      "hair": "curtains",
+      "skin": "peach",
+      "model": "ken-picnic-v3",
+      "shoes": "loafers",
+      "bottom": "skirt",
+      "accessory": "satchel",
+      "hairColor": "original"
+    },
+    "hatOnAfterLogin": {
+      "hat": "beret",
+      "top": "daisy",
+      "face": "bright",
+      "hair": "curtains",
+      "skin": "peach",
+      "model": "ken-picnic-v3",
+      "shoes": "loafers",
+      "bottom": "skirt",
+      "accessory": "satchel",
+      "hairColor": "original"
+    },
+    "surfaces": [
+      "plaza",
+      "wardrobe",
+      "profile",
+      "second student plaza"
+    ]
+  }
+}

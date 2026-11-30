@@ -1,0 +1,212 @@
+{
+  "core": 144,
+  "additional": 96,
+  "distinctByDirection": {
+    "front": {
+      "idle": 4,
+      "walk": 8,
+      "wave": 6,
+      "sit": 2,
+      "dance": 6,
+      "bow": 4
+    },
+    "front-left": {
+      "idle": 4,
+      "walk": 8,
+      "wave": 6,
+      "sit": 2,
+      "dance": 6,
+      "bow": 4
+    },
+    "left": {
+      "idle": 4,
+      "walk": 8,
+      "wave": 6,
+      "sit": 2,
+      "dance": 6,
+      "bow": 4
+    },
+    "back-left": {
+      "idle": 4,
+      "walk": 8,
+      "wave": 6,
+      "sit": 2,
+      "dance": 6,
+      "bow": 4
+    },
+    "back": {
+      "idle": 4,
+      "walk": 8,
+      "wave": 6,
+      "sit": 2,
+      "dance": 6,
+      "bow": 4
+    },
+    "back-right": {
+      "idle": 4,
+      "walk": 8,
+      "wave": 6,
+      "sit": 2,
+      "dance": 6,
+      "bow": 4
+    },
+    "right": {
+      "idle": 4,
+      "walk": 8,
+      "wave": 6,
+      "sit": 2,
+      "dance": 6,
+      "bow": 4
+    },
+    "front-right": {
+      "idle": 4,
+      "walk": 8,
+      "wave": 6,
+      "sit": 2,
+      "dance": 6,
+      "bow": 4
+    }
+  },
+  "standingSoleRows": {
+    "front": [
+      125
+    ],
+    "front-left": [
+      125
+    ],
+    "left": [
+      125
+    ],
+    "back-left": [
+      125
+    ],
+    "back": [
+      125
+    ],
+    "back-right": [
+      125
+    ],
+    "right": [
+      125
+    ],
+    "front-right": [
+      125
+    ]
+  },
+  "walkCrownRangeNativePixels": {
+    "front": 0,
+    "front-left": 0,
+    "left": 0,
+    "back-left": 0,
+    "back": 0,
+    "back-right": 0,
+    "right": 0,
+    "front-right": 0
+  },
+  "waveHandEyeOverlapPixels": {
+    "front": 0,
+    "front-left": 0,
+    "left": 0,
+    "back-left": 0,
+    "back": 0,
+    "back-right": 0,
+    "right": 0,
+    "front-right": 0
+  },
+  "contactDriftWorldUnits": {
+    "front": [
+      0.43,
+      0.43
+    ],
+    "front-left": [
+      0.02,
+      0.02
+    ],
+    "left": [
+      0.62,
+      0.62
+    ],
+    "back-left": [
+      0.02,
+      0.02
+    ],
+    "back": [
+      0.43,
+      0.43
+    ],
+    "back-right": [
+      0.02,
+      0.02
+    ],
+    "right": [
+      0.62,
+      0.62
+    ],
+    "front-right": [
+      0.02,
+      0.02
+    ]
+  },
+  "editableFiles": {
+    "front": 30,
+    "front-left": 30,
+    "left": 30,
+    "back-left": 30,
+    "back": 30,
+    "back-right": 30,
+    "right": 30,
+    "front-right": 30
+  },
+  "pixelsMatchedCanonicalAtlas": 240,
+  "bagAndHair": {
+    "front": {
+      "bagScreenSide": "right",
+      "visibleBagPixels": 396,
+      "bareCrownRow": 14,
+      "coveredCrownRow": 8
+    },
+    "front-left": {
+      "bagScreenSide": "right",
+      "visibleBagPixels": 268,
+      "bareCrownRow": 14,
+      "coveredCrownRow": 8
+    },
+    "left": {
+      "bagScreenSide": "right",
+      "visibleBagPixels": 196,
+      "bareCrownRow": 16,
+      "coveredCrownRow": 8
+    },
+    "back-left": {
+      "bagScreenSide": "left",
+      "visibleBagPixels": 280,
+      "bareCrownRow": 16,
+      "coveredCrownRow": 8
+    },
+    "back": {
+      "bagScreenSide": "left",
+      "visibleBagPixels": 316,
+      "bareCrownRow": 14,
+      "coveredCrownRow": 8
+    },
+    "back-right": {
+      "bagScreenSide": "left",
+      "visibleBagPixels": 176,
+      "bareCrownRow": 14,
+      "coveredCrownRow": 8
+    },
+    "right": {
+      "bagScreenSide": "left",
+      "visibleBagPixels": 112,
+      "bareCrownRow": 16,
+      "coveredCrownRow": 8
+    },
+    "front-right": {
+      "bagScreenSide": "right",
+      "visibleBagPixels": 388,
+      "bareCrownRow": 14,
+      "coveredCrownRow": 8
+    }
+  },
+  "individualTransparentPngs": 240
+}

@@ -27,7 +27,7 @@ async function readRoomLooks(directory) {
   } finally { await old.close(); }
 }
 
-async function openAvatarFixture({ directory, accounts, seedStudent, profiles, legacyRoom }) {
+async function openAvatarFixture({ directory, accounts, seedStudent, equipSeedKen = false, profiles, legacyRoom }) {
   const db = await createTestDb(directory);
   try {
     const imported = (await db.query("select to_regclass('fixture_meta.avatar_import') as done")).rows[0].done;
@@ -59,9 +59,14 @@ async function openAvatarFixture({ directory, accounts, seedStudent, profiles, l
       if (seedStudent) {
         // Explicit opt-in QA issuance, stable across restarts and even a later resale.
         await tx.query('select public.initialize_student_wardrobe($1)', [seedStudent.id]);
-        await tx.query(`insert into public.avatar_instances(id,product_version_id,owner_id)
+        const issued=await tx.query(`insert into public.avatar_instances(id,product_version_id,owner_id)
           select '1ecc0b13-2ee8-45cd-87a0-e45810c9535b',id,$1 from public.avatar_product_versions
-          where product_id='ken-picnic' order by version desc limit 1 on conflict(id) do nothing`, [seedStudent.id]);
+          where product_id='ken-picnic' order by version desc limit 1 on conflict(id) do nothing returning id,product_version_id`, [seedStudent.id]);
+        if (equipSeedKen && issued.rows.length) {
+          await tx.query("select set_config('request.jwt.claim.sub',$1,true)",[seedStudent.id]);
+          await tx.query('select public.equip_student_avatar($1,base_look) from public.avatar_product_versions where id=$2',
+            [issued.rows[0].id,issued.rows[0].product_version_id]);
+        }
         await tx.query(`insert into public.avatar_inventory(student_id,slot,value,source)
           values($1,'accessory','bookbag','qa-personal') on conflict do nothing`, [seedStudent.id]);
       }

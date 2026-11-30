@@ -72,8 +72,8 @@ async function run() {
           .then(response => response.status < 500).catch(() => false);
       }, 'production worker startup', 45000);
     }
-    const assetRoot = origins[0] + '/campus/avatars/ken-picnic/v2/';
-    const manifest = await (await fetch(assetRoot + 'integrity.r2.json')).json();
+    const assetRoot = origins[0] + '/campus/avatars/ken-picnic/v3/';
+    const manifest = await (await fetch(assetRoot + 'integrity.json')).json();
     for (const [asset, expected] of Object.entries(manifest)) {
       const response = await fetch(assetRoot + asset, { redirect: 'manual' });
       assert.equal(response.status, 200, asset);
@@ -127,10 +127,17 @@ async function run() {
     assert.match(owned,/^[0-9a-f-]{36}$/i);
     await instance.selectOption(owned);
     await choose(dialog, {accessory:'bookbag'});
-    assert.equal(await onFriend.locator('[data-avatar-look^=ken-picnic-v2]').count(),0);
+    assert.equal(await onFriend.locator('[data-pixel-ken]').count(),0);
     await save(dialog);
-    const dressed = onFriend.locator('[data-avatar-look^=ken-picnic-v2][data-avatar-look$=bookbag]');
+    const dressed = onFriend.locator('[data-pixel-ken][data-avatar-look$=bookbag][data-composite=ready]');
     await dressed.waitFor({state:'attached',timeout:30000});
+    await walkWithCamera(a,{x:694,y:767});
+    await until(async()=>await dressed.getAttribute('data-direction')==='back-left','shared diagonal pixel heading');
+    await walkWithCamera(b,{x:758,y:824});
+    await until(async()=>Math.abs(Number(await peer(a,friend).getAttribute('data-x'))-758)<2,'greeting partner visible');
+    await a.locator('[data-motion-action=wave]').click();
+    await until(async()=>await dressed.getAttribute('data-motion')==='wave' &&
+      await dressed.getAttribute('data-direction')==='front-right','shared pixel wave facing the other worker');
 
     await a.getByRole('button',{name:'내 국기',exact:true}).click();
     const flag = a.getByRole('dialog',{name:'내 국기 설정'});
@@ -151,7 +158,7 @@ async function run() {
     await a.reload();
     await connection(a,'online',25000);
     await countStudents(a,2);
-    await a.locator('[data-plaza-player] [data-avatar-look^=ken-picnic-v2][data-avatar-look$=bookbag]').waitFor();
+    await a.locator('[data-plaza-player] [data-pixel-ken][data-avatar-look$=bookbag][data-composite=ready]').waitFor();
     await a.locator('[data-plaza-player] [data-profile-flag=BR]').waitFor({state:'attached'});
     assert.equal(await newMessage(a, greeting, []), messageId);
     await oneRow(a,messageId);
@@ -166,9 +173,9 @@ async function run() {
     assert.deepEqual(report.browserErrors,[]);
     const evidence = { environment:'Loopback production Next build with two workers, two Chromium processes, isolated PostgreSQL fixture',
       mode:'production', workers:workers.map(w=>w.pid), origins, publicAssetSha256:manifest, ...report,
-      peerMoved:true, greeted:true, reconnect:true, messageId, owned, outfit:'bookbag', flag:'BR',
+      peerMoved:true, greeted:true, pixelHeadings:['back-left','front-right'], reconnect:true, messageId, owned, outfit:'bookbag', flag:'BR',
       profile:'Spring Walker', peerPositionAfterReconnect:reconnectedPoint, departed:true };
-    const output = path.resolve('docs/campus-evidence/ken-picnic-v2/hosted-plaza.json');
+    const output = path.resolve('docs/campus-evidence/ken-pixel/hosted-plaza.json');
     fs.writeFileSync(output, JSON.stringify(evidence,null,2) + '\n');
     console.log(JSON.stringify(evidence));
   } finally {

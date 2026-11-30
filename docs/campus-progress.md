@@ -4,6 +4,55 @@
 
 학생 홈에서 걸어 들어가는 첫 번째 광장이다. 기존 학교 로그인과 학생 프로필을 사용한다. 추가 요청에 따라 같은 광장의 학생이 서로의 위치·옷·동작을 보고 한국어로 채팅할 수 있게 했다. 카페와 교실은 문 앞까지 걸어가는 목적지다.
 
+## 켄 · 봄날의 소풍 도트판
+
+회원이 소유한 소풍 켄에 `ken-picnic-v3`를 적용했다. 첨부 원화를 기준으로 켄의 왼쪽 관자놀이에 매듭 핀, 왼쪽 골반에 가방을 달고 왼손으로 인사하게 그렸다. 가방끈은 오른쪽 어깨에서 가슴을 가로지른다. 광장은 기존 카메라·건물·분수·나무와 발 위치에 따른 가림을 사용한다. [기준 원화와 좌우 표기](campus-evidence/ken-pixel/reference-key.png) · [기존 광장](campus-evidence/ken-pixel/before-plaza.png) · [교체한 광장](campus-evidence/ken-pixel/desktop-plaza.png)
+
+### 로컬에서 걷기
+
+```powershell
+node scripts/dev-ken-pixel.cjs
+```
+
+학생 홈에서 **로컬 테스트 학생으로 입장**을 누르고 **가상 캠퍼스**를 연다. 이미 로그인했으면 광장으로 바로 들어간다. 이 실행 명령은 로컬 학생에게 처음 발급하는 소풍 켄을 한 번 장착한다. 이후 옷장에서 저장한 착장과 보유 개체는 같은 디스크 DB에서 복원한다. [학생 홈](http://localhost:3005/student) · [광장 바로가기](http://localhost:3005/student/campus/plaza)
+
+### 원화와 재생
+
+방향별 OpenRaster 원본은 Krita 등에서 열 수 있다. 파일마다 대기·걷기·인사·앉기·춤·목례의 여섯 행이 있다. 각 칸은 자체 레이어 그룹으로 열리고 뒤·앞 머리, 눈, 옷, 양쪽 팔과 신발, 가방과 끈을 따로 편집할 수 있다. 좌·우 및 대각선은 각각 별도의 얼굴, 모자 주름, 팔꿈치, 손목과 발 좌표를 갖는다. ZIP의 `frames` 폴더에는 240컷의 개별 투명 PNG가 들어 있다. [방향별 원본·PNG·메타데이터 묶음](campus-evidence/ken-pixel/ken-pixel-art.zip) · [비스듬한 앞모습 원본](../art/ken-picnic-pixel/originals/front-right.ora)
+
+| 동작 | 방향당 | 합계 | 실제 재생 및 모음표 |
+| --- | ---: | ---: | --- |
+| 대기 | 4 | 32 | 기본 2,850ms, 들숨 560ms, 반눈 85ms, 감은 눈 105ms. [대기표](campus-evidence/ken-pixel/idle-sheet.png) |
+| 걷기 | 8 | 64 | 왼발 착지부터 시작한다. 보행 한 주기 620ms를 기준으로 실제 이동 거리만큼 진행한다. 광장에서 여덟 방향 모두 8컷씩 재생됐고, 키보드로 대각선에 들어가고 나오는 순간에도 진행 중이던 보행 프레임이 이어졌다. [8×8 걷기표](campus-evidence/ken-pixel/walk-sheet.png) |
+| 손 인사 | 6 | 48 | 친구를 향해 돌아서 팔꿈치와 손바닥을 들고, 손목을 바깥으로 흔든 정점에서 480ms 머문다. [인사표](campus-evidence/ken-pixel/wave-sheet.png) |
+| 앉기 | 2 | 16 | 정지 상태에서 앉기와 일어서기를 실행했다. [앉기표](campus-evidence/ken-pixel/sit-sheet.png) |
+| 춤 | 6 | 48 | 두 발과 팔을 번갈아 들며 반복한다. [춤표](campus-evidence/ken-pixel/dance-sheet.png) |
+| 목례 | 4 | 32 | 고개를 숙인 뒤 다시 일어선다. [목례표](campus-evidence/ken-pixel/bow-sheet.png) |
+
+핵심 144컷과 추가 96컷, 총 240컷이다. 기본 착장은 투명 PNG의 128×128 셀을 사용한다. 발 기준점은 셀 좌상단에서 (64, 126)이다. 개인 착장은 파츠 PNG에서 필요한 조각을 읽고 메타데이터의 원래 위치와 방향별 순서로 겹친다. [투명 아틀라스](../public/campus/avatars/ken-picnic/v3/ken.png) · [의상·헤어 파츠](../public/campus/avatars/ken-picnic/v3/parts.png) · [프레임·시간·발·레이어 메타데이터](../public/campus/avatars/ken-picnic/v3/animation.json)
+
+### 실제 광장 검수
+
+- 데스크톱 1440×900에서 같은 좌표와 기본 줌으로 비교했다. 기존 켄의 키는 95.66 CSS px, 도트 켄은 95.80 CSS px였다. 정지한 도트 켄의 밑창은 바닥 기준점에서 0.71 CSS px 위에 있다. [교체 전 측정](campus-evidence/ken-pixel/before.json) · [브라우저 측정](campus-evidence/ken-pixel/validation.json)
+- 학생이 바닥을 클릭해 분수 반대편으로 가고, 친구 앞에 멈춰 방향을 돌리고 손을 흔드는 장면을 Chrome에서 녹화했다. 두 학생 화면에서 인사 6컷을 관찰했고 인사 중 발의 월드 좌표는 고정됐다. [실제 광장 MP4](campus-evidence/ken-pixel/plaza-walk-wave.mp4) · [인사 장면](campus-evidence/ken-pixel/greeting.png) · [두 학생의 이동·프레임 기록](campus-evidence/ken-pixel/motion-trace.json)
+- 모바일 390×844 터치와 데스크톱 클릭으로 같은 벚나무의 뒤와 앞을 걸었다. 걷기 모자 꼭대기의 상하 변동은 원본 0px였다. 기본 방향에서 지지발의 착지부터 반대발 착지까지 계산한 잔류 이동은 최대 0.62 월드 px였다. 8방향 인사 정점에서 손과 눈 파츠의 겹침은 0px였다. [모바일 나무 뒤](campus-evidence/ken-pixel/mobile-tree-behind.png) · [모바일 나무 앞](campus-evidence/ken-pixel/mobile-tree-in-front.png) · [데스크톱 나무 뒤](campus-evidence/ken-pixel/desktop-tree-behind.png) · [데스크톱 나무 앞](campus-evidence/ken-pixel/desktop-tree-in-front.png) · [240컷 원본 대조](campus-evidence/ken-pixel/frame-audit.json)
+- 같은 개체에서 **봄날의 소풍**과 **바닷가 산책**을 바꿔 입었다. 베레모를 벗고 저장한 뒤 새 모바일 로그인에서 금발을 확인했다. 다시 쓰고 저장한 뒤 새 데스크톱 로그인에서도 복원됐다. 광장·옷장·프로필·친구 화면에서 같은 저장 외형을 읽었다. [모자 벗은 옷장](campus-evidence/ken-pixel/wardrobe-bare.png) · [재로그인한 모바일 광장](campus-evidence/ken-pixel/mobile-bare.png) · [바닷가 산책 착장](campus-evidence/ken-pixel/seaside-outfit.png)
+- v2에서 보유하던 개체 ID·소유자·발급 시각·개인 착장·인벤토리·코인과 구매 영수증을 비교했다. 상품의 과거 버전과 영수증은 당시 릴리스를 가리킨다. 현재 소유 개체와 기존 판매 매물은 v3 규칙으로 이관된다. 로컬 프로덕션 빌드의 독립 Next 서버 두 개에서도 Supabase 광장 RPC로 대각선 이동과 인사, 착장 저장 및 재접속을 확인했다. [DB 이관 검증](campus-evidence/ken-pixel/migration.json) · [독립 서버 검증](campus-evidence/ken-pixel/hosted-plaza.json) · [릴리스 SQL](../supabase/migrations/0067_ken_pixel_art.sql)
+
+모바일에서도 바닥 터치로 걷기 8컷, 손 흔들기 버튼으로 인사 6컷을 확인했다. [모바일 인사 장면](campus-evidence/ken-pixel/mobile-wave.png)
+
+전체 자동 테스트 164개와 타입 검사·린트·Next 프로덕션 빌드를 통과했다. 브라우저 저장소를 지우고 로컬 서버까지 재시작한 뒤에도 같은 개체의 개인 가방이 복원됐다. 두 학생이 상점에서 구매·재판매한 뒤 양쪽 잔액, 영수증과 개체 소유자도 대조했다. [서버 재시작 검증](campus-evidence/ken-pixel/restore.json) · [구매·재판매 검증](campus-evidence/ken-pixel/market-browser.json)
+
+픽셀 원본과 아틀라스는 Python과 Pillow로 재생성한다. 마지막 명령은 위의 로컬 서버를 실행한 상태에서 Chrome과 FFmpeg로 광장을 검수하고 영상을 다시 저장한다.
+
+```powershell
+python -B art/ken-picnic-pixel/build.py
+python -B art/ken-picnic-pixel/verify.py
+node tests/ken-pixel-plaza.browser.cjs
+```
+
+검수 페이지에서는 광장 녹화와 모음표를 함께 볼 수 있다. PC를 재시작했다면 별도 터미널에서 `python -m http.server 34156 --bind 127.0.0.1 --directory docs/campus-evidence/ken-pixel`로 연다. [영상·원본 검수 페이지](http://127.0.0.1:34156/) · [오프라인 파일](campus-evidence/ken-pixel/index.html)
+
 ## 직접 체험
 
 ```powershell
