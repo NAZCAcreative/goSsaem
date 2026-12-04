@@ -119,3 +119,5 @@
 .preview[data-product-detail] .views button { min-width: 38px; }
 .preview[data-product-detail] .poseOptions { display: flex; }
 .preview[data-product-detail] .detailTools button { white-space: nowrap; }
+.sprite > .clay { position: absolute; inset: 0; display: block; background-repeat: no-repeat; }
+.portrait .sprite[data-clay-student] { width: 250%; height: 312.5%; top: -62%; left: -75%; }

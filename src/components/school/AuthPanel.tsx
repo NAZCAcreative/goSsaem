@@ -34,7 +34,7 @@ interface AuthPanelProps {
   verificationSent?: boolean;
 }
 
-function englishAuthError(message: string): string {
+export function englishAuthError(message: string): string {
   if (message === '국적을 선택해주세요.') return 'Select your nationality.';
   if (message.includes('학생 전용')) return 'This account belongs to a teacher. Use teacher sign in to continue.';
   if (message.includes('취소되었습니다')) return 'Google sign-in was cancelled. You can try again.';

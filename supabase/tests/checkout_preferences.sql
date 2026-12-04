@@ -3,6 +3,7 @@ select set_config('test.teacher','4e827ccb-c588-49c0-a78c-be9cde1a772e',true);
 select set_config('test.student','3429c1b9-9b35-45dd-87fb-64fccf769a9a',true);
 insert into public.coupons(code,title,discount_type,discount_value,expires_at) values('CHECKOUT_FIXTURE_'||gen_random_uuid(),'Checkout fixture','percent',100,now()+interval '1 day');
 select set_config('test.coupon',(select id::text from public.coupons where title='Checkout fixture' order by created_at desc limit 1),true);
+select set_config('test.couponcode',(select code from public.coupons where id=current_setting('test.coupon')::uuid),true);
 set local role authenticated;
 select set_config('request.jwt.claim.sub',current_setting('test.teacher'),true);
 do $$ declare r jsonb; begin
@@ -15,7 +16,8 @@ do $$ declare r jsonb; coupon_id uuid; begin
   perform set_config('test.enrollment',r->>'enrollmentId',true);
   begin perform public.checkout_free_booking((r->>'enrollmentId')::uuid); raise exception 'Unverified paid checkout allowed'; exception when sqlstate 'P0003' then null; end;
   assert not exists(select 1 from public.payments where enrollment_id=(r->>'enrollmentId')::uuid),'Blocked checkout must not write payment';
-  insert into public.user_coupons(user_id,coupon_id) values(auth.uid(),current_setting('test.coupon')::uuid) returning id into coupon_id;
+  begin insert into public.user_coupons(user_id,coupon_id) values(auth.uid(),current_setting('test.coupon')::uuid); raise exception 'Coupon claimed without code' using errcode='P0099'; exception when insufficient_privilege then null; end;
+  coupon_id:=public.register_coupon(current_setting('test.couponcode'));
   perform set_config('test.usercoupon',coupon_id::text,true);
 end $$;
 reset role;

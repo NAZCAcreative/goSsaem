@@ -1,0 +1,125 @@
+'use client';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, Check, Dices } from 'lucide-react';
+import { saveCharacter } from '@/app/(main)/student/profile/avatar/actions';
+import { ProfileFlag } from '@/components/shared/ProfileFlag';
+import { characterBodies, characterGenders, defaultCharacterLook, randomCharacterLook, readCharacterLook, signaturePalette, type CharacterLook } from '@/lib/campus/character-look';
+import { CHARACTER_OPTIONS } from '@/lib/campus/character3d/options';
+import { useUiLanguage } from '@/lib/i18n/language';
+import type { SchoolStudent } from '@/lib/school-identity';
+import { characterLabels } from './character-labels';
+import { CharacterPortrait, CharacterStage } from './CharacterView';
+import css from './CharacterMaker.module.css';
+
+type Part = keyof Omit<CharacterLook, 'v'>;
+type Group = { part: Part; title: string } & ({ names: readonly string[]; none?: boolean; view: 'full' | 'bust' | 'face' } | { tones: readonly (string | readonly string[])[] });
+
+/**
+ * Where a student builds their own character: body, hair, face, clothes and extras, with a live preview.
+ * With `onClose` it is a panel inside another screen (the campus sheet) and closes itself instead of leaving the page.
+ */
+export function CharacterMaker({ student, onClose, onBusy }: { student: SchoolStudent; onClose?: () => void; onBusy?: (busy: boolean) => void }) {
+  const { t } = useUiLanguage(), router = useRouter(), queries = useQueryClient();
+  const labels = useMemo(() => characterLabels(t), [t]);
+  const [look, setLook] = useState<CharacterLook>();
+  const [tab, setTab] = useState(0);
+  const [motion, setMotion] = useState('idle');
+  const [state, setState] = useState<'idle' | 'saving' | 'failed' | 'unread'>('idle');
+  const lock = useRef(false);
+
+  useEffect(() => {
+    const abort = new AbortController();
+    fetch('/api/campus/avatar?view=character', { cache: 'no-store', signal: abort.signal })
+      .then(response => response.ok ? response.json() : Promise.reject(new Error('unread')))
+      .then(saved => setLook(readCharacterLook(saved) ?? defaultCharacterLook()))
+      .catch(() => { if (!abort.signal.aborted) { setLook(defaultCharacterLook()); setState('unread'); } });
+    return () => abort.abort();
+  }, [student.id]);
+
+  const o = CHARACTER_OPTIONS;
+  const tabs: { title: string; groups: Group[] }[] = [
+    { title: t('Body', '체형'), groups: [
+      { part: 'body', title: t('Build', '체형'), names: characterBodies, view: 'full' }, { part: 'gender', title: t('Gender', '성별'), names: characterGenders, view: 'full' },
+      { part: 'face', title: t('Face shape', '얼굴형'), names: o.face, view: 'bust' }, { part: 'skin', title: t('Skin', '피부색'), tones: o.skin }] },
+    { title: t('Hair', '머리'), groups: [{ part: 'hair', title: t('Hairstyle', '머리 모양'), names: o.hair, view: 'bust' }, { part: 'hairColor', title: t('Hair colour', '머리색'), tones: o.hairColor }] },
+    { title: t('Eyes', '눈'), groups: [
+      { part: 'eyes', title: t('Eyes', '눈'), names: o.eyes, view: 'face' }, { part: 'eyeColor', title: t('Eye colour', '눈동자 색'), tones: o.eyeColor }, { part: 'brows', title: t('Eyebrows', '눈썹'), names: o.brows, view: 'face' }] },
+    { title: t('Clothes', '옷'), groups: [{ part: 'outfit', title: t('Outfit', '옷'), names: o.outfit, view: 'full' }, { part: 'palette', title: t('Colours', '색 묶음'), tones: o.palette }] },
+    { title: t('Extras', '소품'), groups: [
+      { part: 'hat', title: t('Hat', '모자'), names: o.hat, none: true, view: 'bust' }, { part: 'glasses', title: t('Glasses', '안경'), names: o.glasses, none: true, view: 'face' }, { part: 'bag', title: t('Bag', '가방'), names: o.bag, none: true, view: 'full' }] },
+  ];
+  const motions: [string, string][] = [['idle', t('Stand', '서기')], ['wave', t('Wave', '인사')], ['walk', t('Walk', '걷기')], ['dance', t('Dance', '춤')], ['groove', t('Groove', '그루브')], ['bow', t('Bow', '절')]];
+
+  const Frame = onClose ? 'div' : 'main', frame = onClose ? css.embedded : css.page;
+  if (!look) return <Frame className={frame}><p className={css.note} role="status">{t('Opening your character…', '캐릭터를 불러오는 중…')}</p></Frame>;
+
+  // A costume starts in the colours it is known for; the colour sets below it can then change them.
+  const change = (part: Part, value: string | number | null) => {
+    const known = part === 'outfit' && typeof value === 'string' ? signaturePalette(value) : undefined;
+    setLook({ ...look, [part]: value, ...(known !== undefined && { palette: known }) });
+    if (state === 'failed') setState('idle');
+  };
+  // Each choice shows the character as it would look with it. A bag is on the back, so that picture is not of the front.
+  const choice = (group: Extract<Group, { names: unknown }>, value: string | null, name: string) =>
+    <button key={value ?? ''} type="button" aria-pressed={look[group.part] === value} data-part={group.part} data-value={value ?? ''} onClick={() => change(group.part, value)}>
+      <span className={css.thumb} data-view={group.view}><CharacterPortrait look={{ ...look, [group.part]: value }} view={group.view} /></span>
+      <span>{name}</span>
+    </button>;
+  async function save() {
+    if (lock.current || !look) return;
+    lock.current = true; setState('saving'); onBusy?.(true);
+    try {
+      if (!await saveCharacter(student.id, look)) throw new Error('refused');
+      await queries.invalidateQueries({ queryKey: ['campus-character', student.id] });
+      if (onClose) onClose(); else router.push('/account');
+    } catch { setState('failed'); } finally { lock.current = false; onBusy?.(false); }
+  }
+  const status = state === 'failed' ? t('Could not save. Please try again.', '저장하지 못했어요. 다시 시도해 주세요.')
+    : state === 'unread' ? t('Could not load your saved character, so this starts from the basic one.', '저장된 캐릭터를 불러오지 못해 기본 캐릭터로 시작합니다.')
+    : t('Drag the character to turn it around.', '캐릭터를 끌어서 돌려볼 수 있어요.');
+
+  return <Frame className={frame} aria-labelledby={onClose ? undefined : 'character-title'} data-character-maker="">
+    {!onClose && <Link href="/account" className={css.back}><ArrowLeft size={16} />{t('Settings', '설정')}</Link>}
+    {!onClose && <div className={css.heading}>
+      <h1 id="character-title">{t('My character', '내 캐릭터')}</h1>
+      <div className={css.name}><strong translate="no">{student.name}</strong><ProfileFlag flag={student.displayFlag} /></div>
+    </div>}
+    <div className={css.maker}>
+      <section className={css.preview} aria-label={t('Preview', '미리보기')}>
+        <div className={css.studio}><CharacterStage look={look} motion={motion} /></div>
+        <div className={css.motions} role="group" aria-label={t('Motion', '동작')}>
+          {motions.map(([id, name]) => <button key={id} type="button" aria-pressed={motion === id} onClick={() => setMotion(id)}>{name}</button>)}
+        </div>
+      </section>
+      <section className={css.parts} aria-label={t('Parts', '꾸미기')}>
+        <div className={css.tabs} role="tablist">
+          {tabs.map((item, index) => <button key={item.title} type="button" role="tab" aria-selected={tab === index} onClick={() => setTab(index)}>{item.title}</button>)}
+          <button type="button" className={css.random} onClick={() => setLook(randomCharacterLook({ body: look.body, gender: look.gender }))}><Dices size={16} />{t('Surprise me', '랜덤')}</button>
+        </div>
+        <div className={css.groups} role="tabpanel">
+          {tabs[tab].groups.map(group => <fieldset key={group.part} className={css.group}>
+            <legend>{group.title}</legend>
+            {'tones' in group
+              ? <div className={css.tones}>{group.tones.map((tone, index) => <button key={index} type="button" aria-pressed={look[group.part] === index}
+                  aria-label={group.title + ' ' + (index + 1)} data-part={group.part} data-value={index} onClick={() => change(group.part, index)}
+                  style={{ background: typeof tone === 'string' ? tone : 'conic-gradient(' + tone[0] + ' 0 34%, ' + tone[1] + ' 0 67%, ' + tone[2] + ' 0)' }} />)}</div>
+              : <div className={css.names}>
+                {group.none && choice(group, null, t('None', '없음'))}
+                {group.names.map(name => choice(group, name, labels[group.part]?.[name] ?? name))}
+              </div>}
+          </fieldset>)}
+        </div>
+      </section>
+    </div>
+    <footer className={css.actions}>
+      <p role={state === 'failed' ? 'alert' : 'status'} data-failed={state === 'failed' || undefined}>{status}</p>
+      <button type="button" disabled={state === 'saving'} onClick={() => onClose ? onClose() : router.push('/account')}>{t('Cancel', '취소')}</button>
+      <button type="button" className={css.save} disabled={state === 'saving'} data-character-save="" onClick={() => void save()}>
+        <Check size={16} />{state === 'saving' ? t('Saving…', '저장 중…') : t('Save', '저장')}
+      </button>
+    </footer>
+  </Frame>;
+}

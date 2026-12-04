@@ -128,13 +128,26 @@ export async function providerRequest(
       signal: AbortSignal.timeout(15000),
     },
   );
-  if (!response.ok)
+  if (!response.ok) {
+    if (response.status >= 400 && response.status < 500 && response.status !== 409 && response.status !== 429) {
+      const code = await response.json().then((body: { code?: unknown }) => body?.code, () => undefined);
+      if (code !== "ALREADY_PROCESSED_PAYMENT") throw new ProviderRejectedError(typeof code === "string" ? code : null);
+    }
     throw new HttpError(
       502,
       "결제사 처리 결과를 확인하지 못했습니다. 결제 내역을 확인한 뒤 다시 시도해주세요.",
     );
+  }
   return providerSchema.parse(await response.json());
 }
+/** The provider answered definitively that the request was refused (not a timeout or outage). */
+export class ProviderRejectedError extends HttpError {
+  constructor(public providerCode: string | null) {
+    super(502, "결제사 처리 결과를 확인하지 못했습니다. 결제 내역을 확인한 뒤 다시 시도해주세요.");
+  }
+}
+/** Payment states that are final at the provider; anything else still needs a confirm call. */
+export const SETTLED_PROVIDER_STATUSES = ["DONE", "CANCELED", "PARTIAL_CANCELED"];
 export function verifyProviderPayment(
   payment: ProviderPayment,
   order: {

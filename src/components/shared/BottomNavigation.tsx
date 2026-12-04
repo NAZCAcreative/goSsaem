@@ -4,7 +4,7 @@ import { UiCopy } from '@/lib/i18n/UiCopy';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
-import { schoolSectionFor } from '@/lib/school-flags';
+import { schoolSectionFor, schoolEnabled } from '@/lib/school-flags';
 import { useAuthStore } from '@/stores/auth-store';
 import { useNavigationStore, isNavItemActive } from '@/stores/navigation-store';
 
@@ -24,7 +24,8 @@ export function BottomNavigation() {
   // 랜딩, 로그인, 가입, 관리자 화면에서는 숨김
   if (
     ['/', '/login', '/register', '/teacher/apply'].includes(pathname) ||
-    pathname === '/student/campus/preview' || pathname === '/student/campus/plaza' ||
+    pathname === '/student/campus/preview' || pathname === '/student/campus/plaza' || pathname.startsWith('/student/campus/room/') ||
+    (pathname === '/student' && schoolEnabled) || // the school gate is a full-screen map with its own menu
     (pathname === '/teacher' && user?.role !== 'teacher') ||
     pathname === '/admin' ||
     pathname.startsWith('/admin/') ||

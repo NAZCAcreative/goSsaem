@@ -479,7 +479,10 @@ test('shared navigation follows account role and admin hides participant navigat
   assert.match(markup, /href="\/teacher\/lessons" aria-current="page"/);
   flags.schoolEnabled = true;
   const render = () => renderToStaticMarkup(React.createElement(BottomNavigation));
-  for (pathname of ['/student', '/student/dashboard', '/student/campus']) {
+  // The school gate is a full-screen map with its own menu.
+  pathname = '/student';
+  assert.equal(render(), '');
+  for (pathname of ['/student/dashboard', '/student/campus']) {
     assert.match(render(), /aria-label="Mobile navigation"/);
     assert.equal((render().match(/<svg/g) || []).length, 5);
     assert.match(render(), /href="\/student\/home"/);
@@ -497,7 +500,9 @@ test('shared navigation follows account role and admin hides participant navigat
   }
   role = null;
   pathname = '/student';
-  assert.match(render(), /href="\/student" aria-current="page"/);
+  assert.equal(render(), '');
+  pathname = '/student/home';
+  assert.match(render(), /aria-label="Mobile navigation"/);
   const settings = navigation.useNavigationStore.getState();
   settings.updateItem('student', 's-profile', { label: 'Custom', href: '/account', icon: 'school', order: 0 });
   settings.toggleItemActive('student', 's-chat');

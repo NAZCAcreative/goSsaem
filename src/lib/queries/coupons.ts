@@ -35,23 +35,14 @@ export async function listMyCoupons(userId: string): Promise<MyCouponRow[]> {
     .filter((row): row is MyCouponRow => row !== null);
 }
 
-export async function registerCouponByCode(userId: string, code: string): Promise<void> {
+// Codes are not readable from the client; the server matches the code and claims it for auth.uid().
+export async function registerCouponByCode(_userId: string, code: string): Promise<void> {
   const supabase = createClient();
-
-  const { data: coupon, error: findError } = await supabase
-    .from('coupons')
-    .select('id, is_active, expires_at')
-    .eq('code', code.trim())
-    .maybeSingle();
-  if (findError) throw new Error(findError.message);
-  if (!coupon || !coupon.is_active || (coupon.expires_at && new Date(coupon.expires_at) < new Date())) {
-    throw new Error('유효하지 않은 쿠폰 코드입니다');
-  }
-
-  const { error: insertError } = await supabase.from('user_coupons').insert({ user_id: userId, coupon_id: coupon.id });
-  if (insertError) {
-    if (insertError.code === '23505') throw new Error('이미 등록된 쿠폰입니다');
-    throw new Error(insertError.message);
+  const { error } = await supabase.rpc('register_coupon', { p_code: code.trim() });
+  if (error) {
+    if (error.code === '23505') throw new Error('이미 등록된 쿠폰입니다');
+    if (error.code === '22023') throw new Error('유효하지 않은 쿠폰 코드입니다');
+    throw new Error(error.message);
   }
 }
 

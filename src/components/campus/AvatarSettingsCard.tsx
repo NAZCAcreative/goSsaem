@@ -1,10 +1,13 @@
 'use client';
+import { AVATAR_SHOP_OPEN } from '@/lib/school-flags';
 import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, Flag, Shirt } from 'lucide-react';
 import { readAvatarLook } from '@/lib/campus/plaza-avatar';
+import { readCharacterLook, type CharacterLook } from '@/lib/campus/character-look';
+import { CharacterPortrait } from './CharacterView';
 import { ProfileFlag } from '@/components/shared/ProfileFlag';
 import type { Profile } from '@/types';
 import { AvatarSprite } from './PlazaAvatar';
@@ -21,18 +24,44 @@ export function useStudentAvatar(id?: string) {
   });
 }
 
+/** The student's own code-built character, once they have made one. */
+export function useStudentCharacter(id?: string) {
+  return useQuery({
+    queryKey: ['campus-character', id], enabled: Boolean(id), staleTime: 0,
+    queryFn: async ({ signal }) => {
+      const response = await fetch('/api/campus/avatar?view=character', { cache: 'no-store', signal });
+      return response.ok ? readCharacterLook(await response.json()) : null;
+    },
+  });
+}
+
+/** The characters of other students on the same map, by student id. Looked up again now and then, so a new outfit shows up. */
+export function usePeerCharacters(ids: string[]) {
+  const list = [...ids].sort().join(',');
+  return useQuery({
+    queryKey: ['campus-characters', list], enabled: list.length > 0, staleTime: 30_000, refetchInterval: 60_000,
+    queryFn: async ({ signal }) => {
+      const response = await fetch('/api/campus/avatar?view=characters&ids=' + list, { cache: 'no-store', signal });
+      const looks: Record<string, CharacterLook> = {};
+      if (!response.ok) return looks;
+      for (const [id, value] of Object.entries(await response.json() as Record<string, unknown>)) { const look = readCharacterLook(value); if (look) looks[id] = look; }
+      return looks;
+    },
+  }).data;
+}
+
 export function AvatarSettingsCard({ student }: { student: Profile }) {
-  const { data: look } = useStudentAvatar(student.id);
+  const { data: look } = useStudentAvatar(student.id), { data: character } = useStudentCharacter(student.id);
   return <UiCopy><section className={styles.card} aria-labelledby="account-avatar-title">
     <div className={styles.preview} aria-hidden="true">
-      {look ? <AvatarSprite look={look} resolution={160} /> : <Shirt size={35} />}
+      {character ? <CharacterPortrait look={character} view="full" /> : look ? <AvatarSprite look={look} resolution={160} /> : <Shirt size={35} />}
     </div>
     <div className={styles.info}>
       <h2 id="account-avatar-title">내 아바타</h2>
       <div className={styles.name}><strong translate="no">{student.name}</strong><ProfileFlag flag={student.displayFlag} /></div>
       <div className={styles.links}>
-        <Link href="/student/profile/avatar" prefetch={false}><Shirt size={16} />옷장 열기<ChevronRight size={15} /></Link>
-        <Link href="/student/profile/avatar/shop" prefetch={false}>캠퍼스 상점</Link>
+        <Link href="/student/profile/avatar" prefetch={false}><Shirt size={16} />캐릭터 꾸미기<ChevronRight size={15} /></Link>
+        {AVATAR_SHOP_OPEN && <Link href="/student/profile/avatar/shop" prefetch={false}>캠퍼스 상점</Link>}
         <Link href="/student/profile/edit#profile-flag"><Flag size={16} />국기 공개 설정</Link>
       </div>
     </div>

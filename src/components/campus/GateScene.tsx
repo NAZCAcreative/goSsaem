@@ -1,0 +1,128 @@
+'use client';
+import { UiCopy } from '@/lib/i18n/UiCopy';
+
+import Link from 'next/link';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BookOpen, DoorOpen, Footprints, GraduationCap, LogIn, Sparkles, UsersRound, X } from 'lucide-react';
+import { SchoolBrand, SchoolLanguageSelect, useSchoolLanguage } from '@/components/school/SchoolUI';
+import { createCrowd } from '@/lib/campus/gate-crowd';
+import { GATE_SPOTS, gateScene, type GateDoorId } from '@/lib/campus/gate-map';
+import type { Season } from '@/lib/campus/season';
+import { defaultLook, modelLook, type AvatarLook, type PlazaPose } from '@/lib/campus/plaza-avatar';
+import type { PlazaController } from './plaza-controller';
+import { PlazaStage, type PlazaPeer } from './PlazaStage';
+import { GateAuth, type GateAuthMode } from './GateAuth';
+import { CampusMinimap } from './CampusMinimap';
+import plaza from './Plaza.module.css';
+import hud from './CampusHud.module.css';
+import styles from './Gate.module.css';
+
+const jacket: AvatarLook = { ...defaultLook(), top: 'jacket', hat: 'none', hairColor: 'ink', skin: 'honey', accessory: 'glasses' };
+const VISITORS: { id: string; name: string; flag: string; look: AvatarLook }[] = [
+  { id: 'npc-mia', name: 'Mia', flag: 'US', look: modelLook('hana') },
+  { id: 'npc-yuki', name: 'Yuki', flag: 'JP', look: { ...modelLook('hana'), hairColor: 'ink', top: 'sailor', hat: 'none' } },
+  { id: 'npc-lucas', name: 'Lucas', flag: 'BR', look: jacket },
+  { id: 'npc-linh', name: 'Linh', flag: 'VN', look: modelLook('ken-picnic-v3') },
+  { id: 'npc-sofia', name: 'Sofia', flag: 'FR', look: { ...modelLook('hana'), hairColor: 'auburn', top: 'mint', hat: 'none', skin: 'umber' } },
+  { id: 'npc-nabi', name: 'Nabi', flag: 'school', look: modelLook('miso') },
+];
+const guestLook = defaultLook();
+const TICK = 110;
+
+export function GateScene({ next, season, auth: initialAuth = null }: { next: string; season: Season; auth?: GateAuthMode | null }) {
+  const { t } = useSchoolLanguage();
+  const scene = gateScene(season);
+  const controller = useRef<PlazaController | null>(null);
+  const [poses, setPoses] = useState<PlazaPose[]>(() => GATE_SPOTS.map(spot => ({ ...spot, facing: 'front' as const, motion: 'idle' as const })));
+  const [talk, setTalk] = useState<{ who: number; line: number; id: number } | null>(null);
+  const [atGate, setAtGate] = useState(false);
+  const [closed, setClosed] = useState(false);
+  const [blocked, setBlocked] = useState(false);
+  // Logging in and enrolling happen in a layer over the map, never on another page.
+  const [auth, setAuth] = useState<GateAuthMode | null>(initialAuth);
+  const closeAuth = useCallback(() => setAuth(null), []);
+
+  // What the people waiting outside say. Shown in the reader's language so a first-time visitor can follow.
+  const lines = useMemo(() => [
+    t('I can’t wait for my first class!', '첫 수업이 정말 기대돼요!'),
+    t('Annyeonghaseyo! Are you new here too?', '안녕하세요! 처음 오셨어요?'),
+    t('I heard the plaza inside is beautiful.', '안쪽 광장이 정말 예쁘대요.'),
+    t('Students get into the classroom building.', '정식 학생이 되면 교실에도 들어갈 수 있대요.'),
+    t('The cherry blossoms are out!', '벚꽃이 활짝 폈어요!'),
+    t('Knock on the gate to enrol.', '교문을 두드리면 입학할 수 있어요.'),
+  ], [t]);
+
+  useEffect(() => {
+    const crowd = createCrowd(scene, GATE_SPOTS.map((spot, index) => ({ spot, eightWay: VISITORS[index].look.model === 'ken-picnic-v3' })));
+    let last = performance.now();
+    const walk = window.setInterval(() => {
+      const now = performance.now();
+      if (!document.hidden) setPoses(crowd.step(Math.min(400, now - last)));
+      last = now;
+    }, TICK);
+    let turn = 0;
+    const chat = window.setInterval(() => {
+      turn++;
+      setTalk(turn % 2 ? { who: Math.floor(Math.random() * VISITORS.length), line: Math.floor(Math.random() * 6), id: turn } : null);
+    }, 3200);
+    return () => { window.clearInterval(walk); window.clearInterval(chat); };
+  }, [scene]);
+
+  const peers: PlazaPeer[] = VISITORS.map((visitor, index) => ({
+    ...poses[index], id: visitor.id, name: visitor.name, displayFlag: visitor.flag, look: visitor.look,
+    speech: talk?.who === index ? lines[talk.line] : '', speechId: talk?.who === index ? 'npc-line-' + talk.id : undefined,
+  }));
+
+  const onEntrance = useCallback((id: GateDoorId | null) => { setAtGate(!!id); if (id) setClosed(false); }, []);
+  const onBlocked = useCallback(() => { setBlocked(true); window.setTimeout(() => setBlocked(false), 1800); }, []);
+  const onPose = useCallback(() => {}, []);
+  const showCard = atGate && !closed && !auth;
+
+  return <UiCopy><main className={'school-v2 ' + plaza.app + ' ' + styles.gate} data-campus-plaza="" data-campus-gate="" data-season={season}>
+    <section className={plaza.mapCard} aria-label={t('School gate', '학교 교문')}>
+      <PlazaStage<GateDoorId> controller={controller} map={scene} look={guestLook} name={t('Visitor', '방문객')} displayFlag="" fitting={false}
+        speech="" peers={peers} onPose={onPose} onEntrance={onEntrance} onBlocked={onBlocked}
+        label={t('School gate. Click the ground to walk, or use the arrow keys. Walk to the gate to enrol.', '학교 교문. 바닥을 누르거나 방향키로 이동하세요. 교문으로 가면 입학할 수 있어요.')}>
+        <span className={styles.plaque} aria-hidden="true" translate="no">GO SSAEM <i>고쌤 학교</i></span>
+      </PlazaStage>
+      <CampusMinimap map={scene} controller={controller} title={t('School gate', '학교 교문')} here="gate" guest onEnrol={() => setAuth('signup')} />
+      <div className={plaza.walkHint + ' ' + styles.hint}><Footprints size={15} />{t('Follow the arrows to the gate', '화살표를 따라 교문으로 가 보세요')}</div>
+    </section>
+
+    <header className={plaza.top}>
+      <div className={plaza.brandGroup}><SchoolBrand href="/student" />
+        <span className={styles.where}><UsersRound size={14} aria-hidden />{t('Outside the gate', '교문 앞')}</span>
+      </div>
+      <span className={styles.spacer} />
+      <div className={plaza.brandGroup + ' ' + styles.language}><SchoolLanguageSelect /></div>
+      <button type="button" className={styles.login} onClick={() => setAuth('login')} data-gate-login=""><LogIn size={16} aria-hidden />{t('Log in', '로그인')}</button>
+      <button type="button" className={styles.join} onClick={() => setAuth('signup')} data-gate-join=""><GraduationCap size={17} aria-hidden />{t('Enrol', '입학하기')}</button>
+    </header>
+
+    <div className={styles.live} role="status" aria-live="polite">
+      {blocked && <p className={styles.toast}>{t('You can’t walk there.', '그곳으로는 갈 수 없어요.')}</p>}
+    </div>
+
+    {showCard ? <section className={hud.panel + ' ' + styles.card} aria-labelledby="gate-card-title" data-gate-card="">
+      <button type="button" className={styles.close} onClick={() => setClosed(true)} aria-label={t('Close', '닫기')}><X size={17} /></button>
+      <p className={styles.eyebrow}><Sparkles size={14} aria-hidden />{t('You reached the gate', '교문에 도착했어요')}</p>
+      <h1 id="gate-card-title">{t('Step inside GO SSAEM', '고쌤 학교로 들어가 볼까요?')}</h1>
+      <ol className={styles.steps}>
+        <li data-now=""><b>{t('Visitor', '방문객')}</b><span>{t('Look around outside the gate', '교문 앞을 둘러봐요')}</span></li>
+        <li><b>{t('Pre-student', '예비 학생')}</b><span>{t('Enrol free and enter the campus plaza', '무료로 입학하면 캠퍼스 광장에 들어가요')}</span></li>
+        <li><b>{t('Student', '정식 학생')}</b><span>{t('Take a paid class to open classrooms and rewards', '유료 수업을 들으면 교실과 혜택이 열려요')}</span></li>
+      </ol>
+      <div className={styles.actions}>
+        <button type="button" className={hud.primary} onClick={() => setAuth('signup')}><GraduationCap size={17} aria-hidden />{t('Enrol for free', '무료로 입학하기')}</button>
+        <button type="button" className={hud.ghost} onClick={() => setAuth('login')}><LogIn size={16} aria-hidden />{t('I’m already a student', '이미 학생이에요')}</button>
+      </div>
+    </section> : <nav className={plaza.actionBar + ' ' + styles.bar} aria-label={t('At the gate', '교문 앞 메뉴')}>
+      <button type="button" className={styles.go} onClick={() => { setClosed(false); controller.current?.walkTo(scene.entrances.gate); }} data-walk-gate="">
+        <DoorOpen size={18} aria-hidden />{t('Walk to the gate', '교문으로 가기')}</button>
+      <Link href="/student/search"><BookOpen size={16} aria-hidden />{t('Browse classes', '수업 둘러보기')}</Link>
+      <Link href="/student/teachers" className={styles.wide}><UsersRound size={16} aria-hidden />{t('Meet teachers', '선생님 보기')}</Link>
+      <Link href="/guide" className={styles.optional}>{t('School guide', '이용 안내')}</Link>
+    </nav>}
+    {auth && <GateAuth mode={auth} next={next} onMode={setAuth} onClose={closeAuth} />}
+  </main></UiCopy>;
+}

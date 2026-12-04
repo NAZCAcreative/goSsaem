@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>고쌤 캠퍼스 세계관 1차 오픈</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one reading column with a wide campus plan at the top; the plan's three bands (바깥·안마당·안채) repeat as the colour code everywhere below. */
+:root {
+  --paper: #f4f5ef; --card: #fcfdf9; --ink: #1d3329; --muted: #5c6b61; --line: #d6dccf;
+  --pine: #1f5a43;      /* 안마당: 예비 학생 */
+  --clay: #b4532f;      /* 안채: 정식 학생 */
+  --stone: #6f7a86;     /* 바깥: 방문객 */
+  --later: #8a8f7c;     /* 확장 예정 */
+  --wash-pine: #e3eee6; --wash-clay: #f6e7df; --wash-stone: #e8ebee;
+  --display: 'Gowun Batang', 'Nanum Myeongjo', serif;
+  --body: 'IBM Plex Sans KR', 'Malgun Gothic', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { color-scheme: dark;
+    --paper: #131a16; --card: #1a231e; --ink: #e7efe6; --muted: #a2b0a5; --line: #2f3b33;
+    --pine: #7fcaa4; --clay: #f0a07c; --stone: #a9b6c4; --later: #8f957f;
+    --wash-pine: #1d3028; --wash-clay: #3a2a22; --wash-stone: #262e36; }
+}
+:root[data-theme="dark"] { color-scheme: dark;
+  --paper: #131a16; --card: #1a231e; --ink: #e7efe6; --muted: #a2b0a5; --line: #2f3b33;
+  --pine: #7fcaa4; --clay: #f0a07c; --stone: #a9b6c4; --later: #8f957f;
+  --wash-pine: #1d3028; --wash-clay: #3a2a22; --wash-stone: #262e36; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.7 var(--body); }
+main { max-width: 980px; margin: 0 auto; padding: 40px 20px 80px; display: grid; gap: 56px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.3; }
+h1 { font-size: clamp(1.9rem, 5vw, 2.7rem); }
+h2 { font-size: 1.5rem; padding-bottom: 10px; border-bottom: 2px solid var(--ink); }
+h3 { font-size: 1.08rem; }
+p { margin: 0; max-width: 66ch; }
+section { display: grid; gap: 18px; }
+.lede { font-size: 1.08rem; color: var(--muted); }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: .82rem; color: var(--muted); }
+.meta span { padding: 3px 10px; border: 1px solid var(--line); border-radius: 20px; background: var(--card); }
+.tier { display: inline-block; padding: 1px 9px; border-radius: 20px; font-size: .76rem; font-weight: 700; white-space: nowrap; }
+.t0 { background: var(--wash-stone); color: var(--stone); }
+.t1 { background: var(--wash-pine); color: var(--pine); }
+.t2 { background: var(--wash-clay); color: var(--clay); }
+.tx { border: 1px dashed var(--later); color: var(--later); }
+.done { color: var(--pine); font-weight: 700; }
+.todo { color: var(--clay); font-weight: 700; }
+figure { margin: 0; display: grid; gap: 10px; }
+figcaption { font-size: .86rem; color: var(--muted); max-width: 70ch; }
+.plan { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--card); padding: 8px; }
+.plan svg { display: block; width: 100%; min-width: 640px; height: auto; color: var(--ink); font-family: var(--body); }
+.principles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 14px; }
+.principles > div { padding: 16px 18px; border-left: 3px solid var(--pine); background: var(--card); display: grid; gap: 4px; }
+.principles p { font-size: .93rem; color: var(--muted); }
+.maps { display: grid; gap: 14px; }
+.map { display: grid; grid-template-columns: 190px 1fr; gap: 18px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.map img, .map .noart { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 9px; display: block; }
+.map .noart { display: grid; place-items: center; border: 1px dashed var(--later); color: var(--later); font-size: .82rem; text-align: center; padding: 8px; }
+.map > div { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.map h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.map dl { display: grid; grid-template-columns: 5.2em 1fr; gap: 3px 10px; margin: 0; font-size: .92rem; }
+.map dt { color: var(--muted); }
+.map dd { margin: 0; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .92rem; min-width: 560px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; color: var(--muted); font-size: .82rem; white-space: nowrap; }
+ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 10px; }
+ol.steps li { counter-increment: s; display: grid; grid-template-columns: 34px 1fr; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+ol.steps li::before { content: counter(s); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: var(--paper); font-weight: 700; font-size: .9rem; }
+ol.steps b { display: block; }
+ol.steps span { color: var(--muted); font-size: .92rem; }
+.decide { display: grid; gap: 12px; }
+.decide > div { padding: 16px 18px; border: 1px solid var(--line); border-top: 3px solid var(--clay); border-radius: 0 0 12px 12px; background: var(--card); display: grid; gap: 6px; }
+.decide p { font-size: .94rem; }
+.decide .rec { color: var(--pine); font-weight: 600; }
+.cast { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.cast > div { padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.cast b { font-family: var(--display); font-size: 1.05rem; }
+.cast p { font-size: .9rem; color: var(--muted); }
+@media (max-width: 620px) { .map { grid-template-columns: 1fr; } main { gap: 44px; padding-top: 28px; } }
+</style>
+</head>
+<body>
+<main>
+<header style="display:grid;gap:14px">
+  <div class="meta"><span>1차 오픈 확정안 (초안)</span><span>2026-12-04</span><span>맵 6곳 · 문 5개 · 신분 3단계</span></div>
+  <h1>고쌤 캠퍼스 세계관</h1>
+  <p class="lede">고쌤은 웹사이트가 아니라 한옥 학교입니다. 처음 온 사람은 교문 앞에 서 있고, 입학하면 안마당에 들어서고, 수업을 들으면 안채와 뒷마당이 열립니다. 이 문서는 1차 오픈에 넣을 맵과 규칙을 확정하고, 그 뒤에 맵을 늘려도 구조가 흔들리지 않게 자리를 미리 잡아 둡니다.</p>
+</header>
+
+<section>
+  <h2>캠퍼스 배치도</h2>
+  <figure>
+    <div class="plan">
+    <svg viewBox="0 0 920 640" role="img" aria-label="교문에서 광장으로 들어가고, 광장에서 도서관·카페·교실·정원으로 문이 이어지는 캠퍼스 배치도. 교실과 정원은 정식 학생 구역이다.">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+      <!-- bands -->
+      <rect x="10" y="10" width="900" height="250" rx="12" fill="var(--wash-clay)"/>
+      <rect x="10" y="268" width="900" height="232" rx="12" fill="var(--wash-pine)"/>
+      <rect x="10" y="508" width="900" height="122" rx="12" fill="var(--wash-stone)"/>
+      <text x="28" y="36" font-size="13" font-weight="700" fill="var(--clay)">안채 · 정식 학생</text>
+      <text x="28" y="294" font-size="13" font-weight="700" fill="var(--pine)">안마당 · 예비 학생부터</text>
+      <text x="28" y="534" font-size="13" font-weight="700" fill="var(--stone)">바깥 · 누구나</text>
+      <!-- edges -->
+      <g stroke="currentColor" stroke-width="1.6" fill="none" marker-end="url(#ah)" marker-start="url(#ah)">
+        <line x1="460" y1="548" x2="460" y2="446"/>
+        <line x1="384" y1="392" x2="268" y2="392"/>
+        <line x1="536" y1="392" x2="652" y2="392"/>
+        <line x1="460" y1="338" x2="460" y2="206"/>
+        <line x1="536" y1="352" x2="668" y2="206"/>
+      </g>
+      <g font-size="11.5" fill="currentColor">
+        <text x="468" y="500">입학·로그인하면 열림</text>
+        <text x="326" y="384" text-anchor="middle">서쪽 문</text>
+        <text x="594" y="384" text-anchor="middle">동쪽 문</text>
+        <text x="468" y="276">수업 입장 · 정식 학생</text>
+        <text x="622" y="262">달문 · 정식 학생</text>
+      </g>
+      <!-- future edges -->
+      <g stroke="var(--later)" stroke-width="1.4" stroke-dasharray="5 5" fill="none">
+        <line x1="116" y1="392" x2="60" y2="392"/><line x1="804" y1="392" x2="860" y2="392"/>
+        <line x1="384" y1="150" x2="270" y2="150"/><line x1="820" y1="150" x2="872" y2="150"/>
+      </g>
+      <!-- nodes -->
+      <g font-size="14" font-weight="700" text-anchor="middle">
+        <rect x="384" y="548" width="152" height="56" rx="10" fill="var(--card)" stroke="var(--stone)" stroke-width="2"/>
+        <text x="460" y="574" fill="currentColor">교문 앞</text><text x="460" y="592" font-size="11" font-weight="400" fill="currentColor">입학 · 로그인</text>
+        <rect x="384" y="338" width="152" height="108" rx="10" fill="var(--card)" stroke="var(--pine)" stroke-width="3"/>
+        <text x="460" y="384" fill="currentColor">캠퍼스 광장</text><text x="460" y="403" font-size="11" font-weight="400" fill="currentColor">모두가 만나는 중심</text><text x="460" y="420" font-size="11" font-weight="400" fill="currentColor">함께 접속 · 채팅</text>
+        <rect x="116" y="364" width="152" height="56" rx="10" fill="var(--card)" stroke="var(--pine)" stroke-width="2"/>
+        <text x="192" y="390" fill="currentColor">도서관</text><text x="192" y="408" font-size="11" font-weight="400" fill="currentColor">복습 · 학습 기록</text>
+        <rect x="652" y="364" width="152" height="56" rx="10" fill="var(--card)" stroke="var(--pine)" stroke-width="2"/>
+        <text x="728" y="390" fill="currentColor">학생 카페</text><text x="728" y="408" font-size="11" font-weight="400" fill="currentColor">회화 표현 · 쉬는 곳</text>
+        <rect x="384" y="122" width="152" height="84" rx="10" fill="var(--card)" stroke="var(--clay)" stroke-width="2"/>
+        <text x="460" y="158" fill="currentColor">본관 교실</text><text x="460" y="177" font-size="11" font-weight="400" fill="currentColor">수업이 열리는 곳</text>
+        <rect x="668" y="122" width="152" height="84" rx="10" fill="var(--card)" stroke="var(--clay)" stroke-width="2"/>
+        <text x="744" y="158" fill="currentColor">뒷마당 정원</text><text x="744" y="177" font-size="11" font-weight="400" fill="currentColor">정식 학생의 쉼터</text>
+      </g>
+      <g font-size="11.5" text-anchor="middle" fill="var(--later)">
+        <text x="60" y="380">배움 골목</text><text x="60" y="412">(확장)</text>
+        <text x="862" y="380">생활 골목</text><text x="862" y="412">(확장)</text>
+        <text x="232" y="140">교실 2·3</text><text x="232" y="168">(확장)</text>
+        <text x="876" y="140">행사</text><text x="876" y="168">(확장)</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>실선 화살표는 1차 오픈에서 걸어서 오가는 문입니다. 점선은 나중에 붙일 자리입니다. 광장이 유일한 중심이고, 모든 맵은 광장에서 문 하나 거리입니다.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>세계관의 네 가지 원칙</h2>
+  <div class="principles">
+    <div><h3>학교에 들어가는 이야기</h3><p>가입·로그인·결제 같은 웹 절차를 교문, 문, 열쇠 같은 장소의 언어로 바꿉니다. 화면을 옮기지 않고 걸어서 갑니다.</p></div>
+    <div><h3>안으로 갈수록 깊어지는 신분</h3><p>바깥, 안마당, 안채 순서로 들어갑니다. 잠긴 문은 숨기지 않고 보여 주며, 여는 방법을 문 앞에서 알려 줍니다.</p></div>
+    <div><h3>광장이 중심</h3><p>사람은 광장에서 만납니다. 어느 맵이든 광장에서 문 하나면 닿고, 나오면 들어간 문 앞에 섭니다. 길을 잃지 않습니다.</p></div>
+    <div><h3>계절이 흐르는 한옥</h3><p>한국 달력에 맞춰 봄·여름·가을·겨울이 바뀝니다. 구도는 그대로 두고 계절만 바꿔, 같은 학교에 일 년을 다니는 느낌을 줍니다.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>신분 세 단계</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>신분</th><th>되는 방법</th><th>갈 수 있는 곳</th><th>할 수 있는 것</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tier t0">방문객</span></td><td>사이트에 처음 옴</td><td>교문 앞</td><td>걸어 다니기, 수업·선생님 둘러보기, 교문에서 입학·로그인</td></tr>
+      <tr><td><span class="tier t1">예비 학생</span></td><td>무료 입학(가입)</td><td>광장, 도서관, 카페</td><td>아바타 꾸미기, 광장 채팅, 수업 찾기·예약, 예약한 수업 시간에 교실 입장</td></tr>
+      <tr><td><span class="tier t2">정식 학생</span></td><td>유료 수업 1회 수강 완료</td><td>위 전부 + 교실 상시 출입, 뒷마당 정원</td><td>정식 학생 이름표, 교복 아이템, 정원 이용. 이후 보상이 여기에 쌓임</td></tr>
+    </tbody>
+  </table></div>
+  <p>정식 학생 여부는 화면이 아니라 서버가 결제·출석 기록으로 판정합니다. 지금은 화면 표시만 되어 있어 1차 오픈 전에 서버 판정으로 바꿔야 합니다.</p>
+</section>
+
+<section>
+  <h2>1차 오픈 맵 여섯 곳</h2>
+  <div class="maps">
+    <div class="map"><img src="gate.webp" alt="한옥 교문과 돌담 앞마당">
+      <div><h3>교문 앞 <span class="tier t0">방문객</span> <span class="done">구현됨</span></h3>
+      <dl><dt>역할</dt><dd>첫 화면. 학교의 첫인상이자 입학 창구</dd>
+      <dt>연출</dt><dd>여러 나라 방문객이 서성이며 말을 겁니다(연출용 캐릭터). 계절에 따라 풍경이 바뀝니다</dd>
+      <dt>하는 일</dt><dd>화살표를 따라 교문에 가면 입학·로그인 팝업이 뜹니다</dd>
+      <dt>남은 것</dt><dd>봄 그림(새 구도), 로그인 성공 때 문이 열리는 연출</dd></dl></div></div>
+    <div class="map"><img src="plaza.webp" alt="분수가 있는 한옥 안마당 광장">
+      <div><h3>캠퍼스 광장 <span class="tier t1">예비 학생</span> <span class="done">구현됨</span></h3>
+      <dl><dt>역할</dt><dd>중심. 다른 학생을 만나고 모든 곳으로 가는 출발점</dd>
+      <dt>연출</dt><dd>최대 20명이 함께 접속. 분수 앞 인사, 이모션, 채팅</dd>
+      <dt>하는 일</dt><dd>내 수업 알림, 열린 수업·선생님 패널, 미니맵, 아바타 꾸미기</dd>
+      <dt>남은 것</dt><dd>정원으로 가는 달문 추가(그림 수정), 여름·가을·겨울 그림, 운영 DB 반영</dd></dl></div></div>
+    <div class="map"><img src="cafe.webp" alt="한옥 카페 내부">
+      <div><h3>학생 카페 <span class="tier t1">예비 학생</span> <span class="done">구현됨</span></h3>
+      <dl><dt>역할</dt><dd>일상 회화를 가볍게 익히는 쉼터</dd>
+      <dt>연출</dt><dd>고양이 나비가 주문 표현을 알려 줍니다</dd>
+      <dt>하는 일</dt><dd>오늘의 표현 보기. 이후 코인으로 음료 아이템 사기</dd>
+      <dt>남은 것</dt><dd>오늘의 표현을 매일 바꾸기, 계절 창밖</dd></dl></div></div>
+    <div class="map"><img src="library.webp" alt="한옥 도서관 내부">
+      <div><h3>도서관 <span class="tier t1">예비 학생</span> <span class="done">구현됨</span></h3>
+      <dl><dt>역할</dt><dd>혼자 복습하는 조용한 곳</dd>
+      <dt>연출</dt><dd>토끼 보미가 단어 질문 표현을 알려 줍니다</dd>
+      <dt>하는 일</dt><dd>책장에서 학습 기록 열기, 게시판에서 수업 자료 열기</dd>
+      <dt>남은 것</dt><dd>책장·게시판 상호작용 연결</dd></dl></div></div>
+    <div class="map"><div class="noart">교실 그림<br>파일 재전달 필요</div>
+      <div><h3>본관 교실 <span class="tier t2">정식 학생</span> <span class="todo">연결 전</span></h3>
+      <dl><dt>역할</dt><dd>수업이 열리는 곳. 학교의 목적지</dd>
+      <dt>연출</dt><dd>칠판, 좌식 책상, 방석. 수업 10분 전부터 문이 빛납니다</dd>
+      <dt>하는 일</dt><dd>칠판 앞에 서면 수업 입장 링크가 열립니다</dd>
+      <dt>남은 것</dt><dd>그림 파일, 맵 연결, 서버 잠금 판정</dd></dl></div></div>
+    <div class="map"><img src="garden.webp" alt="정자와 연못이 있는 뒷마당 정원">
+      <div><h3>뒷마당 정원 <span class="tier t2">정식 학생</span> <span class="todo">연결 전</span></h3>
+      <dl><dt>역할</dt><dd>수업을 들은 사람만 아는 비밀 정원. 첫 보상</dd>
+      <dt>연출</dt><dd>정자, 연못, 다리, 장독대. 계절이 가장 아름답게 보이는 곳</dd>
+      <dt>하는 일</dt><dd>정자에 앉기, 계절 기념 아이템 받기</dd>
+      <dt>남은 것</dt><dd>광장에 달문 추가 후 맵 연결, 계절 그림</dd></dl></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>학교 식구들</h2>
+  <p>맵마다 안내하는 캐릭터를 한 명씩 둡니다. 설명 문구를 화면에 깔지 않고 캐릭터가 한국어로 말하게 합니다.</p>
+  <div class="cast">
+    <div><b>미나</b> · 교문 안내<p>방문객에게 먼저 인사하고 입학을 권합니다. 지금 서성이는 방문객 무리 사이에 추가.</p></div>
+    <div><b>나비</b> · 카페 고양이<p>주문·일상 표현 담당. 이미 카페에 있습니다.</p></div>
+    <div><b>보미</b> · 도서관 토끼<p>단어·질문 표현 담당. 이미 도서관에 있습니다.</p></div>
+    <div><b>고쌤</b> · 본관 선생님<p>교실 문 앞에서 잠긴 이유와 여는 방법을 알려 줍니다. 캐릭터 그림 필요.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>확장할 때의 규칙</h2>
+  <p>광장에 문이 네 개를 넘으면 복잡해집니다. 그래서 새 맵은 광장에 직접 붙이지 않고 골목 맵을 하나 두어 그 안에 모읍니다. 광장 그림은 다시 그릴 필요가 없습니다.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>구역</th><th>들어갈 맵</th><th>신분</th><th>시기</th></tr></thead>
+    <tbody>
+      <tr><td>생활 골목 (동쪽, 카페 옆)</td><td>장터(아바타 상점), 기숙사 내 방, 새내기 라운지</td><td><span class="tier t1">예비 학생</span></td><td><span class="tier tx">2차</span></td></tr>
+      <tr><td>배움 골목 (서쪽, 도서관 옆)</td><td>TOPIK 시험장, 선생님 연구실(1:1), 자습실</td><td><span class="tier t1">예비</span> <span class="tier t2">정식</span></td><td><span class="tier tx">2차</span></td></tr>
+      <tr><td>본관</td><td>교실 2·3(동시 수업), K-POP 동아리방</td><td><span class="tier t2">정식 학생</span></td><td><span class="tier tx">2차</span></td></tr>
+      <tr><td>뒷마당</td><td>행사 마당(계절 축제, 졸업식), 누마루</td><td><span class="tier t2">정식 학생</span></td><td><span class="tier tx">3차</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="principles">
+    <div><h3>맵 하나 = 폴더 하나</h3><p>계절 그림 네 장, 썸네일, 걷는 영역·문·시작점 정의가 한 폴더에 들어갑니다. 지금 코드가 이미 이 구조입니다.</p></div>
+    <div><h3>문에는 항상 화살표와 이름표</h3><p>열린 문은 금빛, 잠긴 문은 회색과 자물쇠. 미니맵에는 흰 마름모로 표시합니다.</p></div>
+    <div><h3>실내는 창밖만 계절</h3><p>실내 맵은 창밖 풍경과 꽃병만 바꿔 그림 비용을 줄입니다. 바깥 맵만 네 계절을 통째로 그립니다.</p></div>
+    <div><h3>모두 같은 그림 규격</h3><p>3:2 비율, 같은 내려다보는 각도, 가운데와 아래쪽 바닥은 비워 둡니다. 사람·글자는 그림에 넣지 않습니다.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>결정이 필요한 네 가지</h2>
+  <div class="decide">
+    <div><h3>1. 첫 유료 수업을 예약한 예비 학생의 교실 출입</h3>
+      <p>정식 학생이 되려면 유료 수업을 들어야 하는데, 그 수업을 들으려면 교실에 들어가야 합니다.</p>
+      <p class="rec">권장: 예약한 수업이 있으면 시작 10분 전부터 끝날 때까지 교실 문이 열립니다. 수업이 끝나면 정식 학생이 되어 상시 출입합니다.</p></div>
+    <div><h3>2. 정원으로 가는 문의 위치</h3>
+      <p>지금 광장 그림에는 정원으로 가는 문이 없습니다.</p>
+      <p class="rec">권장: 광장 오른쪽 담장에 달문을 그려 넣습니다(그림 한 장 편집). 정원 그림의 달문과 짝이 맞습니다.</p></div>
+    <div><h3>3. 실내 맵을 함께 쓸지</h3>
+      <p>지금 카페·도서관은 혼자 들어가는 맵이고 다른 학생이 보이지 않습니다.</p>
+      <p class="rec">권장: 1차는 광장만 함께 쓰고, 2차에서 카페부터 함께 쓰는 방으로 바꿉니다. 교실은 수업 도구(ZEP 링크)가 따로 있어 혼자 맵으로 충분합니다.</p></div>
+    <div><h3>4. 문에 닿으면 바로 들어갈지</h3>
+      <p>지금은 문 앞을 밟으면 바로 이동합니다. 광장에서 걷다가 실수로 들어갈 수 있습니다.</p>
+      <p class="rec">권장: 그대로 두되, 문 영역을 문턱 안쪽으로 좁혀 지나가다 들어가는 일을 줄입니다.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>1차 오픈까지 남은 일</h2>
+  <ol class="steps">
+    <li><div><b>그림 받기</b><span>교실(파일 재전달), 봄 교문(새 구도), 달문이 있는 광장. 이 세 장이 있어야 여섯 맵이 모두 이어집니다.</span></div></li>
+    <li><div><b>교실·정원 맵 연결</b><span>걷는 영역을 따고 문·화살표·미니맵을 붙입니다. 교실 칠판에서 수업 링크가 열리게 합니다.</span></div></li>
+    <li><div><b>신분 판정을 서버로</b><span>정식 학생 여부와 교실 출입 시간을 서버가 판정합니다. 잠긴 맵 주소를 직접 입력해도 들어갈 수 없게 합니다.</span></div></li>
+    <li><div><b>첫 보상 묶음</b><span>첫 수업을 마치면 정식 학생 이름표, 교복 아이템, 정원 개방을 한 번에 축하 연출로 줍니다.</span></div></li>
+    <li><div><b>계절 그림 채우기</b><span>광장·정원 세 계절, 실내 창밖 세 계절. 없는 계절은 가까운 계절 그림으로 대신 나옵니다.</span></div></li>
+    <li><div><b>운영 반영</b><span>광장 좌표가 바뀌어 DB 변경과 화면 배포를 같은 시점에 올려야 합니다. 기존 광장 브라우저 테스트도 새 좌표로 고칩니다.</span></div></li>
+  </ol>
+</section>
+</main>
+</body>
+</html>

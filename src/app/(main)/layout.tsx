@@ -14,6 +14,8 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   const isPublicPage = pathname === '/student' || pathname === '/student/home' || pathname === '/teacher' || pathname.startsWith('/teachers/') || pathname.startsWith('/lessons/') || pathname === '/student/search' || pathname === '/student/teachers';
   // The school dashboard authenticates on the server; its public previews do not need session hydration.
   const content = isPublicPage || isSchoolWorkspacePath(pathname) || isHydrated ? children : <PageLoading />;
-  const section = schoolSectionFor(pathname, role);
+  // The campus maps are full-screen worlds with their own floating menu, so they render outside the dashboard shell.
+  const fullScreenMap = pathname === '/student/campus/plaza' || pathname.startsWith('/student/campus/room/') || pathname === '/student';
+  const section = fullScreenMap ? null : schoolSectionFor(pathname, role);
   return section ? <UiCopy><SchoolShell section={section} path={pathname}>{content}</SchoolShell></UiCopy> : content;
 }

@@ -4,6 +4,7 @@ import { AvatarShop } from '@/components/campus/AvatarShop';
 import { SchoolIdentityBoundary } from '@/components/school/SchoolIdentityBoundary';
 import { WorkspaceAuthIssue } from '@/components/school/WorkspaceDashboard';
 import { readSchoolIdentity } from '@/lib/school-identity';
+import { AVATAR_SHOP_OPEN } from '@/lib/school-flags';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata() {
@@ -11,6 +12,7 @@ export async function generateMetadata() {
 }
 
 export default async function ShopPage() {
+  if (!AVATAR_SHOP_OPEN) redirect('/student/campus/plaza');
   const identity = await readSchoolIdentity();
   if (identity.kind === 'error') return <WorkspaceAuthIssue />;
   if (identity.kind !== 'student') redirect('/login?role=student&next=%2Fstudent%2Fprofile%2Favatar%2Fshop');

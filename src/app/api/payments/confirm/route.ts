@@ -7,6 +7,8 @@ import {
   providerRequest,
   reconcilePayment,
   assertOrderPaymentMode,
+  ProviderRejectedError,
+  SETTLED_PROVIDER_STATUSES,
 } from "@/lib/server/payments";
 export async function POST(request: Request) {
   try {
@@ -37,19 +39,33 @@ export async function POST(request: Request) {
         409,
         "예약을 확정할 수 없습니다. 결제 내역을 확인해주세요.",
       );
-    let payment;
-    try {
-      payment = await providerRequest(encodeURIComponent(input.paymentKey));
-    } catch {
-      payment = await providerRequest(
-        "confirm",
-        {
-          paymentKey: input.paymentKey,
-          orderId: input.orderId,
-          amount: started.data.amount,
-        },
-        `confirm-${input.orderId}`,
-      );
+    // A lookup can succeed for an authenticated-but-unapproved payment (e.g. IN_PROGRESS);
+    // only skip the confirm call when the provider already reports a final state.
+    let payment = await providerRequest(encodeURIComponent(input.paymentKey)).catch(() => null);
+    if (!payment || !SETTLED_PROVIDER_STATUSES.includes(payment.status)) {
+      try {
+        payment = await providerRequest(
+          "confirm",
+          {
+            paymentKey: input.paymentKey,
+            orderId: input.orderId,
+            amount: started.data.amount,
+          },
+          // The key is per attempt: after a rejection the student retries with a new paymentKey.
+          `confirm-${input.orderId}-${input.paymentKey}`,
+        );
+      } catch (error) {
+        // Definitive refusal: free the order so the student can pay again. Timeouts stay
+        // 'confirming' and are reconciled by the maintenance job, since money may have moved.
+        if (error instanceof ProviderRejectedError) {
+          await paymentAdmin().rpc("release_payment_confirmation", {
+            p_order: input.orderId,
+            p_key: input.paymentKey,
+          });
+          throw new HttpError(402, "결제가 승인되지 않았습니다. 결제 수단을 확인한 뒤 다시 시도해주세요.");
+        }
+        throw error;
+      }
     }
     const result = await reconcilePayment(started.data, payment);
     if (result.status === "refund_pending") {

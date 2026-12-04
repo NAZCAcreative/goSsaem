@@ -1,0 +1,108 @@
+/* Things shared by every campus map: door guides, the minimap, the fade between maps. */
+
+/* Guide arrows painted on the floor (map coordinates). */
+.arrow { position: absolute; z-index: 1; width: 44px; height: 40px; pointer-events: none; opacity: .6;
+  filter: drop-shadow(0 0 2px #7a5a12) drop-shadow(0 0 6px #ffd75e); }
+.arrow::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #ffe28a, #fffdf0); clip-path: polygon(0 0, 40% 0, 100% 50%, 40% 100%, 0 100%, 60% 50%); }
+.arrow[data-locked] { filter: none; opacity: .4; }
+.arrow[data-locked]::before { background: #e4e4da; }
+.doorPlate { position: absolute; z-index: 20000; display: inline-flex; align-items: center; gap: 4px; translate: -50% calc(-100% - 96px); padding: 4px 10px; border-radius: 12px;
+  background: #1f3f31e6; color: #fff; font-size: 13px; font-weight: 800; white-space: nowrap; pointer-events: none; box-shadow: 0 3px 8px #1b241866; }
+.doorPlate::after { content: ''; position: absolute; left: 50%; top: 100%; translate: -50% 0; border: 6px solid transparent; border-top-color: #1f3f31e6; }
+.doorPlate[data-locked] { background: #5c625be6; }
+.doorPlate[data-locked]::after { border-top-color: #5c625be6; }
+@media (prefers-reduced-motion: no-preference) {
+  .arrow { animation: arrowRun 1.3s linear infinite; }
+  .arrow[data-locked] { animation: none; }
+  .doorPlate:not([data-locked]) { animation: plateBob 1.8s ease-in-out infinite; }
+}
+@keyframes arrowRun { 0%, 60%, 100% { opacity: .5; } 20% { opacity: 1; } }
+@keyframes plateBob { 50% { margin-top: -6px; } }
+
+/* Minimap: the whole map at a glance, in the corner like a strategy game. */
+.minimap { position: absolute; z-index: 4; right: var(--hud-gap); bottom: var(--hud-gap); width: 212px; padding: 4px; border: 2px solid #2b4a39; border-radius: 12px; background: #16261d; box-shadow: 0 8px 22px rgb(20 30 18 / 45%); touch-action: none; user-select: none; -webkit-user-select: none; }
+.minimap[data-raised] { bottom: 64px; }
+.minimap[data-left] { right: auto; left: var(--hud-gap); }
+.minimapView { position: relative; display: block; width: 100%; border-radius: 7px; overflow: hidden; cursor: crosshair; background-size: 100% 100%; }
+.minimapView::after { content: ''; position: absolute; inset: 0; background: #0d1a1238; pointer-events: none; }
+.minimapTitle { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 1px 4px 4px; color: #e8f0df; font-size: .64rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.minimapTitle span { color: #9fc2a3; font-weight: 700; text-transform: none; letter-spacing: 0; }
+.frame { position: absolute; z-index: 2; border: 1.5px solid #fff; box-shadow: 0 0 0 1px #0006; pointer-events: none; }
+.dot { position: absolute; z-index: 3; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: #7bd88f; box-shadow: 0 0 0 1px #0b1a10; pointer-events: none; }
+.dot[data-self] { z-index: 4; width: 10px; height: 10px; margin: -5px 0 0 -5px; background: #ffd75e; box-shadow: 0 0 0 2px #fff, 0 0 6px #ffd75e; }
+.dot[data-door] { width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 2px; rotate: 45deg; background: #fff; box-shadow: 0 0 0 1.5px #1f3f31; }
+.dot[data-door][data-locked] { background: #9aa39a; }
+@media (prefers-reduced-motion: no-preference) { .dot[data-self] { animation: selfPing 1.6s ease-in-out infinite; } }
+@keyframes selfPing { 50% { box-shadow: 0 0 0 2px #fff, 0 0 0 6px #ffd75e44; } }
+@container plaza (max-width: 860px) {
+  .minimap, .minimap[data-raised], .minimap[data-left] { left: auto; right: 10px; bottom: auto; top: calc(var(--hud-top) + 42px); width: 124px; padding: 3px; }
+  .minimapTitle { display: none; }
+}
+
+.worldButton { display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%; min-height: 30px; margin-top: 4px; border-radius: 7px; background: #2b4a39; color: #f3f7ea; font-size: .7rem; font-weight: 800; }
+.worldButton:hover { background: #376049; }
+.worldButton kbd { padding: 0 5px; border-radius: 4px; background: #16261d; color: #9fc2a3; font: 700 .62rem/1.5 ui-monospace, monospace; }
+@container plaza (max-width: 860px) { .worldButton { min-height: 32px; font-size: .66rem; } .worldButton kbd { display: none; } }
+
+/* The whole campus, unfolded over the scene. */
+.worldScrim { position: absolute; z-index: 40; inset: 0; display: grid; place-items: center; padding: 14px; background: #0e1a13d9; backdrop-filter: blur(3px); animation: travelIn .2s ease-out both; }
+.worldSheet { display: flex; flex-direction: column; min-height: 0; max-height: 100%; width: min(100%, 1240px, calc((100dvh - 150px) * 1.5)); min-width: min(100%, 520px); border: 2px solid #2b4a39; border-radius: 18px; background: #16261d; box-shadow: 0 20px 60px #0009; overflow: hidden; outline: none; }
+.worldHead { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 8px 16px; color: #f3f7ea; }
+.worldHead h2 { display: inline-flex; align-items: center; gap: 7px; font-size: .95rem; font-weight: 800; }
+.worldHead h2 svg { color: #ffd75e; }
+.worldHead button { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: #e8f0df; }
+.worldHead button:hover { background: #2b4a39; }
+.worldScroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.worldMap { position: relative; width: 100%; min-width: 700px; background-size: 100% 100%; }
+.fog { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, #10201799 0%, #10201780 55%, transparent 100%); pointer-events: none; }
+.pin { position: absolute; z-index: 1; translate: -50% -50%; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 4px 11px; border: 2px solid #2b4a39; border-radius: 16px; background: #fffaf0; color: #1f3f31; font-size: .8rem; font-weight: 800; white-space: nowrap; box-shadow: 0 4px 10px #0b1a1066; transition: scale .15s; }
+.pin small { padding: 0 6px; border-radius: 8px; background: #1f3f311f; font-size: .62rem; font-weight: 800; }
+.pin[data-visit=go]:hover, .pin[data-visit=go]:focus-visible { scale: 1.1; background: #fff; border-color: #c99a2e; }
+.pin[data-visit=here] { z-index: 2; border-color: #fff; background: #ffd75e; color: #3d2f08; box-shadow: 0 0 0 3px #ffd75e66, 0 4px 12px #0b1a1088; }
+.pin[data-visit=student], .pin[data-visit=enrol], .pin[data-visit=inside] { border-color: #6d766c; background: #e9e9df; color: #4d554c; }
+.pin[data-visit=soon] { border-color: #ffffff59; background: #16261dd9; color: #dfe8d6; }
+.pin[data-visit=soon] small { background: #ffffff26; }
+.worldFoot { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 9px 14px; color: #e8f0df; font-size: .8rem; }
+.worldFoot p { flex: 1; min-width: 180px; font-weight: 700; }
+.worldFoot ul { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.worldFoot li { display: inline-flex; align-items: center; gap: 3px; padding: 2px 9px; border-radius: 10px; font-size: .66rem; font-weight: 800; white-space: nowrap; }
+.worldFoot li[data-key=open] { background: #fffaf0; color: #1f3f31; }
+.worldFoot li[data-key=locked] { background: #e9e9df; color: #4d554c; }
+.worldFoot li[data-key=soon] { border: 1px solid #ffffff59; color: #dfe8d6; }
+.worldEnrol { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px; border-radius: 12px; background: #ffd75e; color: #3d2f08; font-size: .82rem; font-weight: 800; }
+@media (prefers-reduced-motion: no-preference) { .pin[data-visit=here] { animation: herePing 1.6s ease-in-out infinite; } }
+@keyframes herePing { 50% { box-shadow: 0 0 0 8px #ffd75e33, 0 4px 12px #0b1a1088; } }
+@container plaza (max-width: 575px) {
+  .worldScrim { padding: 8px; }
+  .pin { min-height: 36px; }
+}
+
+/* Walking through a door */
+.travel { position: absolute; z-index: 30; inset: 0; display: grid; place-items: center; background: #14231b; color: #fff; font-size: 1.05rem; font-weight: 800; animation: travelIn .4s ease-out both; }
+.travel span { display: inline-flex; align-items: center; gap: 8px; }
+@keyframes travelIn { from { opacity: 0; } }
+.arriving { position: absolute; z-index: 30; inset: 0; background: #14231b; pointer-events: none; animation: travelOut .55s ease-in both; }
+@keyframes travelOut { to { opacity: 0; visibility: hidden; } }
+
+/* Room HUD */
+.roomName { display: inline-flex; align-items: center; gap: 5px; padding-left: 10px; border-left: 1px solid var(--line); color: #55694f; font-size: .82rem; font-weight: 800; white-space: nowrap; }
+.spacer { flex: 1; }
+.back { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 52px; padding: 0 16px; border: 1px solid #e3e2cf; border-radius: 16px; background: rgb(255 252 244 / 95%); color: var(--ink); font-size: .86rem; font-weight: 800; white-space: nowrap; box-shadow: 0 6px 20px rgb(40 52 30 / 16%); }
+.back:hover { background: #fff; }
+.phrase { position: absolute; z-index: 4; left: 50%; translate: -50% 0; bottom: var(--hud-gap); text-align: center; max-width: min(330px, calc(100% - 2 * var(--hud-gap))); padding: 12px 14px; gap: 2px; }
+/* A door at the bottom centre needs that spot: the card moves to the corner. */
+.phrase[data-side=left] { left: var(--hud-gap); translate: none; }
+.phrase[data-side=right] { left: auto; right: var(--hud-gap); translate: none; }
+.phrase small { color: #a0702a; font-size: .68rem; font-weight: 800; }
+.phrase b { font-size: 1.05rem; font-weight: 800; }
+.phrase span { color: var(--muted); font-size: .8rem; }
+@container plaza (max-width: 860px) {
+  .back { height: 46px; padding: 0 12px; font-size: .8rem; }
+  .roomName { display: none; }
+}
+
+/* Rooms and lanes: the campus menu drops from the header, and the fold switch clears the map. */
+.roomMenu { position: absolute; z-index: 6; top: calc(var(--hud-top, 76px) + 2px); right: var(--hud-gap, 12px); display: grid; min-width: 190px; padding: 6px; }
+.roomMenu a { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 11px; color: var(--ink); font-size: .9rem; font-weight: 800; }
+.roomMenu a:hover { background: var(--moss); }
+[data-room-hud=folded] :is(.minimap, .phrase) { display: none; }

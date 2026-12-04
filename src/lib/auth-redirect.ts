@@ -27,7 +27,9 @@ export function loginAuthNext(value: string | null, role: string, entryRole?: st
   if (entryRole === 'teacher' && role !== 'teacher') return teacherLoginNext(value, true);
   if (role === 'teacher') {
     const next = safeAuthNext(value);
-    if (['/reset-password','/account','/account/security'].includes(next.split(/[?#]/)[0])) return next;
+    const path = next.split(/[?#]/)[0];
+    // /admin is guarded server-side by admin_is_authorized(); teacher-admins must be able to return there.
+    if (['/reset-password','/account','/account/security'].includes(path) || path === '/admin' || path.startsWith('/admin/')) return next;
     return '/teacher/home';
   }
   const pathname = safeAuthNext(value).split(/[?#]/)[0];

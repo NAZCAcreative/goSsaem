@@ -1,0 +1,77 @@
+/* Floating panels over the campus map. Colour variables come from Plaza.module.css (.app). */
+.panel { display: flex; flex-direction: column; min-height: 0; border: 1px solid #e3e2cf; border-radius: 18px; background: rgb(255 252 244 / 94%); box-shadow: 0 10px 30px rgb(40 52 30 / 18%); backdrop-filter: blur(6px); overflow: hidden; }
+.panelHead { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 8px 12px 8px 15px; font-size: .86rem; font-weight: 800; letter-spacing: .01em; text-align: left; }
+.panelHead > span { display: inline-flex; align-items: center; gap: 7px; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+.panelHead svg { flex: none; color: #6f8468; }
+.panelHead[aria-expanded=true] > svg:last-child { rotate: 180deg; }
+.panelBody { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+/* Map list */
+.maps { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.mapList { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 2px 10px 8px; list-style: none; display: grid; gap: 8px; align-content: start; }
+.map { position: relative; display: block; width: 100%; height: 78px; border-radius: 12px; overflow: hidden; border: 2px solid transparent; background: #dfe6cf; text-align: left; }
+.map img, .classroomThumb { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.classroomThumb { display: grid; place-items: center; color: #fffaf0; background: linear-gradient(#14271d73, #14271d73), url('/campus/maps/classroom/thumb.webp') center / cover no-repeat; }
+.classroomThumb svg { padding: 6px; width: 30px; height: 30px; border-radius: 50%; background: #1f3f31cc; }
+.map > span { position: absolute; inset: auto 0 0; padding: 16px 10px 6px; color: #fff; background: linear-gradient(transparent, #14271dd9); }
+.map b { display: block; font-size: .84rem; font-weight: 800; line-height: 1.25; }
+.map small { display: inline-flex; align-items: center; gap: 3px; font-size: .66rem; font-weight: 600; opacity: .93; }
+.map[aria-current=true] { border-color: var(--pine); box-shadow: 0 0 0 2px #fff8dc; }
+.map[data-soon] img { filter: grayscale(.55) brightness(.92); }
+.map[data-soon] { cursor: default; }
+button.map:not(:disabled):hover { border-color: #b9a25f; }
+button.map:disabled { cursor: default; }
+.places { flex: none; padding: 9px 12px 12px; border-top: 1px solid var(--line); }
+.places h4 { display: flex; justify-content: space-between; align-items: center; font-size: .72rem; font-weight: 800; color: #55694f; }
+.places h4 span { padding: 1px 7px; border-radius: 10px; background: var(--moss); font-size: .66rem; }
+.places > div { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 7px; }
+.places button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 36px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 10px; background: #fffdf6; font-size: .72rem; font-weight: 700; }
+.places button:hover { background: var(--moss); }
+.places button[data-visited] { border-color: #a9c19c; color: var(--pine); }
+
+/* Lessons */
+.lessons { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.tabs { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 8px 8px 0; }
+.tabs button { position: relative; min-height: 40px; border-radius: 11px 11px 0 0; background: #ecebdc; color: #5d6c5e; font-size: .8rem; font-weight: 800; }
+.tabs button[aria-selected=true] { background: #fffef9; color: var(--ink); box-shadow: 0 -1px 0 #dddcc8 inset, 0 0 0 1px #e3e2cf; }
+.dot { position: absolute; top: 7px; right: 9px; width: 9px; height: 9px; border-radius: 50%; background: #d8553f; box-shadow: 0 0 0 2px #fffef9; }
+.list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 9px; padding: 10px; background: #fffef9; }
+.card { flex: none; padding: 11px 12px; border: 1px solid #e2e3d2; border-radius: 13px; background: #fff; }
+.card h4 { font-size: .9rem; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+.card h4 a:hover { text-decoration: underline; }
+.card p { margin-top: 3px; color: var(--muted); font-size: .74rem; }
+.card small { display: block; margin-top: 6px; color: #7b866f; font-size: .66rem; }
+.cardFoot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 9px; }
+.cardFoot > span { min-width: 0; display: inline-flex; align-items: center; gap: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .76rem; font-weight: 650; }
+.cardFoot svg { color: #c99a2e; }
+.primary, .ghost { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 36px; padding: 6px 13px; border-radius: 10px; font-size: .78rem; font-weight: 800; white-space: nowrap; }
+.primary { background: var(--pine); color: #fff; }
+.primary svg { color: inherit; }
+.primary:disabled { background: #d9dbcc; color: #7d8774; cursor: default; }
+.ghost { border: 1px solid var(--line); background: #fffdf6; color: var(--ink); }
+.more { flex: none; align-self: center; padding: 8px; color: var(--pine); font-size: .76rem; font-weight: 750; }
+.state { display: grid; justify-items: center; gap: 10px; padding: 26px 12px; color: var(--muted); font-size: .8rem; text-align: center; }
+.state svg { color: #9fb190; }
+.live { display: inline-flex; align-items: center; gap: 5px; margin-bottom: 6px; padding: 3px 9px; border-radius: 12px; background: #fde6dc; color: #a23c26; font-size: .68rem; font-weight: 800; }
+.card[data-phase=soon], .card[data-phase=live] { border-color: #e2a48f; background: #fffaf6; box-shadow: 0 0 0 3px #f9d9cc80; }
+
+/* "Your lesson is starting" banner on the map */
+.callout { display: flex; align-items: center; gap: 10px; max-width: min(520px, calc(100% - 24px)); padding: 8px 8px 8px 14px; border: 1px solid #e2a48f; border-radius: 16px; background: #fffaf3; box-shadow: 0 8px 26px rgb(120 60 40 / 26%); font-size: .82rem; }
+.callout > svg { flex: none; color: #c4573d; }
+.callout b { display: block; font-weight: 800; overflow-wrap: anywhere; }
+.callout small { color: var(--muted); font-size: .7rem; }
+.callout > span { min-width: 0; }
+
+/* Classroom link sheet */
+.entry { display: grid; gap: 12px; }
+.entry p { color: var(--muted); font-size: .84rem; }
+.entryLink { display: block; padding: 11px 12px; border: 1px dashed #b9c4a8; border-radius: 12px; background: #f6f6ea; font: 600 .84rem/1.4 ui-monospace, monospace; overflow-wrap: anywhere; user-select: all; }
+.entryActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.entryActions > * { flex: 1; min-height: 44px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .dot, .live svg, .callout > svg { animation: campusPulse 1.4s ease-in-out infinite; }
+  .card[data-phase=soon], .card[data-phase=live] { animation: campusGlow 2s ease-in-out infinite; }
+}
+@keyframes campusPulse { 50% { transform: scale(1.25); opacity: .65; } }
+@keyframes campusGlow { 50% { box-shadow: 0 0 0 5px #f9d9cc40; } }

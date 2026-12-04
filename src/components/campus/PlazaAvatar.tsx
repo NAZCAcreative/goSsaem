@@ -8,6 +8,10 @@ import { isPicnicKen, picnicAssetRoot, picnicKenLook } from '@/lib/campus/plaza-
 import { appearanceKey, facingAngle, poseFrame, studentFrame, wrapAngle } from './plaza-costume';
 import css from './PlazaAvatar.module.css';
 import { PixelKenSprite } from './PixelKenSprite';
+import { ClaySprite } from './ClaySprite';
+
+/** On the campus maps everyone is the clay student for now; the wardrobe still dresses the earlier avatar. */
+export const CampusSprite = ClaySprite;
 
 export type SpriteHandle = {
   show: (facing: Facing, motion: Motion, elapsed: number) => void;
@@ -155,7 +159,7 @@ const LegacySprite = forwardRef<SpriteHandle, SpriteProps>(function LegacySprite
 export function AvatarPortrait({ look }: { look: AvatarLook }) {
   return (
     <span className={css.portrait} data-avatar-portrait="">
-      <AvatarSprite look={look} resolution={112} />
+      <CampusSprite look={look} />
     </span>
   );
 }

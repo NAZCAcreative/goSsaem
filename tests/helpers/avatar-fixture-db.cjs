@@ -11,6 +11,8 @@ const avatarCalls = {
   avatar_trade: { sql: 'select public.avatar_trade($1,$2,$3,$4) as result', args: ['p_action','p_target','p_request','p_price'] },
   student_wardrobe: { sql: 'select public.student_wardrobe() as result', args: [] },
   equip_student_avatar: { sql: 'select to_jsonb(public.equip_student_avatar($1,$2)) as result', args: ['p_instance','p_look'] },
+  plaza_character_looks: { sql: 'select public.plaza_character_looks($1::uuid[]) as result', args: ['p_ids'] },
+  save_character_look: { sql: 'select to_jsonb(public.save_character_look($1)) as result', args: ['p_look'] },
   save_student_avatar: { sql: 'select to_jsonb(public.save_student_avatar($1)) as result', args: ['p_look'] },
   save_student_flag: { sql: 'select public.save_student_flag($1,$2) as result', args: ['p_flag_mode','p_country'] },
   save_student_profile: { sql: 'select public.save_student_profile($1,$2,$3,$4,$5) as result',
@@ -91,7 +93,7 @@ async function openAvatarFixture({ directory, accounts, seedStudent, equipSeedKe
         to_jsonb(created_at) as created_at, to_jsonb(updated_at) as updated_at from public.profiles where id=$1`, [id])).rows[0];
     },
     async appearance(id) {
-      return (await db.query(`select flag_country, campus_appearance, to_jsonb(avatar_updated_at) as avatar_updated_at,
+      return (await db.query(`select flag_country, campus_appearance, character_look, to_jsonb(avatar_updated_at) as avatar_updated_at,
         wardrobe_initialized_at from public.account_preferences where user_id=$1`, [id])).rows[0] ?? {};
     },
   };

@@ -1,0 +1,64 @@
+.page { width: 100%; max-width: 980px; margin: 0 auto; padding: 14px clamp(12px, 3vw, 28px) 96px; color: #284637; }
+.back { display: inline-flex; min-height: 44px; align-items: center; gap: 6px; color: #526b58; font-weight: 650; font-size: .87rem; }
+.heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; }
+.heading h1 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 780; }
+.name { display: flex; align-items: center; gap: 8px; --profile-flag-width: 29px; overflow-wrap: anywhere; }
+.note { padding: 18px; }
+
+.maker { display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr); gap: 18px; align-items: start; }
+.preview { position: sticky; top: 12px; display: flex; flex-direction: column; border: 1px solid #d4decd; border-radius: 18px; overflow: hidden; background: #f0f4e9; }
+.studio { height: clamp(300px, 52dvh, 480px);
+  background: radial-gradient(ellipse at 50% 86%, #c3d3b3 0, transparent 46%), linear-gradient(160deg, #e9f0dc 0%, #dbe8cf 60%, #c6d9bd 100%); }
+.motions { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; border-top: 1px solid #d4decd; background: #fffdf6; }
+
+.parts { min-width: 0; border: 1px solid #d4decd; border-radius: 18px; background: #fffdf6; overflow: hidden; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; border-bottom: 1px solid #d4decd; background: #f1f5eb; }
+.random { margin-left: auto; }
+.groups { display: grid; gap: 16px; padding: 14px; }
+.group { min-width: 0; border: 0; padding: 0; margin: 0; }
+.group legend { padding: 0; margin-bottom: 8px; font-size: .86rem; font-weight: 760; color: #345740; }
+.names { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.tones { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.motions button, .tabs button, .names button, .actions button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 6px 13px;
+  border: 1px solid #bfcdba; border-radius: 11px; background: #fffdf6; color: #28543e; font-size: .86rem; font-weight: 700; touch-action: manipulation; }
+.motions button { min-height: 40px; }
+.motions button[aria-pressed=true], .tabs button[aria-selected=true] { background: #28543e; border-color: #28543e; color: #fff; }
+/* A choice is a picture with its name under it. */
+.names button { flex-direction: column; gap: 4px; padding: 5px 4px 6px; font-size: .78rem; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.names button[aria-pressed=true] { border-color: #28543e; box-shadow: 0 0 0 2px #28543e; background: #e8f1e2; }
+.thumb { display: block; width: 100%; aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: linear-gradient(160deg, #eef3e4, #dbe8cf); }
+.thumb[data-view=full] { aspect-ratio: 4 / 5; }
+.tones button { width: 44px; height: 44px; border-radius: 50%; border: 2px solid #fffdf6; box-shadow: 0 0 0 1px #bfcdba; touch-action: manipulation; }
+.tones button[aria-pressed=true] { box-shadow: 0 0 0 3px #28543e; }
+.page button:focus-visible, .back:focus-visible { outline: 3px solid #e2a23a; outline-offset: 2px; }
+
+.actions { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 9px; margin-top: 14px; padding: 10px 12px;
+  border: 1px solid #d4decd; border-radius: 14px; background: #fffdf6; box-shadow: 0 -6px 18px #28463714; }
+.actions p { flex: 1; min-width: 180px; font-size: .84rem; color: #526b58; }
+.actions p[data-failed] { color: #994c31; }
+.actions .save { background: #28543e; border-color: #28543e; color: #fff; }
+.actions button:disabled { opacity: .55; }
+
+@media (max-width: 760px) {
+  .maker { grid-template-columns: minmax(0, 1fr); }
+  .preview { position: static; }
+  .studio { height: clamp(240px, 38dvh, 340px); }
+  .random { margin-left: 0; }
+  /* The fixed bottom navigation sits under the save bar on a phone. */
+  .actions { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .actions p:not([data-failed]) { display: none; }
+  .actions button { flex: 1; }
+}
+
+/* Inside the campus sheet: the sheet has the title and the close button, the options scroll and the save bar stays put. */
+.embedded { flex: 1; min-height: 0; display: flex; flex-direction: column; color: #284637; }
+.embedded .maker { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+.embedded .studio { height: clamp(180px, 30dvh, 300px); }
+.embedded .preview { top: 0; }
+.embedded .actions { position: static; flex: none; margin-top: 10px; box-shadow: none; }
+@media (max-width: 760px) {
+  .embedded .studio { height: clamp(170px, 26dvh, 240px); }
+  .embedded .actions { bottom: auto; }
+}

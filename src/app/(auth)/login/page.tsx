@@ -68,9 +68,8 @@ function LoginContent() {
   };
 
   if (school) {
-    const query = requestedNext ? '?' + new URLSearchParams({ next: requestedNext }) : '';
     return <AuthPanel mode="login" email={email} password={password} onEmail={setEmail} onPassword={setPassword}
-      next={destination!} alternateHref={'/signup/student' + query} checking={!isHydrated} busy={isLoading}
+      next={destination!} alternateHref={'/student?auth=signup' + (requestedNext ? '&' + new URLSearchParams({ next: requestedNext }) : '')} checking={!isHydrated} busy={isLoading}
       error={schoolError || callbackError || authError} onError={reportError} onSubmit={handleSubmit}
       retryHref={authError ? '/login?' + new URLSearchParams({ role: 'student', next: destination! }) : undefined}
       resumeHref={resumeSession && user ? loginAuthNext(destination, user.role, entryRole) : undefined} />;

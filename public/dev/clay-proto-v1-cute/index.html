@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Character prototype</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, sans-serif; background: #c99480; }
+  #scene { position: fixed; inset: 0; background: url('/campus/maps/plaza/spring.webp') 50% 78% / 210% auto no-repeat; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #bar { position: fixed; left: 50%; bottom: 14px; translate: -50% 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 8px; border-radius: 16px; background: #fffcf4ee; box-shadow: 0 4px 16px #0003; max-width: 96vw; }
+  button { min-height: 40px; padding: 0 14px; border: 1px solid #d9d6c2; border-radius: 11px; background: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
+  button[aria-pressed=true] { background: #1f4a37; color: #fff; }
+  #stats { position: fixed; left: 12px; top: 10px; padding: 5px 10px; border-radius: 9px; background: #0008; color: #fff; font-size: 12px; }
+</style>
+<script type="importmap">{ "imports": { "three": "./three.module.js" } }</script>
+</head>
+<body>
+<div id="scene"><canvas id="stage"></canvas></div>
+<div id="stats"></div>
+<div id="bar">
+  <button id="shuffle">랜덤 조합</button>
+  <button id="spin" aria-pressed="false">돌리기</button>
+  <button data-motion="idle">서기</button><button data-motion="walk">걷기</button><button data-motion="wave">인사</button>
+  <button data-motion="sit">앉기</button><button data-motion="bow">절</button><button data-motion="dance">춤</button><button data-motion="jump">점프</button>
+  <button data-motion="run">달리기</button><button data-motion="clap">박수</button><button data-motion="shock">놀람</button>
+  <button id="sound" aria-pressed="true">소리</button>
+</div>
+<script type="module">
+import { THREE, makeCharacter, CHOICES } from './clay3d.js';
+const query = new URLSearchParams(location.search);
+const canvas = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+const scene = new THREE.Scene();
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 100);
+const pitch = Number(query.get('pitch') ?? 24) * Math.PI / 180;
+scene.add(new THREE.HemisphereLight(0xfff3e4, 0xc2a090, 1.05));
+const key = new THREE.DirectionalLight(0xfff1dc, 2.0); key.position.set(-3.5, 16, 7); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 8; key.shadow.bias = -.0006; key.shadow.normalBias = .03;
+Object.assign(key.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18 }); scene.add(key);
+const fill = new THREE.DirectionalLight(0xdfe9ff, .5); fill.position.set(6, 3, 5); scene.add(fill);
+const rim = new THREE.DirectionalLight(0xffe2c4, .8); rim.position.set(2, 5, -8); scene.add(rim);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 40), new THREE.ShadowMaterial({ opacity: .16 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+const P = CHOICES.palette, H = CHOICES.hairColor, S = CHOICES.skin, pick = list => list[Math.floor(Math.random() * list.length)];
+const fixed = [
+  { skin: S[0], hair: 'bob', hairColor: H[0], outfit: 'hanbokSkirt', palette: P[0] },
+  { skin: S[1], hair: 'curls', hairColor: H[1], outfit: 'hanbokBaji', palette: P[1], bag: 'crossbag' },
+  { skin: S[0], hair: 'pigtails', hairColor: H[4], outfit: 'dress', palette: P[3] },
+  { skin: S[2], hair: 'spiky', hairColor: H[2], outfit: 'hoodie', palette: P[5], glasses: 'sunglasses' },
+  { skin: S[3], hair: 'bun', hairColor: H[1], outfit: 'hanbokLong', palette: P[2] },
+  { skin: S[0], hair: 'long', hairColor: H[1], outfit: 'uniform', palette: P[7], glasses: 'round' },
+  { skin: S[1], hair: 'bowl', hairColor: H[0], outfit: 'tracksuit', palette: P[8], hat: 'cap', glasses: 'sunglasses' },
+  { skin: S[0], hair: 'wave', hairColor: H[3], outfit: 'padding', palette: P[9], hat: 'beret' },
+  { skin: S[2], hair: 'braids', hairColor: H[5], outfit: 'hanbokSkirt', palette: P[6], bag: 'backpack' },
+  { skin: S[0], hair: 'ponytail', hairColor: H[6], outfit: 'hoodie', palette: P[4], glasses: 'aviator' },
+  { skin: S[1], hair: 'twinBuns', hairColor: H[3], outfit: 'dress', palette: P[9] },
+  { skin: S[0], hair: 'sidePart', hairColor: H[1], outfit: 'padding', palette: P[4] },
+];
+{ let n = 0; for (const look of fixed) if (look.glasses !== 'sunglasses' && look.glasses !== 'aviator') { look.eyes = CHOICES.eyes[n % CHOICES.eyes.length]; look.eyeColor = CHOICES.eyeColor[n % CHOICES.eyeColor.length]; n++; } }   // one of each kind of eye
+const only = query.get('only'), crowd = Number(query.get('crowd') || 0);
+let cast = [];
+function populate(looks) {
+  for (const c of cast) scene.remove(c);
+  let list = only ? only.split(',').map(i => looks[Number(i)]) : looks;
+  if (crowd) list = Array.from({ length: crowd }, (_, i) => looks[i % looks.length]);
+  cast = list.map((look, index) => { const c = makeCharacter(look); c.userData.slot = index; scene.add(c); return c; });
+  document.getElementById('stats').textContent = cast.length + '명 · 삼각형 ' + cast.reduce((n, c) => n + c.userData.triangles(), 0).toLocaleString() + ' · 그리기 호출 -';
+}
+populate(fixed);
+let spin = query.has('spin'), motion = query.get('motion') || 'idle';
+const yaw = Number(query.get('yaw') ?? 0);
+const random = () => ({ skin: pick(S), hair: pick(CHOICES.hair), hairColor: pick(H), eyes: pick(CHOICES.eyes), eyeColor: pick(CHOICES.eyeColor), outfit: pick(CHOICES.outfit), palette: pick(P), hat: pick(CHOICES.hat), glasses: pick(CHOICES.glasses), bag: pick(CHOICES.bag) });
+document.getElementById('shuffle').onclick = () => populate(fixed.map(random));
+const mark = () => { document.getElementById('spin').setAttribute('aria-pressed', spin); for (const b of document.querySelectorAll('[data-motion]')) b.setAttribute('aria-pressed', b.dataset.motion === motion); };
+document.getElementById('spin').onclick = () => { spin = !spin; mark(); };
+for (const b of document.querySelectorAll('[data-motion]')) b.onclick = () => { motion = b.dataset.motion; mark(); };
+
+// ---- sounds: made here with the browser's synthesiser, no audio files. Only the first character is heard, or ten would talk over each other.
+let audio = null, soundOn = true, hush = null, note = 0, alt = 0;
+addEventListener('pointerdown', () => { audio ??= new AudioContext(); if (audio.state === 'suspended') audio.resume(); });
+document.getElementById('sound').onclick = e => { soundOn = !soundOn; e.currentTarget.setAttribute('aria-pressed', soundOn); };
+function tone(from, length, { type = 'sine', to = from, volume = .16, delay = 0 } = {}) {
+  if (!audio || !soundOn) return;
+  const at = audio.currentTime + delay, o = audio.createOscillator(), g = audio.createGain();
+  o.type = type; o.frequency.setValueAtTime(from, at); o.frequency.exponentialRampToValueAtTime(to, at + length);
+  g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(volume, at + .012); g.gain.exponentialRampToValueAtTime(.0001, at + length);
+  o.connect(g).connect(audio.destination); o.start(at); o.stop(at + length + .03);
+}
+function hiss(length, pitch, volume = .15, q = 1.2) {
+  if (!audio || !soundOn) return;
+  if (!hush) { hush = audio.createBuffer(1, audio.sampleRate * .3, audio.sampleRate); const d = hush.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const at = audio.currentTime, s = audio.createBufferSource(), band = audio.createBiquadFilter(), g = audio.createGain();
+  s.buffer = hush; band.type = 'bandpass'; band.frequency.value = pitch; band.Q.value = q;
+  g.gain.setValueAtTime(volume, at); g.gain.exponentialRampToValueAtTime(.0001, at + length);
+  s.connect(band).connect(g).connect(audio.destination); s.start(at); s.stop(at + length + .02);
+}
+const SCALE = [523, 587, 659, 784, 880, 1047];
+const SOUND = {
+  step() { hiss(.05, (alt ^= 1) ? 720 : 560, .22); tone(170, .05, { to: 110, volume: .05 }); },
+  jump() { tone(380, .2, { to: 920, volume: .13 }); },
+  land() { tone(170, .12, { to: 70, volume: .2 }); hiss(.08, 380, .16); },
+  wave() { tone(880, .1, { type: 'triangle' }); tone(1175, .16, { type: 'triangle', delay: .1 }); },
+  bow() { tone(560, .26, { to: 370, type: 'triangle', volume: .12 }); },
+  sit() { tone(330, .11, { to: 190, volume: .17 }); },
+  beat() { note = (note + [1, 2, 4, 3][note % 4]) % SCALE.length; tone(SCALE[note], .24, { type: 'triangle', volume: .13 }); },
+  clap() { hiss(.035, 1900, .32, .7); },
+  shock() { tone(1320, .07, { type: 'square', volume: .06 }); tone(1760, .13, { type: 'square', volume: .06, delay: .07 }); },
+};
+
+// ---- little marks that pop up over a character
+const marks = new Map(), puffs = [];
+function mark2(text, color) {
+  const key = text + color; if (marks.has(key)) return marks.get(key);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 96; const ctx = cv.getContext('2d');
+  ctx.font = '900 70px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.lineWidth = 12; ctx.strokeStyle = '#fff'; ctx.strokeText(text, 48, 52); ctx.fillStyle = color; ctx.fillText(text, 48, 52);
+  const texture = new THREE.CanvasTexture(cv); marks.set(key, texture); return texture;
+}
+function puff(c, text, color, height = 3.0, size = .7) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: mark2(text, color), transparent: true, depthTest: false, toneMapped: false }));
+  s.position.set(c.position.x + (Math.random() - .5) * .9, height, c.position.z + .3); s.userData = { age: 0, drift: (Math.random() - .5) * .7, size, rise: height > 1 ? .9 : .25 };
+  scene.add(s); puffs.push(s);
+}
+const NOTES = ['#e9584c', '#4a7fd6', '#f0a93c', '#3f9c6b'];
+function react(c, event) {
+  if (event === 'beat' && Math.random() < .5) puff(c, Math.random() < .5 ? '♪' : '♫', NOTES[Math.floor(Math.random() * 4)]);
+  if (event === 'shock') puff(c, '!', '#e9584c', 3.1, .95);
+  if (event === 'wave' || event === 'clap') puff(c, '✦', '#f4b93a', 2.7, event === 'clap' ? .4 : .6);
+  if (event === 'land' || (event === 'step' && motion === 'run')) puff(c, '●', '#fff6e8', .12, .28);
+  if (c.userData.slot === 0) SOUND[event]?.();
+}
+let pointer = null; const seen = new THREE.Vector3(), clamp = v => Math.max(-1, Math.min(1, v));
+addEventListener('pointermove', e => { pointer = { x: e.clientX, y: e.clientY, at: performance.now() }; });
+const stare = query.get('gaze')?.split(',').map(Number);
+mark();
+window.shuffle = () => document.getElementById('shuffle').click();
+
+function resize() {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false);
+  const rows = cast.length > 12 ? 4 : cast.length > 5 ? 2 : 1, perRow = Math.ceil(cast.length / rows);
+  const unit = Math.min(w / (perRow * 2.5 + 1), h / (rows * 3.5 + 1.6)), halfW = w / unit / 2, halfH = h / unit / 2;
+  Object.assign(camera, { left: -halfW, right: halfW, top: halfH, bottom: -halfH }); camera.updateProjectionMatrix();
+  cast.forEach((c, index) => { const row = Math.floor(index / perRow), col = index % perRow; c.position.x = (col - (perRow - 1) / 2) * 2.5; c.position.z = (row - (rows - 1) / 2) * 3.5 / Math.sin(pitch); });
+  const lookY = 1.25;
+  camera.position.set(0, lookY + Math.sin(pitch) * 30, Math.cos(pitch) * 30); camera.lookAt(0, lookY, 0);
+}
+addEventListener('resize', resize);
+const frozen = query.get('t'); let clock = 0, previous = performance.now(), frames = 0, since = performance.now();
+function frame(now) {
+  // a frozen time still takes a few steps to reach, so the joints settle into the pose
+  const before = clock;
+  clock = frozen !== null ? Math.min(Number(frozen), clock + .05) : clock + (now - previous) / 1000; previous = now;
+  const dt = clock - before, follow = !spin && !yaw && pointer && now - pointer.at < 2500;
+  resize();
+  for (const c of cast) { c.rotation.y = yaw + (spin ? clock * .9 : 0); 
+    // eyes follow the pointer while it moves, then go back to glancing around
+    if (stare) c.userData.lookAt = { x: stare[0], y: stare[1] };
+    else if (follow) { seen.set(c.position.x, 2, c.position.z).project(camera); c.userData.lookAt = { x: clamp((pointer.x - (seen.x + 1) / 2 * innerWidth) / 260), y: clamp(((1 - seen.y) / 2 * innerHeight - pointer.y) / 260) }; }
+    else c.userData.lookAt = null;
+    for (const event of c.userData.pose(motion, frozen !== null ? clock : clock + c.userData.slot * .37)) react(c, event);
+  }
+  for (let i = puffs.length - 1; i >= 0; i--) {
+    const s = puffs[i], u = s.userData; u.age += dt / .9;
+    if (u.age >= 1) { scene.remove(s); s.material.dispose(); puffs.splice(i, 1); continue; }
+    s.position.y += dt * u.rise; s.position.x += dt * u.drift; s.material.opacity = 1 - u.age * u.age; s.scale.setScalar(u.size * (.6 + Math.min(1, u.age * 4) * .4 + u.age * .25));
+  }
+  renderer.render(scene, camera);
+  window.__stats ??= { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+  if (++frames === 30) { const fps = 30000 / (now - since); frames = 0; since = now; const s = document.getElementById('stats'); s.textContent = s.textContent.replace(/그리기 호출.*/, '그리기 호출 ' + renderer.info.render.calls + ' · ' + fps.toFixed(0) + 'fps'); window.__stats = { calls: renderer.info.render.calls, fps: Math.round(fps), triangles: renderer.info.render.triangles }; }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

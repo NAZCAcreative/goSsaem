@@ -11,7 +11,7 @@ type Connection = {
   emit: (event: PlazaEvent) => void; close: () => void;
 };
 type Member = { player: PlazaMember; profileUpdatedAt: string; avatarUpdatedAt: string; connections: Map<string, Connection> };
-const entrySpots = [SPAWN, FITTING_SPOT, { x: 1020, y: 866 }, { x: 451, y: 787 }, { x: 743, y: 920 }];
+const entrySpots = [SPAWN, FITTING_SPOT, { x: 1010, y: 820 }, { x: 420, y: 700 }, { x: 770, y: 930 }];
 
 function validPose(value: unknown): value is PlazaPose {
   if (!value || typeof value !== 'object') return false;

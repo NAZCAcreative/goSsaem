@@ -40,6 +40,10 @@ test('authenticated wardrobe restores the same issued Ken, outfit and balance fr
     await assert.rejects(equip(student.id,instance.id,{...customized,hat:'unknown'}), /Invalid outfit/);
     await assert.rejects(equip(teacher.id,null,modelLook('ken')), /Student profile/);
     await assert.rejects(store.rpc(student.id,'save_student_avatar',{p_look:customized}), /Owned avatar/);
+    // Starter models cannot carry paid accessories the student never bought.
+    await assert.rejects(equip(bob.id,null,{...legacy,accessory:'satchel'}), /unowned part/);
+    await assert.rejects(store.rpc(bob.id,'save_student_avatar',{p_look:{...legacy,accessory:'satchel'}}), /unowned part/);
+    await equip(bob.id,null,legacy);
     assert.deepEqual(await state(),saved);
     await store.close();
     store = null;

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import type { EmailOtpType } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
 import { safeAuthNext, loginAuthNext, studentCountryHref } from '@/lib/auth-redirect';
 import { isCountryCode } from '@/lib/profile-flag';
@@ -16,10 +17,18 @@ export async function GET(request: Request) {
   const requestedRole = roleHint === 'teacher' || roleHint === 'student' ? roleHint
     : rawNext?.startsWith('/teacher/') ? 'teacher' : rawNext?.startsWith('/student/') ? 'student' : null;
 
-  if (code && !searchParams.has('error')) {
+  const tokenHash = searchParams.get('token_hash');
+  const otpType = searchParams.get('type');
+  const verifiable = tokenHash && isEmailOtpType(otpType);
+
+  if ((code || verifiable) && !searchParams.has('error')) {
     const supabase = await createClient();
-    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) {
+    // PKCE ?code= needs the verifier cookie from the browser that asked for the email.
+    // token_hash links work on any device, so a reset link opened on a phone still signs in.
+    const { data, error } = code
+      ? await supabase.auth.exchangeCodeForSession(code)
+      : await supabase.auth.verifyOtp({ token_hash: tokenHash!, type: otpType as EmailOtpType });
+    if (!error && data.user) {
       const { data: profile } = await supabase.from('profiles').select('*').eq('id', data.user.id).single();
       if (profile) {
         let role = profile.role;
@@ -64,4 +73,9 @@ export async function GET(request: Request) {
   loginUrl.searchParams.set('next', next);
   if (requestedRole) loginUrl.searchParams.set('role', requestedRole);
   return NextResponse.redirect(loginUrl);
+}
+
+const EMAIL_OTP_TYPES = ['signup', 'invite', 'magiclink', 'recovery', 'email_change', 'email'] as const;
+function isEmailOtpType(value: string | null): value is EmailOtpType {
+  return value !== null && (EMAIL_OTP_TYPES as readonly string[]).includes(value);
 }

@@ -1,7 +1,7 @@
-import { ENTRANCES, FOUNTAIN_GREETING, SCENERY, SPAWN, WORLD, entranceAt, inPolygon, walkable, type EntranceId, type Point } from '@/lib/campus/plaza-map';
+import { inPolygon, type EntranceId, type Point } from '@/lib/campus/plaza-map';
+import { PLAZA_SCENE, type SceneMap } from '@/lib/campus/scene-map';
 import type { Facing, Motion, PlazaPose } from '@/lib/campus/plaza-avatar';
 import { headingAt } from '@/lib/campus/plaza-avatar';
-import { clearSegment, routeTo } from '@/lib/campus/plaza-navigation';
 
 type Action = Extract<Motion, 'wave' | 'bow' | 'dance'>;
 const actionDuration: Record<Action, number> = { wave: 1700, bow: 1450, dance: 2600 };
@@ -20,27 +20,34 @@ export function pixelStride(facing: Facing) {
 }
 
 /** The viewport has one transform. Picking reads its *displayed* rectangle, even during a camera pan. */
-export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Motion, time: number) => void,
-  onEntrance: (id: EntranceId | null) => void, onBlocked: () => void, onPose: (pose: PlazaPose) => void, onCamera: () => void,
-  usesPixelKen: () => boolean = () => false) {
+/** Height kept free under the map on a phone, where the action bar and the menu buttons sit. */
+const PHONE_MENU_STRIP = 150;
+
+export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFrame: (facing: Facing, motion: Motion, time: number) => void,
+  onEntrance: (id: Id | null) => void, onBlocked: () => void, onPose: (pose: PlazaPose) => void, onCamera: () => void,
+  usesPixelKen: () => boolean = () => false, map: SceneMap<Id> = PLAZA_SCENE as unknown as SceneMap<Id>,
+  /** Whether the figure has pictures for the four diagonals as well. */
+  eightWay: () => boolean = usesPixelKen) {
   const { stage, world, player, destination } = nodes;
+  const { world: WORLD, spawn: SPAWN, entrances: ENTRANCES, scenery: SCENERY, greeting: FOUNTAIN_GREETING, walkable, entranceAt } = map;
+  const { clearSegment, routeTo } = map.nav;
   let position: Point = { ...SPAWN };
   let facing: Facing = 'front', action: Action = 'wave', actionStarted = -Infinity;
   let greetingFacing: Facing = 'front';
   let seated = false;
   let waveOnArrival=false;
   let lastPose: PlazaPose | undefined, lastPublished = -Infinity;
-  let path: Point[] = [], nearby: EntranceId | null = null;
+  let path: Point[] = [], nearby: Id | null = null;
   const keys = new Set<string>();
   let width = 0, height = 0, scale = 1, zoom = 1;
   let left = 0, top = 0, following = true;
-  let drag: { pointer: number; x: number; y: number; left: number; top: number; moved: boolean; door?: EntranceId } | null = null;
+  let drag: { pointer: number; x: number; y: number; left: number; top: number; moved: boolean; door?: Id } | null = null;
   const abort = new AbortController();
   const signal = abort.signal;
   let raf = 0, previousTime = 0, walkingTime = 0, strideDistance = 0, pixelCycles = 0;
   const strideLength=64;
   function direction(dx:number,dy:number): Facing {
-    if (usesPixelKen()) return headingAt(Math.atan2(dx,dy)*180/Math.PI);
+    if (eightWay()) return headingAt(Math.atan2(dx,dy)*180/Math.PI);
     return Math.abs(dx) > Math.abs(dy)*1.15 ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'back' : 'front');
   }
 
@@ -67,7 +74,10 @@ export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Mot
   function resize() {
     width = stage.clientWidth; height = stage.clientHeight;
     const cover = Math.max(width / WORLD.width, height / WORLD.height);
-    scale = Math.max(cover, (width < 600 ? Math.max(cover, 0.88) : cover) * zoom);
+    // Filling a tall phone screen would crop the map to a sliver and blow the character up.
+    // A phone shows a wider slice instead, follows the character, and leaves the strip under the map for the menus.
+    const base = width < 600 ? Math.max(width / WORLD.width, Math.min(cover, (height - PHONE_MENU_STRIP) / WORLD.height)) : cover;
+    scale = base * Math.max(1, zoom);
     world.style.setProperty('--speech-width', Math.max(0, width - 14) / scale + 'px');
     camera();
   }
@@ -120,7 +130,7 @@ export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Mot
       const distance = Math.hypot(dx, dy/.82);
       if (distance >= nearest) continue;
       nearest = distance;
-      heading = usesPixelKen() ? direction(dx,dy) : Math.abs(dx)>Math.abs(dy/.82) ? (dx<0?'left':'right') : (dy<0?'back':'front');
+      heading = eightWay() ? direction(dx,dy) : Math.abs(dx)>Math.abs(dy/.82) ? (dx<0?'left':'right') : (dy<0?'back':'front');
     }
     return heading;
   }
@@ -218,7 +228,7 @@ export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Mot
 
   stage.addEventListener('pointerdown', event => {
     if (!event.isPrimary || event.button !== 0) return;
-    const door = (event.target as HTMLElement).closest<HTMLElement>('[data-entrance]')?.dataset.entrance as EntranceId | undefined;
+    const door = (event.target as HTMLElement).closest<HTMLElement>('[data-entrance]')?.dataset.entrance as Id | undefined;
     drag = { pointer: event.pointerId, x: event.clientX, y: event.clientY, left, top, moved: false, door };
     stage.setPointerCapture(event.pointerId);
     stage.focus({ preventScroll: true });
@@ -250,7 +260,19 @@ export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Mot
     if (!(target instanceof HTMLElement) || (target !== document.body && !target.closest('[data-campus-plaza]'))) return;
     if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey || target.isContentEditable ||
       target.closest('input, textarea, select, dialog, [role="dialog"]') || document.querySelector('dialog[open]')) return;
-    if (event.code === 'Space' && target === stage) { event.preventDefault(); if (!event.repeat) wave(); return; }
+    // Enter opens the chat, C sits down or stands up, Space hops. A focused button keeps its own Enter and Space.
+    const onControl = !!target.closest('button, a, summary');
+    if (event.code === 'Enter' && !onControl) { event.preventDefault(); keys.clear(); window.dispatchEvent(new CustomEvent('campus-chat')); return; }
+    if (event.code === 'KeyC') { event.preventDefault(); if (!event.repeat) toggleSit(); return; }
+    if (event.code === 'Space' && !onControl) {
+      event.preventDefault();
+      const figure = stage.querySelector<HTMLElement>('[data-plaza-player]');
+      if (!event.repeat && figure && !seated && !figure.hasAttribute('data-jump')) {
+        figure.setAttribute('data-jump', '');
+        window.setTimeout(() => figure.removeAttribute('data-jump'), 460);
+      }
+      return;
+    }
     if (!DIRECTIONS[event.code]) return;
     event.preventDefault();
     stopPath(); keys.add(event.code); following = true; actionStarted = -Infinity;
@@ -277,4 +299,4 @@ export function mountPlaza(nodes: Nodes, showFrame: (facing: Facing, motion: Mot
     destroy() { abort.abort(); observer.disconnect(); cancelAnimationFrame(raf); },
   };
 }
-export type PlazaController = ReturnType<typeof mountPlaza>;
+export type PlazaController = ReturnType<typeof mountPlaza<string>>;

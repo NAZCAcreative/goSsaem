@@ -4,7 +4,9 @@ import { redirect } from 'next/navigation';
 import { StudentLanding } from '@/components/features/StudentLanding';
 import { campusPlazaBackend, schoolEnabled } from '@/lib/school-flags';
 import { readSchoolIdentity } from '@/lib/school-identity';
-import { SchoolLanding } from '@/components/school/SchoolLanding';
+import { GateScene } from '@/components/campus/GateScene';
+import { readSeason, seasonAt } from '@/lib/campus/season';
+import { safeAuthNext } from '@/lib/auth-redirect';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,9 +17,17 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-export default async function StudentEntryPage() {
+export default async function StudentEntryPage({ searchParams }: { searchParams: Promise<{ season?: string; auth?: string; next?: string }> }) {
   if (!schoolEnabled) return <StudentLanding />;
   const identity = await readSchoolIdentity();
-  if (identity.kind === 'student') redirect('/student/dashboard');
-  return <SchoolLanding preview={!!campusPlazaBackend()} />;
+  // A student is already past the gate: straight to the plaza.
+  if (identity.kind === 'student') redirect(campusPlazaBackend() ? '/student/campus/plaza' : '/student/dashboard');
+  // Visitors meet the school as a place: they wait outside the gate until they enrol.
+  // The campus follows the Korean seasons; ?season= previews another one.
+  const query = await searchParams;
+  const season = readSeason(query.season) ?? seasonAt();
+  // ?auth=login|signup opens the login layer on top of the map (old sign-up links land here).
+  const auth = query.auth === 'login' || query.auth === 'signup' ? query.auth : null;
+  const home = campusPlazaBackend() ? '/student/campus/plaza' : '/student/dashboard';
+  return <GateScene season={season} auth={auth} next={typeof query.next === 'string' && query.next ? safeAuthNext(query.next) : home} />;
 }

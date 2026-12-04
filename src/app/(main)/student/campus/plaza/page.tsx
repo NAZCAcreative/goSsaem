@@ -25,6 +25,6 @@ export default async function PlazaPage({ searchParams }: {
   }
   const home = from === 'home' ? '/student/home' : from === 'student' ? '/student' : '/student/dashboard';
   return <SchoolIdentityBoundary owner={identity.student.id}>
-    <Plaza key={identity.student.id} student={identity.student} hosted={backend === 'supabase'} home={home} fitting={fitting === '1'} wardrobe={wardrobe === '1'} greet={greeting==='1'} />
+    <Plaza key={identity.student.id} student={identity.student} hosted={backend === 'supabase'} home={home} arrive={from === 'hall' ? 'classroom' : from === 'cafe' || from === 'library' || from === 'living' || from === 'learning' ? from : undefined} fitting={fitting === '1'} wardrobe={wardrobe === '1'} greet={greeting==='1'} />
   </SchoolIdentityBoundary>;
 }

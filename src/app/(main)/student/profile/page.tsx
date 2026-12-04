@@ -13,7 +13,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { getStudentProfile, getStudentStats, type StudentProfile, type StudentStats } from '@/lib/queries/studentProfile';
 import { useAuthStore } from '@/stores/auth-store';
 import { ProfileFlag } from '@/components/shared/ProfileFlag';
-import { useStudentAvatar } from '@/components/campus/AvatarSettingsCard';
+import { useStudentAvatar, useStudentCharacter } from '@/components/campus/AvatarSettingsCard';
+import { CharacterPortrait } from '@/components/campus/CharacterView';
 import { AvatarPortrait } from '@/components/campus/PlazaAvatar';
 
 const LEVEL_LABEL: Record<string, string> = {
@@ -44,6 +45,7 @@ export default function ProfileSetupPage() {
   const { logout } = useAuth();
   const user = useAuthStore((s) => s.user);
   const { data: equippedLook } = useStudentAvatar(user?.id);
+  const { data: character } = useStudentCharacter(user?.id);
   const isHydrated = useAuthStore((s) => s.isHydrated);
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [stats, setStats] = useState<StudentStats | null>(null);
@@ -139,7 +141,7 @@ export default function ProfileSetupPage() {
         <section className="flex flex-col items-center space-y-4 text-center">
           <div className="relative">
             <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-primary/10 shadow-lg">
-              {equippedLook ? <AvatarPortrait look={equippedLook} /> : profile?.avatarUrl ? (
+              {character ? <CharacterPortrait look={character} /> : equippedLook ? <AvatarPortrait look={equippedLook} /> : profile?.avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img alt={profile.name} className="h-full w-full object-cover" src={profile.avatarUrl} />
               ) : (

@@ -19,10 +19,11 @@ export function allowCampusPreviewOnServer() {
 }
 
 export function isSchoolWorkspacePath(path: string) {
-  return path === '/student/dashboard' || path === '/student/campus' || path === '/student/campus/preview' || path === '/student/campus/plaza';
+  return path === '/student/dashboard' || path === '/student/campus' || path === '/student/campus/preview' || path === '/student/campus/plaza' ||
+    path.startsWith('/student/campus/room/'); // rooms entered through a door on the plaza
 }
 
-export type SchoolSection = 'school' | 'find' | 'lessons' | 'campus' | 'record' | 'news' | 'settings';
+export type SchoolSection = 'school' | 'find' | 'lessons' | 'chat' | 'campus' | 'record' | 'news' | 'settings';
 
 /** Public discovery and private student pages share the same dashboard navigation. */
 export function schoolSectionFor(path: string, role?: string): SchoolSection | null {
@@ -39,9 +40,13 @@ export function schoolSectionFor(path: string, role?: string): SchoolSection | n
   switch (section) {
     case 'home': return 'school';
     case 'search': case 'teachers': case 'wishlist': return 'find';
-    case 'bookings': case 'booking': case 'chat': case 'confirmation': case 'payment': case 'payment-history': return 'lessons';
+    case 'chat': return 'chat';
+    case 'bookings': case 'booking': case 'confirmation': case 'payment': case 'payment-history': return 'lessons';
     case 'report': case 'reviews': return 'record';
     case 'profile': case 'coupons': return 'settings';
     default: return null;
   }
 }
+
+/** The avatar shop (coins, buying and reselling outfits) is closed while the clay characters are built. Set to true to reopen it. */
+export const AVATAR_SHOP_OPEN = false;

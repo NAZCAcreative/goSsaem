@@ -1,43 +1,70 @@
 .app {
   --ink: #203f32; --pine: #214b39; --muted: #5d6c5e; --line: #daddca;
   --paper: #fffcf4; --moss: #e9efdf; --gold: #f5d688;
-  height: 100vh; height: 100dvh; min-height: 0; padding: 0;
-  container: plaza / inline-size;
-  display: flex; flex-direction: column; overflow: hidden;
-  color: var(--ink); background: #f1f1e6; line-height: 1.4;
+  --hud-gap: 12px; --hud-top: 76px;
+  position: relative; height: 100vh; height: 100dvh; min-height: 0;
+  container: plaza / inline-size; overflow: hidden;
+  color: var(--ink); background: #c1cd8a; line-height: 1.4;
   font-family: 'Be Vietnam Pro', 'Malgun Gothic', system-ui, sans-serif;
 }
+.app[data-campus-plaza] { padding: 0; }
 :global(html):has(.app) { scrollbar-gutter: auto; }
 .app button, .app a { -webkit-tap-highlight-color: transparent; }
 .app button:not(:disabled), .app a { cursor: pointer; }
-.top { height: 68px; flex: none; padding: 0 clamp(14px,1.5vw,28px); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 15px; border-bottom: 1px solid var(--line); background: var(--paper); }
-.brandGroup { display: flex; align-items: center; gap: clamp(10px,1.5vw,24px); }
-.heading, .headerTools, .avatarButton, .playerCard, .mapTools, .actionBar, .actionButtons, .sectionHead, .dialogHead { display: flex; align-items: center; }
-.heading { gap: 10px; }
-.headingIcon, .iconButton, .avatarThumb, .cardPortrait { display: grid; place-items: center; flex: none; }
-.headingIcon { background: var(--moss); width: 40px; height: 40px; border-radius: 13px; }
-.heading h1 { font-size: 1rem; font-weight: 800; line-height: 1.25; }
-.liveStatus { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border-radius: 14px; background: #edf0e3; color: #536b50; font-size: .68rem; font-weight: 700; }
+
+/* The map fills the whole screen; every other element floats above it. */
+.mapCard { position: absolute; inset: 0; background: #c1cd8a; isolation: isolate; }
+.heading, .headerTools, .avatarButton, .mapTools, .actionBar, .actionButtons, .dialogHead, .brandGroup, .menuBar, .chatBar { display: flex; align-items: center; }
+.top { position: absolute; z-index: 5; inset: var(--hud-gap) var(--hud-gap) auto; display: flex; align-items: center; gap: 10px; pointer-events: none; }
+.top > * { pointer-events: auto; }
+.brandGroup, .menuBar, .avatarButton, .iconButton, .logoutButton, .actionBar, .mobileDock button {
+  background: rgb(255 252 244 / 95%); box-shadow: 0 6px 20px rgb(40 52 30 / 16%); border: 1px solid #e3e2cf;
+}
+.brandGroup { flex: none; gap: 10px; height: 52px; padding: 0 14px 0 10px; border-radius: 16px; }
+.brandGroup :global(.school-brand img) { width: 118px; }
+.heading { gap: 5px; padding-left: 10px; border-left: 1px solid var(--line); color: #55694f; }
+.heading h1 { font-size: .82rem; font-weight: 800; line-height: 1.25; white-space: nowrap; }
+.liveStatus { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 14px; background: #edf0e3; color: #536b50; font-size: .66rem; font-weight: 700; white-space: nowrap; }
 .liveStatus i { width: 7px; height: 7px; border-radius: 50%; background: #b89663; }
 .liveStatus[data-connection=online] i { background: #67a16b; }
-.heading small, .playerCard small { color: var(--muted); font-size: .74rem; }
-.headerTools { gap: 8px; justify-self: end; }
-.iconButton { width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--ink); }
-.iconButton:hover, .mapTools button:hover:not(:disabled) { background: var(--moss); }
-.avatarButton { gap: 9px; min-height: 43px; padding: 5px 14px 5px 8px; background: var(--pine); color: white; border-radius: 12px; font-weight: 750; font-size: .85rem; }
-.avatarThumb, .cardPortrait { position: relative; border-radius: 50%; background: #e5ebd5; overflow: hidden; }
-.avatarThumb { width: 30px; height: 30px; }
-.layout { width: 100%; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0,1fr) clamp(290px,21.55vw,350px); gap: 12px; padding: 13px 13px 12px; }
-.playColumn { min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0,1fr) auto; gap: 11px; }
-.mapCard, .actionBar, .guide { border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 5px 17px rgb(47 58 35 / 6%); overflow: hidden; }
-.mapCard { position: relative; min-height: 0; background: #c1cd8a; isolation: isolate; }
-.stage { position: absolute; inset: 0; overflow: hidden; isolation: isolate; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; outline-offset: -4px !important; }
+.menuBar { flex: 1; min-width: 0; gap: 2px; height: 52px; padding: 0 8px; border-radius: 16px; overflow: hidden; }
+.menuBar a { flex: none; padding: 8px 13px; border-radius: 10px; font-size: .82rem; font-weight: 750; white-space: nowrap; }
+.menuBar a:hover { background: var(--moss); }
+.headerTools { flex: none; gap: 8px; margin-left: auto; }
+.headingIcon, .iconButton, .avatarThumb { display: grid; place-items: center; flex: none; }
+.iconButton { width: 44px; height: 44px; border-radius: 14px; color: var(--ink); }
+.iconButton:hover, .logoutButton:hover, .avatarButton:hover, .mapTools button:hover:not(:disabled) { background: var(--moss); }
+.dialog .iconButton { box-shadow: none; }
+.avatarButton { gap: 9px; height: 52px; padding: 5px 15px 5px 7px; border-radius: 16px; text-align: left; }
+.avatarThumb { position: relative; width: 38px; height: 38px; border-radius: 50%; background: #e5ebd5; overflow: hidden; }
+.who strong { display: flex; align-items: center; gap: 6px; font-size: .86rem; font-weight: 800; line-height: 1.2; --profile-flag-width: 22px; }
+.who small { display: block; color: var(--muted); font-size: .68rem; font-weight: 650; }
+.who small[data-student-tier=full] { color: #8a6417; }
+.logoutButton { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border-radius: 14px; font-size: .8rem; font-weight: 750; white-space: nowrap; }
+.logoutButton:disabled { opacity: .6; }
+.homeLink { display: none; }
+
+.leftDock { position: absolute; z-index: 4; left: var(--hud-gap); top: var(--hud-top); bottom: var(--hud-gap); width: var(--left-w); display: flex; flex-direction: column; justify-content: space-between; gap: 10px; pointer-events: none; }
+.leftDock > * { pointer-events: auto; }
+.mapsPanel { flex: 0 1 auto; min-height: 44px; }
+.mapsPanel[data-open=false], .chatPanel[data-open=false] { flex: none; }
+.chatPanel[data-open=true] { flex: none; height: calc(clamp(250px, 40%, 350px) * var(--dock-scale, 1)); }
+.chatBar { flex: none; }
+.chatBar > button:last-child { flex: 1; min-width: 0; padding-left: 8px; }
+.peopleChip { flex: none; display: inline-flex; align-items: center; gap: 5px; margin-left: 9px; min-height: 30px; padding: 3px 9px; border-radius: 14px; background: #e8efde; color: #47603f; font-size: .7rem; font-weight: 800; }
+.peopleChip i { width: 7px; height: 7px; border-radius: 50%; background: #b99860; }
+.peopleChip i[data-online=true] { background: #68a268; }
+.rightDock { position: absolute; z-index: 4; right: var(--hud-gap); top: var(--hud-top); bottom: var(--dock-bottom, 250px); width: var(--right-w); }
+.calloutLayer { position: absolute; z-index: 6; inset: calc(var(--hud-top) + 4px) 0 auto; display: flex; justify-content: center; pointer-events: none; }
+.calloutLayer > * { pointer-events: auto; }
+.calloutClose { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--muted); }
+.calloutClose:hover { background: var(--moss); }
+.sheetPanel { display: flex; flex-direction: column; height: min(560px, 66dvh); margin: 0 -9px; }
+.stage { background-size: cover; background-position: bottom; position: absolute; inset: 0; overflow: hidden; isolation: isolate; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; outline-offset: -4px !important; }
 .world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
-.ground, .blossom { position: absolute; max-width: none; pointer-events: none; user-select: none; }
+.ground { position: absolute; max-width: none; pointer-events: none; user-select: none; }
 .ground { inset: 0; width: 100%; height: 100%; }
-.treeShadow { position: absolute; width: 188px; height: 66px; transform: translate(-30%, -63%) rotate(-8deg); background: radial-gradient(ellipse, #34472955 8%,#42542e26 44%,transparent 73%); }
-.scenery { position: absolute; inset: 0; pointer-events: none; background: url('/campus/plaza/courtyard.webp') 0 0 / 100% 100% no-repeat; }
-.fountainFront { position: absolute; pointer-events: none; left: 542px; top: 534px; width: 247px; height: 195px; z-index: 6660; }
+.scenery { position: absolute; inset: 0; pointer-events: none; background: 0 0 / 100% 100% no-repeat; }
 .actor { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform; }
 .footShadow { position: absolute; left: -34px; top: -8px; width: 76px; height: 18px; border-radius: 50%; background: radial-gradient(ellipse, #4d512b83, #5c642d32 55%, transparent 73%); }
 .figure { width: 134px; height: 167.5px; position: absolute; bottom: 0; left: -67px; }
@@ -60,76 +87,42 @@
 .threshold { position: absolute; transform: translate(-50%, -50%); width: 64px; height: 27px; z-index: 3; background: transparent; border-radius: 50%; cursor: pointer; }
 .threshold:hover, .threshold:focus-visible { box-shadow: inset 0 0 0 2px #fff8dbcc; background: #fff4c32b; }
 .destination { pointer-events: none; position: absolute; z-index: 2; width: 32px; height: 16px; transform: translate(-50%,-50%); border: 3px solid #fff9dc; border-radius: 50%; box-shadow: 0 0 0 2px #537a44; }
-.playerCard, .mapTitle, .mapTools, .arrival, .hint { position: absolute; z-index: 1; background: rgb(255 252 242 / 96%); box-shadow: 0 3px 12px #44342124; }
-.playerCard { left: 15px; top: 15px; gap: 9px; padding: 7px 14px 7px 7px; border-radius: 15px; max-width: 70%; pointer-events: none; }
-.cardPortrait { width: 43px; height: 43px; }
-.playerCard strong, .playerCard small { display: block; }
-.playerCard strong { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-weight: 800; font-size: .98rem; --profile-flag-width: 25px; }
-.walkHint { position: absolute; top: 15px; right: 15px; display: flex; align-items: center; gap: 6px; padding: 7px 11px; background: #fffaf0ee; border-radius: 18px; font-size: .74rem; font-weight: 650; pointer-events: none; transition: opacity .25s; }
+.mapTools, .arrival, .hint { position: absolute; z-index: 1; background: rgb(255 252 242 / 96%); box-shadow: 0 3px 12px #44342124; }
+.walkHint { position: absolute; top: var(--hud-top); left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 6px; padding: 7px 12px; background: #fffaf0ee; border-radius: 18px; font-size: .74rem; font-weight: 650; white-space: nowrap; pointer-events: none; transition: opacity .25s; }
 .walkHint svg { color: #a58044; }
-.walkHint span { font-weight: 500; color: var(--muted); }
 .stage[data-explored] ~ .walkHint { opacity: 0; }
-.mapTitle { bottom: 14px; left: 14px; display: flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 20px; font-size: .68rem; font-weight: 800; letter-spacing: .045em; pointer-events: none; }
-.mapTitle svg { color: #b9707a; }
-.mapTitle i { width: 1px; height: 10px; background: #c8cbb8; }
-.mapTools { bottom: 14px; right: 14px; padding: 2px 4px; border-radius: 12px; }
+.mapTools { bottom: var(--hud-gap); right: var(--hud-gap); padding: 2px 4px; border-radius: 12px; }
 .mapTools button { display: grid; place-items: center; width: 38px; height: 37px; border-radius: 8px; touch-action: manipulation; }
 .mapTools button:disabled { opacity: .35; }
-.arrivalLive { position: absolute; inset: auto 0 20px; display: flex; justify-content: center; pointer-events: none; }
+.arrivalLive { position: absolute; inset: auto 0 86px; display: flex; justify-content: center; padding-inline: 12px; pointer-events: none; }
 .arrival, .hint { position: relative; display: flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 14px; border: 1px solid #d5dcc6; font-size: .86rem; }
 .arrival span, .hint { color: var(--muted); }
-.actionBar { min-height: 76px; gap: clamp(18px,4vw,66px); padding: 9px 16px; background: var(--paper); }
-.actionTitle { display: grid; gap: 3px; }
-.actionTitle strong { font-size: .9rem; }
-.kicker { display: inline-flex; align-items: center; gap: 7px; font-size: .68rem; letter-spacing: .14em; font-weight: 800; color: #5b735f; line-height: 1.4; }
-.actionButtons { gap: 7px; }
-.waveButton, .actionButton, .mobileGuide { min-height: 43px; padding: 7px 15px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #dbddcc; border-radius: 12px; font-size: .84rem; font-weight: 700; background: #f5f3e9; }
+.actionBar { position: absolute; z-index: 4; bottom: var(--hud-gap); left: 50%; translate: -50% 0; gap: 14px; padding: 6px 8px; border-radius: 18px; max-width: calc(100% - 2 * var(--hud-gap)); }
+.actionButtons { gap: 6px; }
+.waveButton, .actionButton { min-height: 42px; padding: 7px 14px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid #dbddcc; border-radius: 12px; font-size: .82rem; font-weight: 700; background: #f5f3e9; white-space: nowrap; }
 .waveButton { background: #e3edd8; border-color: #bdcfae; }
 .waveButton svg { color: #917036; fill: #f7d28a; }
 .actionButton svg { color: #9a6757; }
 .actionButton[aria-pressed=true] { color: var(--pine); border-color: #9eb795; background: var(--moss); }
 .actionButton[aria-pressed=true] svg { color: var(--pine); }
-.mobileGuide { display: none; }
-.controlsNote { margin-left: auto; display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: .72rem; white-space: nowrap; }
+.controlsNote { display: flex; align-items: center; gap: 7px; padding-right: 8px; color: var(--muted); font-size: .72rem; white-space: nowrap; }
 .controlsNote kbd { display: inline-block; margin-right: 2px; padding: 1px 4px; background: #fffdf6; border: 1px solid #d6d7c8; border-radius: 4px; font: 600 .67rem/1.5 system-ui; }
-.guide { display: flex; flex-direction: column; min-height: 0; background: var(--paper); }
-.guideSection { margin: 0 15px; padding: 12px 0; border-block: 1px solid var(--line); flex: none; }
-.sectionHead { justify-content: space-between; gap: 8px; }
-.guideSection h3 { font-weight: 800; font-size: .92rem; }
-.sectionHead > span { font-size: .75rem; font-weight: 750; background: var(--moss); color: #4c674d; padding: 3px 9px; border-radius: 14px; }
-.meta { color: var(--muted); font-size: .79rem; margin: 4px 0 14px; }
-.placeList { display: grid; gap: 8px; }
-.place { width: 100%; border-radius: 12px; display: flex; align-items: center; gap: 11px; text-align: left; border: 1px solid var(--line); background: #fffcf5; }
-.place { padding: 7px 10px 7px 7px; }
-.place > svg { margin-left: auto; flex: none; color: #759074; }
-.place:hover { background: #f0f2e6; border-color: #abc0a0; }
-.place b { display: block; font-size: .92rem; }
-.place small, .wardrobe small { display: block; color: var(--muted); font-size: .76rem; margin-top: 2px; }
-.cafeThumb, .classThumb { width: 62px; height: 58px; position: relative; flex: none; overflow: hidden; border-radius: 8px; background-image: url('/campus/plaza/courtyard.webp'); background-size: 285px 190px; }
-.cafeThumb { background-position: 99% 53%; }
-.classThumb { background-position: 46% 14%; }
-.cafeThumb svg, .classThumb svg { position: absolute; left: 3px; bottom: 3px; border-radius: 5px; padding: 2px; width: 19px; height: 19px; color: var(--ink); background: #fff9edee; }
+.mobileDock { position: absolute; z-index: 4; right: 10px; bottom: 132px; display: grid; gap: 8px; }
+.mobileDock button { position: relative; display: grid; justify-items: center; align-content: center; gap: 1px; width: 56px; height: 56px; border-radius: 17px; font-size: .64rem; font-weight: 800; }
+.mobileDock svg { color: #4f6a52; }
 .dialog { width: min(380px,calc(100% - 28px)); max-height: 86dvh; padding: 0; margin: auto; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 19px; box-shadow: 0 20px 70px #182e2440; overflow: auto; }
 .dialog::backdrop { background: #15281a69; }
 .dialogInner { padding: 19px; }
 .dialogHead { justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .dialogHead h2 { font-size: 1.27rem; font-weight: 800; }
-.dialog .guideSection { margin-inline: 0; }
-.dialog .guideSection { padding-top: 2px; }
 .instructions { display: grid; gap: 16px; padding: 5px 0 8px; }
 .instructions p { display: flex; gap: 10px; font-size: .9rem; }
 .instructions svg { flex: none; color: #687b60; width: 19px; }
 .instructions small { display: block; margin-top: 3px; color: var(--muted); }
-.guide .placeList { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.guide .place { gap: 6px; padding: 5px; }
-.guide .place > svg { display: none; }
-.guide .place b { font-size: .76rem; }
-.guide .place small { font-size: .61rem; }
-.guide .cafeThumb, .guide .classThumb { width: 34px; height: 37px; }
-.guide .meta { margin-bottom: 8px; }
 .dialog[data-sheet="내 아바타"] { width: min(860px,calc(100% - 28px)); height: min(590px,91dvh); max-height: 91dvh; overflow: hidden; }
 .dialog[data-sheet="내 아바타"] .dialogInner { height: 100%; display: flex; flex-direction: column; }
 .dialog[data-sheet="내 아바타"] .dialogHead { flex: none; margin-bottom: 10px; }
+.wardrobe small { display: block; color: var(--muted); font-size: .76rem; margin-top: 2px; }
 .wardrobe { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .wardrobeActions { display: flex; align-items: center; gap: 8px; flex: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .wardrobe .previewNote { margin-right: auto; font-size: .78rem; color: var(--muted); }
@@ -138,66 +131,53 @@
 .wardrobeActions button:last-child { background: var(--pine); color: white; }
 .wardrobeActions button:disabled { opacity: .6; }
 .chatSheet { display: flex; flex-direction: column; min-height: 0; height: min(560px,calc(79dvh - 65px)); }
-@media (min-width: 901px) {
-  .app[data-campus-plaza] { height: 100%; min-height: 0; padding: 0; }
-  .top { height: 55px; grid-template-columns: minmax(0,1fr) auto; }
-  .brandGroup { display: none; }
-}
-@container plaza (min-width: 861px) and (max-width: 1170px) {
+@container plaza (max-width: 1500px) {
   .controlsNote { display: none; }
-  .actionBar { gap: 12px; }
-  .actionButtons button { padding-inline: 9px; }
 }
-@media (min-width: 861px) and (max-height: 650px) {
-  .guide { overflow-y: auto; }
-  .guide > section:last-child { min-height: 220px; }
+@container plaza (max-width: 1320px) {
+  .outfitShortcut { display: none; }
+  .liveStatus { padding: 0; font-size: 0; background: transparent; }
+}
+@container plaza (min-width: 861px) and (max-width: 1180px) {
+  .actionButtons button { gap: 0; padding-inline: 12px; font-size: 0; }
+  .heading { display: none; }
+  .logoutButton span { display: none; }
+  .menuBar a { padding-inline: 9px; font-size: .76rem; }
+}
+@media (min-width: 861px) and (max-height: 640px) {
+  .chatPanel[data-open=true] { height: 220px; }
 }
 @container plaza (max-width: 860px) {
-  .layout { display: flex; padding: 8px; }
-  .playColumn { flex: 1; gap: 7px; }
-  .guide { display: none; }
-  .mobileGuide { display: inline-flex; }
-  .actionBar { gap: 14px; }
-  .dialog[data-sheet="광장 채팅"] { width: min(540px,100%); margin: auto auto 0; border-radius: 20px 20px 0 0; }
-  .controlsNote { display: none; }
-}
-@container plaza (min-width: 576px) and (max-width: 860px) {
-  .actionTitle { display: none; }
-  .actionButtons { flex: 1; justify-content: center; }
-  .actionButtons button { padding-inline: 8px; }
-  .outfitShortcut { display: none; }
+  .app { --hud-gap: 8px; --hud-top: 66px; }
+  .menuBar { display: none; }
+  .homeLink { display: grid; }
+  .logoutButton span { display: none; }
+  .logoutButton { width: 44px; padding: 0; justify-content: center; }
+  .brandGroup { height: 48px; }
+  .avatarButton { height: 48px; }
+  .actionBar { width: calc(100% - 2 * var(--hud-gap)); justify-content: center; }
+  .actionButtons { width: 100%; justify-content: space-evenly; }
+  .mapTools { bottom: 72px; }
+  .arrivalLive { bottom: 124px; padding-right: 76px; }
+  .dialog[data-sheet="광장 채팅"], .dialog[data-sheet="지도 목록"], .dialog[data-sheet="수업 목록"] { width: min(540px,100%); margin: auto auto 0; border-radius: 20px 20px 0 0; }
 }
 @container plaza (max-width: 575px) {
-  .top { height: 59px; grid-template-columns: auto 1fr auto; gap: 10px; padding: 0 10px; }
-  .top :global(.school-brand) { width: 44px; justify-content: center; }
-  .top :global(.school-brand img) { width: 36px; height: 36px; object-fit: cover; object-position: left; }
-  .headingIcon { display: none; }
-  .heading h1 { font-size: .94rem; }
-  .heading small { font-size: .68rem; }
+  .brandGroup { padding: 0 8px; gap: 6px; }
+  .top :global(.school-brand) { width: 40px; justify-content: center; }
+  .top :global(.school-brand img) { width: 34px; height: 34px; object-fit: cover; object-position: left; }
+  .heading { display: none; }
   .headerTools { gap: 5px; }
-  .iconButton { width: 37px; height: 39px; }
-  .avatarButton { padding: 4px 8px 4px 5px; font-size: .76rem; min-height: 39px; gap: 5px; }
-  .avatarThumb { width: 25px; height: 25px; }
-  .layout { padding: 6px 6px max(6px,env(safe-area-inset-bottom)); }
-  .mapCard, .actionBar { border-radius: 14px; }
-  .playerCard { top: 10px; left: 10px; gap: 6px; padding: 5px 10px 5px 5px; }
-  .cardPortrait { width: 34px; height: 34px; }
-  .walkHint { top: 11px; right: 9px; font-size: 0; gap: 4px; }
-  .walkHint span { font-size: .7rem; }
-  .playerCard strong { font-size: .85rem; }
-  .playerCard small { font-size: .66rem; }
-  .mapTitle { bottom: 10px; left: 9px; padding: 5px 8px; font-size: .59rem; gap: 4px; }
-  .mapTools { bottom: 9px; right: 9px; }
+  .iconButton, .logoutButton { width: 40px; height: 40px; border-radius: 13px; }
+  .avatarButton { padding: 4px 10px 4px 5px; gap: 6px; }
+  .avatarThumb { width: 32px; height: 32px; }
+  .who strong { font-size: .78rem; max-width: 9ch; overflow: hidden; white-space: nowrap; }
+  .who small { font-size: .62rem; }
+  .walkHint { font-size: .7rem; }
   .mapTools button { width: 32px; height: 34px; }
-  .arrivalLive { bottom: 59px; }
-  .actionBar { min-height: 62px; padding: 7px; justify-content: center; }
-  .actionTitle { display: none; }
-  .actionButtons { width: 100%; justify-content: space-evenly; gap: 4px; }
-  .actionButtons button { flex: 1; flex-direction: column; padding: 4px 2px; min-height: 44px; gap: 2px; font-size: .65rem; white-space: nowrap; }
-  .outfitShortcut { display: none; }
+  .actionBar { padding: 6px; border-radius: 15px; }
+  .actionButtons { gap: 4px; }
+  .actionButtons button { flex: 1; flex-direction: column; padding: 4px 2px; min-height: 46px; gap: 2px; font-size: .65rem; }
   .actionButtons svg { width: 16px; }
-  .liveStatus { padding: 0; font-size: 0; background: transparent; }
-  .heading { gap: 5px; }
   .dialog { width: 100%; max-height: 83dvh; margin: auto auto 0; border-radius: 20px 20px 0 0; }
   .dialog[data-sheet="내 아바타"] { width: 100%; max-width: 100%; height: min(760px,94dvh); max-height: 94dvh; }
   .dialog[data-sheet="내 아바타"] .dialogInner { padding: 10px 12px max(10px,env(safe-area-inset-bottom)); }
@@ -207,7 +187,83 @@
   .dialogInner { padding-bottom: max(18px,env(safe-area-inset-bottom)); }
 }
 @container plaza (max-width: 374px) {
-  .top { gap: 6px; }
-  .avatarButton { width: 40px; justify-content: center; padding: 0; }
-  .avatarButton > span:last-child { @apply sr-only; }
+  .who { display: none; }
+  .avatarButton { width: 44px; padding: 0; justify-content: center; }
 }
+
+.menuSheet { display: grid; gap: 8px; padding: 4px 0 10px; }
+.menuSheet a { display: flex; align-items: center; min-height: 50px; padding: 0 16px; border: 1px solid var(--line); border-radius: 14px; background: #fffdf6; font-size: .95rem; font-weight: 800; }
+
+/* Fold the menus away to see the whole map; the header and the minimap stay. */
+.app[data-hud=folded] :is(.menuBar, .leftDock, .rightDock, .actionBar, .mobileDock, .mapTools, .walkHint) { display: none; }
+.hudToggle[aria-pressed=true] { background: var(--pine); color: #fff; }
+/* Phone: the map sits above a strip that holds the menu buttons, in a row over the action bar. */
+@container plaza (max-width: 599px) {
+  .mobileDock { right: auto; left: var(--hud-gap); bottom: 76px; grid-auto-flow: column; }
+  .mobileDock button { width: 64px; height: 50px; border-radius: 15px; }
+  .mapTools { right: var(--hud-gap); bottom: 80px; }
+  .arrivalLive { bottom: 150px; padding-right: 0; }
+}
+
+/* Windows never hide the map: they are see-through by the amount the student picks, fade further while walking,
+   and turn solid only while in use. Size is a choice too. */
+.app { --hud-alpha: 1; }
+.app[data-window-size=s] { --dock-scale: .84; --dock-bottom: 46%; --sheet-height: 34dvh; }
+.app[data-window-size=m] { --sheet-height: 46dvh; }
+.app[data-window-size=l] { --dock-scale: 1.16; --dock-bottom: 210px; --sheet-height: 66dvh; }
+.leftDock > *, .rightDock, .actionBar, .mapTools, .mobileDock { opacity: var(--hud-alpha); transition: opacity .25s; }
+.app[data-glass] :is(.leftDock > *, .rightDock) { backdrop-filter: none; }
+.app[data-autofade][data-walking] :is(.leftDock > *, .rightDock, .actionBar, .mapTools, .mobileDock) { opacity: calc(var(--hud-alpha) * .45); }
+.leftDock > *:focus-within, .rightDock:focus-within, .app[data-autofade][data-walking] :is(.leftDock > *, .rightDock):focus-within { opacity: 1; }
+@media (hover: hover) {
+  .leftDock > *:hover, .rightDock:hover, .actionBar:hover, .mapTools:hover,
+  .app[data-autofade][data-walking] :is(.leftDock > *, .rightDock, .actionBar, .mapTools):hover { opacity: 1; }
+}
+/* Phone sheets for chat, maps and lessons rise over the map without dimming it, and stay see-through. */
+.dialog:is([data-sheet="광장 채팅"], [data-sheet="지도 목록"], [data-sheet="수업 목록"]) { background: rgb(255 252 244 / var(--hud-alpha)); box-shadow: 0 -8px 30px #182e2430; }
+.dialog:is([data-sheet="광장 채팅"], [data-sheet="지도 목록"], [data-sheet="수업 목록"], [data-sheet="창 설정"])::backdrop { background: transparent; }
+.dialog:is([data-sheet="광장 채팅"], [data-sheet="지도 목록"], [data-sheet="수업 목록"]) :is(.chatSheet, .sheetPanel) { height: var(--sheet-height, 46dvh); }
+.windowPrefs { display: grid; gap: 10px; padding-bottom: 6px; }
+.windowPrefs label, .windowPrefs p { display: flex; justify-content: space-between; align-items: center; font-size: .9rem; font-weight: 800; }
+.windowPrefs output { color: var(--pine); font-variant-numeric: tabular-nums; }
+.windowPrefs input[type=range] { width: 100%; height: 32px; accent-color: var(--pine); }
+.windowPrefs small { color: var(--muted); font-size: .76rem; line-height: 1.45; }
+.sizeChoices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.sizeChoices button { min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: #fffdf6; font-size: .86rem; font-weight: 800; }
+.sizeChoices button[aria-pressed=true] { border-color: var(--pine); background: var(--pine); color: #fff; }
+.windowPrefs .checkRow { justify-content: flex-start; gap: 9px; min-height: 44px; font-weight: 700; }
+.windowPrefs .checkRow input { width: 20px; height: 20px; accent-color: var(--pine); }
+/* A see-through sheet must not show the buttons lying under it. */
+.app:has(.dialog[open]) :is(.mobileDock, .actionBar, .mapTools) { visibility: hidden; }
+
+/* Side windows step aside: by themselves when the character walks beside them, or for good with the edge tab. */
+.app { --left-w: calc(clamp(216px, 19cqw, 262px) * var(--dock-scale, 1)); --right-w: calc(clamp(272px, 23cqw, 326px) * var(--dock-scale, 1)); }
+.leftDock, .rightDock { transition: translate .3s ease, opacity .25s; }
+.app[data-tuck-left] .leftDock, .app[data-near-left] .leftDock:not(:focus-within) { translate: calc(-100% - var(--hud-gap) - 6px) 0; }
+.app[data-tuck-right] .rightDock, .app[data-near-right] .rightDock:not(:focus-within) { translate: calc(100% + var(--hud-gap) + 6px) 0; }
+.sideTab { position: absolute; z-index: 4; top: var(--hud-top); display: grid; place-items: center; width: 26px; height: 64px; padding: 0; border: 1px solid var(--line); background: rgb(255 252 244 / 92%); color: var(--pine); box-shadow: 0 3px 12px #44342124; cursor: pointer; transition: left .3s ease, right .3s ease; }
+.sideTab[data-side=left] { left: calc(var(--hud-gap) + var(--left-w) + 4px); border-radius: 0 12px 12px 0; }
+.sideTab[data-side=right] { right: calc(var(--hud-gap) + var(--right-w) + 4px); border-radius: 12px 0 0 12px; }
+.app:is([data-tuck-left], [data-near-left]) .sideTab[data-side=left] { left: 0; }
+.app:is([data-tuck-right], [data-near-right]) .sideTab[data-side=right] { right: 0; }
+.app[data-near-left]:has(.leftDock:focus-within):not([data-tuck-left]) .sideTab[data-side=left] { left: calc(var(--hud-gap) + var(--left-w) + 4px); }
+.app[data-near-right]:has(.rightDock:focus-within):not([data-tuck-right]) .sideTab[data-side=right] { right: calc(var(--hud-gap) + var(--right-w) + 4px); }
+.app[data-hud=folded] .sideTab { display: none; }
+@media (prefers-reduced-motion: reduce) { .leftDock, .rightDock, .sideTab { transition: none; } }
+
+/* The edge tabs say which window lives on that side, so a tucked window is never lost. */
+.sideTab { width: 34px; height: auto; min-height: 64px; padding: 10px 0; gap: 6px; align-content: center; background: var(--pine); border-color: var(--pine); color: #fff; font-weight: 800; }
+.sideTab span, .sideTab small { writing-mode: vertical-rl; letter-spacing: .04em; line-height: 1; }
+.sideTab span { font-size: .82rem; }
+.sideTab small { font-size: .68rem; font-weight: 700; opacity: .8; }
+.sideTab:hover { filter: brightness(1.12); }
+/* By default the lessons window stops above the doors on the right. */
+.app[data-window-size=m] { --dock-bottom: 48%; }
+
+/* Space: a short hop. The shadow shrinks while the feet are off the ground. */
+.actor[data-jump] .figure { animation: hop .46s cubic-bezier(.3, 0, .5, 1); }
+.actor[data-jump] .footShadow { animation: hopShadow .46s cubic-bezier(.3, 0, .5, 1); }
+@keyframes hop { 0%, 100% { translate: 0 0; } 45% { translate: 0 -46px; } }
+@keyframes hopShadow { 0%, 100% { scale: 1; opacity: 1; } 45% { scale: .62; opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .actor[data-jump] :is(.figure, .footShadow) { animation: none; } }
+.controlsNote kbd { margin-left: 6px; }

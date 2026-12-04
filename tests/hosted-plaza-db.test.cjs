@@ -44,7 +44,7 @@ test('hosted plaza persists authenticated presence, ordered movement, chat and w
     const pose = {x:755,y:814,facing:'left',motion:'wave'};
     assert.equal((await useA({kind:'pose',sequence:5,pose})).status,200);
     assert.equal((await useA({kind:'pose',sequence:4,pose:{...pose,x:760}})).status,200);
-    assert.equal((await useA({kind:'pose',sequence:6,pose:{...pose,x:666,y:666}})).status,400);
+    assert.equal((await useA({kind:'pose',sequence:6,pose:{...pose,x:770,y:462}})).status,400);
     const seen = (await useB({kind:'snapshot'})).members.find(m=>m.id===a);
     assert.equal(seen.x,755); assert.equal(seen.facing,'left');
     const chat = {kind:'message',text:'  hi   friend  ',nonce:randomUUID(),name:'forged',studentId:b};

@@ -38,6 +38,7 @@ Row: {
 "updated_at": string;
 "flag_country": string | null;
 "campus_appearance": Json | null;
+"character_look": Json | null;
 "avatar_updated_at": string | null;
 "equipped_avatar_id": string | null;
 "starter_appearance": Json | null;
@@ -49,6 +50,7 @@ Insert: {
 "updated_at"?: string;
 "flag_country"?: string | null;
 "campus_appearance"?: Json | null;
+"character_look"?: Json | null;
 "avatar_updated_at"?: string | null;
 "equipped_avatar_id"?: string | null;
 "starter_appearance"?: Json | null;
@@ -60,6 +62,7 @@ Update: {
 "updated_at"?: string;
 "flag_country"?: string | null;
 "campus_appearance"?: Json | null;
+"character_look"?: Json | null;
 "avatar_updated_at"?: string | null;
 "equipped_avatar_id"?: string | null;
 "starter_appearance"?: Json | null;
@@ -2144,6 +2147,8 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "delete_teacher_lesson": {Args: {"p_lesson_id": string | null}; Returns: undefined};
 "enqueue_teacher_mobile_reminders": {Args: {}; Returns: number};
 "ensure_my_teacher_application": {Args: {}; Returns: Json};
+"plaza_character_looks": {Args: {"p_ids": string[]}; Returns: Json};
+"save_character_look": {Args: {"p_look": Json | null}; Returns: string};
 "equip_student_avatar": {Args: {"p_instance": string | null;"p_look": Json | null}; Returns: string};
 "google_signup_role_ready": {Args: {}; Returns: boolean};
 "initialize_student_wardrobe": {Args: {"p_student": string | null}; Returns: undefined};
@@ -2181,6 +2186,8 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "post_avatar_coins": {Args: {"p_student": string | null;"p_operation": string | null;"p_delta": number | null;"p_reason": string | null}; Returns: undefined};
 "prepare_checkout": {Args: {"p_enrollment": string | null;"p_coupon"?: string | null}; Returns: Json};
 "prepare_test_checkout": {Args: {"p_enrollment": string | null;"p_coupon"?: string | null}; Returns: Json};
+"register_coupon": {Args: {"p_code": string | null}; Returns: string};
+"release_payment_confirmation": {Args: {"p_order": string | null;"p_key": string | null}; Returns: Json};
 "public_booking_counts": {Args: {"p_days"?: number | null;"p_teacher"?: string | null}; Returns: Json};
 "public_lesson_catalog": {Args: {"p_filters"?: Json | null;"p_lesson"?: string | null}; Returns: Json};
 "public_profile_lessons": {Args: {"p_teachers": (string)[] | null}; Returns: Json};

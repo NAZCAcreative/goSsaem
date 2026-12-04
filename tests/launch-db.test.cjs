@@ -189,6 +189,21 @@ test('sandbox payments do not create settlements, withdrawable balances or real 
   assert.equal((await db.query(`select public.my_balance() value`)).rows[0].value.availableBalance, 8000);
 }));
 
+test('a lesson completed after its week was settled is paid in the next run, exactly once', () => fixture(async (db, f) => {
+  const { enrollment, order } = await prepare(db, f);
+  await record(db, order);
+  // The lesson ended 10 days ago, before the period this run covers.
+  await db.query(`update public.lesson_sessions set scheduled_at=now()-interval '10 days' where id=(select session_id from public.enrollments where id=$1)`, [enrollment]);
+  await db.exec(`select public.run_weekly_settlement(current_date-12,current_date-6)`);
+  assert.equal((await db.query(`select count(*)::int n from public.settlement_payment_items`)).rows[0].n, 0, 'not completed yet');
+  // Attendance is recorded late, after that week's batch already ran.
+  await db.query(`update public.enrollments set status='completed' where id=$1`, [enrollment]);
+  await db.exec(`select public.run_weekly_settlement(current_date-5,current_date-1)`);
+  await db.exec(`select public.run_weekly_settlement(current_date-5,current_date-1)`);
+  assert.equal((await db.query(`select count(*)::int n from public.settlement_payment_items`)).rows[0].n, 1);
+  assert.equal((await db.query(`select sum(gross_amount)::int n from public.settlements`)).rows[0].n, 10000);
+}));
+
 test("API budgets are per-account and outbox claims do not duplicate active leases", () =>
   fixture(async (db, f) => {
     for (let i = 0; i < 20; i++)
@@ -698,6 +713,34 @@ test("coupon holds prevent reuse while confirmation is in flight", () =>
       ).rows[0].status,
       "used",
     );
+  }));
+
+test("a provider-rejected confirmation frees the order for retry without extending the hold", () =>
+  fixture(async (db, f) => {
+    const { enrollment, order } = await prepare(db, f);
+    const expiry = async () =>
+      (await db.query(`select expires_at from public.enrollments where id=$1`, [enrollment])).rows[0].expires_at.getTime();
+    const before = await expiry();
+    await asUser(db, null, "service_role");
+    await db.query(`select public.begin_payment_confirmation($1,'rejected-key')`, [order.orderId]);
+    const extended = await expiry();
+    // Repeating confirm on a 'confirming' order must not keep pushing the hold forward.
+    await db.query(`select public.begin_payment_confirmation($1,'rejected-key')`, [order.orderId]);
+    assert.equal(await expiry(), extended);
+    // A different key cannot release someone else's attempt.
+    assert.equal(
+      (await db.query(`select public.release_payment_confirmation($1,'other-key') value`, [order.orderId])).rows[0].value.status,
+      "confirming",
+    );
+    assert.equal(
+      (await db.query(`select public.release_payment_confirmation($1,'rejected-key') value`, [order.orderId])).rows[0].value.status,
+      "prepared",
+    );
+    assert.ok((await expiry()) <= before, "release restores the original hold");
+    const row = (await db.query(`select status,payment_key from public.checkout_orders where id=$1`, [order.orderId])).rows[0];
+    assert.deepEqual(row, { status: "prepared", payment_key: null });
+    // The student can retry with a new payment key.
+    await db.query(`select public.begin_payment_confirmation($1,'retry-key')`, [order.orderId]);
   }));
 
 test("rescheduling changes both session counts and preserves the verified payment", () =>

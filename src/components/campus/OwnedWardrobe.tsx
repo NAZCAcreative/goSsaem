@@ -6,6 +6,7 @@ import { useUiLanguage } from '@/lib/i18n/language';
 import { useEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import Link from 'next/link';
+import { AVATAR_SHOP_OPEN } from '@/lib/school-flags';
 import { saveWardrobe } from '@/app/(main)/student/profile/avatar/actions';
 import type { AvatarWardrobeState } from '@/lib/campus/avatar-wardrobe';
 import { avatarChoices, type AvatarLook } from '@/lib/campus/plaza-avatar';
@@ -93,11 +94,11 @@ export function OwnedWardrobe({ owner, onClose, onBusy, onPreview, online = true
           {state.versions[item.productVersionId]?.name ?? item.productVersionId} · {item.id.slice(0, 8)}{item.listed ? ' (판매 중)' : ''}
         </option>)}
       </select></label>
-      <span>{state.balance.toLocaleString(lang)} 코인</span>
-      <Link href="/student/profile/avatar/shop" prefetch={false} className={styles.shopCard} data-product-version={state.product.versionId}>
+      {AVATAR_SHOP_OPEN && <span>{state.balance.toLocaleString(lang)} 코인</span>}
+      {AVATAR_SHOP_OPEN && <Link href="/student/profile/avatar/shop" prefetch={false} className={styles.shopCard} data-product-version={state.product.versionId}>
         <span aria-hidden="true"><AvatarSprite look={state.product.baseLook} resolution={64} /></span>
         <strong>상점 · {state.product.name}<small>{state.product.price} 코인</small></strong>
-      </Link>
+      </Link>}
     </div>
     <div className={styles.editor}><AvatarEditor key={draft.id ?? 'starter'} draft={draft.look}
       allowed={ownedChoices(state, draft.id)} disabled={saving} onChange={look => change({ id: draft.id, look })} /></div>

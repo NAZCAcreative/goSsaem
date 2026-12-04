@@ -168,7 +168,8 @@ export default function TeacherChatDetailPage() {
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.shiftKey) {
+              // Korean IME: Enter while a syllable is composing must not send (it double-sends the last syllable).
+              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) {
                 event.preventDefault();
                 void sendMessage();
               }

@@ -208,7 +208,8 @@ export default function ChatDetailPage() {
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key === 'Enter') void handleSend();
+                // Korean IME: Enter while a syllable is composing must not send (it double-sends the last syllable).
+                if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.keyCode !== 229) void handleSend();
               }}
             />
             <button

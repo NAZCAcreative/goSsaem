@@ -1,36 +1,30 @@
 'use client';
 import { UiCopy } from '@/lib/i18n/UiCopy';
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
-import { BookOpen, CalendarDays, ChevronDown, Compass, Flag, GraduationCap, Map, Megaphone, Settings, Tent, Users } from 'lucide-react';
+import { BookOpen, CalendarDays, ChevronDown, Compass, DoorOpen, MapPin, MessageCircle, UserRound } from 'lucide-react';
 import { useSchoolLanguage } from './SchoolUI';
 import { TopNavigation } from '@/components/shared/TopNavigation';
 import { isSchoolWorkspacePath, type SchoolSection } from '@/lib/school-flags';
+import { CAMPUS_MENU, campusPlace } from '@/lib/campus/campus-menu';
 import { useAuthStore } from '@/stores/auth-store';
 import styles from './Workspace.module.css';
 
-const menu = [
-  { key: 'school', en: 'My School', ko: '나의 학교', icon: GraduationCap, href: '/student/dashboard' },
-  { key: 'find', en: 'Find Classes', ko: '수업 찾기', icon: Compass, href: '/student/search' },
-  { key: 'lessons', en: 'My Lessons', ko: '내 수업', icon: CalendarDays, href: '/student/bookings' },
-  { key: 'campus', en: 'Virtual Campus', ko: '가상 캠퍼스', icon: Map, href: '/student/campus' },
-  { key: 'friends', en: 'My Class & Friends', ko: '우리 반과 친구', icon: Users },
-  { key: 'clubs', en: 'Clubs', ko: '동아리', icon: Tent },
-  { key: 'record', en: 'Learning Record', ko: '학습 기록', icon: BookOpen, href: '/student/report' },
-  { key: 'missions', en: 'Missions & Rewards', ko: '미션과 보상', icon: Flag },
-  { key: 'news', en: 'School News', ko: '학교 소식', icon: Megaphone, href: '/student/dashboard#school-news' },
-  { key: 'settings', en: 'Settings', ko: '설정', icon: Settings, href: '/account' }
-];
+const icons: Partial<Record<SchoolSection, typeof Compass>> = { find: Compass, lessons: CalendarDays, chat: MessageCircle, record: BookOpen, settings: UserRound };
 
-function SchoolSidebar({ active, onSelect }: { active: SchoolSection; onSelect: (news: boolean) => void }) {
+/** The campus menu: back to the map first, then only what a student needs for lessons. */
+function SchoolSidebar({ active, onSelect }: { active: SchoolSection; onSelect: () => void }) {
   const { t } = useSchoolLanguage();
   const student = useAuthStore(state => state.user?.role === 'student');
-  return <UiCopy><nav className={styles.sideLinks} aria-label={t('School navigation', '학교 메뉴')}>
-    {menu.map(({ key, en, ko, icon: Icon, href }) => href
-      ? <Link key={key} href={key === 'school' && !student ? '/student' : href} onNavigate={() => onSelect(key === 'news')} aria-current={key === active ? 'page' : undefined}><Icon size={17} aria-hidden />{t(en, ko)}</Link>
-      : <span key={key}><Icon size={17} aria-hidden />{t(en, ko)}<small>{t('Soon', '준비 중')}</small></span>
-    )}
+  const place = campusPlace(active);
+  return <UiCopy><nav className={styles.sideLinks} aria-label={t('Campus menu', '캠퍼스 메뉴')}>
+    <p className={styles.place}><MapPin size={14} aria-hidden />{t(place.placeEn, place.placeKo)}</p>
+    <Link className={styles.toCampus} href={student ? '/student/campus/plaza' : '/student'} onNavigate={onSelect} data-to-campus=""><DoorOpen size={17} aria-hidden />{student ? t('Back to the plaza', '광장으로 나가기') : t('To the school gate', '교문으로 가기')}</Link>
+    {CAMPUS_MENU.filter(item => student || !item.members).map(({ key, en, ko, href }) => {
+      const Icon = icons[key] ?? Compass;
+      return <Link key={key} href={href} onNavigate={onSelect} aria-current={key === active ? 'page' : undefined}><Icon size={17} aria-hidden />{t(en, ko)}</Link>;
+    })}
   </nav></UiCopy>;
 }
 
@@ -66,17 +60,20 @@ export function SchoolShell({ section, path, children }: { section: SchoolSectio
     return () => observer.disconnect();
   }, [path, news]);
 
-  function select(showNews: boolean) {
+  function select() {
     if (mobileMenu.current) mobileMenu.current.open = false;
-    setNews(showNews);
+    setNews(false);
   }
-  return <UiCopy><div className={styles.shell} data-school-workspace={mode}>
+  const place = campusPlace(active);
+  // Every screen keeps the campus behind it: the painting of the place this menu belongs to.
+  const backdrop = { '--campus-backdrop': 'url(/campus/maps/' + place.place + '/spring.webp)' } as CSSProperties;
+  return <UiCopy><div className={styles.shell} data-school-workspace={mode} data-campus-place={place.place} style={backdrop}>
     <div className={'school-v2 ' + styles.shellHeader} lang={lang}><TopNavigation workspace /></div>
     <div className={styles.workspace}>
       <aside className={styles.side} data-school-sidebar="" lang={lang}><SchoolSidebar active={active} onSelect={select} /></aside>
       <div className={styles.body} ref={pane} data-school-content="">
         {(mode === 'school' || mode === 'service') && <details ref={mobileMenu} className={styles.mobileMenu} lang={lang}>
-          <summary>{t('School menu', '학교 메뉴')}<ChevronDown size={16} aria-hidden /></summary>
+          <summary><span><MapPin size={14} aria-hidden />{t(place.placeEn, place.placeKo)}</span>{t('Campus menu', '캠퍼스 메뉴')}<ChevronDown size={16} aria-hidden /></summary>
           <SchoolSidebar active={active} onSelect={select} />
         </details>}
         {mode === 'school' || mode === 'preview'

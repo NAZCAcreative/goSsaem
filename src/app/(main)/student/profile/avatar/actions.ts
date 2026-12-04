@@ -4,7 +4,19 @@ import { revalidatePath } from 'next/cache';
 import { readAvatarLook } from '@/lib/campus/plaza-avatar';
 import { allowCampusPreviewOnServer } from '@/lib/school-flags';
 import { readSchoolIdentity } from '@/lib/school-identity';
-import { AvatarEquipRejected, persistStudentLook } from '@/lib/server/student-avatar';
+import { readCharacterLook } from '@/lib/campus/character-look';
+import { AvatarEquipRejected, persistCharacterLook, persistStudentLook } from '@/lib/server/student-avatar';
+
+/** Saves the student's own character. Every part is checked against the known choices first. */
+export async function saveCharacter(owner: string, value: unknown) {
+  const look = readCharacterLook(value);
+  const identity = await readSchoolIdentity();
+  if (!look || identity.kind !== 'student' || identity.student.id !== owner) return false;
+  try { await persistCharacterLook(look); } catch { return false; }
+  revalidatePath('/student/profile/avatar');
+  revalidatePath('/account');
+  return true;
+}
 
 export async function saveWardrobe(owner: string, value: unknown, instanceId: string | null) {
   const look = readAvatarLook(value);
