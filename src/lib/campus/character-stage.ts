@@ -135,7 +135,7 @@ export function characterPicture(look: CharacterLook, view: 'full' | 'bust' | 'f
 // into its own small canvas, so they can stand in front of and behind the map's scenery like any other picture.
 const CELL = { width: 134, height: 167.5 }, TURN = Math.PI / 4;
 type Live = {
-  paper: CanvasRenderingContext2D; character?: CharacterObject; look: CharacterLook; seen: boolean; first: boolean;
+  paper: CanvasRenderingContext2D; character?: CharacterObject; look: CharacterLook; seen: boolean; first: boolean; lead: boolean;
   yaw: number; heading: number; motion: Motion; clock: number; since: number; last: number; drawn: boolean; ready?: (crown: number) => void;
 };
 export type LiveCharacter = {
@@ -143,8 +143,11 @@ export type LiveCharacter = {
   set(facing: Facing, motion: Motion): void;
   dispose(): void;
 };
-let live: { stage: CharacterStage; canvas: HTMLCanvasElement; ratio: number } | undefined, starting: Promise<void> | undefined, loop = 0, cursor = 0;
+let live: { stage: CharacterStage; canvas: HTMLCanvasElement; ratio: number } | undefined, starting: Promise<void> | undefined, loop = 0, cursor = 0, lastTick = 0, pace = 16;
 const cast: Live[] = [];
+/** Counts for measuring speed while developing: frames of the loop and figures drawn. */
+export const liveStats = { frames: 0, draws: 0, builds: 0, paused: false };
+if (typeof window !== 'undefined' && process.env.NODE_ENV !== 'production') (window as unknown as { __campusLive?: typeof liveStats }).__campusLive = liveStats;
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function drawLive(actor: Live, now: number) {
@@ -174,24 +177,29 @@ function drawLive(actor: Live, now: number) {
 }
 function tick(now: number) {
   loop = cast.length ? requestAnimationFrame(tick) : 0;
-  if (!live || document.hidden || !cast.length) return;
-  // The first in the list (the player's own) is drawn every frame; the rest take turns within a time allowance,
-  // so a slow device shows passers-by a little less often and never slows the walking.
-  const started = performance.now(), allowance = 9;
+  if (!live || document.hidden || !cast.length || liveStats.paused) return;
+  // The player's own figure is drawn every frame. The others take turns: someone walking is redrawn about 30 times
+  // a second and someone standing about 15, and when the device is falling behind they get less time still,
+  // so a slow phone shows passers-by a little less smoothly and never slows the player's walking.
+  pace += (Math.min(100, now - (lastTick || now)) - pace) * .1; lastTick = now;
+  const started = performance.now(), allowance = pace > 30 ? 1.5 : pace > 21 ? 4 : 8;
+  for (const actor of cast) if (actor.lead && (actor.seen || !actor.drawn)) { drawLive(actor, now); liveStats.draws++; }
+  liveStats.frames++;
   let built = false;
   for (let done = 0; done < cast.length; done++) {
     const actor = cast[(cursor + done) % cast.length];
-    if (!actor.seen && actor.drawn) continue;
-    if (!actor.character) { if (built) continue; built = true; }        // building a figure is the costly part: one per frame
-    drawLive(actor, now);
+    if (actor.lead || (!actor.seen && actor.drawn)) continue;
+    if (actor.drawn && now - actor.last < (actor.motion === 'idle' || actor.motion === 'sit' ? 62 : 30)) continue;
+    if (!actor.character) { if (built) continue; built = true; liveStats.builds++; }        // building a figure is the costly part: one per frame
+    drawLive(actor, now); liveStats.draws++;
     if (performance.now() - started > allowance) { cursor = (cursor + done + 1) % cast.length; return; }
   }
   cursor = 0;
 }
 
 /** Puts a living character into a 2D canvas on the map. `ready` reports where the top of the figure is (0–1 down the canvas). */
-export function liveCharacter(look: CharacterLook, target: HTMLCanvasElement, ready?: (crown: number) => void): LiveCharacter {
-  const actor: Live = { paper: target.getContext('2d')!, look, seen: true, first: true, yaw: 0, heading: 0, motion: 'idle', clock: Math.random() * 6, since: 0, last: 0, drawn: false, ready };
+export function liveCharacter(look: CharacterLook, target: HTMLCanvasElement, ready?: (crown: number) => void, lead = false): LiveCharacter {
+  const actor: Live = { paper: target.getContext('2d')!, look, seen: true, first: true, lead, yaw: 0, heading: 0, motion: 'idle', clock: Math.random() * 6, since: 0, last: 0, drawn: false, ready };
   let gone = false;
   const watch = new IntersectionObserver(entries => { actor.seen = entries[entries.length - 1].isIntersecting; }, { rootMargin: '80px' });
   watch.observe(target);

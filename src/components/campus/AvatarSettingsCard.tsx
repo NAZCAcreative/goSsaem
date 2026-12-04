@@ -39,7 +39,7 @@ export function useStudentCharacter(id?: string) {
 export function usePeerCharacters(ids: string[]) {
   const list = [...ids].sort().join(',');
   return useQuery({
-    queryKey: ['campus-characters', list], enabled: list.length > 0, staleTime: 30_000, refetchInterval: 60_000,
+    queryKey: ['campus-characters', list], enabled: list.length > 0, staleTime: 10_000, refetchInterval: 20_000,
     queryFn: async ({ signal }) => {
       const response = await fetch('/api/campus/avatar?view=characters&ids=' + list, { cache: 'no-store', signal });
       const looks: Record<string, CharacterLook> = {};

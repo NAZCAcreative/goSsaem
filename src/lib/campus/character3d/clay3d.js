@@ -843,6 +843,31 @@ function cinch(mesh, amount, hip) {
   for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = 1 - amount * Math.exp(-(((y - .92) / .16) ** 2)) + hip * Math.exp(-(((y - .56) / .15) ** 2)); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); }
   mesh.geometry.computeVertexNormals();
 }
+/**
+ * Gives a limb a soft joint (a knee or an elbow) at height `at`: everything below it turns, and the clay around it bends
+ * gradually so no seam opens. Returns a function that sets the bend: `x` swings forward/back, `z` swings sideways.
+ */
+function joint(mesh, at, reach) {
+  const P = mesh.geometry.attributes.position, N = mesh.geometry.attributes.normal, p0 = P.array.slice(), n0 = N.array.slice();
+  const moved = [], weight = [];
+  for (let i = 0; i < P.count; i++) { const w = 1 - smooth(at - reach, at + reach, p0[i * 3 + 1]); if (w > 0) { moved.push(i); weight.push(w); } }
+  let ax = 0, az = 0;
+  return (x, z = 0) => {
+    if (Math.abs(x - ax) < .003 && Math.abs(z - az) < .003) return;
+    ax = x; az = z;
+    const p = P.array, n = N.array, cx = Math.cos(x), sx = Math.sin(x), cz = Math.cos(z), sz = Math.sin(z);
+    for (let k = 0; k < moved.length; k++) {
+      const i = moved[k] * 3, w = weight[k];
+      let ca = cx, sa = sx, cb = cz, sb = sz;
+      if (w < 1) { ca = Math.cos(x * w); sa = Math.sin(x * w); cb = Math.cos(z * w); sb = Math.sin(z * w); }
+      let px = p0[i], py = p0[i + 1] - at, pz = p0[i + 2], nx = n0[i], ny = n0[i + 1], nz = n0[i + 2], q;
+      q = py * ca - pz * sa; pz = py * sa + pz * ca; py = q; q = ny * ca - nz * sa; nz = ny * sa + nz * ca; ny = q;
+      q = px * cb - py * sb; py = px * sb + py * cb; px = q; q = nx * cb - ny * sb; ny = nx * sb + ny * cb; nx = q;
+      p[i] = px; p[i + 1] = py + at; p[i + 2] = pz; n[i] = nx; n[i + 1] = ny; n[i + 2] = nz;
+    }
+    P.needsUpdate = true; N.needsUpdate = true;
+  };
+}
 /** World units travelled in one full walk cycle; move the character by this much so the feet do not slide. */
 export const STRIDE = 1.5;
 
@@ -875,11 +900,14 @@ export function makeCharacter(look) {
     hips.position.y = body.rise; hips.scale.set(.94, 1, .94); rig.waist.position.y += body.rise; rig.waist.scale.set(body.slim, body.torso, body.slim);
     rig.head.position.y = 1.9; rig.head.scale.set(body.head / body.slim, body.head / body.torso, body.head / body.slim);
   }
+  // knees and elbows, placed where the limb's length puts them
+  for (const leg of rig.legs) { const long = body ? body.leg : 1; leg.bend = joint(leg.mesh, -.19 * long, .07 * Math.sqrt(long)); }
+  for (const arm of rig.arms) { const long = body ? body.arm : 1; arm.bend = joint(arm.mesh, -.21 * long, .07 * Math.sqrt(long)); }
   const stretch = (FACES[look.face] ?? FACES.round).head;
   if (stretch) { rig.head.scale.x *= stretch[0]; rig.head.scale.z *= stretch[0]; rig.head.scale.y *= stretch[1]; }
   const { root, waist, head, arms, legs } = rig, offset = Math.random() * 5;
   // joints ease toward their targets, so changing motion never snaps
-  const now = { legL: 0, legR: 0, armLx: 0, armRx: 0, armLz: -.3, armRz: .3, waist: 0, y: 0, lean: 0, headX: 0, headY: 0, headZ: 0, squash: 0, legSpread: 0, gx: 0, gy: 0 };
+  const now = { legL: 0, legR: 0, armLx: 0, armRx: 0, armLz: -.3, armRz: .3, waist: 0, y: 0, lean: 0, headX: 0, headY: 0, headZ: 0, squash: 0, legSpread: 0, gx: 0, gy: 0, kneeL: 0, kneeR: 0, elbLx: 0, elbRx: 0, elbLz: 0, elbRz: 0 };
   let last = 0, was = null, started = 0, foot = 0, airborne = false, beat = -1, clapped = false, glance = { x: 0, y: 0, until: 0 }, blinkAt = 1 + Math.random() * 3;
   /** Set to { x, y } (-1..1, in the character's own left/up) to make the eyes and head follow something; null lets them wander. */
   root.userData.lookAt = null;
@@ -929,10 +957,25 @@ export function makeCharacter(look) {
       const hop = local < .36 ? Math.sin(local / .36 * Math.PI) : 0, shake = local < .7 ? Math.sin(local * 60) * .02 * (1 - local / .7) : 0;
       Object.assign(t, { y: hop * .32, armLz: -1.35, armRz: 1.35, waist: -.14, legSpread: .12, squash: hop * .07, lean: shake, gx: 0, gy: .2, headY: 0 }); face = 'surprised';
     }
+    // knees and elbows: a knee folds the shin back, an elbow folds the forearm forward (x) or across the body (z)
+    const j = { kneeL: 0, kneeR: 0, elbLx: -.14, elbRx: -.14, elbLz: 0, elbRz: 0 };
+    if (motion === 'walk') { const s = Math.sin(p), c = Math.cos(p); Object.assign(j, { kneeL: Math.max(0, -c) * .95 + .06, kneeR: Math.max(0, c) * .95 + .06, elbLx: -.3 - Math.max(0, s) * .5, elbRx: -.3 - Math.max(0, -s) * .5 }); }
+    if (motion === 'run') { const s = Math.sin(time * 14), c = Math.cos(time * 14); Object.assign(j, { kneeL: Math.max(0, -c) * 1.6 + .15, kneeR: Math.max(0, c) * 1.6 + .15, elbLx: -1.25 - Math.max(0, s) * .25, elbRx: -1.25 - Math.max(0, -s) * .25 }); }
+    if (motion === 'wave') { t.armRz = 1.7; Object.assign(j, { elbRz: .7 + Math.sin(time * 12) * .42 }); }
+    if (motion === 'sit') { t.legL = t.legR = body ? -2.15 : -1.9; t.armLx = t.armRx = -.8; Object.assign(j, { kneeL: 1.55, kneeR: 1.55, elbLx: -.4, elbRx: -.4 }); }
+    if (motion === 'bow') Object.assign(j, { elbLx: -.75, elbRx: -.75, elbLz: .45, elbRz: -.45 });
+    if (motion === 'dance') { const s = Math.sin(time * 7); Object.assign(j, { kneeL: Math.max(0, s) * .8, kneeR: Math.max(0, -s) * .8, elbLz: -.55 + s * .25, elbRz: .55 + s * .25 }); }
+    if (motion === 'jump') { const phase = (time * 1.5) % 1, air = phase < .62 ? Math.sin(Math.min(1, phase / .62) * Math.PI) : 0, crouch = phase < .62 ? 0 : Math.sin((phase - .62) / .38 * Math.PI); t.legL -= crouch * .5; t.legR -= crouch * .5; Object.assign(j, { kneeL: air * .9 + crouch, kneeR: air * 1.25 + crouch, elbLz: -air * .3, elbRz: air * .3 }); }
+    if (motion === 'clap') Object.assign(j, { elbLx: -.7, elbRx: -.7 });
+    if (motion === 'groove') { const s = Math.sin(time * 6.5), dip = Math.abs(s); t.legL = t.legR = -dip * .42; Object.assign(j, { kneeL: dip * .84, kneeR: dip * .84, elbLx: -1.0 - Math.max(0, s) * .5, elbRx: -1.0 - Math.max(0, -s) * .5 }); }
+    if (motion === 'pose') { t.armRz = 2.2; t.armLz = -.75; Object.assign(j, { elbRz: .7, elbLz: 1.5, elbLx: -.2, kneeL: .25 }); }
+    if (motion === 'shock') Object.assign(j, { elbLz: -.7, elbRz: .7, kneeL: .2, kneeR: .2 });
+    Object.assign(t, j);
     const k = 1 - Math.exp(-dt * 18), quick = 1 - Math.exp(-dt * 34), slow = 1 - Math.exp(-dt * 7);
     for (const key of Object.keys(now)) now[key] += (t[key] - now[key]) * (key === 'y' || key === 'squash' ? Math.max(k, .6) : key === 'gx' || key === 'gy' ? quick : key === 'headY' ? slow : k);
     legs[0].group.rotation.set(now.legL, 0, -now.legSpread); legs[1].group.rotation.set(now.legR, 0, now.legSpread);
     arms[0].group.rotation.set(now.armLx, 0, now.armLz); arms[1].group.rotation.set(now.armRx, 0, now.armRz);
+    legs[0].bend(now.kneeL); legs[1].bend(now.kneeR); arms[0].bend(now.elbLx, now.elbLz); arms[1].bend(now.elbRx, now.elbRz);
     waist.rotation.x = now.waist; root.position.y = now.y; root.rotation.z = now.lean;
     root.scale.set((1 - now.squash * .7) * kind.size, (1 + now.squash) * kind.size, (1 - now.squash * .7) * kind.size);
     head.rotation.set(now.headX, now.headY, now.headZ);

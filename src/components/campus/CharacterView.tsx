@@ -64,7 +64,7 @@ export function CharacterStage({ look, motion = 'idle', className }: { look: Cha
 }
 
 /** The character on the campus maps: the same living 3D figure as in the maker, turning and moving smoothly. */
-export const CharacterSprite = forwardRef<SpriteHandle, { look: CharacterLook; className?: string; trackCrown?: boolean }>(function CharacterSprite({ look, className, trackCrown }, ref) {
+export const CharacterSprite = forwardRef<SpriteHandle, { look: CharacterLook; className?: string; trackCrown?: boolean; /** The player's own figure: always drawn first. */ lead?: boolean }>(function CharacterSprite({ look, className, trackCrown, lead }, ref) {
   const element = useRef<HTMLSpanElement>(null), canvas = useRef<HTMLCanvasElement>(null), id = JSON.stringify(look);
   const actor = useRef<LiveCharacter>(), state = useRef<{ facing: Facing; motion: Motion }>({ facing: 'front', motion: 'idle' });
   useImperativeHandle(ref, () => {
@@ -81,11 +81,11 @@ export const CharacterSprite = forwardRef<SpriteHandle, { look: CharacterLook; c
       el.dataset.composite = 'ready';
       // The canvas is taller than the figure; the name tag sits on the head, not on the empty space above it.
       if (trackCrown) el.parentElement?.style.setProperty('--crown-inset', (crown * 100 - 2).toFixed(1) + '%');
-    });
+    }, lead);
     made.set(state.current.facing, state.current.motion);
     return () => { made.dispose(); actor.current = undefined; delete el.dataset.composite; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `id` stands for the look.
-  }, [id, trackCrown]);
+  }, [id, trackCrown, lead]);
   return <span ref={element} className={[css.sprite, className].filter(Boolean).join(' ')} data-avatar-sprite="" data-character-sprite={look.body}>
     <canvas ref={canvas} aria-hidden="true" />
   </span>;

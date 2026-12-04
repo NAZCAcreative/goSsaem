@@ -43,7 +43,7 @@ function Actor({ look, character, name, displayFlag, sample, speech, speechId, p
     <i className={styles.footShadow} />
     <div className={styles.figure}>
       {/* Students are the clay character; school NPCs keep the original avatars. */}
-      {character && !sample ? <CharacterSprite ref={spriteRef} className={styles.sprite} look={character} trackCrown />
+      {character && !sample ? <CharacterSprite ref={spriteRef} className={styles.sprite} look={character} trackCrown lead={!peer} />
         : peer?.id.startsWith('npc-') || sample ? <AvatarSprite ref={spriteRef} className={styles.sprite} look={look} trackCrown animateIdle />
         : <CampusSprite ref={spriteRef} className={styles.sprite} look={look} trackCrown animateIdle />}
       <div className={styles.nameStack}>
