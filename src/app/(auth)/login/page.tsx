@@ -26,7 +26,7 @@ function LoginContent() {
   const entryRole = isTeacherEntry ? 'teacher' : 'student';
   const school = schoolEnabled && !isTeacherEntry;
   const requestedNext = searchParams.get('next');
-  const destination = requestedNext ?? (school ? '/student/dashboard' : null);
+  const destination = requestedNext ?? (school ? '/student' : null);
   const teacherAccountMismatch = isTeacherEntry && user?.role !== 'teacher' && (user?.role === 'student' || searchParams.get('error') === 'teacher_account_required');
 
   const [email, setEmail] = useState('');

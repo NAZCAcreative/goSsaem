@@ -21,7 +21,6 @@ export default async function DashboardPage() {
     const mismatch = identity.kind === 'wrong-role' ? '&error=student_account_required' : '';
     redirect('/login?role=student&next=%2Fstudent%2Fdashboard' + mismatch);
   }
-  // The dashboard is retired: a student's home is the campus. It stays only where the plaza cannot run.
-  if (campusPlazaBackend()) redirect('/student/campus/plaza');
+  // Nothing links here any more: the site opens on the campus. The dashboard stays reachable by its address.
   return <Suspense fallback={<WorkspaceLoading />}><DashboardData student={identity.student} /></Suspense>;
 }

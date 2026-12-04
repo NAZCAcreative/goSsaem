@@ -33,7 +33,7 @@ export function SignupForm({ role, next }: { role: 'student' | 'teacher'; next?:
   const [errorMessage, setErrorMessage] = useAlertState<string | null>(null);
   const [schoolError, setSchoolError] = useState<string | null>(null);
   const school = schoolEnabled && role === 'student';
-  const studentNext = school ? next || '/student/dashboard' : undefined;
+  const studentNext = school ? next || '/student' : undefined;
   const reportError = school ? setSchoolError : setErrorMessage;
 
   const handleSubmit = async (language?: 'en' | 'ko') => {

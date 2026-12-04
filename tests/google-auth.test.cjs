@@ -182,8 +182,8 @@ test('login resumes a matching session only after hydration and preserves role e
   destinations = [];
   params = new URLSearchParams('role=student');
   const campus = render();
-  assert.equal(campus.props.next, '/student/dashboard');
-  assert.deepEqual(destinations, ['/student/dashboard']);
+  assert.equal(campus.props.next, '/student');
+  assert.deepEqual(destinations, ['/student']);
   params = new URLSearchParams({ next: '/student/booking/confirm?lesson=a&teacher=b' });
   assert.equal(render().props.next, params.get('next'));
   assert.equal(destinations.at(-1), params.get('next'));
@@ -490,9 +490,9 @@ test('shared navigation follows account role and admin hides participant navigat
   }
   role = 'student';
   pathname = '/student/dashboard';
-  assert.match(render(), /href="\/student\/dashboard" aria-current="page"/);
+  assert.match(render(), /href="\/student" aria-current="page"/);
   pathname = '/student/campus';
-  assert.match(render(), /href="\/student\/dashboard" aria-label="Home"/);
+  assert.match(render(), /href="\/student" aria-label="Home"/);
   assert.doesNotMatch(render(), /aria-current="page"/);
   for (pathname of ['/account', '/student/profile', '/student/profile/edit', '/student/profile/avatar']) {
     assert.match(render(), /aria-label="Mobile navigation"/);

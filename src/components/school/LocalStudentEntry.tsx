@@ -11,7 +11,7 @@ import styles from './LocalStudentEntry.module.css';
 
 type TestAccount = NonNullable<ReturnType<typeof localStudentTestAccount>>;
 
-export function LocalStudentEntry({ next = '/student/dashboard' }: { next?: string }) {
+export function LocalStudentEntry({ next = '/student' }: { next?: string }) {
   const [account, setAccount] = useState<TestAccount | null>(null);
   useEffect(() => { setAccount(localStudentTestAccount(window.location)); }, []);
   return account ? <GuestEntry account={account} next={next} /> : null;

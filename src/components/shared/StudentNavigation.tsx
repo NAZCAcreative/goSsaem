@@ -97,13 +97,13 @@ export function StudentNavigation({
       data-landing-header={landing || undefined}
     >
       <div className={styles.inner}>
-        <SchoolBrand href={schoolWorkspace && student ? "/student/dashboard" : student ? "/student/home" : "/student"} label="고쌤 학생 홈" />
+        <SchoolBrand href="/student" label="고쌤 학생 홈" />
         <nav aria-label="학생 상단 메뉴" className={styles.navigation}>
           {items.map((item) => {
             const active = isNavItemActive(item, pathname),
               Icon = icons[item.id] || Compass;
             const href =
-              student && item.href === "/student" ? (schoolWorkspace ? "/student/dashboard" : "/student/home") : item.href;
+              student && item.href === "/student" && !schoolWorkspace ? "/student/home" : item.href;
             return (
               <div key={item.id} className={styles.navItem}>
                 <div
@@ -251,7 +251,7 @@ export function StudentNavigation({
           ) : ready ? (
             <>
               <Link
-                href={schoolWorkspace ? "/login?role=student&next=%2Fstudent%2Fdashboard" : "/login?role=student&next=%2Fstudent%2Fhome"}
+                href={schoolWorkspace ? "/login?role=student&next=%2Fstudent" : "/login?role=student&next=%2Fstudent%2Fhome"}
                 className={styles.login}
               >
                 로그인

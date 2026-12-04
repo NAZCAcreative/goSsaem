@@ -35,7 +35,7 @@ export default function SchoolMobileNavigation({ items, pathname, role }: {
       const Icon = icons[item.icon] || Link2;
       const defaultHome = item.id === 's-home' && item.href === '/student';
       const schoolHome = defaultHome && role === 'student';
-      const href = schoolHome ? '/student/dashboard' : defaultHome && role ? '/student/home' : item.href;
+      const href = schoolHome ? '/student' : defaultHome && role ? '/student/home' : item.href;
       const active = schoolHome ? pathname === '/student/dashboard' : isNavItemActive(item, pathname);
       return <Link key={item.id} href={href}
         aria-current={active ? 'page' : undefined} aria-label={label} title={label}>

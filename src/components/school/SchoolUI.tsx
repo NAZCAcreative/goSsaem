@@ -30,14 +30,14 @@ export function SchoolTopBar({ compact = false }: { compact?: boolean }) {
   const path = usePathname();
   const student = useAuthStore(s => s.isHydrated && s.user?.role === 'student');
   return <UiCopy><header className="school-bar"><div className="school-bar-inner">
-    <SchoolBrand href={compact && student ? '/student/dashboard' : '/student'} />
+    <SchoolBrand href="/student" />
     {!compact && <nav aria-label={t('School navigation', '학교 메뉴')} className="school-links">
       <Link href="/student/search">{t('Find classes', '수업 찾기')}</Link>
       <Link href="/student/teachers">{t('Our teachers', '쌤 찾기')}</Link>
       <Link href="/student/campus" aria-current={path === '/student/campus' ? 'page' : undefined}>{t('Virtual campus', '가상 캠퍼스')}</Link>
     </nav>}
     <div className="school-bar-end"><SchoolLanguageSelect />
-      {!compact && <Link className="school-bar-login" href={student ? '/student/dashboard' : '/login?role=student'}>{student ? t('My school', '나의 학교') : t('Log in', '로그인')}</Link>}
+      {!compact && <Link className="school-bar-login" href={student ? '/student' : '/login?role=student'}>{student ? t('My school', '나의 학교') : t('Log in', '로그인')}</Link>}
     </div>
   </div></header></UiCopy>;
 }
