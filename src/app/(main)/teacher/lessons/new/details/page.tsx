@@ -27,11 +27,11 @@ function calculateEndTime(startTime: string, minutes: number): string {
 }
 
 function getKstDateRange() {
-  const now = new Date();
-  const kstTime = new Date(now.getTime() + (9 * 60 + now.getTimezoneOffset()) * 60000);
+  // Shifted nine hours so the UTC fields read as the Korean calendar date, whatever zone the browser is in.
+  const kstTime = new Date(Date.now() + 9 * 60 * 60000);
   const minDate = kstTime.toISOString().slice(0, 10);
   const maxObj = new Date(kstTime);
-  maxObj.setDate(maxObj.getDate() + 92); // 최대 약 3개월
+  maxObj.setUTCDate(maxObj.getUTCDate() + 92); // 최대 약 3개월
   const maxDate = maxObj.toISOString().slice(0, 10);
   return { minDate, maxDate };
 }
