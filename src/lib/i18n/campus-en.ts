@@ -288,6 +288,8 @@ const messages: Record<string, string> = {
   "캠퍼스를 즐겨요.": "Live the Campus Life.",
   "학교 둘러보기": "Explore the school",
   "반가워요!": "Nice to meet you!",
+  "같이 입학해요!": "Let’s enrol together!",
+  "오늘의 퀘스트": "Today’s quests",
   "인증 메일을 확인해주세요": "Check your inbox",
   "새 학교에 오신 것을 환영해요!": "Welcome to your new school!",
   "고쌤에 오신 것을 환영해요.": "Welcome to GO SSAEM.",

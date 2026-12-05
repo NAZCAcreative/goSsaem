@@ -25,6 +25,24 @@ export function usePlazaChatSound() {
       setEnabled(preference.current);
     }
     try { update(window.localStorage.getItem(preferenceKey)); } catch { /* Private storage may be unavailable. */ }
+    // Your own hop: a quick springy rise, then a soft tap when the feet land. Follows the chat sound switch.
+    function jump() {
+      const ctx = audio.current;
+      if (!preference.current || !ctx || ctx.state !== 'running') return;
+      for (const [from, to, delay, length, peak] of [[330, 760, 0, .17, .05], [150, 95, .47, .07, .045]]) {
+        const start = ctx.currentTime + delay, end = start + length;
+        const note = ctx.createOscillator(), gain = ctx.createGain();
+        note.type = 'sine';
+        note.frequency.setValueAtTime(from, start);
+        note.frequency.exponentialRampToValueAtTime(to, end);
+        gain.gain.setValueAtTime(.0001, start);
+        gain.gain.exponentialRampToValueAtTime(peak, start + .012);
+        gain.gain.exponentialRampToValueAtTime(.0001, end);
+        note.connect(gain); gain.connect(ctx.destination);
+        note.onended = () => { note.disconnect(); gain.disconnect(); };
+        note.start(start); note.stop(end);
+      }
+    }
     const gesture = (event: Event) => { if (event.isTrusted) unlock(); };
     const sync = (event: StorageEvent) => {
       if (event.key === preferenceKey || event.key === null) update(event.newValue);
@@ -33,12 +51,14 @@ export function usePlazaChatSound() {
     window.addEventListener('keydown', gesture, true);
     window.addEventListener('click', gesture, true);
     window.addEventListener('storage', sync);
+    window.addEventListener('campus-jump', jump);
     if (navigator.userActivation?.hasBeenActive) unlock();
     return () => {
       window.removeEventListener('pointerup', gesture, true);
       window.removeEventListener('keydown', gesture, true);
       window.removeEventListener('click', gesture, true);
       window.removeEventListener('storage', sync);
+      window.removeEventListener('campus-jump', jump);
       if (audio.current) void audio.current.close().catch(() => {});
       audio.current = null;
     };
@@ -51,22 +71,44 @@ export function usePlazaChatSound() {
     if (preference.current) unlock();
   }, [unlock]);
 
+  // A busy chat must not turn into a row of bells: a chime at most every 2.5 s, and once four
+  // messages have arrived within ten seconds, a softer one at most every 8 s. Hidden tabs stay silent.
+  const arrivals = useRef<number[]>([]), lastChime = useRef(0);
   const play = useCallback((incoming: boolean) => {
     const ctx = audio.current;
     if (!preference.current || !ctx || ctx.state !== 'running') return;
-    const start = ctx.currentTime, end = start + (incoming ? .19 : .14);
-    const note = ctx.createOscillator(), gain = ctx.createGain();
-    note.type = 'sine';
-    note.frequency.setValueAtTime(incoming ? 784 : 523.25, start);
-    note.frequency.exponentialRampToValueAtTime(659.25, end);
-    gain.gain.setValueAtTime(.0001, start);
-    gain.gain.exponentialRampToValueAtTime(.09, start + .012);
-    gain.gain.exponentialRampToValueAtTime(.0001, end);
-    note.connect(gain);
-    gain.connect(ctx.destination);
-    note.onended = () => { note.disconnect(); gain.disconnect(); };
-    note.start(start);
-    note.stop(end);
+    let volume = 1;
+    if (incoming) {
+      if (document.hidden) return;
+      const now = performance.now();
+      arrivals.current = arrivals.current.filter(time => now - time < 10_000);
+      arrivals.current.push(now);
+      const busy = arrivals.current.length >= 4;
+      if (lastChime.current && now - lastChime.current < (busy ? 8000 : 2500)) return;
+      lastChime.current = now;
+      if (busy) volume = .45;
+    }
+    // Arriving: two bright bell notes rising a fourth, like a drop of water. Sending: one soft, short blip.
+    const notes: [number, number, number, number][] = incoming ? [[1318.5, 0, .34, .055], [1760, .075, .42, .05]] : [[987.8, 0, .11, .035]];
+    for (const [pitch, delay, length, peak] of notes) {
+      const start = ctx.currentTime + delay, end = start + length;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(.0001, start);
+      gain.gain.exponentialRampToValueAtTime(peak * volume, start + .008);
+      gain.gain.exponentialRampToValueAtTime(.0001, end);
+      gain.connect(ctx.destination);
+      // The octave above, much quieter, gives the note its sparkle.
+      for (const [ratio, level] of [[1, 1], [2, .22]]) {
+        const note = ctx.createOscillator(), part = ctx.createGain();
+        note.type = 'sine';
+        note.frequency.setValueAtTime(pitch * ratio, start);
+        if (!incoming) note.frequency.exponentialRampToValueAtTime(pitch * ratio * 1.19, end);
+        part.gain.value = level;
+        note.connect(part); part.connect(gain);
+        note.onended = () => { note.disconnect(); part.disconnect(); if (ratio === 2) gain.disconnect(); };
+        note.start(start); note.stop(end);
+      }
+    }
   }, []);
 
   return { enabled, toggle, play };

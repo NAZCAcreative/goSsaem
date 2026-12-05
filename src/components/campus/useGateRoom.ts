@@ -1,0 +1,159 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { RealtimeChannel } from '@supabase/supabase-js';
+import { createClient } from '@/lib/supabase/client';
+import { characterBodies, characterGenders, randomCharacterLook, readCharacterLook, type CharacterLook } from '@/lib/campus/character-look';
+import { GATE_CHANNEL, GATE_LOG, GATE_PACE, GATE_PEERS, cleanGateName, cleanGateText, readGatePose } from '@/lib/campus/gate-room';
+import { BUBBLE_DURATION } from '@/lib/campus/plaza-protocol';
+import { defaultLook, type PlazaPose } from '@/lib/campus/plaza-avatar';
+import type { SceneMap } from '@/lib/campus/scene-map';
+import type { PlazaPeer } from './PlazaStage';
+
+export type GateGuest = { id: string; name: string; look: CharacterLook; flag?: string };
+/** A signed-in student standing outside the gate: shown under their own name, character and flag. */
+export type GateMember = { name: string; look?: CharacterLook | null; flag?: string };
+export type GateLine = { id: string; who: string; name: string; text: string; own: boolean };
+type Remote = GateGuest & { pose: PlazaPose; speech: string; speechId?: string };
+
+const STORE = 'gossaem-gate-guest';
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
+const randomLook = () => randomCharacterLook({ body: pick(characterBodies), gender: pick(characterGenders) });
+const baseLook = defaultLook();
+const readFlag = (value: unknown) => typeof value === 'string' && /^[A-Z]{2}$/.test(value) ? value : '';
+const card = (guest: GateGuest) => ({ name: guest.name, look: guest.look, flag: guest.flag ?? '' });
+
+function loadGuest(): GateGuest {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(STORE) || 'null') as Partial<GateGuest> | null;
+    const look = readCharacterLook(saved?.look), name = cleanGateName(saved?.name);
+    if (saved && typeof saved.id === 'string' && UUID.test(saved.id) && look && name) return { id: saved.id, name, look };
+  } catch { /* A fresh guest is made below. */ }
+  return { id: crypto.randomUUID(), name: 'Guest-' + Math.floor(100 + Math.random() * 900), look: randomLook() };
+}
+
+/**
+ * The visitors standing outside the gate right now. Each one is a guest with a random look and a name
+ * they can change; poses and short messages travel over a realtime channel and are never stored.
+ */
+export function useGateRoom(scene: Pick<SceneMap, 'walkable' | 'world' | 'spawn'>, member?: GateMember) {
+  const [guest, setSelf] = useState<GateGuest | null>(null);
+  const memberName = member?.name, memberLook = member?.look, memberFlag = member?.flag;
+  const self = useMemo<GateGuest | null>(() => guest && memberName !== undefined
+    ? { ...guest, name: cleanGateName(memberName) || guest.name, look: memberLook ?? guest.look, flag: readFlag(memberFlag) } : guest, [guest, memberName, memberLook, memberFlag]);
+  const [remotes, setRemotes] = useState<Record<string, Remote>>({});
+  const [lines, setLines] = useState<GateLine[]>([]);
+  const [online, setOnline] = useState(false);
+  const [bubble, setBubble] = useState<{ id: string; text: string } | null>(null);
+  const channel = useRef<RealtimeChannel | null>(null);
+  const pose = useRef<PlazaPose | null>(null), sentPose = useRef(''), lastSaid = useRef(0);
+  const selfRef = useRef<GateGuest | null>(null);
+  const known = useRef(remotes);
+  useEffect(() => { known.current = remotes; }, [remotes]);
+
+  useEffect(() => { setSelf(loadGuest()); }, []);
+  useEffect(() => {
+    if (!guest) return;
+    try { sessionStorage.setItem(STORE, JSON.stringify(guest)); } catch { /* Private browsing: the guest lasts for this page only. */ }
+  }, [guest]);
+  useEffect(() => {
+    selfRef.current = self;
+    if (self && channel.current?.state === 'joined') void channel.current.track(card(self));
+  }, [self]);
+
+  const id = guest?.id;
+  useEffect(() => {
+    if (!id || !process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return;
+    const supabase = createClient();
+    const room = supabase.channel(GATE_CHANNEL, { config: { broadcast: { self: false }, presence: { key: id } } });
+    const heard = new Map<string, number>(), timers = new Map<string, ReturnType<typeof setTimeout>>();
+    const sendPose = () => {
+      if (pose.current && room.state === 'joined') void room.send({ type: 'broadcast', event: 'pose', payload: { id, pose: pose.current } });
+    };
+    room.on('presence', { event: 'sync' }, () => {
+      const state = room.presenceState<{ name?: unknown; look?: unknown; flag?: unknown }>();
+      setRemotes(previous => {
+        const next: Record<string, Remote> = {};
+        for (const [key, metas] of Object.entries(state)) {
+          if (key === id || !UUID.test(key) || Object.keys(next).length >= GATE_PEERS) continue;
+          const before = previous[key], look = readCharacterLook(metas[0]?.look);
+          next[key] = {
+            id: key, name: cleanGateName(metas[0]?.name) || 'Guest', flag: readFlag(metas[0]?.flag),
+            // The same look keeps its object, so a figure is not redrawn every time someone else arrives.
+            look: before && (!look || JSON.stringify(look) === JSON.stringify(before.look)) ? before.look : look ?? randomLook(),
+            pose: before?.pose ?? { x: scene.spawn.x, y: scene.spawn.y, facing: 'front', motion: 'idle' },
+            speech: before?.speech ?? '', speechId: before?.speechId,
+          };
+        }
+        return next;
+      });
+    }).on('presence', { event: 'join' }, sendPose)
+      .on('broadcast', { event: 'pose' }, ({ payload }) => {
+        const who = payload?.id, next = readGatePose(payload?.pose, scene);
+        if (typeof who !== 'string' || !next) return;
+        setRemotes(previous => previous[who] ? { ...previous, [who]: { ...previous[who], pose: next } } : previous);
+      })
+      .on('broadcast', { event: 'say' }, ({ payload }) => {
+        const who = payload?.id, text = cleanGateText(payload?.text), mid = typeof payload?.mid === 'string' && UUID.test(payload.mid) ? payload.mid : '';
+        const now = Date.now();
+        if (typeof who !== 'string' || !text || !mid || now - (heard.get(who) ?? 0) < GATE_PACE - 300) return;
+        heard.set(who, now);
+        const speaker = known.current[who];
+        if (!speaker) return;
+        setLines(log => log.some(line => line.id === mid) ? log : [...log, { id: mid, who, name: speaker.name, text, own: false }].slice(-GATE_LOG));
+        setRemotes(previous => previous[who] ? { ...previous, [who]: { ...previous[who], speech: text, speechId: mid } } : previous);
+        clearTimeout(timers.get(who));
+        timers.set(who, setTimeout(() => setRemotes(previous => previous[who]?.speechId === mid ? { ...previous, [who]: { ...previous[who], speech: '', speechId: undefined } } : previous), BUBBLE_DURATION));
+      })
+      .subscribe(status => {
+        const joined = status === 'SUBSCRIBED';
+        setOnline(joined);
+        if (joined && selfRef.current) { void room.track(card(selfRef.current)); sendPose(); }
+      });
+    channel.current = room;
+    const beat = setInterval(() => {
+      const now = pose.current;
+      const key = now ? Math.round(now.x) + '|' + Math.round(now.y) + '|' + now.facing + '|' + now.motion : '';
+      if (key && key !== sentPose.current) { sentPose.current = key; sendPose(); }
+    }, 220);
+    return () => {
+      clearInterval(beat);
+      timers.forEach(clearTimeout);
+      channel.current = null;
+      setOnline(false);
+      void supabase.removeChannel(room);
+    };
+  }, [id, scene]);
+
+  const bubbleTimer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(bubbleTimer.current), []);
+  /** Says a line to everyone at the gate. False when it is empty, too soon after the last one, or the gate is offline. */
+  const say = useCallback((value: string) => {
+    const me = selfRef.current, room = channel.current, text = cleanGateText(value), now = Date.now();
+    if (!me || !room || room.state !== 'joined' || !text || now - lastSaid.current < GATE_PACE) return false;
+    lastSaid.current = now;
+    const mid = crypto.randomUUID();
+    void room.send({ type: 'broadcast', event: 'say', payload: { id: me.id, mid, text } });
+    setLines(log => [...log, { id: mid, who: me.id, name: me.name, text, own: true }].slice(-GATE_LOG));
+    setBubble({ id: mid, text });
+    clearTimeout(bubbleTimer.current);
+    bubbleTimer.current = setTimeout(() => setBubble(current => current?.id === mid ? null : current), BUBBLE_DURATION);
+    return true;
+  }, []);
+  const rename = useCallback((value: string) => {
+    const name = cleanGateName(value);
+    if (name) setSelf(current => current && { ...current, name });
+    return !!name;
+  }, []);
+  const reroll = useCallback(() => setSelf(current => current && { ...current, look: randomLook() }), []);
+  const publishPose = useCallback((next: PlazaPose) => { pose.current = next; }, []);
+
+  const peers = useMemo<PlazaPeer[]>(() => Object.values(remotes).map(remote => ({
+    ...remote.pose, id: 'guest-' + remote.id, name: remote.name, displayFlag: remote.flag ?? '', look: baseLook, character: remote.look,
+    speech: remote.speech, speechId: remote.speechId,
+  })), [remotes]);
+
+  return { self, peers, lines, online, bubble, count: peers.length + (self ? 1 : 0), say, rename, reroll, publishPose };
+}
+export type GateRoom = ReturnType<typeof useGateRoom>;

@@ -16,6 +16,7 @@ import { useCampusLessons, type TimedLesson } from './CampusLessonPanel';
 import { CampusMinimap } from './CampusMinimap';
 import { useStudentCharacter } from './AvatarSettingsCard';
 import type { PlazaController } from './plaza-controller';
+import { usePlazaChatSound } from './usePlazaChatSound';
 import { PlazaStage, type PlazaPeer } from './PlazaStage';
 import plaza from './Plaza.module.css';
 import hud from './CampusHud.module.css';
@@ -35,6 +36,7 @@ export function RoomScene({ room, student, look, full = false, from }: { room: R
   const { t } = useSchoolLanguage();
   const router = useRouter();
   const controller = useRef<PlazaController | null>(null);
+  usePlazaChatSound(); // the hop sound, under the same switch as the chat sound
   const { data: character } = useStudentCharacter(student.id);
   const scene = roomScene(room, from), plan = roomPlan(room), info = ROOM_INFO[room];
   const [poses, setPoses] = useState<PlazaPose[]>(() => plan.spots.map(spot => ({ ...spot, facing: 'front' as const, motion: 'idle' as const })));

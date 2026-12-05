@@ -269,7 +269,8 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
       const figure = stage.querySelector<HTMLElement>('[data-plaza-player]');
       if (!event.repeat && figure && !seated && !figure.hasAttribute('data-jump')) {
         figure.setAttribute('data-jump', '');
-        window.setTimeout(() => figure.removeAttribute('data-jump'), 460);
+        window.setTimeout(() => figure.removeAttribute('data-jump'), 600);
+        window.dispatchEvent(new CustomEvent('campus-jump'));
       }
       return;
     }

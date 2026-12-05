@@ -5,7 +5,7 @@ import { translateUi } from '@/lib/i18n/messages';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Armchair, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Compass, Smile, Crosshair, DoorOpen, Footprints, Hand, Heart, Keyboard, LogOut, Map as MapIcon, MapPin, Menu, MessageCircle, Minus, Music2, PanelBottomClose, PanelBottomOpen, Plus, Shirt, SlidersHorizontal, Tags, Users, X } from 'lucide-react';
+import { Armchair, ScrollText, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Compass, Smile, Crosshair, DoorOpen, Footprints, Hand, Heart, Keyboard, LogOut, Map as MapIcon, MapPin, Menu, MessageCircle, Minus, Music2, PanelBottomClose, PanelBottomOpen, Plus, Shirt, SlidersHorizontal, Tags, Users, X } from 'lucide-react';
 import type { SchoolStudent } from '@/lib/school-identity';
 import { ENTRANCES, type EntranceId } from '@/lib/campus/plaza-map';
 import { defaultLook, type AvatarLook, type PlazaPose } from '@/lib/campus/plaza-avatar';
@@ -30,13 +30,14 @@ import { CampusLessonPanel, useCampusLessons, type LessonTab, type TimedLesson }
 import { ClassroomEntry, LessonCallout, SheetDialog } from './CampusLessonCall';
 import { CampusMapList } from './CampusMapList';
 import { PlazaBell } from './PlazaBell';
+import { QuestBoard, useDailyQuests, type Quest } from './CampusQuests';
 import { usePlazaRoom } from './usePlazaRoom';
 import { usePlazaChatSound } from './usePlazaChatSound';
 import type { PlazaController } from './plaza-controller';
 import styles from './Plaza.module.css';
 import hud from './CampusHud.module.css';
 
-const sheetTitles = { maps: '지도 목록', lessons: '수업 목록', people: '접속 학생 목록', entry: '교실 입장', avatar: '내 아바타', emotes: '한국어 표현', help: '산책하는 법', chat: '광장 채팅', menu: '캠퍼스 메뉴', windows: '창 설정' } as const;
+const sheetTitles = { maps: '지도 목록', lessons: '수업 목록', people: '접속 학생 목록', entry: '교실 입장', avatar: '내 아바타', emotes: '한국어 표현', quests: '오늘의 퀘스트', help: '산책하는 법', chat: '광장 채팅', menu: '캠퍼스 메뉴', windows: '창 설정' } as const;
 type Sheet = keyof typeof sheetTitles | null;
 // On a wide screen these three live in the floating docks instead of a sheet.
 const docked: Sheet[] = ['maps', 'lessons', 'chat'];
@@ -161,6 +162,17 @@ export function Plaza({ student, hosted, home, fitting, wardrobe = false, greet 
   const sound = usePlazaChatSound();
   const room = usePlazaRoom(student.id, placeAt, sound.play, hosted);
   const mine = useCampusLessons(student.id);
+  // Three small things to try each day. They are ticked on this device and start again tomorrow.
+  const daily = useDailyQuests(student.id);
+  const questsDone = useRef(daily.done);
+  useEffect(() => { questsDone.current = daily.done; }, [daily.done]);
+  const completeQuest = daily.complete;
+  const finishQuest = useCallback((id: 'hello' | 'visit' | 'classes') => {
+    if (questsDone.current.includes(id)) return;
+    questsDone.current = [...questsDone.current, id];
+    completeQuest(id);
+    showToast(t('Quest complete!', '퀘스트 완료!'));
+  }, [completeQuest, t]);
   const logout = useAuthStore(state => state.logout);
   const greeted=useRef(false);
   useEffect(()=>{
@@ -230,11 +242,12 @@ export function Plaza({ student, hosted, home, fitting, wardrobe = false, greet 
     // Stepping on a doorway walks you through it, like a portal.
     const destination = ROOM_DOORS[door];
     if (destination) {
+      finishQuest('visit');
       controller.current?.suspend();
       setTravel(door);
       window.setTimeout(() => router.push(destination), 420);
     } else if (door === 'classroom') onClassroomDoor.current();
-  }, [router]);
+  }, [router, finishQuest]);
   // Coming back out of a room, you stand just outside the door you used.
   const arrived = useRef(false);
   useEffect(() => {
@@ -279,6 +292,7 @@ export function Plaza({ student, hosted, home, fitting, wardrobe = false, greet 
   }
   function perform(motion: 'wave' | 'bow' | 'dance') {
     controller.current?.perform(motion);
+    if (motion === 'wave') finishQuest('hello');
     clearTimeout(speechTimer.current);
     setGreeting(motion === 'wave' ? '안녕하세요!' : '');
     if (motion === 'wave') speechTimer.current = setTimeout(() => setGreeting(''), 1700);
@@ -292,6 +306,7 @@ export function Plaza({ student, hosted, home, fitting, wardrobe = false, greet 
     setGreeting(emote.text);
     speechTimer.current = setTimeout(() => setGreeting(''), 2400);
     void room.send(emote.text).catch(() => false);
+    finishQuest('hello');
     showToast(emote.text + ' · ' + emote.say + ' · ' + translateUi(emote.use, lang));
   }
   function toggleSit() {
@@ -307,10 +322,19 @@ export function Plaza({ student, hosted, home, fitting, wardrobe = false, greet 
   const tier = fullStudent ? t('Full student', '정식 학생') : t('Prospective student', '예비 학생');
   const calling = mine.ready && mine.ready.enrollmentId !== dismissed ? mine.ready : null;
   const menu: [string, string][] = CAMPUS_MENU.map(item => [item.href, t(item.en, item.ko)]);
+  const sendChat = async (text: string) => { const sent = await room.send(text); if (sent) finishQuest('hello'); return sent; };
+  const browseLessons = (tab: LessonTab) => { setLessonTab(tab); if (tab === 'open') finishQuest('classes'); };
+  const quests: Quest[] = [
+    { id: 'hello', label: t('Greet someone in the plaza', '광장에서 인사하기'), done: daily.done.includes('hello'), go: { label: t('Wave', '인사'), run: () => { setSheet(null); perform('wave'); } } },
+    { id: 'visit', label: t('Step into another map', '다른 맵에 들어가 보기'), done: daily.done.includes('visit') },
+    { id: 'classes', label: t('Look through the open classes', '열린 수업 둘러보기'), done: daily.done.includes('classes'),
+      go: { label: t('Look', '보기'), run: () => { browseLessons('open'); if (narrow) openSheet('lessons'); else setSheet(null); } } },
+  ];
+  const questCount = quests.filter(quest => quest.done).length;
   const maps = <CampusMapList fullStudent={fullStudent} visited={visited} onWalk={walkTo} onLockedClassroom={showOpenLessons} />;
-  const lessons = <CampusLessonPanel tab={lessonTab} onTab={setLessonTab} mine={mine} onEnter={enter} />;
+  const lessons = <CampusLessonPanel tab={lessonTab} onTab={browseLessons} mine={mine} onEnter={enter} />;
   const roster = <PlazaRoster members={room.members} self={student.id} status={room.status} retry={room.retry} />;
-  const chat = <PlazaChat self={student.id} members={room.members} messages={room.messages} status={room.status} send={room.send}
+  const chat = <PlazaChat self={student.id} members={room.members} messages={room.messages} status={room.status} send={sendChat}
     soundEnabled={sound.enabled} onToggleSound={sound.toggle} />;
 
   return <UiCopy><div ref={app} className={'school-v2 ' + styles.app} data-campus-plaza="" data-names={showNames ? 'shown' : 'hidden'} data-hud={hudFolded ? 'folded' : 'open'} data-menu={menuClipped ? 'clipped' : undefined}
@@ -347,6 +371,8 @@ export function Plaza({ student, hosted, home, fitting, wardrobe = false, greet 
         <button className={styles.avatarButton} onClick={() => openSheet('avatar')} aria-label={t('My avatar', '내 아바타')}>
           <span className={styles.avatarThumb}>{character ? <CharacterPortrait look={character} view="face" /> : <AvatarPortrait look={look} />}</span>
           <span className={styles.who}><strong><span translate="no">{name}</span><ProfileFlag flag={displayFlag} /></strong><small data-student-tier={fullStudent ? 'full' : 'prospective'}>{tier}</small></span></button>
+        {!narrow && <button type="button" className={styles.iconButton + ' ' + styles.questButton} onClick={() => openSheet('quests')} data-open-quests="" data-complete={questCount === quests.length || undefined}
+          aria-label={t('Today’s quests', '오늘의 퀘스트') + ' ' + questCount + '/' + quests.length} title={t('Today’s quests', '오늘의 퀘스트')}><ScrollText size={18} aria-hidden /><b>{questCount}/{quests.length}</b></button>}
         <PlazaBell className={styles.iconButton} />
         <button type="button" className={styles.iconButton} onClick={() => openSheet('windows')} data-open-windows="" aria-label={t('Window settings', '창 설정')} title={t('Window settings', '창 설정')}><SlidersHorizontal size={18} /></button>
         <button className={styles.iconButton} onClick={() => openSheet('help')} aria-label="조작 도움말 · Controls"><CircleHelp size={19} /></button>
@@ -370,7 +396,7 @@ export function Plaza({ student, hosted, home, fitting, wardrobe = false, greet 
           <button type="button" className={hud.panelHead} aria-expanded={chatOpen} onClick={() => setChatOpen(value => !value)}>
             <span><MessageCircle size={16} aria-hidden />{t('Plaza chat', '광장 대화')}</span><ChevronDown size={16} aria-hidden /></button>
         </div>
-        {chatOpen && <div className={hud.panelBody}><PlazaChat self={student.id} members={room.members} messages={room.messages} status={room.status} send={room.send}
+        {chatOpen && <div className={hud.panelBody}><PlazaChat self={student.id} members={room.members} messages={room.messages} status={room.status} send={sendChat}
           soundEnabled={sound.enabled} onToggleSound={sound.toggle} compact /></div>}
       </div>
     </aside>}
@@ -400,6 +426,7 @@ export function Plaza({ student, hosted, home, fitting, wardrobe = false, greet 
       <button type="button" data-open-lessons="" onClick={() => openSheet('lessons')}><CalendarDays size={20} aria-hidden />{t('Lessons', '수업')}
         {mine.ready && <i className={hud.dot} aria-label={t('Lesson starting', '수업 시작 알림')} />}</button>
       <button type="button" data-open-chat="" onClick={() => openSheet('chat')}><MessageCircle size={20} aria-hidden />{t('Chat', '채팅')}</button>
+      <button type="button" data-open-quests="" onClick={() => openSheet('quests')}><ScrollText size={20} aria-hidden />{t('Quests', '퀘스트')} {questCount}/{quests.length}</button>
     </div>}
 
     {sheet && (!docked.includes(sheet) || narrow) && <SheetDialog title={sheetTitles[sheet]} onClose={() => { if (!saving) setSheet(null); }}>
@@ -419,6 +446,8 @@ export function Plaza({ student, hosted, home, fitting, wardrobe = false, greet 
           <span>{t('Fade the windows while I walk', '걸을 때 창을 더 흐리게')}</span></label>
         <button type="button" className={hud.ghost} onClick={() => changeWindows(WINDOW_DEFAULTS)}>{t('Reset', '기본값으로')}</button>
       </div>}
+      {sheet === 'quests' && <QuestBoard title={t('Today’s quests', '오늘의 퀘스트')} quests={quests} collapsible={false} className={styles.questSheet}
+        reward={t('Nice work today! New quests arrive tomorrow.', '오늘도 잘했어요! 내일 새 퀘스트가 열려요.')} />}
       {sheet === 'people' && roster}
       {sheet === 'chat' && <div className={styles.chatSheet}>{roster}{chat}</div>}
       {sheet === 'entry' && entry && <ClassroomEntry lesson={entry} />}
