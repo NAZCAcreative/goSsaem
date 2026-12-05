@@ -12,7 +12,7 @@ export type CatalogFilters = { q: string; type: string; category: string; level:
 export type CatalogResult = { items: CatalogLesson[]; total: number; categories: string[]; levels: string[] };
 export function readCatalogFilters(params: URLSearchParams): CatalogFilters {
   const pick = (key: string, values: string[], fallback: string) => values.includes(params.get(key) || '') ? params.get(key)! : fallback;
-  return { q: (params.get('q') || '').trim().slice(0, 200), type: pick('type', ['group','1on1','free_trial','all'], 'group'), category: params.get('category') || '', level: params.get('level') || '',
+  return { q: (params.get('q') || '').trim().slice(0, 200), type: pick('type', ['group','1on1','free_trial','all'], (params.get('q') || '').trim() ? 'all' : 'group'), category: params.get('category') || '', level: params.get('level') || '',
     price: pick('price', ['all','free','low','mid','high'], 'all'), day: /^\d{4}-\d{2}-\d{2}$/.test(params.get('day') || '') ? params.get('day')! : '',
     scheduled: params.get('scheduled') === 'true', sort: pick('sort', ['upcoming','price','recent'], 'upcoming'), page: Math.max(1, Math.min(100000, Math.floor(Number(params.get('page')) || 1))) };
 }

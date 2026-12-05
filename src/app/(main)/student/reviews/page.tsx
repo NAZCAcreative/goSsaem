@@ -55,6 +55,7 @@ function Reviews() {
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const [error, setError] = useState("");
+  const [saveError, setSaveError] = useState("");
   const [notice, setNotice] = useState("");
   const [revision, setRevision] = useState(0);
   useUnsavedWarning(
@@ -101,12 +102,13 @@ function Reviews() {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
-    setError("");
+    setSaveError("");
     setNotice("");
     try {
       await action();
     } catch (cause) {
-      setError(
+      // A failed save keeps the form on screen; only a failed load replaces the list.
+      setSaveError(
         cause instanceof Error
           ? cause.message
           : "저장하지 못했습니다. 입력 내용은 유지됩니다.",
@@ -170,6 +172,11 @@ function Reviews() {
       {notice && (
         <p role="status" className="text-primary">
           {notice}
+        </p>
+      )}
+      {saveError && (
+        <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-700">
+          {saveError}
         </p>
       )}
       {error && (

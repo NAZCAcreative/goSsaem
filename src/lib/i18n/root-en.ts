@@ -30,6 +30,7 @@ const messages: Record<string, string> = {
   "새 후기가 도착했습니다": "You have a new review",
   "후기를 확인하고 답변을 남겨주세요.": "Read the review and leave a reply.",
   "선생님의 후기 답변이 도착했습니다": "Your teacher replied to your review",
+  "쌤의 후기 답변이 도착했습니다": "Your teacher replied to your review",
   "내 후기에서 답변을 확인하세요.": "Read the reply in My reviews.",
   "후기 ID: {0}": "Review ID: {0}",
   "수업 피드백이 도착했습니다": "Your class feedback is ready",

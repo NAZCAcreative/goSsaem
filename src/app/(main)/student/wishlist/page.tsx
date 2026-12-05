@@ -67,7 +67,10 @@ export default function WishlistPage() {
       <main className="mx-auto flex max-w-[1200px] flex-col gap-stack-md px-container-margin py-stack-lg">
         {loading && <p className="py-16 text-center font-body-md text-on-surface-variant">불러오는 중...</p>}
         {!loading && teachers.length === 0 && (
-          <p className="py-16 text-center font-body-md text-on-surface-variant">찜한 쌤이 없습니다.</p>
+          <div className="flex flex-col items-center gap-4 py-16 text-center">
+            <p className="font-body-md text-on-surface-variant">찜한 쌤이 없습니다.</p>
+            <Link href="/student/teachers" className="inline-flex min-h-11 items-center rounded-lg bg-primary px-5 font-label-lg text-label-lg text-on-primary">쌤 찾아보기</Link>
+          </div>
         )}
         {teachers.map((teacher) => (
           <article key={teacher.id} className="wishlist-card relative flex flex-col gap-4 overflow-hidden rounded-xl p-4 transition-transform duration-200 hover:-translate-y-1 md:flex-row">

@@ -63,6 +63,11 @@ export async function markAllNotificationsRead(userId: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
+export async function markNotificationRead(id: string): Promise<void> {
+  const { error } = await createClient().from('notifications').update({ is_read: true }).eq('id', id).eq('is_read', false);
+  if (error) throw new Error(error.message);
+}
+
 export function subscribeToNotifications(userId: string, onInsert: (notification: NotificationRow) => void) {
   // The read-only local fixture has no incoming notifications or Realtime service.
   if (typeof window !== 'undefined' && isLocalStudentPreview(window.location)) return () => {};

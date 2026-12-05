@@ -11,6 +11,7 @@ import {
   iconForNotification,
   listNotifications,
   markAllNotificationsRead,
+  markNotificationRead,
   subscribeToNotifications,
   type NotificationRow,
 } from '@/lib/queries/notifications';
@@ -44,8 +45,8 @@ const REQUIRED_ALERTS: AlertSlide[] = [
     id: 'lesson-reminder',
     icon: 'notifications_active',
     title: '수업 10분 전 알림',
-    description: '고선미쌤과의 수업이 곧 시작됩니다. 입장 준비를 확인하세요.',
-    time: '오늘 오후 2:20',
+    description: '예약한 수업이 시작되기 10분 전에 알려드립니다. 입장 준비를 확인하세요.',
+    time: '수업 10분 전',
     href: '/student/bookings',
     tone: 'from-[#ff803c] to-[#ff4949]',
     badge: '수업',
@@ -65,7 +66,7 @@ const REQUIRED_ALERTS: AlertSlide[] = [
     icon: 'chat_bubble',
     title: '채팅 메시지 알림',
     description: '쌤이 보낸 수업 준비 메시지와 링크를 놓치지 않게 해줍니다.',
-    time: '방금 전',
+    time: '실시간',
     href: '/student/chat',
     tone: 'from-[#ff6b52] to-[#ff8c42]',
     badge: '채팅',
@@ -75,7 +76,7 @@ const REQUIRED_ALERTS: AlertSlide[] = [
     icon: 'payments',
     title: '결제/환불 알림',
     description: '결제 성공, 실패, 환불 처리 상태를 안전하게 확인할 수 있습니다.',
-    time: '어제',
+    time: '결제·환불 시',
     href: '/student/payment-history',
     tone: 'from-[#1c2a7a] to-[#ff6b52]',
     badge: '결제',
@@ -91,6 +92,18 @@ const REQUIRED_ALERTS: AlertSlide[] = [
     badge: '정산',
   },
 ];
+
+// The cards explain each alert type; every role only sees its own, with links inside its own area.
+const TEACHER_ALERT_LINKS: Record<string, string> = {
+  'lesson-reminder': '/teacher/lessons',
+  'booking-status': '/teacher/lessons',
+  'chat-message': '/teacher/chat',
+  'payment-status': '/teacher/settlement',
+};
+function alertsForRole(teacher: boolean): AlertSlide[] {
+  if (!teacher) return REQUIRED_ALERTS.filter(alert => alert.id !== 'teacher-settlement');
+  return REQUIRED_ALERTS.map(alert => ({ ...alert, href: TEACHER_ALERT_LINKS[alert.id] ?? alert.href }));
+}
 
 function formatRelativeTime(iso: string, locale: 'en' | 'ko') {
   const diffMs = Date.now() - new Date(iso).getTime();
@@ -119,6 +132,9 @@ export function NotificationCenterContent({ compact = false, onNavigate }: Notif
   const [activeIndex, setActiveIndex] = useState(0);
   const [alerts, setAlerts] = useState<NotificationRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const slides = alertsForRole(user?.role === 'teacher');
 
   useEffect(() => {
     if (!isHydrated) return;
@@ -127,13 +143,16 @@ export function NotificationCenterContent({ compact = false, onNavigate }: Notif
       return;
     }
     let cancelled = false;
-    setLoading(true); setAlerts([]);
+    setLoading(true); setAlerts([]); setFailed(false);
 
     listNotifications(user.id, 20, page)
       .then((data) => {
-        if (!cancelled) setAlerts(data);
+        if (cancelled) return;
+        setAlerts(data);
+        // Opening the bell counts as seeing them: keep the highlight for this visit, clear the dot for the next.
+        if (compact && page === 1 && data.some(row => !row.isRead)) void markAllNotificationsRead(user.id).catch(() => {});
       })
-      .catch(() => {})
+      .catch(() => { if (!cancelled) setFailed(true); })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
@@ -146,7 +165,7 @@ export function NotificationCenterContent({ compact = false, onNavigate }: Notif
       cancelled = true;
       unsubscribe();
     };
-  }, [user, isHydrated, page]);
+  }, [user, isHydrated, page, attempt, compact]);
 
   const handleMarkAllRead = async () => {
     if (!user) return;
@@ -161,7 +180,7 @@ export function NotificationCenterContent({ compact = false, onNavigate }: Notif
   const hasUnread = alerts.some((alert) => !alert.isRead);
 
   const moveTo = (index: number) => {
-    const boundedIndex = Math.max(0, Math.min(index, REQUIRED_ALERTS.length - 1));
+    const boundedIndex = Math.max(0, Math.min(index, slides.length - 1));
     const scroller = scrollerRef.current;
     const slide = scroller?.children.item(boundedIndex) as HTMLElement | null;
 
@@ -199,11 +218,11 @@ export function NotificationCenterContent({ compact = false, onNavigate }: Notif
           onScroll={(event) => {
             const target = event.currentTarget;
             const nextIndex = Math.round(target.scrollLeft / Math.max(target.clientWidth, 1));
-            setActiveIndex(Math.max(0, Math.min(nextIndex, REQUIRED_ALERTS.length - 1)));
+            setActiveIndex(Math.max(0, Math.min(nextIndex, slides.length - 1)));
           }}
           className="flex snap-x snap-mandatory overflow-x-auto scroll-smooth rounded-xl scrollbar-hide"
         >
-          {REQUIRED_ALERTS.map((alert) => (
+          {slides.map((alert) => (
             <article key={alert.id} className="w-full shrink-0 snap-center">
               <Link
                 href={alert.href}
@@ -246,7 +265,7 @@ export function NotificationCenterContent({ compact = false, onNavigate }: Notif
             <span className="material-symbols-outlined">chevron_left</span>
           </button>
           <div className="flex items-center gap-2">
-            {REQUIRED_ALERTS.map((alert, index) => (
+            {slides.map((alert, index) => (
               <button
                 key={alert.id}
                 type="button"
@@ -281,7 +300,13 @@ export function NotificationCenterContent({ compact = false, onNavigate }: Notif
         </div>
         {!user && <p className="py-6 text-center font-body-md text-on-surface-variant">로그인 후 알림을 확인할 수 있습니다.</p>}
         {user && loading && <p className="py-6 text-center font-body-md text-on-surface-variant">불러오는 중...</p>}
-        {user && !loading && alerts.length === 0 && (
+        {user && !loading && failed && (
+          <p className="flex flex-wrap items-center justify-center gap-3 py-6 text-center font-body-md text-on-surface-variant">
+            알림을 불러오지 못했습니다.
+            <button type="button" className="min-h-11 font-label-lg text-label-lg text-primary underline" onClick={() => setAttempt(value => value + 1)}>다시 시도</button>
+          </p>
+        )}
+        {user && !loading && !failed && alerts.length === 0 && (
           <p className="py-6 text-center font-body-md text-on-surface-variant">아직 알림이 없습니다.</p>
         )}
         <div className="divide-y divide-surface-container">
@@ -289,7 +314,13 @@ export function NotificationCenterContent({ compact = false, onNavigate }: Notif
             <Link
               key={alert.id}
               href={alert.linkUrl ?? '/notifications'}
-              onClick={onNavigate}
+              onClick={() => {
+                if (!alert.isRead) {
+                  setAlerts(prev => prev.map(row => row.id === alert.id ? { ...row, isRead: true } : row));
+                  void markNotificationRead(alert.id).catch(() => {});
+                }
+                onNavigate?.();
+              }}
               className={`flex gap-3 rounded-lg px-2 py-4 transition-colors first:pt-0 last:pb-0 hover:bg-surface-container-low/60 ${
                 !alert.isRead ? 'bg-primary-fixed/25' : 'bg-transparent'
               }`}

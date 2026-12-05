@@ -8,7 +8,6 @@ import { PageContent } from '@/components/shared/PageContent';
 import Link from 'next/link';
 import { ListPager } from '@/components/shared/ListPager';
 import { useEffect, useState } from 'react';
-import { showToast } from '@/components/shared/Toast';
 import { listChatRooms, type ChatRoomSummary } from '@/lib/queries/chat';
 import { useAuthStore } from '@/stores/auth-store';
 
@@ -118,9 +117,12 @@ export default function ChatListPage() {
           {!user && <p className="py-10 text-center font-body-md text-on-surface-variant">로그인 후 채팅을 이용할 수 있습니다.</p>}
           {user && loading && <p className="py-10 text-center font-body-md text-on-surface-variant">불러오는 중...</p>}
           {user && !loading && filteredChats.length === 0 && (
-            <p className="py-10 text-center font-body-md text-on-surface-variant">
-              {query.trim() || activeFilter !== '전체' ? '조건에 맞는 채팅 내역이 없습니다.' : '채팅 내역이 없습니다. 쌤 프로필에서 대화를 시작해보세요.'}
-            </p>
+            <div className="flex flex-col items-center gap-4 py-10 text-center">
+              <p className="font-body-md text-on-surface-variant">
+                {query.trim() || activeFilter !== '전체' ? '조건에 맞는 채팅 내역이 없습니다.' : '채팅 내역이 없습니다. 쌤 프로필에서 대화를 시작해보세요.'}
+              </p>
+              {!query.trim() && activeFilter === '전체' && <Link href="/student/teachers" className="inline-flex min-h-11 items-center rounded-lg bg-primary px-5 font-label-lg text-label-lg text-on-primary">쌤 찾아보기</Link>}
+            </div>
           )}
           {filteredChats.map((room) => (
             <Link
@@ -158,14 +160,13 @@ export default function ChatListPage() {
           ))}
         </div>
 
-        <button
-          type="button"
-          onClick={() => showToast('쌤 프로필에서 채팅을 시작해보세요')}
+        <Link
+          href="/student/teachers"
           className="fixed bottom-24 right-6 z-10 flex h-14 w-14 items-center justify-center rounded-full primary-gradient text-white shadow-lg shadow-primary/30 transition-transform active:scale-[0.98]"
-          aria-label="새 채팅"
+          aria-label="쌤 찾아 새 채팅 시작하기"
         >
           <span className="material-symbols-outlined text-3xl">chat_add_on</span>
-        </button>
+        </Link>
       {user && <ListPager page={page} count={rooms.length} loading={loading} onPage={setPage} />}
       </main>
     </div>

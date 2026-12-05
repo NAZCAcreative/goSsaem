@@ -1,13 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
 import { DEFAULT_TIME_ZONE, validTimeZone } from "./time";
-export function useTimeZone() {
+/** The saved time zone. With deviceFallback, a student who has not saved one sees their device's zone instead of Korea time. */
+export function useTimeZone(deviceFallback = false) {
   const [zone, setZone] = useState(DEFAULT_TIME_ZONE);
   useEffect(() => {
     const read = () => {
       try {
         const value = localStorage.getItem("gossaem-timezone");
-        setZone(value && validTimeZone(value) ? value : DEFAULT_TIME_ZONE);
+        const device = deviceFallback ? Intl.DateTimeFormat().resolvedOptions().timeZone : "";
+        setZone(value && validTimeZone(value) ? value : device && validTimeZone(device) ? device : DEFAULT_TIME_ZONE);
       } catch {
         setZone(DEFAULT_TIME_ZONE);
       }
@@ -19,6 +21,6 @@ export function useTimeZone() {
       window.removeEventListener("storage", read);
       window.removeEventListener("focus", read);
     };
-  }, []);
+  }, [deviceFallback]);
   return zone;
 }

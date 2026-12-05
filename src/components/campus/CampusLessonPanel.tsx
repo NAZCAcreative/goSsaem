@@ -119,7 +119,7 @@ export function CampusLessonPanel({ tab, onTab, mine, onEnter }: {
             const session = matchingSession(lesson);
             return <article key={lesson.id} className={styles.card} data-open-lesson={lesson.id}>
               <h4><Link href={'/lessons/' + lesson.id} translate="no">{lesson.title}</Link></h4>
-              <p>{session ? lessonTime(session.start) : t('Schedule on request', '일정 협의')} · {lessonPrice(lesson)}</p>
+              <p>{session ? lessonTime(session.start) : t('Schedule on request', '일정 협의')} · {lesson.price === 0 ? t('Free', '무료') : lessonPrice(lesson)}</p>
               <div className={styles.cardFoot}>
                 <span translate="no">{lesson.teacher_name}</span>
                 <Link className={styles.primary} href={session ? lessonBookingHref(lesson, session) : '/lessons/' + lesson.id}>

@@ -45,9 +45,12 @@ function PaymentContent() {
     }
     let cancelled = false;
 
-    Promise.all([getEnrollmentDetail(enrollmentId), listWishlistedTeacherIds(user.id), listMyCoupons(user.id)])
+    // Only the booking itself is required; favourites and coupons fall back to empty.
+    Promise.all([getEnrollmentDetail(enrollmentId), listWishlistedTeacherIds(user.id).catch(() => new Set<string>()), listMyCoupons(user.id).catch(() => [] as MyCouponRow[])])
       .then(([detail, wishlisted, myCoupons]) => {
         if (cancelled) return;
+        // A booking that is no longer waiting for payment belongs on its detail page.
+        if (detail && detail.status !== 'pending_payment') { router.replace(`/student/bookings/${detail.id}`); return; }
         setEnrollment(detail);
         if (detail) setFavorite(wishlisted.has(detail.teacherId));
         setCoupons(myCoupons);
@@ -62,10 +65,12 @@ function PaymentContent() {
     return () => {
       cancelled = true;
     };
-  }, [enrollmentId, user, isHydrated]);
+  }, [enrollmentId, user, isHydrated, router]);
 
-  const selectedCoupon = coupons.find((coupon) => coupon.userCouponId === selectedCouponId) ?? null;
-  const discount = enrollment && selectedCoupon ? computeDiscount(selectedCoupon, enrollment.price) : 0;
+  const chosenCoupon = coupons.find((coupon) => coupon.userCouponId === selectedCouponId) ?? null;
+  const discount = enrollment && chosenCoupon ? computeDiscount(chosenCoupon, enrollment.price) : 0;
+  // A coupon that takes nothing off must not be spent.
+  const selectedCoupon = discount > 0 ? chosenCoupon : null;
   const totalDue = enrollment ? Math.max(enrollment.price - discount, 0) : 0;
 
   const toggleFavorite = async () => {
@@ -125,7 +130,7 @@ function PaymentContent() {
     <UiCopy><div className="min-h-screen bg-background font-body-md text-on-surface">
       <div className="flex min-h-14 w-full items-center justify-between bg-surface px-container-margin">
         <Link
-          href={`/student/booking/confirm?teacher=${enrollment.teacherId}`}
+          href={`/student/booking/confirm?teacher=${enrollment.teacherId}${enrollment.teacherLessonId ? `&lesson=${enrollment.teacherLessonId}` : ''}`}
           className="flex h-10 w-10 items-center justify-center transition-all duration-100 active:scale-[0.98]"
           aria-label="뒤로"
         >
@@ -164,7 +169,7 @@ function PaymentContent() {
 
         {totalDue > 0 && paidEnabled && <p className="mb-5 text-sm">결제 수단은 실제 결제창에서 선택합니다. <Link href="/policies/refunds" className="text-primary underline">취소·환불 안내</Link></p>}
 
-        <section className="mb-stack-lg">
+        {enrollment.price > 0 && <section className="mb-stack-lg">
           <h3 className="mb-stack-md font-headline-md text-headline-md">쿠폰 사용</h3>
           {coupons.length === 0 ? (
             <button
@@ -189,7 +194,8 @@ function PaymentContent() {
               ))}
             </select>
           )}
-        </section>
+          {chosenCoupon && discount === 0 && <p role="status" className="mt-2 text-sm text-on-surface-variant">이 수업에는 선택한 쿠폰을 적용할 수 없어 사용되지 않습니다.</p>}
+        </section>}
 
         <section className="mb-stack-lg rounded-xl bg-surface-container-low p-5">
           <h3 className="mb-4 font-headline-md text-headline-md">결제 금액</h3>
@@ -217,7 +223,7 @@ function PaymentContent() {
             type="button"
             onClick={() => void handlePay()}
             disabled={submitting || (totalDue > 0 && !paidEnabled && !mockAvailable)}
-            className="block w-full rounded-lg bg-gradient-to-r from-primary to-secondary-container py-3 text-center font-label-lg text-label-lg text-on-primary shadow-sm transition-opacity hover:opacity-90 active:scale-[0.98] disabled:opacity-60"
+            className="block w-full rounded-lg bg-primary py-3 text-center font-label-lg text-label-lg text-on-primary shadow-sm transition-opacity hover:opacity-90 active:scale-[0.98] disabled:opacity-60"
           >
             {submitting ? '처리 중...' : totalDue > 0 && !paidEnabled && mockAvailable ? '모의 결제로 예약 확정 (관리자)' : totalDue > 0 ? paidMode === 'test' ? paidEnabled ? '테스트 결제창으로 이동' : '테스트 결제 준비 중' : paidEnabled ? '결제창으로 이동' : '유료 결제 준비 중' : '무료 예약 확정하기'}
           </button>

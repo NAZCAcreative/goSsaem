@@ -28,7 +28,7 @@ function buildMonthGrid(year: number, month: number) {
 
 function BookingConfirmContent() {
   const { lang } = useUiLanguage();
-  const zone = useTimeZone();
+  const zone = useTimeZone(true);
   const router = useRouter();
   const searchParams = useSearchParams();
   const user = useAuthStore((s) => s.user);
@@ -145,7 +145,19 @@ function BookingConfirmContent() {
     return () => { cancelled = true; };
   }, [selectedLessonId, selectedDay, viewedMonth, user, setSlotError, requestedStart, requestedLesson, lang]);
 
+  // Holding a seat for a paid class that cannot be paid for yet would only block it for others.
+  const [paidOpen, setPaidOpen] = useState<boolean | null>(null);
+  useEffect(() => {
+    let active = true;
+    void fetch('/api/payments/config', { cache: 'no-store' }).then(response => response.json())
+      .then(result => { if (active) setPaidOpen(result.enabled === true || result.mockAvailable === true); })
+      .catch(() => { if (active) setPaidOpen(true); });
+    return () => { active = false; };
+  }, []);
+  const paidClosed = !!selectedLesson && selectedLesson.price > 0 && paidOpen === false;
+
   const handleSubmit = async () => {
+    if (paidClosed) return;
     if (!user) {
       showWarning('로그인 후 예약할 수 있습니다');
       router.push('/signup');
@@ -374,13 +386,14 @@ function BookingConfirmContent() {
 
       <div className="desktop-inline-action fixed bottom-20 left-0 z-50 w-full bg-gradient-to-t from-background via-background to-transparent px-container-margin pb-3 pt-4">
         <div className="mx-auto flex max-w-xl flex-col gap-2">
+          {paidClosed && <p role="status" className="rounded-lg bg-surface-container-low px-4 py-3 text-center text-sm text-on-surface">유료 수업 결제는 준비 중입니다. 지금은 무료 수업만 예약할 수 있습니다.</p>}
           <button
             type="button"
             onClick={() => void handleSubmit()}
-            disabled={submitting || !selectedLesson || !selectedSlot || slotsLoading}
+            disabled={submitting || !selectedLesson || !selectedSlot || slotsLoading || paidClosed}
             className="flex h-12 w-full items-center justify-center gap-2 rounded-lg primary-gradient-btn font-headline-md text-white shadow-sm transition-all active:scale-[0.98] disabled:opacity-60"
           >
-            {submitting ? '예약 처리 중...' : '결제 단계로 계속하기'}
+            {submitting ? '예약 처리 중...' : paidClosed ? '유료 결제 준비 중' : selectedLesson && selectedLesson.price === 0 ? '예약 확인 단계로 계속하기' : '결제 단계로 계속하기'}
             <span className="material-symbols-outlined">arrow_forward</span>
           </button>
         </div>

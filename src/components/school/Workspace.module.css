@@ -37,7 +37,7 @@
   .shell { height: 100dvh; min-height: 0; display: grid; grid-template-rows: auto minmax(0,1fr); overflow: hidden; }
   .body { overflow-y: auto; overscroll-behavior-y: contain; padding-block: 28px 48px; scrollbar-gutter: stable; }
   .shell[data-school-workspace=service] .body { padding: 0; isolation: isolate; --bottom-nav-height: 0px; }
-  .body :global(footer.fixed.bottom-20) { position: sticky; bottom: 0; left: 0; margin-inline: auto; translate: none; }
+  .body :global(footer.fixed.bottom-20) { position: sticky; bottom: 0; left: 0; margin-inline: auto; translate: none; transform: none; }
   .shell[data-school-workspace=plaza] .body { padding: 0; overflow: hidden; scrollbar-gutter: auto; }
 }
 @media (min-width: 901px) and (max-width: 1023px) {

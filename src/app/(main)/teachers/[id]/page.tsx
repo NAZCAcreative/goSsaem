@@ -140,6 +140,7 @@ function TeacherDetailContent({ params }: { params: { id: string } }) {
   const handleMessage = async () => {
     if (!user) {
       showWarning('로그인 후 메시지를 보낼 수 있습니다');
+      router.push(`/login?role=student&next=${encodeURIComponent(`/teachers/${params.id}`)}`);
       return;
     }
     setMessaging(true);
@@ -160,7 +161,7 @@ function TeacherDetailContent({ params }: { params: { id: string } }) {
       <UiCopy><div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-container-margin text-center">
         <p role="alert" className="font-body-md text-on-surface-variant">쌤 정보를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.</p>
         <button type="button" onClick={() => setRetry((value) => value + 1)} className="min-h-11 rounded-lg bg-primary px-6 py-3 font-label-lg text-on-primary">다시 시도</button>
-        <Link href="/student/search" className="text-primary">쌤 검색으로 돌아가기</Link>
+        <Link href="/student/teachers" className="text-primary">쌤 검색으로 돌아가기</Link>
       </div></UiCopy>
     );
   }
@@ -169,7 +170,7 @@ function TeacherDetailContent({ params }: { params: { id: string } }) {
     return (
       <UiCopy><div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-container-margin text-center">
         <p className="font-headline-md text-headline-md text-on-surface">쌤을 찾을 수 없습니다</p>
-        <Link href="/student/search" className="rounded-lg bg-primary px-6 py-3 font-label-lg text-on-primary">
+        <Link href="/student/teachers" className="rounded-lg bg-primary px-6 py-3 font-label-lg text-on-primary">
           쌤 검색으로 돌아가기
         </Link>
       </div></UiCopy>
@@ -181,7 +182,7 @@ function TeacherDetailContent({ params }: { params: { id: string } }) {
       <div className="flex min-h-16 w-full items-center justify-between gap-2 bg-background px-container-margin">
         <div className="flex items-center gap-stack-sm">
           <Link
-            href={user?.id === params.id ? '/teacher/profile' : '/student/search'}
+            href={user?.id === params.id ? '/teacher/profile' : '/student/teachers'}
             aria-label="뒤로"
             className="flex h-10 w-10 items-center justify-center rounded-lg transition-all duration-100 hover:bg-surface-container-low active:scale-[0.98]"
           >
@@ -292,13 +293,13 @@ function TeacherDetailContent({ params }: { params: { id: string } }) {
         <div className="mt-section-gap px-container-margin"><TeacherLanguages teacherId={params.id} /></div>
         <div className="mt-section-gap px-container-margin"><PublicPortfolio teacherId={params.id} /></div>
         <div className="mt-section-gap px-container-margin"><PublicTeacherReviews teacherId={params.id} /></div>
-        {(lessons.length > 0 || lessonError) && <section className="mt-section-gap px-container-margin space-y-4">
+        {<section className="mt-section-gap px-container-margin space-y-4">
           <h2 className="font-headline-md text-headline-md">등록된 수업</h2>
           {lessonError ? <p role="alert">수업을 불러오지 못했습니다. <button className="lesson-action" onClick={() => setRetry(value => value + 1)}>다시 시도</button></p> : !lessons.length && <p>현재 공개된 수업이 없습니다.</p>}
           {lessons.map(lesson => <article id={`lesson-${lesson.id}`} key={lesson.id} className="rounded-xl border p-5 space-y-2">
             <h3 translate="no" className="font-bold">{lesson.title}</h3>
             <p>
-              <span>{lesson.type==='1on1'?'1:1 수업':lesson.type==='group'?'그룹 수업':'무료 체험'}</span> · <span>{`${lesson.durationMinutes}분`}</span> · <span>{lesson.category}</span> · <span>{lesson.level}</span> · <span>{lesson.schedulingMode === 'request' ? '학생 신청형' : '시간 확정형'}</span>
+              <span>{lesson.type==='1on1'?'1:1 수업':lesson.type==='group'?'그룹 수업':'무료 체험'}</span> · <span>{`${lesson.durationMinutes}분`}</span> · <span>{lesson.category}</span> · <span>{lesson.level || '누구나'}</span> · <span>{lesson.schedulingMode === 'request' ? '학생 신청형' : '시간 확정형'}</span>
             </p>
             <p>{lesson.price.toLocaleString()}원 · 정원 {lesson.capacity}명</p>
             {openings[lesson.id] && <p className="text-sm text-secondary">다음 수업 · {new Date(openings[lesson.id].time).toLocaleString(lang)} · {openings[lesson.id].remaining}자리 남음</p>}

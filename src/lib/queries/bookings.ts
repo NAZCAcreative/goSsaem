@@ -174,18 +174,23 @@ export type PaymentHistoryItem = {
 
 export async function listPaymentHistory(studentId: string, page = 1, filter = '전체'): Promise<PaymentHistoryItem[]> {
   const supabase = createClient();
-  const { data, error } = await supabase
+  const read = (columns: string) => supabase
     .from('payments')
-    .select('id, created_at, status, method, amount, currency, verified_payment, payment_environment, enrollments(lesson_sessions(title))')
+    .select(columns)
     .in('status', filter === '결제 완료' ? ['succeeded'] : filter === '결제 취소' ? ['cancelled', 'refunded'] : ['pending', 'succeeded', 'refunded', 'cancelled'])
     .eq('student_id', studentId)
     .order('created_at', { ascending: false }).order('id', { ascending: false }).range((page - 1) * 20, page * 20 - 1);
-
-  if (error) throw new Error(error.message);
+  type Row = { id: string; created_at: string; status: PaymentHistoryItem['status']; method: PaymentHistoryItem['method']; amount: number; currency: string; verified_payment: boolean; payment_environment?: string; enrollments: unknown };
+  const columns = 'id, created_at, status, method, amount, currency, verified_payment, enrollments(lesson_sessions(title))';
+  let result = await read(columns.replace('verified_payment,', 'verified_payment, payment_environment,'));
+  // Databases from before test payments have no payment_environment column; every payment there is live.
+  if (result.error?.code === '42703') result = await read(columns);
+  if (result.error) throw new Error(result.error.message);
+  const data = result.data as unknown as Row[] | null;
 
   return (data ?? []).map((row) => {
-    const enrollment = Array.isArray(row.enrollments) ? row.enrollments[0] : row.enrollments;
-    const session = enrollment ? (Array.isArray(enrollment.lesson_sessions) ? enrollment.lesson_sessions[0] : enrollment.lesson_sessions) : null;
+    const enrollment = (Array.isArray(row.enrollments) ? row.enrollments[0] : row.enrollments) as { lesson_sessions?: { title: string } | { title: string }[] | null } | null;
+    const session = enrollment?.lesson_sessions ? (Array.isArray(enrollment.lesson_sessions) ? enrollment.lesson_sessions[0] : enrollment.lesson_sessions) : null;
     return {
       id: row.id,
       createdAt: row.created_at,

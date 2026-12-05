@@ -38,6 +38,7 @@ export default function ChatDetailPage() {
   const [loading, setLoading] = useState(true);
   const [draft, setDraft] = useState('');
   const [emojiOpen, setEmojiOpen] = useState(false);
+  const [blocked, setBlocked] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -95,7 +96,7 @@ export default function ChatDetailPage() {
   };
 
   const handleSend = async () => {
-    if (!draft.trim() || !user) return;
+    if (!draft.trim() || !user || blocked) return;
     const text = draft.trim();
     setDraft('');
     try {
@@ -104,6 +105,8 @@ export default function ChatDetailPage() {
       // 응답으로 받은 실제 row를 바로 반영한다. 나중에 realtime 이벤트가 와도 id로 중복을 걸러낸다.
       setMessages((prev) => (prev.some((m) => m.id === sent.id) ? prev : [...prev, sent]));
     } catch {
+      // Keep what the student typed so a failed send can be retried.
+      setDraft((current) => current || text);
       showToast('메시지 전송에 실패했습니다');
     }
   };
@@ -123,7 +126,7 @@ export default function ChatDetailPage() {
 
   return (
     <UiCopy><div className="flex min-h-screen flex-col bg-background text-on-surface">
-      <div className="glass-card sticky top-0 z-50 flex w-full items-center justify-between px-container-margin py-4 shadow-sm">
+      <div className="glass-card z-50 flex w-full items-center justify-between px-container-margin py-4 shadow-sm min-[901px]:sticky min-[901px]:top-0">
         <div className="flex items-center gap-stack-sm">
           <Link href="/student/chat" className="min-h-11 min-w-11 rounded-lg p-2 transition-colors duration-150 hover:bg-surface-container active:scale-[0.98]" aria-label="뒤로">
             <span className="material-symbols-outlined text-primary">arrow_back</span>
@@ -141,7 +144,7 @@ export default function ChatDetailPage() {
         <Link href="/student/bookings" className="inline-flex min-h-11 items-center px-3 text-sm font-semibold text-primary">예약된 수업 보기</Link>
       </div>
 
-      <ChatSafetyActions userId={room.otherUserId} />
+      <ChatSafetyActions userId={room.otherUserId} onBlockedChange={setBlocked} />
       <main className="flex flex-1 flex-col gap-stack-md overflow-y-auto px-container-margin pb-48 pt-stack-lg">
         {messages.length === 0 && (
           <p className="py-10 text-center font-body-md text-on-surface-variant">아직 메시지가 없습니다. 첫 메시지를 보내보세요!</p>
@@ -153,13 +156,13 @@ export default function ChatDetailPage() {
             <div key={message.id} className={`flex max-w-[85%] items-end gap-stack-sm ${isMine ? 'ml-auto flex-row-reverse' : ''}`}>
               <div
                 className={`rounded-t-xl p-4 shadow-[0px_4px_20px_rgba(0,0,0,0.04)] ${
-                  isMine ? 'rounded-bl-xl bg-gradient-to-br from-primary-container to-secondary-container text-white' : 'rounded-br-xl bg-white text-on-surface'
+                  isMine ? 'rounded-bl-xl bg-primary text-on-primary' : 'rounded-br-xl bg-white text-on-surface'
                 }`}
               >
                 {message.type === 'file' ? (
                   <div className="w-56">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary-container text-white">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-white/20">
                         <span className="material-symbols-outlined">description</span>
                       </div>
                       <div className="flex-1 overflow-hidden">
@@ -172,7 +175,7 @@ export default function ChatDetailPage() {
                   <p translate="no" className="font-body-md text-body-md">{message.text}</p>
                 )}
                 <div className={`mt-1 ${isMine ? 'text-left' : 'text-right'}`}>
-                  <span className={`font-label-sm text-xs ${isMine ? 'text-white opacity-80' : 'text-on-surface-variant'}`}>
+                  <span className={`font-label-sm text-xs ${isMine ? 'text-on-primary opacity-80' : 'text-on-surface-variant'}`}>
                     {formatMessageTime(message.createdAt, lang)}
                   </span>
                 </div>
@@ -203,7 +206,8 @@ export default function ChatDetailPage() {
           <div className="flex flex-1 items-center rounded-full bg-surface-container-low px-4 py-2 transition-all focus-within:ring-2 focus-within:ring-primary-container">
             <input
               className="flex-1 border-none bg-transparent font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant focus:ring-0"
-              placeholder="메시지를 입력하세요..."
+              placeholder={blocked ? '차단한 상대에게는 메시지를 보낼 수 없습니다.' : '메시지를 입력하세요...'}
+              disabled={blocked}
               type="text"
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
@@ -223,7 +227,8 @@ export default function ChatDetailPage() {
             </button>
           </div>
           <button
-            className="flex h-12 w-12 items-center justify-center rounded-lg bg-gradient-to-br from-primary-container to-secondary-container text-white shadow-sm transition-all active:scale-[0.98]"
+            className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary text-on-primary shadow-sm transition-all active:scale-[0.98] disabled:opacity-40"
+            disabled={blocked || !draft.trim()}
             onClick={() => void handleSend()}
             aria-label="전송"
           >

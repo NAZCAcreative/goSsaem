@@ -2,7 +2,7 @@
 import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   ServicePage,
@@ -20,6 +20,7 @@ import {
 } from "@/lib/queries/launch";
 import { formatLessonTime, DEFAULT_TIME_ZONE } from "@/lib/time";
 import { useAuthStore } from "@/stores/auth-store";
+import { getOrCreateRoom } from "@/lib/queries/chat";
 import { CalendarDownload } from '@/components/features/CalendarDownload';
 import { LessonFeedback } from '@/components/features/LessonFeedback';
 import { RescheduleChoices } from '@/components/features/RescheduleChoices';
@@ -47,6 +48,9 @@ export default function Page() {
   const user = useAuthStore((state) => state.user);
   const [booking, setBooking] = useState<EnrollmentDetail | null>(null);
   const [requests, setRequests] = useState<BookingRequest[]>([]);
+  const [requestsFailed, setRequestsFailed] = useState(false);
+  const [openingChat, setOpeningChat] = useState(false);
+  const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -68,12 +72,17 @@ export default function Page() {
     setError("");
     void Promise.all([
       getEnrollmentDetail(params.id),
-      listBookingRequests(params.id),
+      // The booking itself still opens when the request history cannot be read.
+      listBookingRequests(params.id).then(
+        (history) => ({ history, failed: false }),
+        () => ({ history: [] as BookingRequest[], failed: true }),
+      ),
     ])
-      .then(([detail, history]) => {
+      .then(([detail, { history, failed }]) => {
         if (active) {
           setBooking(detail);
           setRequests(history);
+          setRequestsFailed(failed);
           if (!detail) setError("예약을 찾을 수 없습니다.");
         }
       })
@@ -87,6 +96,16 @@ export default function Page() {
       active = false;
     };
   }, [params.id, user, refresh]);
+  const messageTeacher = async () => {
+    if (!booking || !user || openingChat) return;
+    setOpeningChat(true);
+    try {
+      router.push(`/student/chat/${await getOrCreateRoom(booking.teacherId, user.id)}`);
+    } catch {
+      setOpeningChat(false);
+      setError("채팅방을 열지 못했습니다. 잠시 후 다시 시도해주세요.");
+    }
+  };
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (busy) return;
@@ -160,6 +179,14 @@ export default function Page() {
               >
                 쌤 정보
               </Link>
+              <button
+                type="button"
+                disabled={openingChat}
+                className="inline-flex min-h-11 items-center text-left text-primary disabled:opacity-50"
+                onClick={() => void messageTeacher()}
+              >
+                {openingChat ? "채팅방을 여는 중..." : "쌤에게 메시지 보내기"}
+              </button>
               <Link
                 className="inline-flex min-h-11 items-center text-primary"
                 href="/student/payment-history"
@@ -226,7 +253,10 @@ export default function Page() {
           </form>
           <section className="space-y-3">
             <h2 className="text-xl font-bold">처리 내역</h2>
-            {requests.length === 0 && (
+            {requestsFailed && (
+              <p className="text-on-surface-variant">처리 내역을 불러오지 못했습니다. 잠시 후 다시 확인해주세요.</p>
+            )}
+            {!requestsFailed && requests.length === 0 && (
               <p className="text-on-surface-variant">접수한 요청이 없습니다.</p>
             )}
             {requests.map((request) => (

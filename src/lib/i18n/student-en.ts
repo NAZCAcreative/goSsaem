@@ -810,7 +810,23 @@ const studentEnglish: Record<string, string> = {
   "수업 방식": "Teaching style",
   "선호하는 수업 분위기": "Preferred classroom atmosphere",
   "선호하는 소통 언어를 지원하는 수업과 선생님": "The teacher can explain this lesson in your preferred language.",
-  "현재 한국어 레벨에 맞는 지도 대상": "This lesson suits your current Korean level."
+  "현재 한국어 레벨에 맞는 지도 대상": "This lesson suits your current Korean level.",
+  "차단한 상대에게는 메시지를 보낼 수 없습니다.": "You can’t message someone you’ve blocked.",
+  "처리 내역을 불러오지 못했습니다. 잠시 후 다시 확인해주세요.": "We couldn’t load your request history. Please check again shortly.",
+  "채팅방을 여는 중...": "Opening chat...",
+  "쌤에게 메시지 보내기": "Message the teacher",
+  "채팅방을 열지 못했습니다. 잠시 후 다시 시도해주세요.": "We couldn’t open the chat. Please try again shortly.",
+  "쌤 찾아 새 채팅 시작하기": "Find a teacher to start a new chat",
+  "예약한 수업이 시작되기 10분 전에 알려드립니다. 입장 준비를 확인하세요.": "We’ll remind you 10 minutes before a booked class starts so you can get ready to join.",
+  "수업 10분 전": "10 minutes before class",
+  "결제·환불 시": "On payment or refund",
+  "알림을 불러오지 못했습니다.": "We couldn’t load your notifications.",
+  "이 수업에는 선택한 쿠폰을 적용할 수 없어 사용되지 않습니다.": "The selected coupon doesn’t apply to this class, so it won’t be used.",
+  "예약 상태를 확인해주세요.": "Please check your booking status.",
+  "이 예약은 아직 확정되지 않았거나 취소되었습니다. 내 예약에서 현재 상태를 확인할 수 있습니다.": "This booking isn’t confirmed yet or was canceled. You can see its current status in My bookings.",
+  "예약 상세·수업 입장 안내": "Booking details & how to join",
+  "유료 수업 결제는 준비 중입니다. 지금은 무료 수업만 예약할 수 있습니다.": "Paid checkout isn’t open yet. For now, only free classes can be booked.",
+  "예약 확인 단계로 계속하기": "Continue to confirm booking"
 };
 
 export default studentEnglish;
