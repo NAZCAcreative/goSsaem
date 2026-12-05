@@ -1,4 +1,6 @@
 'use client';
+import { DEFAULT_TIME_ZONE, formatLessonTime } from '@/lib/time';
+import { useTimeZone } from '@/lib/use-time-zone';
 import { useUiLanguage } from '@/lib/i18n/language';
 import { UiCopy } from '@/lib/i18n/UiCopy';
 
@@ -19,6 +21,7 @@ function formatScheduledAt(iso: string, locale: string) {
 
 function ConfirmationContent() {
   const { lang } = useUiLanguage();
+  const zone = useTimeZone(true);
   const searchParams = useSearchParams();
   const enrollmentId = searchParams.get('enrollment');
   const [enrollment, setEnrollment] = useState<EnrollmentDetail | null>(null);
@@ -101,7 +104,7 @@ function ConfirmationContent() {
             <div className="flex flex-col gap-stack-sm py-stack-md">
               <div className="flex items-center justify-between">
                 <span className="text-on-surface-variant">수업 일시</span>
-                <span className="font-label-lg text-label-lg">{formatScheduledAt(enrollment.scheduledAt, lang)}</span>
+                <span className="font-label-lg text-label-lg">{formatLessonTime(enrollment.scheduledAt, DEFAULT_TIME_ZONE, lang)}{zone !== DEFAULT_TIME_ZONE && <small className="block text-xs text-on-surface-variant">내 시간대: {formatLessonTime(enrollment.scheduledAt, zone, lang)}</small>}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-on-surface-variant">결제 금액</span>

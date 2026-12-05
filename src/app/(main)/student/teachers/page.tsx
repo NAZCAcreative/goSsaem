@@ -1,4 +1,5 @@
 'use client';
+import { DEFAULT_TIME_ZONE, formatLessonTime } from '@/lib/time';
 import { translateUi } from '@/lib/i18n/messages';
 import { useUiLanguage } from '@/lib/i18n/language';
 import { UiCopy } from '@/lib/i18n/UiCopy';
@@ -92,7 +93,7 @@ function TeacherCard({
                 <span className="font-body-md text-body-md opacity-70">{teacher.ratingCount>0 ? '후기 '+teacher.ratingCount+'개' : ''}</span>
               </div>
               {!!teacher.lessonTypes?.length && <p className="mb-1 text-xs">{teacher.lessonTypes.map(type=>type==='1on1'?'1:1':type==='group'?'그룹':'체험').map(label => translateUi(label, lang)).join(' · ')}</p>}
-              {teacher.nextStart && <p className="mb-1 text-xs">다음 수업 · {new Date(teacher.nextStart).toLocaleString(lang,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</p>}
+              {teacher.nextStart && <p className="mb-1 text-xs">다음 수업 · {formatLessonTime(teacher.nextStart, DEFAULT_TIME_ZONE, lang)}</p>}
               {!!teacher.interests?.length && <p className="mb-2 break-words text-xs text-secondary">함께 이야기해요 · {teacher.interests.map(interest => translateUi(interest, lang)).join(' · ')}</p>}
               {recentBookings > 0 && (
                 <p className="mb-2 flex items-center gap-1 font-label-sm text-label-sm font-semibold text-secondary">

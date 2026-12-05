@@ -7,9 +7,10 @@ import { showError } from '@/components/shared/AlertDialog';
 import { PageContent } from '@/components/shared/PageContent';
 import Link from 'next/link';
 import { ListPager } from '@/components/shared/ListPager';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { listChatRooms, type ChatRoomSummary } from '@/lib/queries/chat';
 import { useAuthStore } from '@/stores/auth-store';
+import { subscribeToNotifications } from '@/lib/queries/notifications';
 
 const FILTERS = ['전체', '읽지 않음'] as const;
 
@@ -31,6 +32,8 @@ export default function ChatListPage() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [rooms, setRooms] = useState<ChatRoomSummary[]>([]);
+  const [live, setLive] = useState(0);
+  const seenLive = useRef(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -40,8 +43,10 @@ export default function ChatListPage() {
       return;
     }
     let cancelled = false;
-    setLoading(true);
-    setRooms([]);
+    // A live refresh keeps the current list on screen instead of flashing the loading state.
+    const refresh = seenLive.current !== live;
+    seenLive.current = live;
+    if (!refresh) { setLoading(true); setRooms([]); }
 
     listChatRooms(user.id, 'student', page, query, activeFilter === '읽지 않음')
       .then((data) => {
@@ -57,7 +62,16 @@ export default function ChatListPage() {
     return () => {
       cancelled = true;
     };
-  }, [user, isHydrated, page, query, activeFilter]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, isHydrated, page, query, activeFilter, live]);
+
+  // New messages arrive as notifications; reload the list so preview, order and unread badge follow.
+  useEffect(() => {
+    if (!user) return;
+    return subscribeToNotifications(user.id, (notification) => {
+      if (notification.type === 'chat_message') setLive(value => value + 1);
+    });
+  }, [user]);
 
   const filteredChats = rooms;
 

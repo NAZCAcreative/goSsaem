@@ -133,8 +133,8 @@ export async function hasUsedFreeTrial(studentId: string, teacherId: string): Pr
     .neq('status', 'cancelled');
 
   if (error) throw new Error(error.message);
-  return (data ?? []).some((row) => row.status !== 'pending_payment' ||
-    Boolean(row.expires_at && Date.parse(row.expires_at) > Date.now()));
+  // An unfinished reservation is not a used trial: choosing another time replaces it (reserve_lesson).
+  return (data ?? []).some((row) => row.status !== 'pending_payment');
 }
 
 export type ConfirmPaymentInput = {

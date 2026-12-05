@@ -1,4 +1,6 @@
 'use client';
+import { DEFAULT_TIME_ZONE, formatLessonTime } from '@/lib/time';
+import { useTimeZone } from '@/lib/use-time-zone';
 import { useUiLanguage } from '@/lib/i18n/language';
 import { UiCopy } from '@/lib/i18n/UiCopy';
 
@@ -20,6 +22,7 @@ function formatScheduledAt(iso: string, locale: string) {
 
 function PaymentContent() {
   const { lang } = useUiLanguage();
+  const zone = useTimeZone(true);
   const router = useRouter();
   const searchParams = useSearchParams();
   const user = useAuthStore((s) => s.user);
@@ -162,7 +165,7 @@ function PaymentContent() {
             {enrollment.teacherHeadline && <p className="mt-1 font-body-md text-on-surface-variant">{enrollment.teacherHeadline}</p>}
             <div className="mt-2 flex items-center gap-2 font-label-sm text-label-sm text-primary">
               <span className="material-symbols-outlined text-sm">calendar_today</span>
-              <span>{formatScheduledAt(enrollment.scheduledAt, lang)}</span>
+              <span>{formatLessonTime(enrollment.scheduledAt, DEFAULT_TIME_ZONE, lang)}{zone !== DEFAULT_TIME_ZONE && <small className="block text-xs text-on-surface-variant">내 시간대: {formatLessonTime(enrollment.scheduledAt, zone, lang)}</small>}</span>
             </div>
           </div>
         </section>

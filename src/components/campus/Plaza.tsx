@@ -26,6 +26,7 @@ import { CharacterMaker } from './CharacterMaker';
 import { PlazaChat, PlazaRoster, statusText } from './PlazaChat';
 import { CampusLessonPanel, useCampusLessons, type LessonTab, type TimedLesson } from './CampusLessonPanel';
 import { CampusMapList } from './CampusMapList';
+import { PlazaBell } from './PlazaBell';
 import { usePlazaRoom } from './usePlazaRoom';
 import { usePlazaChatSound } from './usePlazaChatSound';
 import type { PlazaController } from './plaza-controller';
@@ -340,6 +341,7 @@ export function Plaza({ student, hosted, home, fitting, wardrobe = false, greet 
           <span className={styles.who}><strong><span translate="no">{name}</span><ProfileFlag flag={displayFlag} /></strong><small data-student-tier={fullStudent ? 'full' : 'prospective'}>{tier}</small></span></button>
         <button type="button" className={styles.iconButton + ' ' + styles.hudToggle} onClick={toggleHud} aria-pressed={hudFolded} data-fold-hud=""
           aria-label={hudFolded ? t('Show menus', '메뉴 펼치기') : t('Fold menus', '메뉴 접기')} title={hudFolded ? t('Show menus', '메뉴 펼치기') : t('Fold menus', '메뉴 접기')}>{hudFolded ? <PanelBottomOpen size={19} /> : <PanelBottomClose size={19} />}</button>
+        <PlazaBell className={styles.iconButton} />
         <button type="button" className={styles.iconButton} onClick={() => openSheet('windows')} data-open-windows="" aria-label={t('Window settings', '창 설정')} title={t('Window settings', '창 설정')}><SlidersHorizontal size={18} /></button>
         <button className={styles.iconButton} onClick={() => openSheet('help')} aria-label="조작 도움말 · Controls"><CircleHelp size={19} /></button>
         <button type="button" className={styles.iconButton + ' ' + styles.homeLink} onClick={() => openSheet('menu')} data-open-menu="" aria-label={t('Campus menu', '캠퍼스 메뉴')}><Menu size={19} /></button>

@@ -13,6 +13,13 @@
 ## P0 — 운영 반영 대기 (코드 수정 완료, DB 미적용)
 
 ### P0-0. 운영 DB 반영 현황
+- **2026-12-05 적용 완료:** 0019, 0036~0052, 0068, 0074~0076. 운영 장부 기준 미적용 마이그레이션은 없다(0067·0073은 장부 없이 적용돼 있다).
+  - 적용 방법: Management API로 한 트랜잭션에 실행했다. 먼저 같은 SQL을 `rollback`으로 끝내는 시험 실행으로 통과를 확인했다.
+  - 원본과 다르게 한 점: `create function`을 `create or replace`로 바꿨다. 운영에 이미 있던 더 최신 함수 4개(`my_teacher_metrics`, `my_account_restriction`, `my_teacher_preparation`, `public_teacher_languages`)는 적용 뒤 기존 정의로 되돌렸다. 설치된 스키마에 맞춰 동작하는 0056과 0072는 끝에 다시 실행했다.
+  - 적용 전후 비교: 기존 테이블의 권한·컬럼 권한이 줄거나 늘지 않았고(새 컬럼 제외), 공개 수업 3건·프로필 13건·수업 회차 3건이 그대로다. 0040·0051이 의도한 대로 `teacher_profiles_select_all`, `teacher_lessons_select`, `reviews_select_all` 정책은 새 정책으로 바뀌었다.
+  - 적용 전 스키마(함수 정의·정책·트리거·권한): `supabase/snapshots/prod-before-2026-12-05.json`
+  - 0076: 학생 신청형 수업에서 결제하지 않은 예약의 빈 회차를 취소해 시간을 다시 열고, 무료 체험 시간을 다시 고르면 본인의 미완료 체험 예약을 대체한다.
+  - 아래 2026-12-04 항목의 "미적용" 설명은 이 적용 이전 상태다.
 - **2026-12-04 적용 완료:** 0069, 0070, 0071, 0072
   - 운영 프로젝트: `nwuanuqblzzikhrpwzwd`
   - 적용 방법: Management API로 파일을 하나씩 실행하고, `supabase_migrations.schema_migrations`에 기록했다.

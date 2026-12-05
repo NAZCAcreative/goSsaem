@@ -1,4 +1,5 @@
 'use client';
+import { DEFAULT_TIME_ZONE, formatLessonTime } from '@/lib/time';
 import { translateUi } from '@/lib/i18n/messages';
 import { useUiLanguage } from '@/lib/i18n/language';
 import { UiCopy } from '@/lib/i18n/UiCopy';
@@ -302,7 +303,7 @@ function TeacherDetailContent({ params }: { params: { id: string } }) {
               <span>{lesson.type==='1on1'?'1:1 수업':lesson.type==='group'?'그룹 수업':'무료 체험'}</span> · <span>{`${lesson.durationMinutes}분`}</span> · <span>{lesson.category}</span> · <span>{lesson.level || '누구나'}</span> · <span>{lesson.schedulingMode === 'request' ? '학생 신청형' : '시간 확정형'}</span>
             </p>
             <p>{lesson.price.toLocaleString()}원 · 정원 {lesson.capacity}명</p>
-            {openings[lesson.id] && <p className="text-sm text-secondary">다음 수업 · {new Date(openings[lesson.id].time).toLocaleString(lang)} · {openings[lesson.id].remaining}자리 남음</p>}
+            {openings[lesson.id] && <p className="text-sm text-secondary">다음 수업 · {formatLessonTime(openings[lesson.id].time, DEFAULT_TIME_ZONE, lang)} · {openings[lesson.id].remaining}자리 남음</p>}
             <p translate="no" className="whitespace-pre-wrap break-words">{lesson.description}</p>
             <Link onClick={()=>trackActivity(lesson.id)} className="lesson-action" href={`/student/booking/confirm?teacher=${teacher.id}&lesson=${lesson.id}`}>가능한 시간 확인 및 신청</Link> <Link href={'/lessons/'+lesson.id} className="inline-flex min-h-11 items-center px-2 text-sm underline">수업 상세</Link>
           </article>)}
