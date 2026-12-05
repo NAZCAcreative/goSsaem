@@ -6,7 +6,10 @@ const { createTestDb, asUser } = require('./helpers/local-db.cjs');
 test('only the chosen public flag is shared and the remembered country stays private', async () => {
   const db = await createTestDb();
   const owner = randomUUID(), peer = randomUUID(), teacher = randomUUID();
-  const publicChoice = async () => (await db.query('select display_flag from public.profiles where id=$1', [owner])).rows[0].display_flag;
+  // Classmates receive the flag through the plaza and lesson views, not by reading each other's profile rows (0078),
+  // so the shared value is read the way the server does.
+  const flagOf = async id => { await db.exec('reset role'); try { return (await db.query('select display_flag from public.profiles where id=$1', [id])).rows[0].display_flag; } finally { await db.exec('set role authenticated'); } };
+  const publicChoice = () => flagOf(owner);
   const privateCountry = async () => (await db.query('select flag_country from public.account_preferences where user_id=$1', [owner])).rows;
   const save = (mode, country) => db.query("select public.save_student_profile('봄 학생', 'beginner', 'ja', $1, $2)", [mode, country]);
   try {
@@ -19,7 +22,7 @@ test('only the chosen public flag is shared and the remembered country stays pri
       top:'varsity', bottom:'cocoa', shoes:'loafers', hat:'olive', accessory:'bookbag' };
     await db.query('select public.save_student_avatar($1)', [look]);
     assert.equal(await publicChoice(), 'KR');
-    assert.equal((await db.query('select display_flag from public.profiles where id=$1', [peer])).rows[0].display_flag, null);
+    assert.equal(await flagOf(peer), null);
     await db.query("select public.save_student_flag('hidden',null)");
     assert.equal(await publicChoice(), 'hidden');
     assert.deepEqual(await privateCountry(), [{ flag_country: 'KR' }]);

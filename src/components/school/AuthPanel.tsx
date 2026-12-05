@@ -9,6 +9,7 @@ import { LocalStudentEntry } from './LocalStudentEntry';
 import { CountryOptions } from '@/components/features/CountryOptions';
 import { SchoolBrand, SchoolHeroArt, SchoolLanguageSelect, SchoolMascot, useSchoolLanguage } from './SchoolUI';
 import styles from './AuthPanel.module.css';
+import { TEACHER_AT_STUDENT_ENTRY } from '@/lib/auth-redirect';
 
 type Mode = 'login' | 'admission';
 
@@ -36,7 +37,7 @@ interface AuthPanelProps {
 
 export function englishAuthError(message: string): string {
   if (message === '국적을 선택해주세요.') return 'Select your nationality.';
-  if (message.includes('학생 전용')) return 'This account belongs to a teacher. Use teacher sign in to continue.';
+  if (message === TEACHER_AT_STUDENT_ENTRY) return 'This email is registered as a teacher account. The student campus is for student accounts only. Use teacher sign in instead.';
   if (message.includes('취소되었습니다')) return 'Google sign-in was cancelled. You can try again.';
   if (message.includes('이미 가입')) return 'This email is already registered. Sign in with your email or Google.';
   if (message.includes('이메일 또는 비밀번호')) return 'Check your email and password. If you joined with Google, use Continue with Google.';

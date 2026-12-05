@@ -13,6 +13,8 @@ export type CharacterObject = {
     /** Moves the character and returns what happened this frame (step, jump, land, beat, clap, wave, sit, bow, shock). */
     pose(motion: string, time: number): string[];
     lookAt: { x: number; y: number } | null;
+    /** How high the middle of the head is when standing. */
+    head: number;
   };
 };
 export const CHOICES: { skin: number[]; hairColor: number[]; eyeColor: number[]; palette: ModelPalette[] };

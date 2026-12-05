@@ -4,7 +4,7 @@ import { UiCopy } from '@/lib/i18n/UiCopy';
 import { useUiLanguage } from '@/lib/i18n/language';
 
 /* eslint-disable @next/next/no-img-element -- These WebP textures have a fixed world-space size and are packed for the renderer. */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject, type MutableRefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject, type MutableRefObject } from 'react';
 import { FITTING_SPOT, SPAWN, type EntranceId, type Point } from '@/lib/campus/plaza-map';
 import { PLAZA_SCENE, type SceneDoor, type SceneMap } from '@/lib/campus/scene-map';
 import { DoorOpen, Lock } from 'lucide-react';
@@ -111,6 +111,43 @@ function RemoteActor({ peer, onMove }: { peer: PlazaPeer; onMove: () => void }) 
   return <Actor look={peer.look} character={peer.character} name={peer.name} displayFlag={peer.displayFlag} speech={peer.speech} speechId={peer.speechId} peer={peer} anchorRef={anchor} spriteRef={sprite} />;
 }
 
+/**
+ * What drifts through each map. `fall` comes down from the top (petals, leaves, snow); `float` hangs in the air
+ * (dust in sunlight, lantern light, steam, glimmers over water). `wind` is how far a falling piece is carried sideways.
+ */
+type Mood = { fall?: 'petal' | 'leaf' | 'snow'; falling?: number; wind?: number; float?: 'dust' | 'lantern' | 'steam' | 'glimmer'; floating?: number };
+const MOODS: Record<string, Mood> = {
+  plaza: { fall: 'petal', falling: 16, wind: 1, float: 'glimmer', floating: 5 },
+  garden: { fall: 'petal', falling: 8, wind: .6, float: 'glimmer', floating: 12 },
+  hill: { fall: 'petal', falling: 18, wind: 2.2 },
+  living: { fall: 'petal', falling: 8, wind: .8, float: 'lantern', floating: 8 },
+  learning: { fall: 'petal', falling: 8, wind: .8, float: 'lantern', floating: 6 },
+  festival: { fall: 'petal', falling: 10, wind: 1, float: 'lantern', floating: 14 },
+  cafe: { float: 'steam', floating: 12 },
+  library: { float: 'dust', floating: 16 },
+  classroom: { float: 'dust', floating: 12 },
+  hall: { float: 'dust', floating: 10 },
+  club: { float: 'dust', floating: 8 },
+};
+const GATE_MOODS: Record<string, Mood> = {
+  spring: { fall: 'petal', falling: 16, wind: 1 }, summer: { float: 'glimmer', floating: 16 },
+  autumn: { fall: 'leaf', falling: 14, wind: 1.4 }, winter: { fall: 'snow', falling: 26, wind: .5 },
+};
+// The same piece always gets the same place and pace, so the server's page and the browser's agree.
+const scatter = (index: number, salt: number) => { const value = Math.sin(index * 127.1 + salt * 311.7) * 43758.5453; return value - Math.floor(value); };
+/** Light and small things in the air over a map: decoration only, drawn over the students and under the menus. */
+function Ambience({ map }: { map: Pick<SceneMap, 'id' | 'image'> }) {
+  const mood = map.id === 'gate' ? GATE_MOODS[/(summer|autumn|winter)/.exec(map.image)?.[1] ?? 'spring'] : MOODS[map.id] ?? MOODS.hall;
+  const pieces = (kind: string, count: number, slow: number) => Array.from({ length: count }, (_, index) => <i key={kind + index} data-piece={kind} style={{
+    left: (scatter(index, 1) * 100).toFixed(1) + '%', top: (scatter(index, 2) * 100).toFixed(1) + '%',
+    '--size': (.7 + scatter(index, 3) * .7).toFixed(2), '--drift': ((scatter(index, 4) - .3) * 26 * (mood.wind ?? 1)).toFixed(1) + 'cqw',
+    animationDuration: (slow * (.75 + scatter(index, 5) * .7)).toFixed(1) + 's', animationDelay: (-scatter(index, 6) * slow).toFixed(1) + 's' } as CSSProperties} />);
+  return <div className={styles.ambience} data-ambience={map.id} aria-hidden="true">
+    {mood.fall && pieces(mood.fall, mood.falling ?? 12, mood.fall === 'snow' ? 13 : 11)}
+    {mood.float && pieces(mood.float, mood.floating ?? 10, mood.float === 'steam' ? 9 : 7)}
+  </div>;
+}
+
 const still = () => {};
 /** Scripted passers-by who stroll around their own spots. Put it inside the stage; it redraws only itself. */
 export function StageCrowd({ scene, cast }: { scene: Pick<SceneMap, 'walkable' | 'nav'>; cast: CrowdMember[] }) {
@@ -170,6 +207,10 @@ export function PlazaStage<Id extends string = EntranceId>({ controller, look, c
   const stage = useRef<HTMLDivElement>(null), world = useRef<HTMLDivElement>(null);
   const player = useRef<HTMLDivElement>(null), sprite = useRef<SpriteHandle>(null), destination = useRef<HTMLSpanElement>(null);
   const events = useRef({ onPose, onEntrance, onBlocked });
+  // The map is shown first; the students are drawn after it and come in softly.
+  const ground = useRef<HTMLImageElement>(null);
+  const [painted, setPainted] = useState('');
+  useLayoutEffect(() => { if (ground.current?.complete) setPainted(map.image); }, [map.image]);
   const pixelKen=useRef(false);
   const turns = useRef(false);
   useLayoutEffect(()=>{ pixelKen.current=!character && look.model==='ken-picnic-v3'; turns.current=!!character || look.model==='ken-picnic-v3'; },[look.model, character]);
@@ -203,8 +244,8 @@ export function PlazaStage<Id extends string = EntranceId>({ controller, look, c
 
   return <UiCopy><div ref={stage} className={styles.stage} data-plaza-stage="" tabIndex={0} role="region" style={{ backgroundImage: 'linear-gradient(#1d3327d9, #1d3327d9), url(' + map.image + ')' }}
     aria-label={label ?? 'Campus Plaza · 바닥을 눌러 이동 · Click to walk, drag to look around, or use arrow keys'}>
-    <div ref={world} className={styles.world} data-plaza-world="" data-map={map.id} style={{ width: map.world.width, height: map.world.height }}>
-      <img className={styles.ground} src={map.image} alt="" draggable={false} fetchPriority="high" />
+    <div ref={world} className={styles.world} data-plaza-world="" data-map={map.id} data-map-ready={painted === map.image ? '' : undefined} style={{ width: map.world.width, height: map.world.height }}>
+      <img ref={ground} className={styles.ground} src={map.image} alt="" draggable={false} fetchPriority="high" onLoad={() => setPainted(map.image)} onError={() => setPainted(map.image)} />
       {map.scenery.map(object => <div key={object.id} className={styles.scenery} data-depth={object.id} aria-hidden="true"
         style={{ zIndex: object.depth * 10, backgroundImage: 'url(' + map.image + ')', clipPath: 'polygon(' + object.outline.map(([x,y]) => x + 'px ' + y + 'px').join(',') + ')' }} />)}
       {children}
@@ -217,5 +258,6 @@ export function PlazaStage<Id extends string = EntranceId>({ controller, look, c
       {fitting && <Actor look={modelLook(look.model === 'hana' ? 'ken' : 'hana')} name={look.model === 'hana' ? 'Ken' : 'Hana'} sample speech="같이 카페에 갈까요?" />}
       <Actor anchorRef={player} spriteRef={sprite} start={map.spawn} look={look} character={character} name={name} displayFlag={displayFlag} speech={speech || (fitting ? '안녕하세요!' : '')} speechId={speechId} />
     </div>
+    <Ambience map={map} />
   </div></UiCopy>;
 }

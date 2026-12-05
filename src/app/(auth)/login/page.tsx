@@ -5,7 +5,7 @@ import { PageLoading } from '@/components/shared/PageLoading';
 import { SchoolLogo } from '@/components/shared/SchoolBrand';
 import { SchoolLanguageSelect } from '@/components/school/SchoolUI';
 import Link from 'next/link';
-import { loginAuthNext } from '@/lib/auth-redirect';
+import { loginAuthNext, TEACHER_AT_STUDENT_ENTRY } from '@/lib/auth-redirect';
 import { Suspense, useEffect, useState } from 'react';
 import { showError, useAlertState } from '@/components/shared/AlertDialog';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -18,6 +18,7 @@ function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const login = useAuthStore((s) => s.login);
+  const logout = useAuthStore((s) => s.logout);
   const isLoading = useAuthStore((s) => s.isLoading);
   const user = useAuthStore((s) => s.user);
   const isHydrated = useAuthStore((s) => s.isHydrated);
@@ -39,7 +40,7 @@ function LoginContent() {
     : searchParams.get('error') === 'teacher_account_required'
       ? '학생 계정으로 가입된 이메일입니다. 쌤 계정으로 로그인해주세요. 쌤 계정이 없다면 다른 이메일로 쌤 회원가입을 진행해주세요.'
     : searchParams.get('error') === 'student_account_required'
-      ? '학생 전용 화면입니다. 쌤 계정으로 계속하려면 쌤 로그인 버튼을 선택해주세요.'
+      ? TEACHER_AT_STUDENT_ENTRY
     : searchParams.has('error') ? '로그인을 완료하지 못했습니다. 다시 시도해주세요.' : null;
 
   useEffect(() => {
@@ -61,6 +62,12 @@ function LoginContent() {
     }
     try {
       const profile = await login(email, password);
+      if (entryRole === 'student' && profile.role === 'teacher') {
+        // A teacher account is refused here with a message, not sent round to this page again.
+        await logout().catch(() => {});
+        reportError(TEACHER_AT_STUDENT_ENTRY);
+        return;
+      }
       window.location.replace(loginAuthNext(destination, profile.role, entryRole));
     } catch (err) {
       reportError(err instanceof Error ? err.message : '로그인에 실패했습니다.');

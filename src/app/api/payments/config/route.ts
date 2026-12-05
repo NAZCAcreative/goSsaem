@@ -9,8 +9,9 @@ export async function GET() {
     try {
       const client = await createClient();
       const { data: { user } } = await client.auth.getUser();
-      if (user) { const result = await client.rpc("admin_is_authorized"); mockAvailable = !result.error && result.data === true; }
-    } catch { /* Authentication failures never enable the admin simulator. */ }
+      // Any signed-in student may use the temporary test payment; it needs the server's own database key.
+      mockAvailable = Boolean(user && process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.NEXT_PUBLIC_SUPABASE_URL);
+    } catch { /* Authentication failures never enable the test payment. */ }
   }
   return privateJson({
     enabled,

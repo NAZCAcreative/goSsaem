@@ -111,6 +111,19 @@ async function record(db, order, status = "DONE") {
   ).rows[0].value;
 }
 
+test('the temporary test payment confirms a student booking as a test receipt and free bookings send no payment notice', () => fixture(async (db, f) => {
+  const booking = await reserve(db, f);
+  await asUser(db, null, 'service_role');
+  await assert.rejects(db.query(`select public.test_mock_checkout($1,$2)`, [f.other, booking]), /Own reservation/);
+  const paid = (await db.query(`select public.test_mock_checkout($1,$2) value`, [f.student, booking])).rows[0].value;
+  assert.equal(paid.status, 'paid'); assert.equal(paid.mode, 'mock');
+  assert.equal((await db.query(`select public.test_mock_checkout($1,$2) value`, [f.student, booking])).rows[0].value.enrollmentId, booking);
+  const receipts = (await db.query(`select payment_environment from public.payments where enrollment_id=$1`, [booking])).rows;
+  assert.deepEqual(receipts, [{ payment_environment: 'test' }]);
+  assert.equal((await db.query(`select status from public.enrollments where id=$1`, [booking])).rows[0].status, 'confirmed');
+  const source = (await db.query(`select pg_get_functiondef('public.notify_payment_succeeded()'::regprocedure) a, pg_get_functiondef('public.notify_teacher_booking()'::regprocedure) b`)).rows[0];
+  assert.match(source.a, /new\.amount > 0/); assert.match(source.b, /reserved_price=0/);
+}));
 test('keyless simulation requires admin ownership and confirms a test booking exactly once', () => fixture(async (db, f) => {
   const studentBooking = await reserve(db, f);
   await assert.rejects(db.query(`select public.admin_mock_checkout($1)`, [studentBooking]), /Admin required/);

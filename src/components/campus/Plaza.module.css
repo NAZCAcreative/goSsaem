@@ -27,12 +27,15 @@
 .liveStatus { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 14px; background: #edf0e3; color: #536b50; font-size: .66rem; font-weight: 700; white-space: nowrap; }
 .liveStatus i { width: 7px; height: 7px; border-radius: 50%; background: #b89663; }
 .liveStatus[data-connection=online] i { background: #67a16b; }
-.menuBar { flex: 1; min-width: 0; gap: 2px; height: 52px; padding: 0 8px; border-radius: 16px; overflow: hidden; }
+/* A link that does not fit drops to a second row, which is out of sight: no link is ever cut in half. */
+.menuBar { flex: 1; min-width: 0; flex-wrap: wrap; align-content: flex-start; gap: 30px 2px; height: 52px; padding: 8px; border-radius: 16px; overflow: hidden; }
 .menuBar a { flex: none; padding: 8px 13px; border-radius: 10px; font-size: .82rem; font-weight: 750; white-space: nowrap; }
 .menuBar a:hover { background: var(--moss); }
 .headerTools { flex: none; gap: 8px; margin-left: auto; }
 .headingIcon, .iconButton, .avatarThumb { display: grid; place-items: center; flex: none; }
 .iconButton { width: 44px; height: 44px; border-radius: 14px; color: var(--ink); }
+/* The fold button sits beside the logo and says what it does. */
+.iconButton.hudToggle { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; height: 52px; padding: 0 14px; border-radius: 16px; flex: none; font-size: .8rem; font-weight: 750; white-space: nowrap; }
 .iconButton:hover, .logoutButton:hover, .avatarButton:hover, .mapTools button:hover:not(:disabled) { background: var(--moss); }
 .dialog .iconButton { box-shadow: none; }
 .avatarButton { gap: 9px; height: 52px; padding: 5px 15px 5px 7px; border-radius: 16px; text-align: left; }
@@ -71,6 +74,48 @@
 .sprite { width: 100%; height: 100%; max-width: none; transform-origin: 50% 98%; }
 .nameStack { position: absolute; bottom: calc(100% - var(--crown-inset, 4%) + 8px); left: 50%; transform: translateX(-50%); display: grid; justify-items: center; gap: 7px; }
 .actor[data-motion=sit] .footShadow { left: -43px; width: 87px; height: 16px; }
+/* The map comes first. A student appears once the map is up and their figure has been drawn, and fades in. */
+.ground, .scenery { opacity: 0; transition: opacity .5s ease; }
+.world[data-map-ready] :is(.ground, .scenery) { opacity: 1; }
+.figure, .footShadow { opacity: 0; transition: opacity .9s ease .25s; }
+.world[data-map-ready] .actor :is(.figure, .footShadow) { opacity: 1; }
+.world[data-map-ready] .actor:has([data-character-sprite]:not([data-composite=ready])) :is(.figure, .footShadow) { opacity: 0; transition: none; }
+@media (prefers-reduced-motion: reduce) { .ground, .scenery, .figure, .footShadow { transition: none; } }
+
+/* The air over each map: warm light, and small things that fall or float. Decoration only. */
+.ambience { position: absolute; z-index: 1; inset: 0; overflow: hidden; pointer-events: none; container-type: size; }
+.ambience::before { content: ''; position: absolute; inset: 0; mix-blend-mode: soft-light;
+  background: radial-gradient(90% 70% at 30% 8%, #fff1c9a6, transparent 62%), radial-gradient(ellipse at center, transparent 52%, #7a3f1a59 100%); }
+.ambience::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 62%, #ffb86b1f 100%); }
+.ambience i { position: absolute; display: block; will-change: transform, opacity; animation: 10s linear infinite; }
+.ambience i[data-piece=petal], .ambience i[data-piece=leaf], .ambience i[data-piece=snow] { top: -6% !important; animation-name: ambienceFall; }
+.ambience i[data-piece=petal] { width: calc(11px * var(--size)); height: calc(8px * var(--size)); border-radius: 80% 10% 80% 10%; background: linear-gradient(135deg, #fff1f4, #ffb7cb); box-shadow: 0 1px 2px #c9728a40; }
+.ambience i[data-piece=leaf] { width: calc(13px * var(--size)); height: calc(9px * var(--size)); border-radius: 80% 10% 80% 10%; background: linear-gradient(135deg, #f6c15b, #cf6a2c); }
+.ambience i[data-piece=snow] { width: calc(8px * var(--size)); height: calc(8px * var(--size)); border-radius: 50%; background: #fff; box-shadow: 0 0 6px #fffc; }
+.ambience i[data-piece=dust], .ambience i[data-piece=glimmer], .ambience i[data-piece=lantern] { animation-name: ambienceFloat; animation-timing-function: ease-in-out; }
+.ambience i[data-piece=dust] { width: calc(5px * var(--size)); height: calc(5px * var(--size)); border-radius: 50%; background: #fff3cf; box-shadow: 0 0 8px 2px #ffe2a399; }
+.ambience i[data-piece=glimmer] { width: calc(6px * var(--size)); height: calc(6px * var(--size)); border-radius: 50%; background: #fffbd6; box-shadow: 0 0 10px 3px #fff0a3b3; }
+.ambience i[data-piece=lantern] { width: calc(22px * var(--size)); height: calc(22px * var(--size)); border-radius: 50%; background: radial-gradient(circle, #ffd98ecc, #ffb45a55 45%, transparent 70%); }
+.ambience i[data-piece=steam] { width: calc(16px * var(--size)); height: calc(16px * var(--size)); border-radius: 50%; background: radial-gradient(circle, #fff8e6cc, #fff1d455 50%, transparent 72%); animation-name: ambienceRise; animation-timing-function: ease-out; }
+@keyframes ambienceFall {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  8% { opacity: .95; }
+  50% { transform: translate(calc(var(--drift) * .62), 56cqh) rotate(200deg); }
+  92% { opacity: .9; }
+  100% { transform: translate(var(--drift), 112cqh) rotate(380deg); opacity: 0; }
+}
+@keyframes ambienceFloat {
+  0%, 100% { transform: translate(0, 0) scale(.8); opacity: 0; }
+  30% { opacity: .85; }
+  50% { transform: translate(calc(var(--drift) * .18), -3cqh) scale(1.1); opacity: .55; }
+  75% { opacity: .9; }
+}
+@keyframes ambienceRise {
+  0% { transform: translate(0, 0) scale(.6); opacity: 0; }
+  25% { opacity: .6; }
+  100% { transform: translate(calc(var(--drift) * .12), -14cqh) scale(1.5); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .ambience i { display: none; } }
 .nameTag, .sampleTag, .bubble { width: max-content; max-width: 214px; padding: 3px 13px; border-radius: 18px; background: #1f513e; color: white; font: 800 18px/1.35 system-ui,sans-serif; text-align: center; box-shadow: 0 2px 5px #405a2c2e; overflow-wrap: anywhere; }
 .sampleTag { background: #fffbed; color: var(--ink); }
 .app[data-names='hidden'] .nameTag, .app[data-names='hidden'] .sampleTag { visibility: hidden; }
@@ -123,6 +168,14 @@
 .dialog[data-sheet="내 아바타"] .dialogInner { height: 100%; display: flex; flex-direction: column; }
 .dialog[data-sheet="내 아바타"] .dialogHead { flex: none; margin-bottom: 10px; }
 .wardrobe small { display: block; color: var(--muted); font-size: .76rem; margin-top: 2px; }
+/* Korean expressions: the words large, how they sound, and when to use them. */
+.emotes p { margin: 0 0 12px; color: var(--muted); font-size: .84rem; }
+.emotes > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+.emotes button { display: grid; gap: 2px; justify-items: start; min-height: 84px; padding: 11px 13px; border: 1px solid var(--line); border-radius: 14px; background: #fffdf6; text-align: left; touch-action: manipulation; }
+.emotes button:hover { background: var(--moss); }
+.emotes b { font-size: 1.1rem; font-weight: 800; color: var(--pine); }
+.emotes i { font-style: normal; font-size: .78rem; font-weight: 650; color: #9a6757; }
+.emotes small { font-size: .74rem; color: var(--muted); }
 .wardrobe { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .wardrobeActions { display: flex; align-items: center; gap: 8px; flex: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .wardrobe .previewNote { margin-right: auto; font-size: .78rem; color: var(--muted); }
@@ -151,6 +204,8 @@
   .app { --hud-gap: 8px; --hud-top: 66px; }
   .menuBar { display: none; }
   .homeLink { display: grid; }
+  .iconButton.hudToggle { width: 48px; height: 48px; padding: 0; }
+  .hudToggle span { display: none; }
   .logoutButton span { display: none; }
   .logoutButton { width: 44px; padding: 0; justify-content: center; }
   .brandGroup { height: 48px; }
@@ -167,7 +222,7 @@
   .top :global(.school-brand img) { width: 34px; height: 34px; object-fit: cover; object-position: left; }
   .heading { display: none; }
   .headerTools { gap: 5px; }
-  .iconButton, .logoutButton { width: 40px; height: 40px; border-radius: 13px; }
+  .iconButton, .logoutButton, .iconButton.hudToggle { width: 40px; height: 40px; border-radius: 13px; }
   .avatarButton { padding: 4px 10px 4px 5px; gap: 6px; }
   .avatarThumb { width: 32px; height: 32px; }
   .who strong { font-size: .78rem; max-width: 9ch; overflow: hidden; white-space: nowrap; }
@@ -197,6 +252,8 @@
 /* Fold the menus away to see the whole map; the header and the minimap stay. */
 .app[data-hud=folded] :is(.menuBar, .leftDock, .rightDock, .actionBar, .mobileDock, .mapTools, .walkHint) { display: none; }
 .hudToggle[aria-pressed=true] { background: var(--pine); color: #fff; }
+/* With the menus folded, or with links that did not fit, the menu button stands in for the menu bar. */
+.app[data-hud=folded] .homeLink, .app[data-menu=clipped] .homeLink { display: grid; }
 /* Phone: the map sits above a strip that holds the menu buttons, in a row over the action bar. */
 @container plaza (max-width: 599px) {
   .mobileDock { right: auto; left: var(--hud-gap); bottom: 76px; grid-auto-flow: column; }

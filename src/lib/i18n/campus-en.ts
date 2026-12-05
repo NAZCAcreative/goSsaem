@@ -489,7 +489,26 @@ const messages: Record<string, string> = {
   "내 매물만 취소할 수 있어요.": "You can only cancel your own listings.",
   "내 매물은 구매할 수 없어요.": "You can’t buy your own listing.",
   "{0}도": "{0}°",
-  "{0} 코인": "{0} coins"
+  "{0} 코인": "{0} coins",
+  "한국어 표현": "Korean expressions",
+  "표현": "Say it",
+  "한국어 표현 고르기": "Choose a Korean expression",
+  "누르면 캐릭터가 광장에서 이 말을 해요.": "Tap one and your character says it in the plaza.",
+  "친구에게 건네는 인사": "Hi! (to a friend)",
+  "힘내라고 응원할 때": "You can do it!",
+  "놀랍고 멋질 때": "Awesome!",
+  "고마울 때": "Thank you",
+  "미안할 때": "I’m sorry",
+  "놀라거나 어이없을 때": "No way!",
+  "웃길 때": "Haha (LOL)",
+  "헤어질 때 인사": "Goodbye!",
+  "안녕!": "안녕!",
+  "화이팅!": "화이팅!",
+  "대박!": "대박!",
+  "감사합니다": "감사합니다",
+  "죄송해요": "죄송해요",
+  "헐": "헐",
+  "잘 가요!": "잘 가요!"
 }
 
 export default messages

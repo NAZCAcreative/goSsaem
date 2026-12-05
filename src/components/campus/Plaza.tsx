@@ -5,12 +5,13 @@ import { translateUi } from '@/lib/i18n/messages';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Armchair, BellRing, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Compass, Copy, Crosshair, DoorOpen, ExternalLink, Footprints, Hand, Heart, Keyboard, LogOut, Map as MapIcon, MapPin, Menu, MessageCircle, Minus, Music2, PanelBottomClose, PanelBottomOpen, Plus, Shirt, SlidersHorizontal, Tags, Users, X } from 'lucide-react';
+import { Armchair, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Compass, Smile, Crosshair, DoorOpen, Footprints, Hand, Heart, Keyboard, LogOut, Map as MapIcon, MapPin, Menu, MessageCircle, Minus, Music2, PanelBottomClose, PanelBottomOpen, Plus, Shirt, SlidersHorizontal, Tags, Users, X } from 'lucide-react';
 import type { SchoolStudent } from '@/lib/school-identity';
 import { ENTRANCES, type EntranceId } from '@/lib/campus/plaza-map';
 import { defaultLook, type AvatarLook, type PlazaPose } from '@/lib/campus/plaza-avatar';
-import { CLASSROOM_LINK } from '@/lib/campus/classroom';
 import { CAMPUS_MENU } from '@/lib/campus/campus-menu';
+import { plazaEmotes, type PlazaEmote } from '@/lib/campus/plaza-emotes';
+import { showToast } from '@/components/shared/Toast';
 import { hasAttendedPaidLesson } from '@/lib/queries/campusLessons';
 import { useAuthStore } from '@/stores/auth-store';
 import { SchoolBrand, useSchoolLanguage } from '@/components/school/SchoolUI';
@@ -23,8 +24,10 @@ import world from './CampusWorld.module.css';
 import { AvatarPortrait } from './PlazaAvatar';
 import { ProfileFlag } from '@/components/shared/ProfileFlag';
 import { CharacterMaker } from './CharacterMaker';
+import { CharacterPortrait } from './CharacterView';
 import { PlazaChat, PlazaRoster, statusText } from './PlazaChat';
 import { CampusLessonPanel, useCampusLessons, type LessonTab, type TimedLesson } from './CampusLessonPanel';
+import { ClassroomEntry, LessonCallout, SheetDialog } from './CampusLessonCall';
 import { CampusMapList } from './CampusMapList';
 import { PlazaBell } from './PlazaBell';
 import { usePlazaRoom } from './usePlazaRoom';
@@ -33,7 +36,7 @@ import type { PlazaController } from './plaza-controller';
 import styles from './Plaza.module.css';
 import hud from './CampusHud.module.css';
 
-const sheetTitles = { maps: '지도 목록', lessons: '수업 목록', people: '접속 학생 목록', entry: '교실 입장', avatar: '내 아바타', help: '산책하는 법', chat: '광장 채팅', menu: '캠퍼스 메뉴', windows: '창 설정' } as const;
+const sheetTitles = { maps: '지도 목록', lessons: '수업 목록', people: '접속 학생 목록', entry: '교실 입장', avatar: '내 아바타', emotes: '한국어 표현', help: '산책하는 법', chat: '광장 채팅', menu: '캠퍼스 메뉴', windows: '창 설정' } as const;
 type Sheet = keyof typeof sheetTitles | null;
 // On a wide screen these three live in the floating docks instead of a sheet.
 const docked: Sheet[] = ['maps', 'lessons', 'chat'];
@@ -76,22 +79,6 @@ function MapTool({ label, disabled, onActivate, children }: { label: string; dis
       if (!handled.current || event.detail === 0) onActivate();
       handled.current = false;
     }}>{children}</button></UiCopy>;
-}
-
-function SheetDialog({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current!;
-    dialog.showModal();
-    return () => { dialog.close(); };
-  }, []);
-  return <UiCopy><dialog ref={ref} className={styles.dialog} data-sheet={title} aria-label={title}
-    onCancel={event => { event.preventDefault(); onClose(); }} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
-    <div className={styles.dialogInner}>
-      <div className={styles.dialogHead}><h2>{title}</h2><button className={styles.iconButton} onClick={onClose} aria-label="닫기 · Close"><X size={19} /></button></div>
-      {children}
-    </div>
-  </dialog></UiCopy>;
 }
 
 /** Doors that lead to another map. The classroom has no map yet and is handled on its own. */
@@ -143,6 +130,18 @@ export function Plaza({ student, hosted, home, fitting, wardrobe = false, greet 
     window.addEventListener('campus-chat', onChat);
     return () => window.removeEventListener('campus-chat', onChat);
   }, [narrow]);
+  // Links that do not fit the menu bar are left out whole, and the menu button appears so they can still be reached.
+  const menuBar = useRef<HTMLElement>(null);
+  const [menuClipped, setMenuClipped] = useState(false);
+  useEffect(() => {
+    const bar = menuBar.current;
+    if (!bar) return;
+    const check = () => { const links = [...bar.children] as HTMLElement[]; setMenuClipped(links.some(link => link.offsetTop > links[0].offsetTop)); };
+    check();
+    const watch = new ResizeObserver(check);
+    watch.observe(bar);
+    return () => watch.disconnect();
+  }, [lang, hudFolded, narrow]);
   function toggleHud() {
     setHudFolded(value => { try { localStorage.setItem('gossaem-campus-hud', value ? 'open' : 'folded'); } catch {} return !value; });
   }
@@ -155,7 +154,6 @@ export function Plaza({ student, hosted, home, fitting, wardrobe = false, greet 
   const [lessonTab, setLessonTab] = useState<LessonTab>('mine');
   const [fullStudent, setFullStudent] = useState(false);
   const [entry, setEntry] = useState<TimedLesson | null>(null);
-  const [copied, setCopied] = useState(false);
   const [dismissed, setDismissed] = useState('');
   const [leaving, setLeaving] = useState(false);
   const speechTimer = useRef<ReturnType<typeof setTimeout>>(), hintTimer = useRef<ReturnType<typeof setTimeout>>();
@@ -268,11 +266,7 @@ export function Plaza({ student, hosted, home, fitting, wardrobe = false, greet 
   }
   function enter(lesson: TimedLesson) {
     setEntry(lesson);
-    setCopied(false);
     openSheet('entry');
-  }
-  async function copyLink() {
-    try { await navigator.clipboard.writeText(CLASSROOM_LINK); setCopied(true); } catch { setCopied(false); }
   }
   async function signOut() {
     if (leaving) return;
@@ -288,6 +282,17 @@ export function Plaza({ student, hosted, home, fitting, wardrobe = false, greet 
     clearTimeout(speechTimer.current);
     setGreeting(motion === 'wave' ? '안녕하세요!' : '');
     if (motion === 'wave') speechTimer.current = setTimeout(() => setGreeting(''), 1700);
+  }
+  // A Korean expression: the character moves, the words show above it at once and go to everyone in the plaza,
+  // and a note tells the student how it sounds and when it is used.
+  function express(emote: PlazaEmote) {
+    setSheet(null);
+    if (emote.motion) controller.current?.perform(emote.motion);
+    clearTimeout(speechTimer.current);
+    setGreeting(emote.text);
+    speechTimer.current = setTimeout(() => setGreeting(''), 2400);
+    void room.send(emote.text).catch(() => false);
+    showToast(emote.text + ' · ' + emote.say + ' · ' + translateUi(emote.use, lang));
   }
   function toggleSit() {
     clearTimeout(speechTimer.current);
@@ -308,7 +313,7 @@ export function Plaza({ student, hosted, home, fitting, wardrobe = false, greet 
   const chat = <PlazaChat self={student.id} members={room.members} messages={room.messages} status={room.status} send={room.send}
     soundEnabled={sound.enabled} onToggleSound={sound.toggle} />;
 
-  return <UiCopy><div ref={app} className={'school-v2 ' + styles.app} data-campus-plaza="" data-names={showNames ? 'shown' : 'hidden'} data-hud={hudFolded ? 'folded' : 'open'}
+  return <UiCopy><div ref={app} className={'school-v2 ' + styles.app} data-campus-plaza="" data-names={showNames ? 'shown' : 'hidden'} data-hud={hudFolded ? 'folded' : 'open'} data-menu={menuClipped ? 'clipped' : undefined}
     data-tuck-left={tucked.left || undefined} data-tuck-right={tucked.right || undefined} data-window-size={windows.size} data-autofade={windows.autoFade || undefined} data-glass={windows.alpha < 100 || undefined} style={{ '--hud-alpha': windows.alpha / 100 } as CSSProperties}>
     <section className={styles.mapCard} aria-label="광장 지도">
       <PlazaStage controller={controller} look={look} character={character} name={name} displayFlag={displayFlag} fitting={fitting} peers={peers} onPose={onPose}
@@ -334,13 +339,14 @@ export function Plaza({ student, hosted, home, fitting, wardrobe = false, greet 
       <div className={styles.brandGroup}><SchoolBrand href="/student/campus/plaza" />
         <span className={styles.heading}><Compass size={17} aria-hidden /><h1>{t('Campus Plaza', '캠퍼스 광장')}</h1></span>
         <span className={styles.liveStatus} data-connection={room.status} data-roster-count={room.members.length} aria-label={connectionLabel + ' · ' + memberCount}><i />{connectionLabel}</span></div>
-      <nav className={styles.menuBar} aria-label={t('School menu', '학교 메뉴')}>{menu.map(([href, label]) => <Link key={href} href={href} prefetch={false}>{label}</Link>)}</nav>
+      <button type="button" className={styles.iconButton + ' ' + styles.hudToggle} onClick={toggleHud} aria-pressed={hudFolded} data-fold-hud=""
+        aria-label={hudFolded ? t('Show menus', '메뉴 펼치기') : t('Fold menus', '메뉴 접기')} title={hudFolded ? t('Show menus', '메뉴 펼치기') : t('Fold menus', '메뉴 접기')}>
+        {hudFolded ? <PanelBottomOpen size={19} aria-hidden /> : <PanelBottomClose size={19} aria-hidden />}<span>{hudFolded ? t('Show menus', '메뉴 펼치기') : t('Fold menus', '메뉴 접기')}</span></button>
+      <nav ref={menuBar} className={styles.menuBar} aria-label={t('School menu', '학교 메뉴')}>{menu.map(([href, label]) => <Link key={href} href={href} prefetch={false}>{label}</Link>)}</nav>
       <div className={styles.headerTools}>
         <button className={styles.avatarButton} onClick={() => openSheet('avatar')} aria-label={t('My avatar', '내 아바타')}>
-          <span className={styles.avatarThumb}><AvatarPortrait look={look} /></span>
+          <span className={styles.avatarThumb}>{character ? <CharacterPortrait look={character} view="face" /> : <AvatarPortrait look={look} />}</span>
           <span className={styles.who}><strong><span translate="no">{name}</span><ProfileFlag flag={displayFlag} /></strong><small data-student-tier={fullStudent ? 'full' : 'prospective'}>{tier}</small></span></button>
-        <button type="button" className={styles.iconButton + ' ' + styles.hudToggle} onClick={toggleHud} aria-pressed={hudFolded} data-fold-hud=""
-          aria-label={hudFolded ? t('Show menus', '메뉴 펼치기') : t('Fold menus', '메뉴 접기')} title={hudFolded ? t('Show menus', '메뉴 펼치기') : t('Fold menus', '메뉴 접기')}>{hudFolded ? <PanelBottomOpen size={19} /> : <PanelBottomClose size={19} />}</button>
         <PlazaBell className={styles.iconButton} />
         <button type="button" className={styles.iconButton} onClick={() => openSheet('windows')} data-open-windows="" aria-label={t('Window settings', '창 설정')} title={t('Window settings', '창 설정')}><SlidersHorizontal size={18} /></button>
         <button className={styles.iconButton} onClick={() => openSheet('help')} aria-label="조작 도움말 · Controls"><CircleHelp size={19} /></button>
@@ -349,12 +355,7 @@ export function Plaza({ student, hosted, home, fitting, wardrobe = false, greet 
       </div>
     </header>
 
-    {calling && <div className={styles.calloutLayer}><div className={hud.callout} role="status" data-lesson-callout="">
-      <BellRing size={20} aria-hidden />
-      <span><b translate="no">{calling.title}</b><small>{calling.phase === 'live' ? t('Your lesson is in progress.', '수업이 진행 중이에요.') : t('Your lesson is about to start.', '곧 수업이 시작돼요.')}</small></span>
-      <button type="button" className={hud.primary} onClick={() => enter(calling)}><DoorOpen size={15} aria-hidden />{t('Enter', '입장하기')}</button>
-      <button type="button" className={styles.calloutClose} onClick={() => setDismissed(calling.enrollmentId)} aria-label={t('Dismiss', '알림 닫기')}><X size={16} /></button>
-    </div></div>}
+    {calling && <LessonCallout lesson={calling} onEnter={() => enter(calling)} onDismiss={() => setDismissed(calling.enrollmentId)} />}
 
     {!narrow && <aside className={styles.leftDock} data-dock="left" aria-label={t('Maps and chat', '지도와 대화')}>
       <div className={hud.panel + ' ' + styles.mapsPanel} data-open={mapsOpen}>
@@ -386,6 +387,7 @@ export function Plaza({ student, hosted, home, fitting, wardrobe = false, greet 
         <button className={styles.waveButton} data-motion-action="wave" aria-label="인사하기 · 손 흔들기" title="손 흔들어 인사하기" onClick={() => perform('wave')}><Hand size={19} />손 흔들기</button>
         <button className={styles.actionButton} data-motion-action="bow" onClick={() => perform('bow')}><Heart size={18} />목례하기</button>
         <button className={styles.actionButton} data-motion-action="dance" onClick={() => perform('dance')}><Music2 size={19} />춤추기</button>
+        <button type="button" className={styles.actionButton} data-open-emotes="" aria-label="한국어 표현 고르기" onClick={() => openSheet('emotes')}><Smile size={19} />표현</button>
         <button type="button" className={styles.actionButton} data-motion-action="sit" aria-pressed={seated} title={seated ? 'Stand up' : 'Sit down'}
           onClick={toggleSit}><Armchair size={18} />{seated ? '일어서기' : '앉기'}</button>
         <button className={styles.actionButton + ' ' + styles.outfitShortcut} onClick={() => openSheet('avatar')}><Shirt size={19} />아바타 꾸미기</button>
@@ -419,14 +421,11 @@ export function Plaza({ student, hosted, home, fitting, wardrobe = false, greet 
       </div>}
       {sheet === 'people' && roster}
       {sheet === 'chat' && <div className={styles.chatSheet}>{roster}{chat}</div>}
-      {sheet === 'entry' && entry && <div className={hud.entry} data-classroom-entry="">
-        <p><b translate="no">{entry.title}</b>{entry.teacherName && <> · <span translate="no">{entry.teacherName}</span></>}</p>
-        <p>{t('Open the classroom link below to join your lesson. This is a temporary shared classroom.', '아래 교실 링크를 열어 수업에 참여하세요. 지금은 임시 공용 교실로 연결돼요.')}</p>
-        <a className={hud.entryLink} href={CLASSROOM_LINK} target="_blank" rel="noopener noreferrer" translate="no">{CLASSROOM_LINK}</a>
-        <div className={hud.entryActions}>
-          <a className={hud.primary} href={CLASSROOM_LINK} target="_blank" rel="noopener noreferrer"><ExternalLink size={15} aria-hidden />{t('Open classroom', '교실 열기')}</a>
-          <button type="button" className={hud.ghost} onClick={() => void copyLink()}><Copy size={15} aria-hidden />{copied ? t('Copied', '복사했어요') : t('Copy link', '링크 복사')}</button>
-        </div>
+      {sheet === 'entry' && entry && <ClassroomEntry lesson={entry} />}
+      {sheet === 'emotes' && <div className={styles.emotes}>
+        <p>누르면 캐릭터가 광장에서 이 말을 해요.</p>
+        <div>{plazaEmotes.map(emote => <button key={emote.text} type="button" data-emote={emote.say} onClick={() => express(emote)}>
+          <b lang="ko" translate="no">{emote.text}</b><i lang="ko-Latn">{emote.say}</i><small>{emote.use}</small></button>)}</div>
       </div>}
       {sheet === 'help' && <div className={styles.instructions}>
         <p><Footprints /><span><b>바닥을 한 번 누르세요</b><small>Click or tap the lawn. Your student walks around obstacles.</small></span></p>

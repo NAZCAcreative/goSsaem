@@ -11,6 +11,8 @@ import { createCrowd } from '@/lib/campus/gate-crowd';
 import { modelLook, type AvatarLook, type PlazaPose } from '@/lib/campus/plaza-avatar';
 import { ROOM_INFO, roomDoorRoute, roomDoorStudentOnly, roomPlan, roomScene, type RoomDoorId, type RoomId } from '@/lib/campus/room-maps';
 import type { SchoolStudent } from '@/lib/school-identity';
+import { ClassroomEntry, LessonCallout, SheetDialog } from './CampusLessonCall';
+import { useCampusLessons, type TimedLesson } from './CampusLessonPanel';
 import { CampusMinimap } from './CampusMinimap';
 import { useStudentCharacter } from './AvatarSettingsCard';
 import type { PlazaController } from './plaza-controller';
@@ -38,6 +40,10 @@ export function RoomScene({ room, student, look, full = false, from }: { room: R
   const [poses, setPoses] = useState<PlazaPose[]>(() => plan.spots.map(spot => ({ ...spot, facing: 'front' as const, motion: 'idle' as const })));
   const [speaking, setSpeaking] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  // A booked lesson calls the student from any map, not only the plaza.
+  const mine = useCampusLessons(student.id);
+  const [dismissed, setDismissed] = useState(''), [entry, setEntry] = useState<TimedLesson | null>(null);
+  const calling = mine.ready && mine.ready.enrollmentId !== dismissed ? mine.ready : null;
   const [hint, setHint] = useState<'blocked' | 'soon' | 'student' | null>(null);
   const hintTimer = useRef<number | undefined>(undefined);
   // Locked: doors that lead nowhere yet, and the classroom until you are a full student.
@@ -121,6 +127,8 @@ export function RoomScene({ room, student, look, full = false, from }: { room: R
       <button type="button" className={plaza.iconButton} onClick={() => setMenuOpen(value => !value)} aria-expanded={menuOpen} data-open-menu="" aria-label={t('Campus menu', '캠퍼스 메뉴')} title={t('Campus menu', '캠퍼스 메뉴')}><Menu size={19} /></button>
       <button type="button" className={world.back} onClick={() => controller.current?.walkTo(exit)} data-room-exit=""><DoorOpen size={17} aria-hidden />{t(exit.en, exit.ko)}</button>
     </header>
+    {calling && <LessonCallout lesson={calling} onEnter={() => { controller.current?.suspend(); setEntry(calling); }} onDismiss={() => setDismissed(calling.enrollmentId)} />}
+    {entry && <SheetDialog title="교실 입장" onClose={() => setEntry(null)}><ClassroomEntry lesson={entry} /></SheetDialog>}
     {menuOpen && <nav className={hud.panel + ' ' + world.roomMenu} data-room-menu="" aria-label={t('Campus menu', '캠퍼스 메뉴')}>
       {CAMPUS_MENU.map(item => <Link key={item.key} href={item.href} prefetch={false}>{t(item.en, item.ko)}</Link>)}
     </nav>}

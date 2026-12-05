@@ -22,8 +22,11 @@ export function enterTeacherDashboard(): void {
   window.location.replace('/teacher/home');
 }
 
+/** Shown when a teacher account tries the student entrance. */
+export const TEACHER_AT_STUDENT_ENTRY = '쌤 계정으로 가입된 이메일입니다. 학생 화면은 학생 계정으로만 들어갈 수 있어요. 쌤은 쌤 로그인을 이용해주세요.';
+
 export function loginAuthNext(value: string | null, role: string, entryRole?: string | null): string {
-  if (entryRole === 'student' && role === 'teacher') return '/login?role=student&next=%2Fstudent%2Fhome&error=student_account_required';
+  if (entryRole === 'student' && role === 'teacher') return '/login?role=student&next=%2Fstudent&error=student_account_required';
   if (entryRole === 'teacher' && role !== 'teacher') return teacherLoginNext(value, true);
   if (role === 'teacher') {
     const next = safeAuthNext(value);

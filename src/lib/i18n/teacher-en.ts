@@ -327,6 +327,7 @@ const teacherEnglish: Record<string, string> = {
   "예정": "Scheduled",
   "명": "people",
   "출석 관리": "Manage attendance",
+  "이미 정산된 수업은 출석과 결석을 서로 바꿀 수 없습니다. 고객센터에 문의해주세요.": "A settled class cannot be switched between attended and absent. Please contact support.",
   "수업 상세": "Class details",
   "오늘 예정된 수업이 없습니다": "No classes scheduled today",
   "다음 수업을 준비하거나 학생 노트를 정리해보세요.": "Prepare for your next class or update your student notes.",

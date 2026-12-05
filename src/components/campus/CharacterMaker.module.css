@@ -10,6 +10,8 @@
 .studio { height: clamp(300px, 52dvh, 480px);
   background: radial-gradient(ellipse at 50% 86%, #c3d3b3 0, transparent 46%), linear-gradient(160deg, #e9f0dc 0%, #dbe8cf 60%, #c6d9bd 100%); }
 .motions { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; border-top: 1px solid #d4decd; background: #fffdf6; }
+.compare { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-top: 1px solid #d4decd; background: #f4f7ee; color: #28543e; font-size: .85rem; font-weight: 700; text-decoration: none; }
+.compare:hover, .compare:focus-visible { text-decoration: underline; }
 
 .parts { min-width: 0; border: 1px solid #d4decd; border-radius: 18px; background: #fffdf6; overflow: hidden; }
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; border-bottom: 1px solid #d4decd; background: #f1f5eb; }

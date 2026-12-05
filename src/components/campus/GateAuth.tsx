@@ -10,7 +10,7 @@ import { showToast } from '@/components/shared/Toast';
 import { englishAuthError } from '@/components/school/AuthPanel';
 import { LocalStudentEntry } from '@/components/school/LocalStudentEntry';
 import { useSchoolLanguage } from '@/components/school/SchoolUI';
-import { loginAuthNext } from '@/lib/auth-redirect';
+import { loginAuthNext, TEACHER_AT_STUDENT_ENTRY } from '@/lib/auth-redirect';
 import { isCountryCode } from '@/lib/profile-flag';
 import { useAuthStore } from '@/stores/auth-store';
 import styles from './Gate.module.css';
@@ -22,6 +22,7 @@ export function GateAuth({ mode, next, onMode, onClose }: { mode: GateAuthMode; 
   const { lang, t } = useSchoolLanguage();
   const login = useAuthStore(state => state.login);
   const register = useAuthStore(state => state.register);
+  const logout = useAuthStore(state => state.logout);
   const busy = useAuthStore(state => state.isLoading);
   const [name, setName] = useState(''), [country, setCountry] = useState('');
   const [email, setEmail] = useState(''), [password, setPassword] = useState('');
@@ -50,7 +51,13 @@ export function GateAuth({ mode, next, onMode, onClose }: { mode: GateAuthMode; 
     try {
       if (!signup) {
         if (!email.trim() || !password) return setError('이메일과 비밀번호를 입력해주세요.');
-        enter((await login(email, password)).role);
+        const { role } = await login(email, password);
+        if (role === 'teacher') {
+          // A teacher account is refused here with a message, not sent to another login page.
+          await logout().catch(() => {});
+          return setError(TEACHER_AT_STUDENT_ENTRY);
+        }
+        enter(role);
         return;
       }
       if (!name.trim() || !email.trim() || password.length < 8) return setError('이름, 이메일을 입력하고 비밀번호는 8자 이상으로 설정해주세요.');

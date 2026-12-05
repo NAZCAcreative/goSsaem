@@ -6,7 +6,7 @@ import { BellRing, CalendarClock, DoorOpen, GraduationCap, RefreshCw, Star } fro
 import { useSchoolLanguage } from '@/components/school/SchoolUI';
 import { canEnterLesson, lessonPhase, minutesUntil, ENTRY_LEAD_MINUTES, type LessonPhase } from '@/lib/campus/classroom';
 import { listMyCampusLessons, type CampusLesson } from '@/lib/queries/campusLessons';
-import { getLessonCatalog, lessonBookingHref, lessonPrice, lessonTime, matchingSession, readCatalogFilters, type CatalogLesson } from '@/lib/queries/lessonCatalog';
+import { getLessonCatalog, lessonBookingHref, lessonPrice, matchingSession, readCatalogFilters, type CatalogLesson } from '@/lib/queries/lessonCatalog';
 import { listFeaturedTeachers, type TeacherCard } from '@/lib/queries/teachers';
 import { formatLessonTime } from '@/lib/time';
 import { useTimeZone } from '@/lib/use-time-zone';
@@ -30,7 +30,9 @@ export function useCampusLessons(studentId: string) {
       .finally(() => { if (active) setLoading(false); });
     void load();
     const refresh = setInterval(load, 120000);
-    return () => { active = false; clearInterval(refresh); };
+    // Coming back from booking in another tab or window shows the new lesson at once.
+    window.addEventListener('focus', load);
+    return () => { active = false; clearInterval(refresh); window.removeEventListener('focus', load); };
   }, [studentId, revision]);
   useEffect(() => {
     const clock = setInterval(() => setNow(Date.now()), 20000);
@@ -119,7 +121,7 @@ export function CampusLessonPanel({ tab, onTab, mine, onEnter }: {
             const session = matchingSession(lesson);
             return <article key={lesson.id} className={styles.card} data-open-lesson={lesson.id}>
               <h4><Link href={'/lessons/' + lesson.id} translate="no">{lesson.title}</Link></h4>
-              <p>{session ? lessonTime(session.start) : t('Schedule on request', '일정 협의')} · {lesson.price === 0 ? t('Free', '무료') : lessonPrice(lesson)}</p>
+              <p>{session ? formatLessonTime(session.start, zone) : t('Schedule on request', '일정 협의')} · {lesson.price === 0 ? t('Free', '무료') : lessonPrice(lesson)}</p>
               <div className={styles.cardFoot}>
                 <span translate="no">{lesson.teacher_name}</span>
                 <Link className={styles.primary} href={session ? lessonBookingHref(lesson, session) : '/lessons/' + lesson.id}>

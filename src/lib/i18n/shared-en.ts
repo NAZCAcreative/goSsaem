@@ -311,7 +311,7 @@ const messages: Record<string, string> = {
   "에 확인해주세요.": ".",
   "Google 로그인이 취소되었습니다. 다시 시도해주세요.": "Google sign-in was canceled. Please try again.",
   "학생 계정으로 가입된 이메일입니다. 쌤 계정으로 로그인해주세요. 쌤 계정이 없다면 다른 이메일로 쌤 회원가입을 진행해주세요.": "This email belongs to a student account. Sign in with your teacher account, or use another email to create one.",
-  "학생 전용 화면입니다. 쌤 계정으로 계속하려면 쌤 로그인 버튼을 선택해주세요.": "This page is for students. Select teacher sign-in to continue with a teacher account.",
+  "쌤 계정으로 가입된 이메일입니다. 학생 화면은 학생 계정으로만 들어갈 수 있어요. 쌤은 쌤 로그인을 이용해주세요.": "This email is registered as a teacher account. The student campus is for student accounts only. Use teacher sign in instead.",
   "로그인을 완료하지 못했습니다. 다시 시도해주세요.": "Sign-in couldn’t be completed. Please try again.",
   "이메일과 비밀번호를 입력해주세요.": "Enter your email and password.",
   "로그인에 실패했습니다.": "Sign-in failed.",

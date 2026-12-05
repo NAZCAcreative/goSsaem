@@ -10,7 +10,7 @@ type Connection = {
   id: string; session: string; sequence: number; seen: number;
   emit: (event: PlazaEvent) => void; close: () => void;
 };
-type Member = { player: PlazaMember; profileUpdatedAt: string; avatarUpdatedAt: string; connections: Map<string, Connection> };
+type Member = { player: PlazaMember; profileUpdatedAt: string; avatarUpdatedAt: string; movedAt: number; connections: Map<string, Connection> };
 const entrySpots = [SPAWN, FITTING_SPOT, { x: 1010, y: 820 }, { x: 420, y: 700 }, { x: 770, y: 930 }];
 
 function validPose(value: unknown): value is PlazaPose {
@@ -69,7 +69,7 @@ export async function openPlazaRoom(db: Awaited<ReturnType<typeof openPlazaDatab
       if (!member) {
         const player: PlazaMember = { ...availableStart(), facing: 'front', motion: 'idle', id: student.id,
           name: student.name, displayFlag: student.displayFlag, look };
-        member = { player, profileUpdatedAt: student.updatedAt, avatarUpdatedAt: equipped?.updatedAt ?? '', connections: new Map() };
+        member = { player, profileUpdatedAt: student.updatedAt, avatarUpdatedAt: equipped?.updatedAt ?? '', movedAt: Date.now(), connections: new Map() };
         members.set(student.id, member);
       } else {
         syncProfile(student);
@@ -104,8 +104,10 @@ export async function openPlazaRoom(db: Awaited<ReturnType<typeof openPlazaDatab
           const { sequence, pose } = body;
           if (typeof sequence !== 'number' || !Number.isSafeInteger(sequence) || !validPose(pose)) return { status: 400 };
           if (sequence <= connection.sequence) return { status: 200 };
-          connection.sequence = sequence;
           const { x, y, facing, motion } = pose;
+          // A walk takes time: refuse a pose further than twice walking speed allows (matches campus_plaza in the database).
+          if (Math.hypot(member.player.x - x, member.player.y - y) > 160 + .48 * (Date.now() - member.movedAt)) return { status: 400 };
+          connection.sequence = sequence; member.movedAt = Date.now();
           member.player = { ...member.player, x, y, facing, motion };
           present({ kind: 'member', member: member.player });
           return { status: 200 };

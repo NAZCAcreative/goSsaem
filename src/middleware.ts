@@ -15,6 +15,8 @@ function isPublicPath(pathname: string): boolean {
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
   const pathname = request.nextUrl.pathname;
+  // The standalone avatar comparison and the three original modules it imports are public preview assets.
+  if (/^\/dev\/avatar-(gpt|gpt2|gpt3|claude2|best)\//.test(pathname) || /^\/dev\/clay-proto\/(clay3d|three\.module|BufferGeometryUtils)\.js$/.test(pathname)) return response;
   const studentWorkspace = pathname === '/student/dashboard' || pathname === '/student/campus/plaza';
   if (isSchoolWorkspacePath(pathname)) {
     // Return the actual HTTP status before App Router can stream a 200 shell.

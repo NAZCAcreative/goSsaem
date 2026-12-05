@@ -18,8 +18,7 @@ export function modelLook(kit: Kit, look: CharacterLook): ModelLook {
 }
 
 /** Where the camera looks, how much it shows and from how high. `map` is one fixed frame for every character, so sizes compare on the campus. */
-function framing(look: CharacterLook, view: CharacterView) {
-  const tall = look.body === 'idol', head = tall ? 2.66 : 1.9;
+function framing(tall: boolean, head: number, view: CharacterView) {
   if (view === 'map') return { y: 1.92, half: 1.98, pitch: 22 };
   if (view === 'face') return { y: head - .02, half: tall ? .6 : .78, pitch: 4 };
   if (view === 'bust') return { y: head + .12, half: tall ? .98 : 1.2, pitch: 6 };
@@ -69,7 +68,7 @@ export function createCharacterStage(kit: Kit, canvas: HTMLCanvasElement, ground
     show(look, view) {
       release();
       character = kit.makeCharacter(modelLook(kit, look));
-      scene.add(character); frame = framing(look, view); aim();
+      scene.add(character); frame = framing(look.body === 'idol', character.userData.head, view); aim();
       return character;
     },
     resize(width, height) { size = { width, height }; renderer.setSize(width, height, false); aim(); },
@@ -78,7 +77,7 @@ export function createCharacterStage(kit: Kit, canvas: HTMLCanvasElement, ground
     make(look) { const made = kit.makeCharacter(modelLook(kit, look)); (made.userData as { tall?: boolean }).tall = look.body === 'idol'; return made; },
     draw(made, view) {
       release();
-      const next = framing({ body: (made.userData as { tall?: boolean }).tall ? 'idol' : 'cute' } as CharacterLook, view);
+      const next = framing(Boolean((made.userData as { tall?: boolean }).tall), made.userData.head, view);
       if (next.y !== frame.y || next.half !== frame.half || next.pitch !== frame.pitch) { frame = next; aim(); }
       scene.add(made); renderer.render(scene, camera); scene.remove(made);
     },

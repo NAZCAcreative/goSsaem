@@ -8,6 +8,7 @@
     "prebuild": "node scripts/patch-next-router.cjs",
     "dev": "next dev -p 3005",
     "dev:campus-local": "node scripts/dev-campus-local.cjs",
+    "avatar:compare": "node scripts/serve-public.cjs 3006 /dev/avatar-gpt/index.html",
     "build": "node scripts/patch-next-router.cjs && next build && node scripts/verify-router-build.cjs",
     "start": "next start",
     "lint": "eslint src --ext .ts,.tsx --max-warnings=0",

@@ -66,14 +66,14 @@ async function mount(page, enabled, mockAvailable = false) {
       assert.deepEqual(JSON.parse(calls.find(call => call.url === '/api/payments/prepare').body), { enrollmentId: 'fixture-enrollment', couponId: null });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       await mount(page, false, true);
-      await page.getByRole('status').filter({ hasText: '관리자 전용 모의 결제' }).waitFor();
-      await page.getByRole('button', { name: '모의 결제로 예약 확정 (관리자)' }).click();
+      await page.getByRole('status').filter({ hasText: '테스트 임시 결제' }).waitFor();
+      await page.getByRole('button', { name: '테스트 결제로 예약 확정' }).click();
       await page.waitForFunction(() => window.paymentCalls.some(call => call.navigation === '/student/confirmation?enrollment=fixture-enrollment'));
       const mockCalls = await page.evaluate(() => window.paymentCalls);
       assert.equal(mockCalls.some(call => call.sdk), false);
       assert.deepEqual(JSON.parse(mockCalls.find(call => call.url === '/api/payments/mock').body), { enrollmentId: 'fixture-enrollment', couponId: null });
     }
     assert.deepEqual(errors, []);
-    console.log('Sandbox checkout at 390/1440px: setup gating, SDK adapter and keyless admin simulation through confirmation passed. External calls were mocked.');
+    console.log('Sandbox checkout at 390/1440px: setup gating, SDK adapter and keyless test payment through confirmation passed. External calls were mocked.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

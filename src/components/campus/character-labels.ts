@@ -3,8 +3,8 @@ type Say = (english: string, korean: string) => string;
 
 export function characterLabels(t: Say): Record<string, Record<string, string>> {
   return {
-    body: { cute: t('Cute', '귀여움'), idol: t('Tall', '길쭉함') },
-    gender: { f: t('Girl', '여자'), m: t('Boy', '남자') },
+    // A build is a height and a frame together; the slim frame is the finer, longer one.
+    body: { 'cute/m': t('Cute', '귀여움'), 'cute/f': t('Cute slim', '귀여움 슬림'), 'idol/m': t('Tall', '길쭉함'), 'idol/f': t('Tall slim', '길쭉함 슬림') },
     face: { round: t('Round', '둥근'), peach: t('Chubby', '볼살'), soft: t('Soft', '부드러운'), oval: t('Oval', '계란형'), heart: t('Heart', '하트형'), square: t('Square', '각진'),
       slim: t('Slim', '갸름한'), egg: t('Egg', '달걀형'), long: t('Long', '긴 얼굴'), diamond: t('Diamond', '다이아몬드'), vline: t('V-line', '브이라인'), tallRound: t('Tall round', '길쭉 둥근') },
     hair: { bob: t('Bob', '단발'), wave: t('Wavy', '웨이브'), long: t('Long', '긴 머리'), bowl: t('Bowl cut', '바가지'), short: t('Short', '짧은 머리'), curls: t('Curls', '곱슬'),

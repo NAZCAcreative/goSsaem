@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f4ee">
+  <title>아바타 비교 스튜디오 · 고쌤</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./studio.css">
+  <script type="importmap">{ "imports": { "three": "../clay-proto/three.module.js" } }</script>
+</head>
+<body>
+  <main>
+    <header class="masthead">
+      <div>
+        <span class="brand" lang="en"><span class="brand-mark" aria-hidden="true"></span>goSsaem</span>
+        <h1>아바타 비교 스튜디오</h1>
+      </div>
+      <div class="switcher mode-switch" role="group" aria-label="버전 보기">
+        <button type="button" data-mode="latest" aria-pressed="true">최신 버전 비교</button>
+        <button type="button" data-mode="merged" aria-pressed="false">합본 · GPT</button>
+        <button type="button" data-mode="merged-claude" aria-pressed="false">합본 · Claude</button>
+        <button type="button" data-mode="gpt-history" aria-pressed="false">GPT 전후 비교</button>
+        <button type="button" data-mode="compare" aria-pressed="false">전체 보기</button>
+      </div>
+    </header>
+    <div class="archive-modes" role="group" aria-label="이전 비교" hidden>
+      <span>이전 비교</span>
+      <button type="button" data-mode="gpt1-gpt2" aria-pressed="false">GPT 1 · GPT 2</button>
+      <button type="button" data-mode="claude2-gpt2" aria-pressed="false">Claude 최신 · GPT 2</button>
+    </div>
+    <section id="stage" data-mode="latest" aria-label="아바타 미리보기" aria-busy="true">
+      <figure data-pane="claude" hidden>
+        <figcaption><span class="version-dot" aria-hidden="true"></span>Claude 원본<button type="button" data-mode="claude" aria-label="Claude 원본만 보기">단독<span> 보기</span></button></figcaption>
+        <div class="viewport" tabindex="0" role="group" aria-label="Claude 원본, 좌우 방향키로 회전"></div>
+      </figure>
+      <figure data-pane="gpt" hidden>
+        <figcaption><span class="version-dot" aria-hidden="true"></span>GPT 1<button type="button" data-mode="gpt" aria-label="GPT 1만 보기">단독<span> 보기</span></button></figcaption>
+        <div class="viewport" tabindex="0" role="group" aria-label="GPT 1, 좌우 방향키로 회전"></div>
+      </figure>
+      <figure data-pane="claude2">
+        <figcaption><span class="version-dot" aria-hidden="true"></span>Claude 최신<button type="button" data-mode="claude2" aria-label="Claude 최신만 보기">단독<span> 보기</span></button></figcaption>
+        <div class="viewport" tabindex="0" role="group" aria-label="Claude 최신, 좌우 방향키로 회전"></div>
+      </figure>
+      <figure data-pane="gpt2" hidden>
+        <figcaption><span class="version-dot" aria-hidden="true"></span>GPT 2<button type="button" data-mode="gpt2" aria-label="GPT 2만 보기">단독<span> 보기</span></button></figcaption>
+        <div class="viewport" tabindex="0" role="group" aria-label="GPT 2, 좌우 방향키로 회전"></div>
+      </figure>
+      <figure data-pane="gpt3">
+        <figcaption><span class="version-dot" aria-hidden="true"></span>GPT 최종<button type="button" data-mode="gpt3" aria-label="GPT 최종판만 보기">단독<span> 보기</span></button></figcaption>
+        <div class="viewport" tabindex="0" role="group" aria-label="GPT 최종판, 좌우 방향키로 회전"></div>
+      </figure>
+      <figure data-pane="best" hidden>
+        <figcaption><span class="version-dot" aria-hidden="true"></span>합본<button type="button" data-mode="best" aria-label="합본만 보기">단독<span> 보기</span></button></figcaption>
+        <div class="viewport" tabindex="0" role="group" aria-label="합본, 좌우 방향키로 회전"></div>
+      </figure>
+      <canvas id="stage-canvas" aria-hidden="true"></canvas>
+      <p id="render-status" role="status">아바타를 불러오는 중…</p>
+    </section>
+    <div class="view-tools">
+      <p class="drag-tip"><span aria-hidden="true">↔</span> 끌어서 회전</p>
+      <div class="camera-tools">
+        <div class="switcher" role="group" aria-label="미리보기 구도">
+          <button type="button" data-frame="full" aria-pressed="true">전신</button>
+          <button type="button" data-frame="face" aria-pressed="false">얼굴</button>
+          <button type="button" data-frame="map" aria-pressed="false">광장</button>
+        </div>
+        <div class="angles" role="group" aria-label="카메라 각도">
+          <button type="button" data-turn="left" aria-label="왼쪽으로 회전">←</button>
+          <button type="button" data-turn="front" aria-pressed="true">앞면</button>
+          <button type="button" data-turn="three-quarter" aria-pressed="false" aria-label="사선 45도">¾ 사선</button>
+          <button type="button" data-turn="back" aria-pressed="false">뒷면</button>
+          <button type="button" data-turn="right" aria-label="오른쪽으로 회전">→</button>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <section class="outfits" aria-labelledby="outfits-title">
+        <h2 id="outfits-title">코디</h2>
+        <div class="preset-list" role="group" aria-label="코디 선택">
+          <button type="button" data-preset="hanbok" aria-pressed="true"><i class="swatch" aria-hidden="true"></i>기본 한복</button>
+          <button type="button" data-preset="modernHanbok" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>생활한복</button>
+          <button type="button" data-preset="varsity" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>바시티 재킷</button>
+          <button type="button" data-preset="backpack" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>긴 머리와 백팩</button>
+          <button type="button" data-preset="leather" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>레더 룩</button>
+          <button type="button" data-preset="custom" aria-pressed="false" hidden><i class="swatch" aria-hidden="true"></i>내 코디</button>
+        </div>
+      </section>
+      <section class="motions" aria-labelledby="motions-title">
+        <h2 id="motions-title">동작</h2>
+        <div class="motion-tools">
+          <div class="pose-list" role="group" aria-label="동작 선택">
+            <button type="button" data-motion="idle" aria-pressed="true">서기</button>
+            <button type="button" data-motion="walk" aria-pressed="false">걷기</button>
+            <button type="button" data-motion="wave" aria-pressed="false">인사</button>
+            <button type="button" data-motion="dance" aria-pressed="false">춤</button>
+          </div>
+          <button type="button" id="playback" aria-label="동작 일시정지"><span aria-hidden="true"></span></button>
+        </div>
+      </section>
+    </div>
+    <p id="look-status" role="status" hidden></p>
+  </main>
+  <script type="module" src="./studio.js"></script>
+</body>
+</html>

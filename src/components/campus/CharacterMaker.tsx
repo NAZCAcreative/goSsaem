@@ -3,10 +3,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Check, Dices } from 'lucide-react';
+import { ArrowLeft, Check, Dices, ExternalLink } from 'lucide-react';
 import { saveCharacter } from '@/app/(main)/student/profile/avatar/actions';
 import { ProfileFlag } from '@/components/shared/ProfileFlag';
-import { characterBodies, characterGenders, defaultCharacterLook, randomCharacterLook, readCharacterLook, signaturePalette, type CharacterLook } from '@/lib/campus/character-look';
+import { characterBodies, defaultCharacterLook, randomCharacterLook, readCharacterLook, signaturePalette, withGender, type CharacterLook } from '@/lib/campus/character-look';
 import { CHARACTER_OPTIONS } from '@/lib/campus/character3d/options';
 import { useUiLanguage } from '@/lib/i18n/language';
 import type { SchoolStudent } from '@/lib/school-identity';
@@ -15,6 +15,8 @@ import { CharacterPortrait, CharacterStage } from './CharacterView';
 import css from './CharacterMaker.module.css';
 
 type Part = keyof Omit<CharacterLook, 'v'>;
+/** The builds on offer: each height in the standard frame and in the slim one. */
+const builds = characterBodies.flatMap(body => [body + '/m', body + '/f']);
 type Group = { part: Part; title: string } & ({ names: readonly string[]; none?: boolean; view: 'full' | 'bust' | 'face' } | { tones: readonly (string | readonly string[])[] });
 
 /**
@@ -40,32 +42,38 @@ export function CharacterMaker({ student, onClose, onBusy }: { student: SchoolSt
   }, [student.id]);
 
   const o = CHARACTER_OPTIONS;
-  const tabs: { title: string; groups: Group[] }[] = [
-    { title: t('Body', '체형'), groups: [
-      { part: 'body', title: t('Build', '체형'), names: characterBodies, view: 'full' }, { part: 'gender', title: t('Gender', '성별'), names: characterGenders, view: 'full' },
-      { part: 'face', title: t('Face shape', '얼굴형'), names: o.face, view: 'bust' }, { part: 'skin', title: t('Skin', '피부색'), tones: o.skin }] },
-    { title: t('Hair', '머리'), groups: [{ part: 'hair', title: t('Hairstyle', '머리 모양'), names: o.hair, view: 'bust' }, { part: 'hairColor', title: t('Hair colour', '머리색'), tones: o.hairColor }] },
-    { title: t('Eyes', '눈'), groups: [
-      { part: 'eyes', title: t('Eyes', '눈'), names: o.eyes, view: 'face' }, { part: 'eyeColor', title: t('Eye colour', '눈동자 색'), tones: o.eyeColor }, { part: 'brows', title: t('Eyebrows', '눈썹'), names: o.brows, view: 'face' }] },
-    { title: t('Clothes', '옷'), groups: [{ part: 'outfit', title: t('Outfit', '옷'), names: o.outfit, view: 'full' }, { part: 'palette', title: t('Colours', '색 묶음'), tones: o.palette }] },
-    { title: t('Extras', '소품'), groups: [
-      { part: 'hat', title: t('Hat', '모자'), names: o.hat, none: true, view: 'bust' }, { part: 'glasses', title: t('Glasses', '안경'), names: o.glasses, none: true, view: 'face' }, { part: 'bag', title: t('Bag', '가방'), names: o.bag, none: true, view: 'full' }] },
+  // Every part is a menu of its own, so nothing is tucked inside another.
+  const groups: Group[] = [
+    { part: 'body', title: t('Build', '체형'), names: builds, view: 'full' },
+    { part: 'skin', title: t('Skin', '피부색'), tones: o.skin }, { part: 'face', title: t('Face shape', '얼굴형'), names: o.face, view: 'bust' },
+    { part: 'eyes', title: t('Eyes', '눈'), names: o.eyes, view: 'face' }, { part: 'eyeColor', title: t('Eye colour', '눈동자 색'), tones: o.eyeColor },
+    { part: 'brows', title: t('Eyebrows', '눈썹'), names: o.brows, view: 'face' },
+    { part: 'hair', title: t('Hairstyle', '머리 모양'), names: o.hair, view: 'bust' }, { part: 'hairColor', title: t('Hair colour', '머리색'), tones: o.hairColor },
+    { part: 'outfit', title: t('Outfit', '옷'), names: o.outfit, view: 'full' }, { part: 'palette', title: t('Outfit colours', '옷 색'), tones: o.palette },
+    { part: 'hat', title: t('Hat', '모자'), names: o.hat, none: true, view: 'bust' }, { part: 'glasses', title: t('Glasses', '안경'), names: o.glasses, none: true, view: 'face' },
+    { part: 'bag', title: t('Bag', '가방'), names: o.bag, none: true, view: 'full' },
   ];
+  const tabs = groups.map(group => ({ title: group.title, groups: [group] }));
   const motions: [string, string][] = [['idle', t('Stand', '서기')], ['wave', t('Wave', '인사')], ['walk', t('Walk', '걷기')], ['dance', t('Dance', '춤')], ['groove', t('Groove', '그루브')], ['bow', t('Bow', '절')]];
 
   const Frame = onClose ? 'div' : 'main', frame = onClose ? css.embedded : css.page;
   if (!look) return <Frame className={frame}><p className={css.note} role="status">{t('Opening your character…', '캐릭터를 불러오는 중…')}</p></Frame>;
 
-  // A costume starts in the colours it is known for; the colour sets below it can then change them.
-  const change = (part: Part, value: string | number | null) => {
+  // A build sets the height and the frame together. A costume starts in the colours it is known for; the colour sets below it can then change them.
+  const chosen = (part: Part) => part === 'body' ? look.body + '/' + look.gender : look[part];
+  const applied = (part: Part, value: string | number | null): CharacterLook => {
+    if (part === 'body') { const [body, gender] = String(value).split('/') as [CharacterLook['body'], CharacterLook['gender']]; return withGender({ ...look, body }, gender); }
     const known = part === 'outfit' && typeof value === 'string' ? signaturePalette(value) : undefined;
-    setLook({ ...look, [part]: value, ...(known !== undefined && { palette: known }) });
+    return { ...look, [part]: value, ...(known !== undefined && { palette: known }) };
+  };
+  const change = (part: Part, value: string | number | null) => {
+    setLook(applied(part, value));
     if (state === 'failed') setState('idle');
   };
   // Each choice shows the character as it would look with it. A bag is on the back, so that picture is not of the front.
   const choice = (group: Extract<Group, { names: unknown }>, value: string | null, name: string) =>
-    <button key={value ?? ''} type="button" aria-pressed={look[group.part] === value} data-part={group.part} data-value={value ?? ''} onClick={() => change(group.part, value)}>
-      <span className={css.thumb} data-view={group.view}><CharacterPortrait look={{ ...look, [group.part]: value }} view={group.view} /></span>
+    <button key={value ?? ''} type="button" aria-pressed={chosen(group.part) === value} data-part={group.part} data-value={value ?? ''} onClick={() => change(group.part, value)}>
+      <span className={css.thumb} data-view={group.view}><CharacterPortrait look={group.part === 'outfit' ? { ...look, outfit: value as string } : applied(group.part, value)} view={group.view} /></span>
       <span>{name}</span>
     </button>;
   async function save() {
@@ -93,6 +101,10 @@ export function CharacterMaker({ student, onClose, onBusy }: { student: SchoolSt
         <div className={css.motions} role="group" aria-label={t('Motion', '동작')}>
           {motions.map(([id, name]) => <button key={id} type="button" aria-pressed={motion === id} onClick={() => setMotion(id)}>{name}</button>)}
         </div>
+        <a className={css.compare} href={'/dev/avatar-gpt/index.html?look=' + encodeURIComponent(JSON.stringify(look))}
+          target="_blank" rel="noopener noreferrer">
+          {t('Compare Claude and GPT', 'Claude · GPT 아바타 비교')}<ExternalLink size={14} aria-hidden="true" />
+        </a>
       </section>
       <section className={css.parts} aria-label={t('Parts', '꾸미기')}>
         <div className={css.tabs} role="tablist">
