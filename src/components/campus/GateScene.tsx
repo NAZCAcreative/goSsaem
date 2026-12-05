@@ -17,6 +17,7 @@ import { GateChat } from './GateChat';
 import { QuestBoard, type Quest } from './CampusQuests';
 import { useGateRoom } from './useGateRoom';
 import { usePlazaChatSound } from './usePlazaChatSound';
+import { CampusMenuLayer, useMenuLayer } from './CampusMenuLayer';
 import { useStudentCharacter } from './AvatarSettingsCard';
 import { CharacterPortrait } from './CharacterView';
 import { AvatarPortrait } from './PlazaAvatar';
@@ -63,6 +64,7 @@ export function GateScene({ next, season, auth: initialAuth = null, student = nu
     heard.current = last.id;
     playSound(!last.own);
   }, [room.lines, playSound]);
+  const menuLayer = useMenuLayer();
   const logout = useAuthStore(state => state.logout);
   const [leaving, setLeaving] = useState(false);
   async function signOut() {
@@ -133,7 +135,7 @@ export function GateScene({ next, season, auth: initialAuth = null, student = nu
         <span className={styles.where}><UsersRound size={14} aria-hidden />{t('Outside the gate', '교문 앞')}</span>
       </div>
       {student ? <>
-        <nav className={plaza.menuBar} aria-label={t('School menu', '학교 메뉴')}>{CAMPUS_MENU.map(item => <Link key={item.href} href={item.href} prefetch={false}>{t(item.en, item.ko)}</Link>)}</nav>
+        <nav className={plaza.menuBar} aria-label={t('School menu', '학교 메뉴')}>{CAMPUS_MENU.map(item => <Link key={item.href} prefetch={false} {...menuLayer.link(item.href)}>{t(item.en, item.ko)}</Link>)}</nav>
         <div className={plaza.headerTools}>
           <Link href="/student/profile" className={plaza.avatarButton} data-gate-student="" aria-label={t('My info', '내 정보')}>
             <span className={plaza.avatarThumb}>{room.self ? <CharacterPortrait look={room.self.look} view="face" /> : <AvatarPortrait look={guestLook} />}</span>
@@ -177,8 +179,8 @@ export function GateScene({ next, season, auth: initialAuth = null, student = nu
     </section> : <nav className={plaza.actionBar + ' ' + styles.bar} aria-label={t('At the gate', '교문 앞 메뉴')}>
       <button type="button" className={styles.go} onClick={walkToGate} data-walk-gate="">
         <DoorOpen size={18} aria-hidden />{t('Walk to the gate', '교문으로 가기')}</button>
-      {student ? CAMPUS_MENU.map((item, index) => <Link key={item.href} href={item.href} prefetch={false} className={index > 2 ? styles.optional : index > 1 ? styles.wide : undefined}>{t(item.en, item.ko)}</Link>) : <>
-        <Link href="/student/search"><BookOpen size={16} aria-hidden />{t('Browse classes', '수업 둘러보기')}</Link>
+      {student ? CAMPUS_MENU.map((item, index) => <Link key={item.href} prefetch={false} {...menuLayer.link(item.href)} className={index > 2 ? styles.optional : index > 1 ? styles.wide : undefined}>{t(item.en, item.ko)}</Link>) : <>
+        <Link prefetch={false} {...menuLayer.link('/student/search')}><BookOpen size={16} aria-hidden />{t('Browse classes', '수업 둘러보기')}</Link>
         <Link href="/student/teachers" className={styles.wide}><UsersRound size={16} aria-hidden />{t('Meet teachers', '선생님 보기')}</Link>
         <Link href="/guide" className={styles.optional}>{t('School guide', '이용 안내')}</Link>
       </>}
@@ -186,6 +188,7 @@ export function GateScene({ next, season, auth: initialAuth = null, student = nu
     {!auth && !student && <QuestBoard className={styles.quests} title={t('First-day quests', '첫 등교 퀘스트')} quests={quests} startOpen={wide}
       reward={t('All set — enrol to step into the plaza!', '준비 끝! 입학하면 광장으로 들어갈 수 있어요.')} />}
     {!auth && !(showCard && !wide) && <GateChat room={room} startOpen={wide} member={!!student} sound={sound} />}
+    <CampusMenuLayer layer={menuLayer} guest={!student} />
     {auth && <GateAuth mode={auth} next={next} onMode={setAuth} onClose={closeAuth} />}
   </main></UiCopy>;
 }

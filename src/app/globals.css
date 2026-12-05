@@ -570,3 +570,7 @@ html[data-design="classic"] {
     margin-top: 1rem;
   }
 }
+
+/* A page shown inside the campus menu layer has no navigation of its own: the layer carries it. */
+html[data-embedded] .global-bottom-nav { display: none !important; }
+html[data-embedded] body { padding-bottom: 0 !important; }

@@ -159,3 +159,9 @@
   .workspace { background: var(--workspace-paper); }
   .shell[data-school-workspace=service] .mobileMenu { margin: 0; padding: 0 16px; background: linear-gradient(#fffaf0e6, #fffaf0e6), var(--campus-backdrop) center 35% / cover; }
 }
+
+/* Inside the campus menu layer: only the page itself, on plain paper. The layer has the menu and the map is behind it. */
+:global(html[data-embedded]) .shellHeader, :global(html[data-embedded]) .side, :global(html[data-embedded]) .mobileMenu { display: none; }
+:global(html[data-embedded]) .workspace { grid-template-columns: minmax(0, 1fr); max-width: none; padding-inline: clamp(10px, 2.4vw, 26px); }
+:global(html[data-embedded]) .shell::before { background: #fbf8ec; }
+:global(html[data-embedded]) .shell::after { display: none; }
