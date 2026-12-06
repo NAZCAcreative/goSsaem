@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { BellRing, CalendarClock, DoorOpen, GraduationCap, RefreshCw, Star } from 'lucide-react';
+import { BellRing, CalendarClock, DoorOpen, GraduationCap, RefreshCw, School, Star } from 'lucide-react';
 import { useSchoolLanguage } from '@/components/school/SchoolUI';
 import { canEnterLesson, lessonPhase, minutesUntil, ENTRY_LEAD_MINUTES, type LessonPhase } from '@/lib/campus/classroom';
 import { listMyCampusLessons, type CampusLesson } from '@/lib/queries/campusLessons';
@@ -109,6 +109,8 @@ export function CampusLessonPanel({ tab, onTab, mine, onEnter }: {
                   <DoorOpen size={15} aria-hidden />{t('Enter', '입장하기')}</button>
               </div>
               {!enterable && <small>{t('Entry opens ' + ENTRY_LEAD_MINUTES + ' minutes before class.', '수업 ' + ENTRY_LEAD_MINUTES + '분 전부터 입장할 수 있어요.')}</small>}
+              <Link className={styles.roomLink} href={'/student/campus/class/' + lesson.sessionId} prefetch={false} data-class-room="">
+                <School size={15} aria-hidden />{t('Visit the classroom · classmates, partner, guestbook', '우리 반 교실 가기 · 친구, 짝꿍, 방명록')}</Link>
             </article>;
           }))}
 

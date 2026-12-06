@@ -1012,6 +1012,54 @@ Update: {
 };
 Relationships: [{foreignKeyName:"lesson_reminder_deliveries_enrollment_id_fkey";columns:["enrollment_id"];isOneToOne:false;referencedRelation:"enrollments";referencedColumns:["id"]}];
 };
+"lesson_room_notes": {
+Row: {
+"id": string;
+"session_id": string;
+"author_id": string;
+"kind": string;
+"body": string;
+"created_at": string;
+};
+Insert: {
+"id"?: string;
+"session_id": string;
+"author_id": string;
+"kind": string;
+"body": string;
+"created_at"?: string;
+};
+Update: {
+"id"?: string;
+"session_id"?: string;
+"author_id"?: string;
+"kind"?: string;
+"body"?: string;
+"created_at"?: string;
+};
+Relationships: [{foreignKeyName:"lesson_room_notes_author_id_fkey";columns:["author_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]},{foreignKeyName:"lesson_room_notes_session_id_fkey";columns:["session_id"];isOneToOne:false;referencedRelation:"lesson_sessions";referencedColumns:["id"]}];
+};
+"lesson_room_partners": {
+Row: {
+"id": number;
+"session_id": string;
+"student_id": string;
+"pair": number;
+};
+Insert: {
+"id"?: number;
+"session_id": string;
+"student_id": string;
+"pair": number;
+};
+Update: {
+"id"?: number;
+"session_id"?: string;
+"student_id"?: string;
+"pair"?: number;
+};
+Relationships: [{foreignKeyName:"lesson_room_partners_session_id_fkey";columns:["session_id"];isOneToOne:false;referencedRelation:"lesson_sessions";referencedColumns:["id"]},{foreignKeyName:"lesson_room_partners_student_id_fkey";columns:["student_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]}];
+};
 "lesson_sessions": {
 Row: {
 "id": string;
@@ -2218,6 +2266,11 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "lesson_booking_slots": {Args: {"p_lesson": string | null;"p_day": string | null}; Returns: Json};
 "lesson_booking_slots_base": {Args: {"p_lesson": string | null;"p_day": string | null}; Returns: Json};
 "lesson_request_starts": {Args: {"p_lesson": string | null;"p_day": string | null}; Returns: string};
+"lesson_room": {Args: {"p_session": string | null}; Returns: Json};
+"lesson_room_erase": {Args: {"p_note": string | null}; Returns: boolean};
+"lesson_room_pair": {Args: {"p_session": string | null}; Returns: undefined};
+"lesson_room_role": {Args: {"p_session": string | null}; Returns: string};
+"lesson_room_write": {Args: {"p_session": string | null;"p_kind": string | null;"p_body": string | null}; Returns: Json};
 "maintain_reservations": {Args: {}; Returns: undefined};
 "maintain_reservations_base": {Args: {}; Returns: undefined};
 "marketplace_teacher_visible": {Args: {"p_teacher": string | null}; Returns: boolean};

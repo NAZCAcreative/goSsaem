@@ -18,7 +18,7 @@ type SessionRow = {
 export async function listMyCampusLessons(studentId: string): Promise<CampusLesson[]> {
   const { data, error } = await createClient()
     .from('enrollments')
-    .select('id, status, lesson_sessions(id, scheduled_at, duration_minutes, title, profiles(name))')
+    .select('id, status, lesson_sessions(id, scheduled_at, duration_minutes, title, profiles!lesson_sessions_teacher_id_fkey(name))')
     .eq('student_id', studentId)
     .eq('status', 'confirmed');
   if (error) throw new Error(error.message);

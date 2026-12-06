@@ -209,7 +209,7 @@ export async function listMyEnrollments(studentId: string, page = 1): Promise<My
   const supabase = createClient();
   const { data, error } = await supabase
     .from('enrollments')
-    .select('id, status, lesson_sessions(scheduled_at, title, profiles(name))')
+    .select('id, status, lesson_sessions(scheduled_at, title, profiles!lesson_sessions_teacher_id_fkey(name))')
     .eq('student_id', studentId)
     .order('created_at', { ascending: false }).order('id', { ascending: false }).range((page - 1) * 20, page * 20 - 1);
 

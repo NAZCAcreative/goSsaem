@@ -12,7 +12,11 @@ import styles from './Gate.module.css';
  * Talk with the other people standing outside the gate. A guest picks a name and a random look;
  * a signed-in student (`member`) talks under their own name and character.
  */
-export function GateChat({ room, startOpen, member = false, sound }: { room: GateRoom; startOpen: boolean; member?: boolean; sound: { enabled: boolean; toggle: () => void } }) {
+export function GateChat({ room, startOpen, member = false, sound, classroom = false }: {
+  room: GateRoom; startOpen: boolean; member?: boolean; sound: { enabled: boolean; toggle: () => void };
+  /** A lesson's classroom: one room for the class, so there is no server to pick. */
+  classroom?: boolean;
+}) {
   const { t } = useSchoolLanguage();
   const [open, setOpen] = useState(startOpen);
   const [text, setText] = useState('');
@@ -71,12 +75,14 @@ export function GateChat({ room, startOpen, member = false, sound }: { room: Gat
   const countServers = room.countServers;
   const lookUp = () => { void countServers().then(setCounts); };
   const ready = room.online && !!room.self;
-  const phrases: [string, string][] = [['안녕하세요!', 'Hello!'], ['반가워요!', 'Nice to meet you!'], ['같이 입학해요!', 'Let’s enrol together!']];
+  const phrases: [string, string][] = classroom ? [['안녕하세요!', 'Hello!'], ['잘 부탁해요!', 'Glad to study with you!'], ['수업 기대돼요!', 'I can’t wait for class!']]
+    : [['안녕하세요!', 'Hello!'], ['반가워요!', 'Nice to meet you!'], ['같이 입학해요!', 'Let’s enrol together!']];
+  const title = classroom ? t('Class chat', '교실 대화') : t('Gate chat', '교문 앞 대화');
 
   return <section ref={box} className={hud.panel + ' ' + styles.chat} data-gate-chat="" data-open={open} data-sized={open && size ? '' : undefined}
-    style={open && size ? { width: size.w, height: size.h } as CSSProperties : undefined} aria-label={t('Gate chat', '교문 앞 대화')}>
+    style={open && size ? { width: size.w, height: size.h } as CSSProperties : undefined} aria-label={title}>
     <button type="button" className={hud.panelHead} aria-expanded={open} onClick={() => setOpen(value => !value)}>
-      <span><MessageCircle size={16} aria-hidden />{t('Gate chat', '교문 앞 대화')}</span>
+      <span><MessageCircle size={16} aria-hidden />{title}</span>
       <span className={styles.here} data-online={room.online}><Users size={13} aria-hidden />{room.count}</span>
       {!open && unread > 0 && <i className={hud.dot} aria-label={t(unread + ' new', '새 메시지 ' + unread + '개')} />}
       <ChevronDown size={16} aria-hidden />
@@ -98,16 +104,16 @@ export function GateChat({ room, startOpen, member = false, sound }: { room: Gat
             aria-label={t('Chat sound', '채팅 효과음')}>{sound.enabled ? <Volume2 size={16} aria-hidden /> : <VolumeX size={16} aria-hidden />}</button>
         </>}
       </div>
-      <label className={styles.server}><span>{t('Server', '서버')}</span>
+      {!classroom && <label className={styles.server}><span>{t('Server', '서버')}</span>
         <select value={room.server} data-gate-server="" onFocus={lookUp} onPointerDown={lookUp} onChange={event => room.setServer(Number(event.target.value))}>
           {Array.from({ length: GATE_SERVERS }, (_, index) => index + 1).map(id => {
             const count = id === room.server ? room.count : counts[id];
             return <option key={id} value={id} disabled={id !== room.server && count !== undefined && count > GATE_PEERS}>
               {t('Server ' + id, id + '서버')}{count === undefined ? '' : ' · ' + count + '/' + (GATE_PEERS + 1)}</option>;
           })}
-        </select></label>
+        </select></label>}
       <ol ref={log} className={styles.log} aria-live="polite" aria-relevant="additions">
-        {!room.lines.length && <li className={styles.empty}>{ready ? t('Say hello to the visitors around you.', '주변 방문객에게 먼저 인사해 보세요.') : t('Connecting to the gate…', '교문 앞에 연결하는 중…')}</li>}
+        {!room.lines.length && <li className={styles.empty}>{!ready ? t('Connecting…', '연결 중…') : classroom ? t('Say hello to your classmates.', '같은 반 친구에게 먼저 인사해 보세요.') : t('Say hello to the visitors around you.', '주변 방문객에게 먼저 인사해 보세요.')}</li>}
         {room.lines.map(line => <li key={line.id} data-own={line.own || undefined} data-gate-line="">
           <b translate="no">{line.own ? t('Me', '나') : line.name}</b><p translate="no" dir="auto">{line.text}</p></li>)}
       </ol>
@@ -120,6 +126,7 @@ export function GateChat({ room, startOpen, member = false, sound }: { room: Gat
       </form>
       <div className={styles.phrases}>{phrases.map(([ko, en]) => <button key={ko} type="button" disabled={!ready} title={en} onClick={() => send(ko, false)}><span lang="ko" translate="no">{ko}</span></button>)}</div>
       <p className={styles.note} role="status">{slow ? t('One moment — a line every couple of seconds.', '잠시만요. 메시지는 2초에 한 번 보낼 수 있어요.')
+        : classroom ? t('Only classmates in the room right now see this. Nothing is saved.', '지금 교실에 있는 친구에게만 보이고, 저장되지 않아요.')
         : t('Visitors only see this while they are here. Nothing is saved.', '지금 교문 앞에 있는 방문객에게만 보이고, 저장되지 않아요.')}</p>
     </div>}
   </section>;

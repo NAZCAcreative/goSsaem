@@ -20,7 +20,7 @@ export function allowCampusPreviewOnServer() {
 
 export function isSchoolWorkspacePath(path: string) {
   return path === '/student/dashboard' || path === '/student/campus' || path === '/student/campus/preview' || path === '/student/campus/plaza' ||
-    path.startsWith('/student/campus/room/'); // rooms entered through a door on the plaza
+    path.startsWith('/student/campus/room/') || path.startsWith('/student/campus/class/'); // rooms entered through a door on the plaza, and a lesson's own classroom
 }
 
 export type SchoolSection = 'school' | 'find' | 'lessons' | 'chat' | 'campus' | 'record' | 'news' | 'settings';

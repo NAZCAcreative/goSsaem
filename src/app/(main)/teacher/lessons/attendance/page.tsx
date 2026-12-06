@@ -20,6 +20,7 @@ import {
   type TeacherSessionSummary,
 } from '@/lib/queries/attendance';
 import { useAuthStore } from '@/stores/auth-store';
+import { TeacherLessonRoom } from '@/components/features/teacher/TeacherLessonRoom';
 
 const STATUS_OPTIONS: { label: string; value: AttendanceStatus }[] = [
   { label: '출석', value: 'present' },
@@ -225,6 +226,8 @@ function TeacherAttendanceContent() {
           </div>
         </section>
       )}
+
+      <TeacherLessonRoom sessionId={currentSession.id} />
 
       <section>
         <div className="mb-4 flex items-center justify-between">

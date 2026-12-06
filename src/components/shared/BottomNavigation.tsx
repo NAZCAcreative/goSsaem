@@ -24,7 +24,7 @@ export function BottomNavigation() {
   // 랜딩, 로그인, 가입, 관리자 화면에서는 숨김
   if (
     ['/', '/login', '/register', '/teacher/apply'].includes(pathname) ||
-    pathname === '/student/campus/preview' || pathname === '/student/campus/plaza' || pathname.startsWith('/student/campus/room/') ||
+    pathname === '/student/campus/preview' || pathname === '/student/campus/plaza' || pathname.startsWith('/student/campus/room/') || pathname.startsWith('/student/campus/class/') ||
     (pathname === '/student' && schoolEnabled) || // the school gate is a full-screen map with its own menu
     (pathname === '/teacher' && user?.role !== 'teacher') ||
     pathname === '/admin' ||
