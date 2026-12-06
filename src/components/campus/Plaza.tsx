@@ -34,11 +34,12 @@ import { QuestBoard, useDailyQuests, type Quest } from './CampusQuests';
 import { usePlazaRoom } from './usePlazaRoom';
 import { usePlazaChatSound } from './usePlazaChatSound';
 import { CampusMenuLayer, useMenuLayer } from './CampusMenuLayer';
+import { StudentCardView } from './StudentCard';
 import type { PlazaController } from './plaza-controller';
 import styles from './Plaza.module.css';
 import hud from './CampusHud.module.css';
 
-const sheetTitles = { maps: '지도 목록', lessons: '수업 목록', people: '접속 학생 목록', entry: '교실 입장', avatar: '내 아바타', emotes: '한국어 표현', quests: '오늘의 퀘스트', help: '산책하는 법', chat: '광장 채팅', menu: '캠퍼스 메뉴', windows: '창 설정' } as const;
+const sheetTitles = { maps: '지도 목록', lessons: '수업 목록', people: '접속 학생 목록', entry: '교실 입장', avatar: '내 아바타', emotes: '한국어 표현', quests: '오늘의 퀘스트', card: '학생증', servers: '서버 선택', help: '산책하는 법', chat: '광장 채팅', menu: '캠퍼스 메뉴', windows: '창 설정' } as const;
 type Sheet = keyof typeof sheetTitles | null;
 // On a wide screen these three live in the floating docks instead of a sheet.
 const docked: Sheet[] = ['maps', 'lessons', 'chat'];
@@ -85,7 +86,7 @@ function MapTool({ label, disabled, onActivate, children }: { label: string; dis
 
 /** Doors that lead to another map. The classroom has no map yet and is handled on its own. */
 const ROOM_DOORS: Partial<Record<EntranceId, string>> = { cafe: '/student/campus/room/cafe', library: '/student/campus/room/library', classroom: '/student/campus/room/hall?from=plaza',
-  living: '/student/campus/room/living?from=plaza', learning: '/student/campus/room/learning?from=plaza' };
+  living: '/student/campus/room/living?from=plaza', learning: '/student/campus/room/learning?from=plaza', gate: '/student' };
 
 export function Plaza({ student, hosted, home, fitting, wardrobe = false, greet = false, arrive }: { student: SchoolStudent; hosted: boolean; home: string; fitting: boolean; wardrobe?: boolean; greet?:boolean; arrive?: EntranceId }) {
   const router = useRouter();
@@ -162,7 +163,10 @@ export function Plaza({ student, hosted, home, fitting, wardrobe = false, greet 
   const placeAt = useCallback((pose: PlazaPose) => { controller.current?.placeAt(pose); }, []);
   const sound = usePlazaChatSound();
   const menuLayer = useMenuLayer();
+  const [cardOf, setCardOf] = useState<{ id: string; name: string; flag: string } | null>(null);
   const room = usePlazaRoom(student.id, placeAt, sound.play, hosted);
+  const serverRefused = room.refused;
+  useEffect(() => { if (serverRefused) showToast(t('That server just filled up. You were seated where there is room.', '그 서버가 방금 가득 찼어요. 자리가 있는 서버로 들어왔어요.')); }, [serverRefused, t]);
   const mine = useCampusLessons(student.id);
   // Three small things to try each day. They are ticked on this device and start again tomorrow.
   const daily = useDailyQuests(student.id);
@@ -335,7 +339,8 @@ export function Plaza({ student, hosted, home, fitting, wardrobe = false, greet 
   const questCount = quests.filter(quest => quest.done).length;
   const maps = <CampusMapList fullStudent={fullStudent} visited={visited} onWalk={walkTo} onLockedClassroom={showOpenLessons} />;
   const lessons = <CampusLessonPanel tab={lessonTab} onTab={browseLessons} mine={mine} onEnter={enter} />;
-  const roster = <PlazaRoster members={room.members} self={student.id} status={room.status} retry={room.retry} />;
+  const roster = <PlazaRoster members={room.members} self={student.id} status={room.status} retry={room.retry}
+    onPick={member => { setCardOf({ id: member.id, name: member.name, flag: member.displayFlag }); setSheet('card'); }} />;
   const chat = <PlazaChat self={student.id} members={room.members} messages={room.messages} status={room.status} send={sendChat}
     soundEnabled={sound.enabled} onToggleSound={sound.toggle} />;
 
@@ -364,7 +369,9 @@ export function Plaza({ student, hosted, home, fitting, wardrobe = false, greet 
     <header className={styles.top}>
       <div className={styles.brandGroup}><SchoolBrand href="/student/campus/plaza" />
         <span className={styles.heading}><Compass size={17} aria-hidden /><h1>{t('Campus Plaza', '캠퍼스 광장')}</h1></span>
-        <span className={styles.liveStatus} data-connection={room.status} data-roster-count={room.members.length} aria-label={connectionLabel + ' · ' + memberCount}><i />{connectionLabel}</span></div>
+        <span className={styles.liveStatus} data-connection={room.status} data-roster-count={room.members.length} aria-label={connectionLabel + ' · ' + memberCount}><i />{connectionLabel}</span>
+        {room.server && <button type="button" className={styles.serverChip} onClick={() => openSheet('servers')} data-open-servers="" title={t('Choose a server', '서버 선택')}>
+          {t('Server ' + room.server.id, room.server.id + '서버')}<small>{room.members.length}/{room.server.capacity}</small></button>}</div>
       <button type="button" className={styles.iconButton + ' ' + styles.hudToggle} onClick={toggleHud} aria-pressed={hudFolded} data-fold-hud=""
         aria-label={hudFolded ? t('Show menus', '메뉴 펼치기') : t('Fold menus', '메뉴 접기')} title={hudFolded ? t('Show menus', '메뉴 펼치기') : t('Fold menus', '메뉴 접기')}>
         {hudFolded ? <PanelBottomOpen size={19} aria-hidden /> : <PanelBottomClose size={19} aria-hidden />}<span>{hudFolded ? t('Show menus', '메뉴 펼치기') : t('Fold menus', '메뉴 접기')}</span></button>
@@ -452,7 +459,20 @@ export function Plaza({ student, hosted, home, fitting, wardrobe = false, greet 
       </div>}
       {sheet === 'quests' && <QuestBoard title={t('Today’s quests', '오늘의 퀘스트')} quests={quests} collapsible={false} className={styles.questSheet}
         reward={t('Nice work today! New quests arrive tomorrow.', '오늘도 잘했어요! 내일 새 퀘스트가 열려요.')} />}
+      {sheet === 'servers' && room.server && <ul className={styles.serverList} data-server-list="">{room.server.list
+        .filter(row => row.id <= Math.max(room.server!.id, ...room.server!.list.filter(other => other.count > 0).map(other => other.id)) + 1).map(row => {
+          const here = row.id === room.server!.id, full = row.count >= room.server!.capacity;
+          return <li key={row.id} data-here={here || undefined}>
+            <b>{t('Server ' + row.id, row.id + '서버')}</b>
+            <span className={styles.serverMeter} aria-hidden="true"><i style={{ width: Math.min(100, row.count / room.server!.capacity * 100) + '%' }} /></span>
+            <small>{row.count}/{room.server!.capacity}</small>
+            <button type="button" className={hud.primary} disabled={here || full} onClick={() => { setSheet(null); room.switchServer(row.id); }}>
+              {here ? t('Here', '현재') : full ? t('Full', '가득 참') : t('Move', '이동')}</button>
+          </li>;
+        })}</ul>}
       {sheet === 'people' && roster}
+      {sheet === 'card' && cardOf && <StudentCardView studentId={cardOf.id} name={cardOf.name} flag={cardOf.flag}
+        character={cardOf.id === student.id ? character : characters?.[cardOf.id]} />}
       {sheet === 'chat' && <div className={styles.chatSheet}>{roster}{chat}</div>}
       {sheet === 'entry' && entry && <ClassroomEntry lesson={entry} />}
       {sheet === 'emotes' && <div className={styles.emotes}>

@@ -17,7 +17,7 @@ function campusModule(name) {
   new Function('exports', 'require', code)(result, campusModule);
   return result;
 }
-const { gateScene, GATE_SPOTS } = campusModule('./gate-map');
+const { gateScene, gateSpots, GATE_SPOTS } = campusModule('./gate-map');
 const { seasonAt, paintedSeason } = campusModule('./season');
 const GATE_SCENE = gateScene('winter');
 const { createCrowd } = campusModule('./gate-crowd');
@@ -66,7 +66,13 @@ test('the campus follows the Korean calendar and falls back to a painted season'
   assert.equal(paintedSeason('spring', ['summer', 'autumn', 'winter']), 'summer');
   assert.equal(paintedSeason('winter', ['spring']), 'spring');
   assert.equal(gateScene('autumn').image, '/campus/maps/gate/autumn.webp');
-  assert.equal(gateScene('spring'), gateScene('summer'));
+  assert.equal(gateScene('spring').image, '/campus/maps/gate/spring-front.webp');
+  for (const season of ['spring', 'summer']) {
+    const scene = gateScene(season), door = scene.entrances.gate;
+    assert.ok(scene.walkable(scene.spawn) && scene.walkable(door.arrow) && scene.entranceAt(door) === 'gate');
+    assert.ok(scene.nav.routeTo(scene.spawn, door), season + ': the gate can be reached');
+    for (const spot of gateSpots(season)) assert.ok(scene.walkable(spot), season + ': visitors stand on the paving');
+  }
 });
 
 test('every door has floor arrows that start on walkable ground outside the doorway and lead to it', () => {

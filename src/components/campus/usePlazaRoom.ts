@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AvatarLook, PlazaPose } from '@/lib/campus/plaza-avatar';
-import { BUBBLE_DURATION, CHAT_HISTORY, type PlazaAction, type PlazaEvent, type PlazaMember, type PlazaMessage } from '@/lib/campus/plaza-protocol';
+import { BUBBLE_DURATION, CHAT_HISTORY, PLAZA_CAPACITY, type PlazaAction, type PlazaEvent, type PlazaMember, type PlazaMessage, type PlazaServer } from '@/lib/campus/plaza-protocol';
 import { requestHostedPlaza, subscribeHostedPlaza } from './hosted-plaza';
 
 export type ConnectionState = 'connecting' | 'online' | 'reconnecting' | 'full';
@@ -17,6 +17,10 @@ export function usePlazaRoom(id: string, placeAt: (position: PlazaPose) => void,
   const [members, setMembers] = useState<PlazaMember[]>([]);
   const [messages, setMessages] = useState<PlazaMessage[]>([]);
   const [bubbles, setBubbles] = useState<Record<string, PlazaMessage>>({});
+  // The hosted plaza runs several servers. `wanted` is the one the student picked; null lets the plaza choose.
+  const [wanted, setWanted] = useState<number | null>(null);
+  const [server, setServer] = useState<{ id: number; list: PlazaServer[]; capacity: number } | null>(null);
+  const [refused, setRefused] = useState(0);
   const active = useRef<Session | null>(null);
   const pendingPose = useRef<PlazaPose | null>(null);
   const retryConnection = useRef<() => void>();
@@ -67,7 +71,7 @@ export function usePlazaRoom(id: string, placeAt: (position: PlazaPose) => void,
       disconnect();
       if (!alive) return;
       if (hosted) {
-        source = subscribeHostedPlaza(id, client, onEvent, retry);
+        source = subscribeHostedPlaza(id, client, onEvent, retry, wanted ?? undefined);
         return;
       }
       const stream = new EventSource(endpoint + '?client=' + client);
@@ -87,6 +91,7 @@ export function usePlazaRoom(id: string, placeAt: (position: PlazaPose) => void,
           setMembers(event.members);
           setMessages(event.messages);
           setStatus('online');
+          if (event.channel && event.channels) setServer({ id: event.channel, list: event.channels, capacity: event.capacity ?? PLAZA_CAPACITY });
           const self = event.members.find(member => member.id === id);
           if (!joined && self) {
             placeAt(self);
@@ -114,7 +119,9 @@ export function usePlazaRoom(id: string, placeAt: (position: PlazaPose) => void,
           onMessage(message.studentId !== id);
           break;
         }
-        case 'full': disconnect(); setStatus('full'); break;
+        case 'servers': setServer(previous => ({ id: event.channel, list: event.channels, capacity: previous?.capacity ?? PLAZA_CAPACITY })); break;
+        // The server the student picked filled up first: fall back to wherever there is room.
+        case 'full': disconnect(); if (wanted) { setRefused(count => count + 1); setWanted(null); } else setStatus('full'); break;
       }
     }
     async function flushPose() {
@@ -148,7 +155,7 @@ export function usePlazaRoom(id: string, placeAt: (position: PlazaPose) => void,
       window.removeEventListener('pagehide', leave);
       window.removeEventListener('pageshow', wake);
     };
-  }, [id, placeAt, post, onMessage, hosted]);
+  }, [id, placeAt, post, onMessage, hosted, wanted]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
@@ -168,5 +175,6 @@ export function usePlazaRoom(id: string, placeAt: (position: PlazaPose) => void,
     expire();
     return () => clearTimeout(timer);
   }, [messages]);
-  return { status, members, messages, bubbles, move, send, equip, retry: () => retryConnection.current?.() };
+  const switchServer = useCallback((next: number) => { setStatus('connecting'); setMembers([]); setMessages([]); setWanted(next); }, []);
+  return { status, members, messages, bubbles, move, send, equip, retry: () => retryConnection.current?.(), server, switchServer, refused };
 }

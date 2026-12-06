@@ -15,6 +15,8 @@ export const ENTRANCES = {
   // The two roads that run up past the main hall lead to the lanes. The club room and the festival yard are reached through the main hall.
   living: { id: 'living', roomId: 'living', ko: '생활 골목', en: 'Market lane', x: 1105, y: 125, rx: 50, ry: 10, arrow: { x: 1160, y: 240 } },
   learning: { id: 'learning', roomId: 'learning', ko: '배움 골목', en: 'Study lane', x: 447, y: 125, rx: 45, ry: 10, arrow: { x: 400, y: 240 } },
+  // The way back out: the bottom edge of the courtyard leads to the school gate.
+  gate: { id: 'gate', roomId: 'gate', ko: '교문', en: 'School gate', x: 770, y: 985, rx: 80, ry: 13, arrow: { x: 770, y: 905 } },
 } as const;
 
 // Traced on public/campus/maps/plaza: the paved courtyard, the steps of the main hall and the two open doorways.

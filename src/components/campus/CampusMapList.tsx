@@ -43,7 +43,7 @@ export function CampusMapList({ fullStudent, visited, onWalk, onLockedClassroom 
     <div className={styles.places}>
       <h4>{t('Places in the plaza', '광장 안 장소')}<span>{visited.length} / {Object.keys(ENTRANCES).length}</span></h4>
       <div>{Object.values(ENTRANCES).map(door => {
-        const Icon = door.id === 'cafe' ? Coffee : BookOpen;
+        const Icon = door.id === 'cafe' ? Coffee : door.id === 'gate' ? DoorOpen : BookOpen;
         return <button key={door.id} type="button" data-walk-to={door.id} data-visited={visited.includes(door.id) || undefined} onClick={() => onWalk(door.id)}>
           <Icon size={14} aria-hidden />{t(door.en, door.ko)}</button>;
       })}</div>

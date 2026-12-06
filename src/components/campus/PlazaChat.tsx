@@ -16,8 +16,10 @@ export const statusText: Record<ConnectionState, string> = {
   connecting: '광장 연결 중', reconnecting: '다시 연결 중', online: '실시간 연결', full: '광장이 가득 찼어요',
 };
 
-export function PlazaRoster({ members, self, status, retry }: {
+export function PlazaRoster({ members, self, status, retry, onPick }: {
   members: PlazaMember[]; self: string; status: ConnectionState; retry: () => void;
+  /** Opens a student's card. */
+  onPick?: (member: PlazaMember) => void;
 }) {
   const { t } = useUiLanguage();
   const [open, setOpen] = useState(true);
@@ -26,7 +28,9 @@ export function PlazaRoster({ members, self, status, retry }: {
     <div className={styles.online}><i data-online={status === 'online'} /><b>{status === 'online' ? t(members.length + ' online', members.length + '명 접속') : statusText[status]}</b><small>{t('Capacity ' + PLAZA_CAPACITY, '/ 정원 ' + PLAZA_CAPACITY + '명')}</small>
       {status === 'online' ? <small>Campus Plaza</small> : <button type="button" onClick={retry}>다시 연결</button>}</div>
     <button className={styles.rosterTitle} type="button" onClick={() => setOpen(!open)} aria-expanded={open}>접속 학생<ChevronDown size={14} style={{ rotate: open ? '180deg' : undefined }} /></button>
-    {open && <ul className={styles.roster}>{members.map(member => <li key={member.id} data-roster-member={member.id}>
+    {open && <ul className={styles.roster}>{members.map(member => <li key={member.id} data-roster-member={member.id} role={onPick ? 'button' : undefined} tabIndex={onPick ? 0 : undefined}
+      style={onPick ? { cursor: 'pointer' } : undefined} title={onPick ? t('Open student ID', '학생증 보기') : undefined}
+      onClick={() => onPick?.(member)} onKeyDown={event => { if (onPick && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onPick(member); } }}>
       <span className={styles.portrait}><AvatarPortrait look={member.look} /></span>
       <span><b><span translate="no">{member.name}</span><ProfileFlag flag={member.displayFlag} /></b><small>{member.id === self ? '나의 아바타' : '광장에 있어요'}</small></span><i />
     </li>)}</ul>}

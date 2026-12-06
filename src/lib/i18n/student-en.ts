@@ -1,4 +1,7 @@
 const studentEnglish: Record<string, string> = {
+  "내 학생증·닉네임 꾸미기": "My student ID and nickname",
+  "닉네임, 좋아하는 한국, 학생증 색을 정하고 공개 여부를 고르세요.": "Choose a nickname, what you love about Korea and your card colours, and decide who sees it.",
+  "꾸미기 →": "Decorate →",
   "일": "Sun",
   "월": "Mon",
   "화": "Tue",

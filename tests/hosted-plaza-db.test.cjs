@@ -101,7 +101,21 @@ test('hosted plaza persists authenticated presence, ordered movement, chat and w
     for (const id of people) await addUser(id);
     await db.exec('set role authenticated');
     for (const id of people.slice(0,19)) assert.equal((await rpc(id,randomUUID(),null,{kind:'join'})).status,200);
-    assert.deepEqual(await rpc(people[19],randomUUID(),null,{kind:'join'}),{status:409,kind:'full'});
+    // Server 1 is full: asking for it by name is refused, and a newcomer is seated on server 2.
+    assert.deepEqual(await rpc(people[19],randomUUID(),null,{kind:'join',channel:1}),{status:409,kind:'full'});
+    assert.equal((await rpc(people[19],randomUUID(),null,{kind:'join',channel:11})).status,400);
+    const overflowClient=randomUUID(), overflow=await rpc(people[19],overflowClient,null,{kind:'join'});
+    assert.equal(overflow.channel,2);
+    assert.deepEqual(overflow.members.map(member=>member.id),[people[19]]);
+    assert.deepEqual(overflow.channels.slice(0,3),[{id:1,count:20},{id:2,count:1},{id:3,count:0}]);
+    // Chat stays on its own server.
+    const hello=await rpc(people[19],overflowClient,overflow.session,{kind:'message',text:'server two',nonce:randomUUID()});
+    assert.equal(hello.status,200);
+    assert.equal((await rpc(a,aClient,back.session,{kind:'snapshot',after:history[79].id})).messages.length,0);
+    // Moving to a server with room takes the student and their other tabs along.
+    const moved=await rpc(people[19],overflowClient,null,{kind:'join',channel:3});
+    assert.equal(moved.channel,3);
+    assert.deepEqual(moved.channels.slice(0,3).map(row=>row.count),[20,0,1]);
     for(let i=1;i<8;i++) assert.equal((await rpc(a,randomUUID(),null,{kind:'join'})).status,200);
     assert.equal((await rpc(a,randomUUID(),null,{kind:'join'})).status,429);
     assert.equal((await rpc(a,aClient,null,{kind:'join'})).members.length,20);

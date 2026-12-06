@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/client';
 import { characterBodies, characterGenders, randomCharacterLook, readCharacterLook, type CharacterLook } from '@/lib/campus/character-look';
-import { GATE_CHANNEL, GATE_LOG, GATE_PACE, GATE_PEERS, cleanGateName, cleanGateText, readGatePose } from '@/lib/campus/gate-room';
+import { GATE_LOG, GATE_PACE, GATE_PEERS, GATE_SERVERS, cleanGateName, cleanGateText, gateChannel, readGatePose } from '@/lib/campus/gate-room';
 import { BUBBLE_DURATION } from '@/lib/campus/plaza-protocol';
 import { defaultLook, type PlazaPose } from '@/lib/campus/plaza-avatar';
 import type { SceneMap } from '@/lib/campus/scene-map';
@@ -12,11 +12,11 @@ import type { PlazaPeer } from './PlazaStage';
 
 export type GateGuest = { id: string; name: string; look: CharacterLook; flag?: string };
 /** A signed-in student standing outside the gate: shown under their own name, character and flag. */
-export type GateMember = { name: string; look?: CharacterLook | null; flag?: string };
+export type GateMember = { name: string; look?: CharacterLook | null; flag?: string; /** The student's id: one student is one figure, however many tabs or devices are open. */ key?: string };
 export type GateLine = { id: string; who: string; name: string; text: string; own: boolean };
 type Remote = GateGuest & { pose: PlazaPose; speech: string; speechId?: string };
 
-const STORE = 'gossaem-gate-guest';
+const STORE = 'gossaem-gate-guest', SERVER_STORE = 'gossaem-gate-server';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
 const randomLook = () => randomCharacterLook({ body: pick(characterBodies), gender: pick(characterGenders) });
@@ -45,6 +45,14 @@ export function useGateRoom(scene: Pick<SceneMap, 'walkable' | 'world' | 'spawn'
   const [remotes, setRemotes] = useState<Record<string, Remote>>({});
   const [lines, setLines] = useState<GateLine[]>([]);
   const [online, setOnline] = useState(false);
+  // The gate runs several servers of 30. `picked` is true once the visitor chose one; until then a full server passes them on.
+  const [server, setServerState] = useState(1), picked = useRef(false);
+  useEffect(() => {
+    try {
+      const saved = Number(sessionStorage.getItem(SERVER_STORE));
+      if (Number.isInteger(saved) && saved >= 1 && saved <= GATE_SERVERS) { picked.current = true; setServerState(saved); }
+    } catch { /* Server 1. */ }
+  }, []);
   const [bubble, setBubble] = useState<{ id: string; text: string } | null>(null);
   const channel = useRef<RealtimeChannel | null>(null);
   const pose = useRef<PlazaPose | null>(null), sentPose = useRef(''), lastSaid = useRef(0);
@@ -52,11 +60,22 @@ export function useGateRoom(scene: Pick<SceneMap, 'walkable' | 'world' | 'spawn'
   const known = useRef(remotes);
   useEffect(() => { known.current = remotes; }, [remotes]);
 
-  useEffect(() => { setSelf(loadGuest()); }, []);
+  const memberKey = member?.key;
   useEffect(() => {
-    if (!guest) return;
+    let live = true;
+    const fresh = loadGuest();
+    if (!memberKey || !crypto.subtle) { setSelf(fresh); return; }
+    // The id everyone sees is a digest, so the student's real id never reaches visitors.
+    crypto.subtle.digest('SHA-256', new TextEncoder().encode('gate:' + memberKey)).then(bytes => {
+      const hex = Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
+      if (live) setSelf({ ...fresh, id: [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20, 32)].join('-') });
+    }).catch(() => { if (live) setSelf(fresh); });
+    return () => { live = false; };
+  }, [memberKey]);
+  useEffect(() => {
+    if (!guest || memberKey) return;
     try { sessionStorage.setItem(STORE, JSON.stringify(guest)); } catch { /* Private browsing: the guest lasts for this page only. */ }
-  }, [guest]);
+  }, [guest, memberKey]);
   useEffect(() => {
     selfRef.current = self;
     if (self && channel.current?.state === 'joined') void channel.current.track(card(self));
@@ -66,13 +85,15 @@ export function useGateRoom(scene: Pick<SceneMap, 'walkable' | 'world' | 'spawn'
   useEffect(() => {
     if (!id || !process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return;
     const supabase = createClient();
-    const room = supabase.channel(GATE_CHANNEL, { config: { broadcast: { self: false }, presence: { key: id } } });
+    const room = supabase.channel(gateChannel(server), { config: { broadcast: { self: false }, presence: { key: id } } });
     const heard = new Map<string, number>(), timers = new Map<string, ReturnType<typeof setTimeout>>();
     const sendPose = () => {
       if (pose.current && room.state === 'joined') void room.send({ type: 'broadcast', event: 'pose', payload: { id, pose: pose.current } });
     };
     room.on('presence', { event: 'sync' }, () => {
       const state = room.presenceState<{ name?: unknown; look?: unknown; flag?: unknown }>();
+      // Arrived at a full server without choosing it: step on to the next one.
+      if (!picked.current && server < GATE_SERVERS && Object.keys(state).filter(key => key !== id).length >= GATE_PEERS) { setServerState(server + 1); return; }
       setRemotes(previous => {
         const next: Record<string, Remote> = {};
         for (const [key, metas] of Object.entries(state)) {
@@ -124,7 +145,7 @@ export function useGateRoom(scene: Pick<SceneMap, 'walkable' | 'world' | 'spawn'
       setOnline(false);
       void supabase.removeChannel(room);
     };
-  }, [id, scene]);
+  }, [id, scene, server]);
 
   const bubbleTimer = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(bubbleTimer.current), []);
@@ -148,12 +169,32 @@ export function useGateRoom(scene: Pick<SceneMap, 'walkable' | 'world' | 'spawn'
   }, []);
   const reroll = useCallback(() => setSelf(current => current && { ...current, look: randomLook() }), []);
   const publishPose = useCallback((next: PlazaPose) => { pose.current = next; }, []);
+  const setServer = useCallback((next: number) => {
+    if (!Number.isInteger(next) || next < 1 || next > GATE_SERVERS) return;
+    picked.current = true;
+    try { sessionStorage.setItem(SERVER_STORE, String(next)); } catch { /* Kept for this page only. */ }
+    setRemotes({}); setLines([]); sentPose.current = '';
+    setServerState(next);
+  }, []);
+  /** How many people stand at each server right now: looked up once, when the visitor opens the list. */
+  const countServers = useCallback(async () => {
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return {};
+    const supabase = createClient(), counts: Record<number, number> = {};
+    await Promise.all(Array.from({ length: GATE_SERVERS }, (_, index) => index + 1).filter(other => other !== server).map(other => new Promise<void>(resolve => {
+      // A separate topic suffix is not possible, so this joins the server's channel as a silent onlooker for a moment.
+      const probe = supabase.channel(gateChannel(other), { config: { presence: { key: 'count-' + crypto.randomUUID() } } });
+      const done = () => { clearTimeout(timer); void supabase.removeChannel(probe); resolve(); };
+      const timer = setTimeout(done, 2500);
+      probe.on('presence', { event: 'sync' }, () => { counts[other] = Object.keys(probe.presenceState()).filter(key => UUID.test(key)).length; done(); }).subscribe();
+    })));
+    return counts;
+  }, [server]);
 
   const peers = useMemo<PlazaPeer[]>(() => Object.values(remotes).map(remote => ({
     ...remote.pose, id: 'guest-' + remote.id, name: remote.name, displayFlag: remote.flag ?? '', look: baseLook, character: remote.look,
     speech: remote.speech, speechId: remote.speechId,
   })), [remotes]);
 
-  return { self, peers, lines, online, bubble, count: peers.length + (self ? 1 : 0), say, rename, reroll, publishPose };
+  return { self, peers, lines, online, bubble, count: peers.length + (self ? 1 : 0), say, rename, reroll, publishPose, server, setServer, countServers };
 }
 export type GateRoom = ReturnType<typeof useGateRoom>;

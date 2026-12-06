@@ -11,9 +11,12 @@ export function isPlazaToken(value: unknown): value is string {
 }
 
 export type PlazaMember = PlazaPose & { id: string; name: string; look: AvatarLook; displayFlag: string };
+/** One plaza server and how many students are on it. The hosted plaza has several; a newcomer joins the first with room. */
+export type PlazaServer = { id: number; count: number };
 export type PlazaMessage = { id: string; studentId: string; name: string; text: string; sentAt: number };
 export type PlazaEvent =
-  | { kind: 'snapshot'; session: string; members: PlazaMember[]; messages: PlazaMessage[] }
+  | { kind: 'snapshot'; session: string; members: PlazaMember[]; messages: PlazaMessage[]; channel?: number; channels?: PlazaServer[]; capacity?: number }
+  | { kind: 'servers'; channel: number; channels: PlazaServer[] }
   | { kind: 'member'; member: PlazaMember }
   | { kind: 'left'; id: string }
   | { kind: 'message'; message: PlazaMessage }

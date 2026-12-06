@@ -251,13 +251,13 @@ export function AdminConsole() {
         <div><p className="text-xs font-bold tracking-[0.16em] text-primary">GoSsaem ADMIN</p><h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">운영 관리</h1><p className="mt-1 text-sm text-slate-500">회원부터 수업까지, 필요한 정보를 한곳에서 확인하세요.</p></div>
         <div className="flex gap-2"><Link className={buttonClass} href={accountRole === 'teacher' ? '/teacher/profile' : '/student/profile'}><AdminIcon name="person" />내 계정으로 돌아가기</Link><button className={buttonClass} disabled={loading} onClick={() => setRefresh((value) => value + 1)}><AdminIcon name="refresh" />새로고침</button></div>
       </div>
-      <div className="grid items-start gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
+      <div className="grid items-start gap-6 lg:grid-cols-[236px_minmax(0,1fr)]">
         <aside className="lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto">
           <label className="block lg:hidden"><span className="mb-2 block text-sm font-bold">관리 메뉴</span><select className={`${fieldClass} w-full`} value={navSection} onChange={(e) => e.target.value === 'operations' ? router.push('/admin/operations') : navigate(e.target.value as AdminSection)}>{ADMIN_NAVIGATION.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}<option value="operations">예약 요청·환불·지급 운영</option></select></label>
           <nav aria-label="관리자 메뉴" className="hidden rounded-2xl border border-slate-200 bg-white p-3 lg:block">{ADMIN_NAVIGATION.map((item, index) => <div key={item.id}>
-            {(!index || item.group !== ADMIN_NAVIGATION[index - 1].group) && <p className="px-3 pb-2 pt-4 text-[11px] font-bold text-slate-400">{item.group}</p>}
-            <button onClick={() => navigate(item.id)} aria-current={navSection === item.id ? 'page' : undefined} className={`mb-1 flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold transition-colors ${navSection === item.id ? 'bg-primary/10 text-primary' : 'text-slate-600 hover:bg-slate-50'}`}><AdminIcon name={item.icon} />{item.label}</button>
-            {item.id === 'withdrawals' && <Link href="/admin/operations" className="mb-1 flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50"><AdminIcon name="payments" />예약 요청·환불·지급 운영</Link>}
+            {(!index || item.group !== ADMIN_NAVIGATION[index - 1].group) && <p className={`px-3 pb-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-slate-500 ${index ? 'mt-3 border-t border-slate-200 pt-4' : 'pt-2'}`}>{item.group}</p>}
+            <button onClick={() => navigate(item.id)} aria-current={navSection === item.id ? 'page' : undefined} className={`mb-0.5 flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-semibold leading-tight transition-colors [&>:first-child]:shrink-0 ${navSection === item.id ? 'bg-primary/10 text-primary' : 'text-slate-600 hover:bg-slate-50'}`}><AdminIcon name={item.icon} />{item.label}</button>
+            {item.id === 'withdrawals' && <Link href="/admin/operations" className="mb-0.5 flex min-h-10 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold leading-tight text-slate-600 hover:bg-slate-50 [&>:first-child]:shrink-0"><AdminIcon name="payments" />예약 요청·환불·지급 운영</Link>}
           </div>)}</nav>
         </aside>
         <div className="min-w-0 space-y-5">

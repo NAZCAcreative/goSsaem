@@ -395,3 +395,15 @@
 @keyframes dustPuff { 0% { opacity: .75; transform: scale(.4); } 100% { opacity: 0; transform: translateY(-9px) scale(1.7); } }
 @keyframes hudPop { from { scale: .93; } }
 @keyframes questNudge { 0%, 86%, 100% { rotate: 0deg; } 90% { rotate: -12deg; } 95% { rotate: 10deg; } }
+/* Plaza servers: which one you are on, and the list to move between them. */
+.serverChip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; margin-left: 4px; padding: 2px 10px; border: 2px solid #d9c9a0; border-radius: 15px; background: #fffdf6; font-size: .74rem; font-weight: 800; white-space: nowrap; box-shadow: 0 2px 0 #cdbb8c; }
+.serverChip small { color: var(--muted); font-weight: 700; font-variant-numeric: tabular-nums; }
+.serverChip:active { translate: 0 2px; box-shadow: none; }
+.serverList { display: grid; gap: 8px; margin: 0; padding: 2px 0 10px; list-style: none; }
+.serverList li { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 10px; min-height: 52px; padding: 6px 8px 6px 14px; border: 2px solid #e3dcc1; border-radius: 14px; background: #fffdf6; font-size: .88rem; }
+.serverList li[data-here] { border-color: #214b39; background: #eef5e6; }
+.serverList small { color: var(--muted); font-weight: 700; font-variant-numeric: tabular-nums; }
+.serverList button { min-width: 64px; min-height: 36px; padding: 0 12px; }
+.serverMeter { height: 8px; border-radius: 6px; background: #e6dcc0; overflow: hidden; }
+.serverMeter i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #7fc06b, #3f9b5c); }
+@container plaza (max-width: 860px) { .serverChip small { display: none; } }

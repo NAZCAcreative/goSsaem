@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, DoorOpen, Footprints, GraduationCap, LogIn, LogOut, Sparkles, UsersRound, X } from 'lucide-react';
 import { SchoolBrand, SchoolLanguageSelect, useSchoolLanguage } from '@/components/school/SchoolUI';
 import { createCrowd } from '@/lib/campus/gate-crowd';
-import { GATE_SPOTS, gateScene, type GateDoorId } from '@/lib/campus/gate-map';
+import { gateScene, gateSpots, type GateDoorId } from '@/lib/campus/gate-map';
 import type { Season } from '@/lib/campus/season';
 import { defaultLook, modelLook, type AvatarLook, type PlazaPose } from '@/lib/campus/plaza-avatar';
 import type { PlazaController } from './plaza-controller';
@@ -44,9 +44,9 @@ const TICK = 110;
 /** `student` is set when someone signed in is standing outside: they keep their name, character and the whole school menu. */
 export function GateScene({ next, season, auth: initialAuth = null, student = null }: { next: string; season: Season; auth?: GateAuthMode | null; student?: SchoolStudent | null }) {
   const { t } = useSchoolLanguage();
-  const scene = gateScene(season);
+  const scene = gateScene(season), spots = useMemo(() => gateSpots(season), [season]);
   const controller = useRef<PlazaController | null>(null);
-  const [poses, setPoses] = useState<PlazaPose[]>(() => GATE_SPOTS.map(spot => ({ ...spot, facing: 'front' as const, motion: 'idle' as const })));
+  const [poses, setPoses] = useState<PlazaPose[]>(() => spots.map(spot => ({ ...spot, facing: 'front' as const, motion: 'idle' as const })));
   const [talk, setTalk] = useState<{ who: number; line: number; id: number } | null>(null);
   const [atGate, setAtGate] = useState(false);
   const [closed, setClosed] = useState(false);
@@ -56,7 +56,7 @@ export function GateScene({ next, season, auth: initialAuth = null, student = nu
   const closeAuth = useCallback(() => setAuth(null), []);
   // Other visitors standing here right now: they see each other walk and can talk.
   const { data: character } = useStudentCharacter(student?.id);
-  const room = useGateRoom(scene, student ? { name: student.name, look: character, flag: student.displayFlag } : undefined);
+  const room = useGateRoom(scene, student ? { name: student.name, look: character, flag: student.displayFlag, key: student.id } : undefined);
   const sound = usePlazaChatSound(), playSound = sound.play, heard = useRef('');
   useEffect(() => {
     const last = room.lines[room.lines.length - 1];
@@ -89,7 +89,7 @@ export function GateScene({ next, season, auth: initialAuth = null, student = nu
   ], [t]);
 
   useEffect(() => {
-    const crowd = createCrowd(scene, GATE_SPOTS.map((spot, index) => ({ spot, eightWay: VISITORS[index].look.model === 'ken-picnic-v3' })));
+    const crowd = createCrowd(scene, spots.map((spot, index) => ({ spot, eightWay: VISITORS[index].look.model === 'ken-picnic-v3' })));
     let last = performance.now();
     const walk = window.setInterval(() => {
       const now = performance.now();
@@ -102,7 +102,7 @@ export function GateScene({ next, season, auth: initialAuth = null, student = nu
       setTalk(turn % 2 ? { who: Math.floor(Math.random() * VISITORS.length), line: Math.floor(Math.random() * 6), id: turn } : null);
     }, 3200);
     return () => { window.clearInterval(walk); window.clearInterval(chat); };
-  }, [scene]);
+  }, [scene, spots]);
 
   const peers: PlazaPeer[] = [...VISITORS.map((visitor, index) => ({
     ...poses[index], id: visitor.id, name: visitor.name, displayFlag: visitor.flag, look: visitor.look,
@@ -135,7 +135,7 @@ export function GateScene({ next, season, auth: initialAuth = null, student = nu
         <span className={styles.where}><UsersRound size={14} aria-hidden />{t('Outside the gate', '교문 앞')}</span>
       </div>
       {student ? <>
-        <nav className={plaza.menuBar} aria-label={t('School menu', '학교 메뉴')}>{CAMPUS_MENU.map(item => <Link key={item.href} prefetch={false} {...menuLayer.link(item.href)}>{t(item.en, item.ko)}</Link>)}</nav>
+        <nav className={plaza.menuBar + ' ' + styles.menu} aria-label={t('School menu', '학교 메뉴')}>{CAMPUS_MENU.map(item => <Link key={item.href} prefetch={false} {...menuLayer.link(item.href)}>{t(item.en, item.ko)}</Link>)}</nav>
         <div className={plaza.headerTools}>
           <Link href="/student/profile" className={plaza.avatarButton} data-gate-student="" aria-label={t('My info', '내 정보')}>
             <span className={plaza.avatarThumb}>{room.self ? <CharacterPortrait look={room.self.look} view="face" /> : <AvatarPortrait look={guestLook} />}</span>
@@ -179,7 +179,7 @@ export function GateScene({ next, season, auth: initialAuth = null, student = nu
     </section> : <nav className={plaza.actionBar + ' ' + styles.bar} aria-label={t('At the gate', '교문 앞 메뉴')}>
       <button type="button" className={styles.go} onClick={walkToGate} data-walk-gate="">
         <DoorOpen size={18} aria-hidden />{t('Walk to the gate', '교문으로 가기')}</button>
-      {student ? CAMPUS_MENU.map((item, index) => <Link key={item.href} prefetch={false} {...menuLayer.link(item.href)} className={index > 2 ? styles.optional : index > 1 ? styles.wide : undefined}>{t(item.en, item.ko)}</Link>) : <>
+      {student ? CAMPUS_MENU.map((item, index) => <Link key={item.href} prefetch={false} {...menuLayer.link(item.href)} className={styles.dup + (index > 2 ? ' ' + styles.optional : index > 1 ? ' ' + styles.wide : '')}>{t(item.en, item.ko)}</Link>) : <>
         <Link prefetch={false} {...menuLayer.link('/student/search')}><BookOpen size={16} aria-hidden />{t('Browse classes', '수업 둘러보기')}</Link>
         <Link href="/student/teachers" className={styles.wide}><UsersRound size={16} aria-hidden />{t('Meet teachers', '선생님 보기')}</Link>
         <Link href="/guide" className={styles.optional}>{t('School guide', '이용 안내')}</Link>

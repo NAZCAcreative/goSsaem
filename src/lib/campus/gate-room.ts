@@ -8,7 +8,10 @@ import type { Point } from './plaza-map';
 export const GATE_CHANNEL = 'campus-gate';
 export const GATE_TEXT = 80;
 export const GATE_NAME = 14;
-export const GATE_PEERS = 24;
+/** One gate server: you and up to this many others. When it is full a newcomer is sent to the next one. */
+export const GATE_PEERS = 29;
+export const GATE_SERVERS = 10;
+export const gateChannel = (server: number) => GATE_CHANNEL + '-' + server;
 export const GATE_LOG = 40;
 /** The shortest time between two messages from one visitor, when sending and when receiving. */
 export const GATE_PACE = 1500;

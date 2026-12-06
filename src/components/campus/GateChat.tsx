@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent } from 'react';
 import { ChevronDown, Dices, MessageCircle, Pencil, Send, Users, Volume2, VolumeX } from 'lucide-react';
 import { useSchoolLanguage } from '@/components/school/SchoolUI';
-import { GATE_NAME, GATE_TEXT } from '@/lib/campus/gate-room';
+import { GATE_NAME, GATE_PEERS, GATE_SERVERS, GATE_TEXT } from '@/lib/campus/gate-room';
 import type { GateRoom } from './useGateRoom';
 import hud from './CampusHud.module.css';
 import styles from './Gate.module.css';
@@ -43,16 +43,45 @@ export function GateChat({ room, startOpen, member = false, sound }: { room: Gat
     event.preventDefault();
     if (room.rename(name)) setNaming(false);
   }
+  // Drag the top-right corner to make the window wider or taller. The size is kept on this device.
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const box = useRef<HTMLElement>(null), drag = useRef<{ x: number; y: number; w: number; h: number } | null>(null);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('gossaem-gate-chat-size') || 'null') as { w?: unknown; h?: unknown } | null;
+      if (saved && typeof saved.w === 'number' && typeof saved.h === 'number') setSize({ w: saved.w, h: saved.h });
+    } catch { /* The default size is used. */ }
+  }, []);
+  function resizeStart(event: PointerEvent<HTMLElement>) {
+    const rect = box.current!.getBoundingClientRect();
+    drag.current = { x: event.clientX, y: event.clientY, w: rect.width, h: rect.height };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+  function resizeMove(event: PointerEvent<HTMLElement>) {
+    const from = drag.current;
+    if (!from) return;
+    setSize({ w: Math.round(Math.min(560, Math.max(240, from.w + event.clientX - from.x))), h: Math.round(Math.min(720, Math.max(250, from.h - (event.clientY - from.y)))) });
+  }
+  function resizeEnd() {
+    if (!drag.current) return;
+    drag.current = null;
+    try { if (size) localStorage.setItem('gossaem-gate-chat-size', JSON.stringify(size)); } catch { /* Kept for this visit only. */ }
+  }
+  const [counts, setCounts] = useState<Record<number, number>>({});
+  const countServers = room.countServers;
+  const lookUp = () => { void countServers().then(setCounts); };
   const ready = room.online && !!room.self;
   const phrases: [string, string][] = [['안녕하세요!', 'Hello!'], ['반가워요!', 'Nice to meet you!'], ['같이 입학해요!', 'Let’s enrol together!']];
 
-  return <section className={hud.panel + ' ' + styles.chat} data-gate-chat="" data-open={open} aria-label={t('Gate chat', '교문 앞 대화')}>
+  return <section ref={box} className={hud.panel + ' ' + styles.chat} data-gate-chat="" data-open={open} data-sized={open && size ? '' : undefined}
+    style={open && size ? { width: size.w, height: size.h } as CSSProperties : undefined} aria-label={t('Gate chat', '교문 앞 대화')}>
     <button type="button" className={hud.panelHead} aria-expanded={open} onClick={() => setOpen(value => !value)}>
       <span><MessageCircle size={16} aria-hidden />{t('Gate chat', '교문 앞 대화')}</span>
       <span className={styles.here} data-online={room.online}><Users size={13} aria-hidden />{room.count}</span>
       {!open && unread > 0 && <i className={hud.dot} aria-label={t(unread + ' new', '새 메시지 ' + unread + '개')} />}
       <ChevronDown size={16} aria-hidden />
     </button>
+    {open && <i className={styles.grip} data-gate-chat-grip="" title={t('Drag to resize', '끌어서 크기 조절')} onPointerDown={resizeStart} onPointerMove={resizeMove} onPointerUp={resizeEnd} onPointerCancel={resizeEnd} />}
     {open && <div className={styles.chatBody}>
       <div className={styles.me}>
         {naming ? <form onSubmit={saveName}>
@@ -69,6 +98,14 @@ export function GateChat({ room, startOpen, member = false, sound }: { room: Gat
             aria-label={t('Chat sound', '채팅 효과음')}>{sound.enabled ? <Volume2 size={16} aria-hidden /> : <VolumeX size={16} aria-hidden />}</button>
         </>}
       </div>
+      <label className={styles.server}><span>{t('Server', '서버')}</span>
+        <select value={room.server} data-gate-server="" onFocus={lookUp} onPointerDown={lookUp} onChange={event => room.setServer(Number(event.target.value))}>
+          {Array.from({ length: GATE_SERVERS }, (_, index) => index + 1).map(id => {
+            const count = id === room.server ? room.count : counts[id];
+            return <option key={id} value={id} disabled={id !== room.server && count !== undefined && count > GATE_PEERS}>
+              {t('Server ' + id, id + '서버')}{count === undefined ? '' : ' · ' + count + '/' + (GATE_PEERS + 1)}</option>;
+          })}
+        </select></label>
       <ol ref={log} className={styles.log} aria-live="polite" aria-relevant="additions">
         {!room.lines.length && <li className={styles.empty}>{ready ? t('Say hello to the visitors around you.', '주변 방문객에게 먼저 인사해 보세요.') : t('Connecting to the gate…', '교문 앞에 연결하는 중…')}</li>}
         {room.lines.map(line => <li key={line.id} data-own={line.own || undefined} data-gate-line="">

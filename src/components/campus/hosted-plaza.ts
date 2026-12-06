@@ -2,7 +2,7 @@ import { createClient } from '@/lib/supabase/client';
 import type { PlazaAction, PlazaEvent } from '@/lib/campus/plaza-protocol';
 
 type Snapshot = Extract<PlazaEvent, { kind: 'snapshot' }>;
-type Action = PlazaAction | { kind: 'join' } | { kind: 'snapshot'; after?: string };
+type Action = PlazaAction | { kind: 'join'; channel?: number } | { kind: 'snapshot'; after?: string };
 type Reply = { status: number; kind?: undefined } | ({ status: number } & (Snapshot | { kind: 'full' }));
 
 export async function requestHostedPlaza(owner: string, client: string, session: string | null, action: Action, signal: AbortSignal): Promise<Reply> {
@@ -15,10 +15,11 @@ export async function requestHostedPlaza(owner: string, client: string, session:
 
 // Every request can reach a different worker. The DB owns the session and the
 // authoritative look, position and messages. Keep only a cursor and display diff here.
-export function subscribeHostedPlaza(owner: string, client: string, emit: (event: PlazaEvent) => void, retry: () => void) {
+/** `channel`: the server the student asked for; without one the database seats them on the first server with room. */
+export function subscribeHostedPlaza(owner: string, client: string, emit: (event: PlazaEvent) => void, retry: () => void, channel?: number) {
   const lifetime = new AbortController();
   let session: string | null = null, after: string | undefined;
-  let known = new Map<string, string>();
+  let known = new Map<string, string>(), servers = '';
   let timer: ReturnType<typeof setTimeout> | undefined;
   let reading = false;
 
@@ -27,7 +28,7 @@ export function subscribeHostedPlaza(owner: string, client: string, emit: (event
     clearTimeout(timer);
     reading = true;
     try {
-      const result = await requestHostedPlaza(owner, client, session, session ? { kind: 'snapshot', after } : { kind: 'join' },
+      const result = await requestHostedPlaza(owner, client, session, session ? { kind: 'snapshot', after } : channel ? { kind: 'join', channel } : { kind: 'join' },
         AbortSignal.any([lifetime.signal, AbortSignal.timeout(8000)]));
       if (lifetime.signal.aborted) return;
       if (result.kind === 'full') { emit({ kind: 'full' }); return; }
@@ -42,6 +43,10 @@ export function subscribeHostedPlaza(owner: string, client: string, emit: (event
         }
         for (const id of known.keys()) if (!next.has(id)) emit({ kind: 'left', id });
         for (const message of result.messages) emit({ kind: 'message', message });
+        // How full each server is, told again only when it changes.
+        const counts = JSON.stringify(result.channels ?? []);
+        if (result.channel && result.channels && counts !== servers) emit({ kind: 'servers', channel: result.channel, channels: result.channels });
+        servers = counts;
       }
       known = next;
       after = result.messages.at(-1)?.id ?? after ?? '0';

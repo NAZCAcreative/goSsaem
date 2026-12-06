@@ -153,3 +153,22 @@ a.join { text-decoration: none; }
 .dice[aria-pressed=false] { color: var(--muted); }
 span.nameChip { cursor: default; }
 @container plaza (max-width: 860px) { a.join { height: 44px; padding: 0 12px; font-size: .8rem; } }
+
+/* The gate chat is see-through, so the people behind it stay visible, and its top-right corner drags to resize. */
+.chat.chat { background: rgb(255 252 244 / 78%); backdrop-filter: blur(5px); }
+.chat .log { background: rgb(244 241 225 / 62%); }
+.chat .log li { background: rgb(255 255 255 / 88%); }
+.chat[data-sized] { max-width: calc(100% - 2 * var(--hud-gap)); max-height: calc(100% - var(--hud-top) - 90px); }
+.chat[data-sized] .log { max-height: none; }
+.chat[data-open=true] > button { padding-right: 30px; }
+.grip { position: absolute; z-index: 2; top: 0; right: 0; width: 26px; height: 26px; cursor: nesw-resize; touch-action: none; border-radius: 0 16px 0 12px; background: linear-gradient(225deg, #f5d688 0 34%, transparent 35%); opacity: .85; }
+.grip:hover { opacity: 1; }
+/* A signed-in student's menu moves to the bottom bar when the header runs out of room. */
+@container plaza (max-width: 1180px) { .menu { display: none; } }
+/* Spring is painted from the front: the sign hangs level over the doors. */
+.gate[data-season=spring] .plaque { left: 623px; top: 276px; width: 290px; height: 57px; transform: none; }
+/* While the header has room for the school menu, the bottom bar does not repeat it. */
+@container plaza (min-width: 1181px) { .bar .dup { display: none; } }
+/* Which gate server you are standing at, and the list to move to another. */
+.server { display: flex; align-items: center; gap: 8px; font-size: .74rem; font-weight: 800; color: var(--muted); }
+.server select { flex: 1; min-width: 0; min-height: 34px; padding: 0 8px; border: 2px solid #d9d2b4; border-radius: 11px; background: #fffdf6; color: var(--ink); font: inherit; font-size: .8rem; font-weight: 750; }
