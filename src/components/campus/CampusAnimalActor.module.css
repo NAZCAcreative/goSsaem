@@ -1,0 +1,197 @@
+.animal, .message { --size: 84px; }
+.animal[data-animal-palette="1"] {
+  --animal-image: url('/campus/animals/v1/variant-1/atlas.webp');
+  --animal-play-image: url('/campus/animals/v1/variant-1/play.webp');
+  --animal-flight-image: url('/campus/animals/v1/variant-1/bird-flight.webp');
+}
+.animal[data-animal-palette="2"] {
+  --animal-image: url('/campus/animals/v1/variant-2/atlas.webp');
+  --animal-play-image: url('/campus/animals/v1/variant-2/play.webp');
+  --animal-flight-image: url('/campus/animals/v1/variant-2/bird-flight.webp');
+}
+.animal[data-animal-palette="3"] {
+  --animal-image: url('/campus/animals/v1/variant-3/atlas.webp');
+  --animal-play-image: url('/campus/animals/v1/variant-3/play.webp');
+  --animal-flight-image: url('/campus/animals/v1/variant-3/bird-flight.webp');
+}
+.animal {
+  --row: 0%;
+  position: absolute;
+  width: max(var(--size), var(--animal-hit-size, 44px));
+  height: max(var(--size), var(--animal-hit-size, 44px));
+  transform: translate(-50%, -100%);
+  padding: 0;
+  border: 0;
+  border-radius: 40%;
+  background: transparent;
+  color: #354634;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+:is(.animal, .message)[data-species=cat] { --size: 76px; --row: 50%; }
+:is(.animal, .message)[data-species=bird] { --size: 56px; --row: 100%; }
+.animal:focus-visible { outline: 3px solid #fffcdf; box-shadow: 0 0 0 5px #42644a; }
+.animal::before {
+  content: '';
+  position: absolute;
+  bottom: -3%;
+  left: 50%;
+  width: calc(var(--size) * .69);
+  height: calc(var(--size) * .14);
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse, #51472e66, transparent 72%);
+  pointer-events: none;
+}
+.art {
+  position: absolute;
+  bottom: calc(var(--size) * -.04167);
+  left: 50%;
+  width: var(--size);
+  height: var(--size);
+  margin-left: calc(var(--size) * -.5);
+  background: var(--animal-image, url('/campus/animals/v1/atlas.webp')) 0 var(--row) / 600% 300% no-repeat;
+  pointer-events: none;
+}
+.animal[data-facing=left] .art { transform: scaleX(-1); }
+.animal[data-state=walking] .art { background-position-x: 40%; }
+.animal[data-state=reacting] .art { background-position-x: 100%; }
+.hint, .response, .playMenu {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--size) + 3px);
+  width: max-content;
+  max-width: min(var(--speech-width, 320px), max(260px, calc(var(--animal-hit-size, 44px) * 4)));
+  transform: translateX(-50%);
+  border-radius: 16px;
+  padding: 6px 12px;
+  font: 650 max(17px, calc(var(--animal-hit-size, 44px) * .3))/1.35 system-ui, sans-serif;
+  word-break: keep-all;
+  pointer-events: none;
+}
+.hint {
+  visibility: hidden;
+  background: #294b39;
+  color: #fffdf0;
+}
+.animal:is([data-state=idle], [data-state=flying]):focus-visible .hint { visibility: visible; }
+@media (hover: hover) {
+  .animal:is([data-state=idle], [data-state=flying]):hover .hint { visibility: visible; }
+}
+.message {
+  position: absolute;
+  z-index: 20000;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.response, .playMenu {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 2px solid #d8c69e;
+  background: #fffaf0;
+  color: #354634;
+  box-shadow: 0 3px 0 #aa90654d;
+}
+.response::after, .playMenu::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 4px);
+  bottom: -5px;
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  border: solid #d8c69e;
+  border-width: 0 2px 2px 0;
+  background: #fffaf0;
+}
+.response svg, .playCaption svg { color: #b65750; flex: none; }
+.message[data-species=bird] .response svg { color: #397a83; }
+@media (prefers-reduced-motion: no-preference) {
+  .art { animation: idle 3.9s step-end infinite; }
+  .animal[data-state=walking] .art { animation: walk .46s step-end infinite; }
+  .animal[data-state=reacting] .art { animation: react .6s step-end infinite; }
+  .response { animation: appear .16s ease-out; }
+}
+@keyframes idle { 0%, 93%, 100% { background-position-x: 0%; } 84% { background-position-x: 20%; } }
+@keyframes walk { 0%, 100% { background-position-x: 40%; } 50% { background-position-x: 60%; } }
+@keyframes react { 0%, 100% { background-position-x: 80%; } 50% { background-position-x: 100%; } }
+@keyframes appear { from { opacity: 0; bottom: var(--size); } }
+
+.animal:is([data-state=throwing], [data-state=chasing], [data-state=returning], [data-state=offering],
+           [data-state=stalking], [data-state=swatting], [data-state=pouncing], [data-state=caught]) .art {
+  background-image: var(--animal-play-image, url('/campus/animals/v1/play.webp'));
+  background-size: 400% 200%;
+  background-position: var(--play-frame, 0%) var(--play-row, 0%);
+  animation: none;
+}
+.animal[data-species=cat] { --play-row: 100%; }
+.animal:is([data-state=chasing], [data-state=swatting]) { --play-frame: 33.333333%; }
+.animal:is([data-state=returning], [data-state=pouncing]) { --play-frame: 66.666667%; }
+.animal:is([data-state=offering], [data-state=caught]) { --play-frame: 100%; }
+
+.playMenu {
+  display: grid;
+  justify-items: center;
+  padding: 8px 12px;
+  text-align: center;
+}
+.playCaption { display: inline-flex; align-items: center; gap: 6px; }
+.playButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: max(30px, var(--animal-hit-size, 44px));
+  padding: 3px 14px;
+  border: 0;
+  border-radius: 20px;
+  color: #fff9eb;
+  background: #31583e;
+  cursor: pointer;
+  font: inherit;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.playButton:focus-visible, .feather:focus-visible { outline: 3px solid #e5ae43; outline-offset: 2px; }
+.playButton:hover { background: #214631; }
+.ball, .feather {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.ball, .feather::after {
+  background-image: url('/campus/animals/v1/props.webp');
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+}
+.ball { width: 20px; height: 20px; pointer-events: none; }
+.feather {
+  display: grid;
+  place-items: center;
+  width: max(48px, var(--animal-hit-size, 44px));
+  height: max(48px, var(--animal-hit-size, 44px));
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+.feather:active { cursor: grabbing; }
+.feather::after {
+  content: '';
+  width: max(34px, calc(var(--animal-hit-size, 44px) * .64));
+  aspect-ratio: 1;
+  background-position: 100% 0;
+  filter: drop-shadow(0 1px 1px #653a2566);
+}
+:is(.playMenu, .playButton, .ball, .feather)[hidden] { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .animal:is([data-state=chasing], [data-state=returning]) .art { animation: bound .27s ease-in-out infinite; }
+  .animal[data-state=pouncing] .art { animation: pounce .62s ease-in-out; }
+  .feather[data-playing=stalking]::after { animation: dangle .78s ease-in-out infinite alternate; }
+}
+@keyframes bound { 50% { translate: 0 -4px; } }
+@keyframes pounce { 48% { translate: 0 -22px; } }
+@keyframes dangle { from { rotate: -13deg; } to { rotate: 14deg; } }

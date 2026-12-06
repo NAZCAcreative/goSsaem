@@ -26,6 +26,86 @@ const committedLook = { ...baseLook, model: 'miso', skin: 'honey', face: 'merry'
 const greeting = '같이 카페에 갈까요?';
 const reply = '좋아요, 같이 가요!';
 const offlineGreeting = '카페 앞에서 만나요!';
+
+async function verifyBirdFlight(page) {
+  const bird = page.locator('button[data-campus-animal="cham"]');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForFunction(() => document.querySelectorAll('[data-bird-flock="cham"]').length >= 2);
+  const colors = await page.locator('button[data-bird-flock="cham"]').evaluateAll(buttons =>
+    buttons.map(button => getComputedStyle(button.firstElementChild).backgroundImage));
+  assert.equal(new Set(colors).size, colors.length, 'Each bird in the flock has visibly different plumage');
+  const start = await bird.evaluate(el => [el.offsetLeft, el.offsetTop]);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.waitForFunction(() => {
+    const bird = document.querySelector('button[data-campus-animal="cham"]');
+    const shadow = document.querySelector('[data-animal-shadow="cham"]');
+    const flock = document.querySelectorAll('button[data-bird-flock="cham"][data-bird-phase="together"][data-airborne]');
+    if (bird?.dataset.state !== 'flying' || !shadow || flock.length < 2) return false;
+    if (new Set(Array.from(flock, el => getComputedStyle(el.firstElementChild).backgroundImage)).size !== flock.length) return false;
+    const midair = bird.getBoundingClientRect(), ground = shadow.getBoundingClientRect();
+    return ground.top - midair.bottom > 18 && Math.abs((ground.left + ground.right - midair.left - midair.right) / 2) < 4;
+  }, null, { timeout: 35000 });
+  await page.locator('button[data-bird-flock="cham"][data-bird-phase="solo"]').first().waitFor({ state: 'attached' });
+  await page.waitForFunction(([x, y]) => {
+    const bird = document.querySelector('button[data-campus-animal="cham"]');
+    const shadow = document.querySelector('[data-animal-shadow="cham"]');
+    return bird?.dataset.state === 'idle' && Math.hypot(bird.offsetLeft - x, bird.offsetTop - y) > 20
+      && Math.abs(shadow.getBoundingClientRect().bottom - bird.getBoundingClientRect().bottom) < 12;
+  }, start, { timeout: 16000 });
+}
+
+async function greetCampusAnimals(page) {
+  const player = own(page);
+  const position = () => player.evaluate(el => [el.dataset.x, el.dataset.y, el.dataset.motion]);
+  const before = await position();
+  for (const [id, key] of [['maru', null], ['cham', 'Enter']]) {
+    const animal = page.locator('button[data-campus-animal="' + id + '"]');
+    if (key) await animal.press(key);
+    else await animal.click();
+    const reply = page.locator('[data-animal-reply-for="' + id + '"]');
+    await reply.locator('[data-animal-response]').waitFor();
+    assert.equal(await animal.getAttribute('data-state'), 'reacting');
+    assert.ok((await reply.innerText()).trim());
+    assert.ok(await reply.evaluate(el => {
+      const actor = el.closest('[data-plaza-world]').querySelector('[data-plaza-player]');
+      return Number(getComputedStyle(el).zIndex) > Number(getComputedStyle(actor).zIndex)
+        && getComputedStyle(el).pointerEvents === 'none';
+    }), 'The reaction stays above student name tags and lets map clicks through');
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.deepEqual(await position(), before, 'Greeting an animal keeps the student in place');
+    if (id === 'maru') {
+      await page.locator('[data-animal-play="maru"]').click();
+      await page.locator('[data-animal-prop="maru"]').waitFor();
+      await page.locator('[data-campus-animal="maru"][data-state="returning"]').waitFor();
+      await page.locator('[data-campus-animal="maru"][data-state="offering"]').waitFor();
+      assert.deepEqual(await position(), before, 'The dog brings the ball back without moving the student');
+    }
+  }
+}
+
+async function playWithCafeCat(page) {
+  const cafe = await page.context().newPage();
+  try {
+    await cafe.goto(new URL('/student/campus/room/cafe', page.url()).href);
+    await cafe.locator('[data-plaza-world][data-map-ready]').waitFor();
+    const cat = cafe.locator('[data-campus-animal="latte"]');
+    const sprite = () => cat.evaluate(el => getComputedStyle(el.firstElementChild).backgroundImage);
+    const resting = await sprite();
+    await cat.press('Enter');
+    await cafe.locator('[data-animal-play="latte"]').press('Enter');
+    const feather = cafe.locator('button[data-animal-toy="latte"]');
+    await feather.press('Space');
+    await cafe.locator('[data-campus-animal="latte"][data-state="swatting"]').waitFor();
+    await cafe.locator('[data-campus-animal="latte"][data-state="stalking"]').waitFor();
+    assert.ok(await feather.evaluate(el => el === document.activeElement));
+    await cafe.keyboard.press('Enter');
+    await cafe.locator('[data-campus-animal="latte"][data-state="caught"]').waitFor();
+    assert.equal(await sprite(), resting.replace('/atlas.webp', '/play.webp'), 'The cat keeps its coat while playing');
+  } finally {
+    await cafe.close();
+  }
+}
+
 async function walkTogether(desktop, mobile) {
   // Ken waits beyond the fountain. Hana clicks a meeting point nearby.
   await walkWithCamera(mobile, { x: 588, y: 516 }, true);
@@ -434,6 +514,9 @@ async function main() {
     report.viewports = { desktop: [1440, 900], mobile: [390, 844], mobileMode: 'Chrome touch emulation; native CDP composition events' };
     desktop = await login(browser, hana, false);
     await countStudents(desktop, 1);
+    await verifyBirdFlight(desktop);
+    await greetCampusAnimals(desktop);
+    await playWithCafeCat(desktop);
     const mobile = await login(browser, ken, true);
     await countStudents(desktop, 2);
     await countStudents(mobile, 2);

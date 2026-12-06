@@ -1,8 +1,49 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { CampusAnimalSpecies } from '@/lib/campus/campus-animals';
 
 const preferenceKey = 'gossaem-campus-chat-sound';
+
+type AnimalNote = {
+  wave: OscillatorType; from: number; to: number; crest?: number;
+  delay: number; length: number; volume: number;
+};
+const animalNotes: Record<CampusAnimalSpecies, readonly AnimalNote[]> = {
+  bird: [
+    { wave: 'sine', from: 1740, to: 2560, delay: 0, length: .09, volume: .028 },
+    { wave: 'sine', from: 2120, to: 2870, delay: .14, length: .115, volume: .024 },
+  ],
+  cat: [{ wave: 'triangle', from: 115, to: 95, delay: 0, length: .54, volume: .066 }],
+  dog: [{ wave: 'triangle', from: 390, crest: 665, to: 310, delay: 0, length: .19, volume: .045 }],
+};
+
+function playAnimal(ctx: AudioContext, species: CampusAnimalSpecies) {
+  for (const { wave, from, to, crest, delay, length, volume } of animalNotes[species]) {
+    const start = ctx.currentTime + delay, end = start + length;
+    const voice = ctx.createOscillator(), gain = ctx.createGain();
+    voice.type = wave;
+    voice.frequency.setValueAtTime(from, start);
+    if (crest) voice.frequency.exponentialRampToValueAtTime(crest, start + length * .32);
+    voice.frequency.exponentialRampToValueAtTime(to, end);
+    if (species === 'cat') {
+      // A soft, pulsing envelope gives the low note the texture of a purr.
+      const envelope = Float32Array.from({ length: 192 }, (_, i) => {
+        const t = i / 191;
+        const swell = Math.min(1, t / .14, (1 - t) / .32);
+        return volume * swell * (.6 - .4 * Math.cos(2 * Math.PI * 24 * length * t));
+      });
+      gain.gain.setValueCurveAtTime(envelope, start, length);
+    } else {
+      gain.gain.setValueAtTime(.0001, start);
+      gain.gain.exponentialRampToValueAtTime(volume, start + .015);
+      gain.gain.exponentialRampToValueAtTime(.0001, end);
+    }
+    voice.connect(gain); gain.connect(ctx.destination);
+    voice.onended = () => { voice.disconnect(); gain.disconnect(); };
+    voice.start(start); voice.stop(end);
+  }
+}
 
 export function usePlazaChatSound() {
   const [enabled, setEnabled] = useState(true);
@@ -43,6 +84,21 @@ export function usePlazaChatSound() {
         note.start(start); note.stop(end);
       }
     }
+    let lastGreeting = -Infinity;
+    function animalGreeting(event: Event) {
+      const species: unknown = (event as CustomEvent).detail;
+      if (species !== 'cat' && species !== 'dog' && species !== 'bird') return;
+      const ctx = audio.current, now = performance.now();
+      if (!preference.current || document.hidden || !ctx || now - lastGreeting < 1100) return;
+      lastGreeting = now;
+      if (ctx.state === 'running') playAnimal(ctx, species);
+      else {
+        // The first tap can reach the actor before the audio context has finished unlocking.
+        void ctx.resume().then(() => {
+          if (ctx === audio.current && ctx.state === 'running' && preference.current && !document.hidden && performance.now() - now < 600) playAnimal(ctx, species);
+        }).catch(() => {});
+      }
+    }
     const gesture = (event: Event) => { if (event.isTrusted) unlock(); };
     const sync = (event: StorageEvent) => {
       if (event.key === preferenceKey || event.key === null) update(event.newValue);
@@ -52,6 +108,7 @@ export function usePlazaChatSound() {
     window.addEventListener('click', gesture, true);
     window.addEventListener('storage', sync);
     window.addEventListener('campus-jump', jump);
+    window.addEventListener('campus-animal-greeting', animalGreeting);
     if (navigator.userActivation?.hasBeenActive) unlock();
     return () => {
       window.removeEventListener('pointerup', gesture, true);
@@ -59,6 +116,7 @@ export function usePlazaChatSound() {
       window.removeEventListener('click', gesture, true);
       window.removeEventListener('storage', sync);
       window.removeEventListener('campus-jump', jump);
+      window.removeEventListener('campus-animal-greeting', animalGreeting);
       if (audio.current) void audio.current.close().catch(() => {});
       audio.current = null;
     };

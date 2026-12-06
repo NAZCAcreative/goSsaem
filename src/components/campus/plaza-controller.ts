@@ -29,9 +29,7 @@ const PHONE_MENU_STRIP = 150;
 
 export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFrame: (facing: Facing, motion: Motion, time: number) => void,
   onEntrance: (id: Id | null) => void, onBlocked: () => void, onPose: (pose: PlazaPose) => void, onCamera: () => void,
-  usesPixelKen: () => boolean = () => false, map: SceneMap<Id> = PLAZA_SCENE as unknown as SceneMap<Id>,
-  /** Whether the figure has pictures for the four diagonals as well. */
-  eightWay: () => boolean = usesPixelKen) {
+  usesPixelKen: () => boolean = () => false, map: SceneMap<Id> = PLAZA_SCENE as unknown as SceneMap<Id>) {
   const { stage, world, player, destination } = nodes;
   const { world: WORLD, spawn: SPAWN, entrances: ENTRANCES, scenery: SCENERY, greeting: FOUNTAIN_GREETING, walkable, entranceAt } = map;
   const { clearSegment, routeTo } = map.nav;
@@ -53,11 +51,6 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
   const abort = new AbortController();
   const signal = abort.signal;
   let raf = 0, previousTime = 0, walkingTime = 0, strideDistance = 0, pixelCycles = 0;
-  function direction(dx:number,dy:number): Facing {
-    if (eightWay()) return headingAt(Math.atan2(dx,dy)*180/Math.PI);
-    return Math.abs(dx) > Math.abs(dy)*1.15 ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'back' : 'front');
-  }
-
   function followLeft() {
     const nearStart = clamp(1 - Math.hypot(position.x - SPAWN.x, position.y - SPAWN.y) / 300, 0, 1);
     const focus = position.x - (width < 600 ? 88 * nearStart : 0);
@@ -90,6 +83,7 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
     const base = width < 600 ? Math.max(width / WORLD.width, Math.min(cover, (height - PHONE_MENU_STRIP) / WORLD.height)) : cover;
     scale = base * Math.max(1, zoom);
     world.style.setProperty('--speech-width', Math.max(0, width - 14) / scale + 'px');
+    if (scale > 0) world.style.setProperty('--animal-hit-size', 44 / scale + 'px');
     camera();
   }
 
@@ -201,7 +195,7 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
     const dx = position.x - before.x, dy = position.y - before.y;
     if (Math.abs(dx) + Math.abs(dy) < 0.01) return false;
     const distance=Math.hypot(dx,dy/.82);
-    facing=direction(dx,dy);
+    facing = headingAt(Math.atan2(dx, dy) * 180 / Math.PI);
     if (usesPixelKen()) {
       pixelCycles+=distance/pixelStride(facing);
       walkingTime=pixelCycles*620;
@@ -245,6 +239,10 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
   stage.addEventListener('pointerdown', event => {
     lastDirectionTap = null;
     pendingMouseTap = null;
+    if (event.target instanceof Element && event.target.closest('[data-campus-animal], [data-animal-play], [data-animal-toy]')) {
+      lastMapTap = null;
+      return;
+    }
     if (!event.isPrimary || event.button !== 0) {
       lastMapTap = null;
       if (!event.isPrimary) drag = null;
@@ -284,6 +282,14 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
     const tap = pendingMouseTap;
     pendingMouseTap = null;
     if (tap && event.detail > 0) moveOnTap(tap, event);
+  }, { signal });
+  stage.addEventListener('focusin', event => {
+    const animal = event.target;
+    if (!(animal instanceof HTMLElement) || !animal.matches(':is([data-campus-animal], [data-animal-toy]):focus-visible')) return;
+    following = false;
+    left = width / 2 - animal.offsetLeft * scale;
+    top = height / 2 - (animal.offsetTop - animal.offsetHeight / 2) * scale;
+    camera();
   }, { signal });
   function cancelPointer(event: PointerEvent) {
     // Normal pointerup releases capture too. Preserve the completed tap in that case.

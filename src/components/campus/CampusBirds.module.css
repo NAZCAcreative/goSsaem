@@ -1,0 +1,25 @@
+.flock { display: contents; }
+.bird[data-species=bird]::before { content: none; }
+.bird .wing { background-position-y: 100%; }
+.bird[data-airborne] .wing {
+  background-image: var(--animal-flight-image, url('/campus/animals/v1/bird-flight.webp'));
+  background-size: 300% 100%;
+  background-position: 50% 0;
+}
+.bird[data-state=flying]:focus-visible .hint { visibility: visible; }
+@media (hover: hover) {
+  .bird[data-state=flying]:hover .hint { visibility: visible; }
+}
+.shadow {
+  position: absolute;
+  width: 38px;
+  height: 9px;
+  transform: translate(-50%, -50%) scale(var(--shadow-scale, 1));
+  background: radial-gradient(ellipse, #51472e70, transparent 72%);
+  pointer-events: none;
+}
+.message[data-species=bird] svg { color: #397a83; }
+@media (prefers-reduced-motion: no-preference) {
+  .bird[data-airborne] .wing { animation: flap var(--flap-speed) step-end var(--flap-delay) infinite; }
+}
+@keyframes flap { 0%, 100% { background-position-x: 0%; } 25%, 75% { background-position-x: 50%; } 50% { background-position-x: 100%; } }

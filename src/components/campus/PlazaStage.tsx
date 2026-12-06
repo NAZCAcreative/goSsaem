@@ -16,6 +16,9 @@ import { ProfileFlag } from '@/components/shared/ProfileFlag';
 import type { CharacterLook } from '@/lib/campus/character-look';
 import { createCrowd, type CrowdMember } from '@/lib/campus/gate-crowd';
 import { CharacterSprite } from './CharacterView';
+import { CampusAnimalActor } from './CampusAnimalActor';
+import { CampusBirds } from './CampusBirds';
+import { animalsForMap } from '@/lib/campus/campus-animals';
 import styles from './Plaza.module.css';
 
 export type PlazaPeer = PlazaPose & { id: string; name: string; displayFlag: string; look: AvatarLook; speech: string; speechId?: string;
@@ -219,8 +222,7 @@ export function PlazaStage<Id extends string = EntranceId>({ controller, look, c
   const [painted, setPainted] = useState('');
   useLayoutEffect(() => { if (ground.current?.complete) setPainted(map.image); }, [map.image]);
   const pixelKen=useRef(false);
-  const turns = useRef(false);
-  useLayoutEffect(()=>{ pixelKen.current=!character && look.model==='ken-picnic-v3'; turns.current=!!character || look.model==='ken-picnic-v3'; },[look.model, character]);
+  useLayoutEffect(()=>{ pixelKen.current=!character && look.model==='ken-picnic-v3'; },[look.model, character]);
   const speechWork = useRef({ visible: false, raf: 0 });
   const queueSpeech = useCallback(() => {
     const work = speechWork.current;
@@ -244,7 +246,7 @@ export function PlazaStage<Id extends string = EntranceId>({ controller, look, c
     const scene = mountPlaza<Id>({ stage: stage.current!, world: world.current!, player: player.current!, destination: destination.current! },
       (...frame) => { playerFrame.current = frame; sprite.current?.show(...frame); queueSpeech(); },
       id => events.current.onEntrance(id), () => events.current.onBlocked(), pose => events.current.onPose(pose), queueSpeech,
-      ()=>pixelKen.current, map, ()=>turns.current);
+      () => pixelKen.current, map);
     controller.current = scene;
     return () => { controller.current = null; scene.destroy(); };
   }, [controller, queueSpeech, map]);
@@ -265,6 +267,9 @@ export function PlazaStage<Id extends string = EntranceId>({ controller, look, c
         style={{ left: door.x, top: door.y }} aria-label={t('Walk to ' + door.en, door.ko + ' · Walk to ' + door.en)}
         onClick={event => { if (event.detail === 0) controller.current?.walkTo(door); }} />)}
       <span ref={destination} hidden className={styles.destination} aria-hidden="true" />
+      {animalsForMap(map.id).map(animal => animal.species === 'bird'
+        ? <CampusBirds key={animal.id} animal={animal} />
+        : <CampusAnimalActor key={animal.id} animal={animal} map={map} />)}
       {peers.map(peer => <RemoteActor key={peer.id} peer={peer} onMove={queueSpeech} />)}
       {fitting && <Actor look={modelLook(look.model === 'hana' ? 'ken' : 'hana')} name={look.model === 'hana' ? 'Ken' : 'Hana'} sample speech="같이 카페에 갈까요?" />}
       <Actor anchorRef={player} spriteRef={sprite} start={map.spawn} look={look} character={character} characterPending={characterPending} name={name} displayFlag={displayFlag} speech={speech || (fitting ? '안녕하세요!' : '')} speechId={speechId} />
