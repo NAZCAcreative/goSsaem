@@ -76,7 +76,9 @@ SUPABASE_SERVICE_ROLE_KEY=...   # 서버 전용 (Edge Function/정산 배치)
 
 프론트엔드 화면(학생/선생님 전 플로우) + Supabase 백엔드 연동 로드맵 7단계 전부 완료(스키마+인증 → 검색 → 예약 → 채팅/알림 → 정산/자료). 브라우저로 전 흐름 검증 및 테스트 데이터 정리 완료. 작업 상세 기록은 `docs/03-build/backend-migration-log.md` 참고.
 
-남은 과제: `/auth/callback` 라우트(매직링크/OAuth 미배선), `/signup`의 Google/Apple 소셜 로그인(외부 OAuth 앱 등록 필요, 사용자 액션 대기), 고아 페이지 `.attic/` 정리(삭제 명령이 자동 모드 분류기에 막혀 이동만 해둔 상태, 사용자가 직접 `git rm` 필요).
+`/auth/callback` 라우트(매직링크/OAuth/비밀번호 재설정)와 Google 로그인은 배선 완료(`src/app/auth/callback/route.ts`, `tests/google-auth.test.cjs`).
+
+남은 과제: Apple 소셜 로그인(Apple 개발자 계정에 OAuth 앱 등록 필요, 사용자 액션 대기), 고아 페이지 `.attic/` 정리(삭제 명령이 자동 모드 분류기에 막혀 이동만 해둔 상태, 사용자가 직접 `git rm` 필요).
 
 ## Mandatory Design Rule
 
