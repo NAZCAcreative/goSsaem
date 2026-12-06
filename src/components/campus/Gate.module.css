@@ -239,12 +239,11 @@ span.nameChip { cursor: default; }
   .gate .hint { bottom: calc(var(--gate-footer-space) + min(26dvh, 196px) + 10px); }
   .gate .chat {
     --chat-clearance: calc(var(--gate-footer-space) + min(26dvh, 196px) + 8px);
-    width: min(18rem, calc(100% - var(--hud-gap) * 2));
     max-width: calc(100% - var(--hud-gap) * 2);
   }
-  .gate .chat[data-open=true]:not([data-sized]) { height: auto; }
+  /* A phone opens the chat across the screen, tall enough for a few lines above the message field. */
+  .gate .chat[data-open=true]:not([data-sized]) { width: calc(100% - var(--hud-gap) * 2); height: min(21.5rem, 40dvh, var(--chat-room)); }
   .gate .chatBody { padding: 6px 8px 10px; gap: 4px; }
-  .gate .log { flex: 1 1 auto; height: clamp(40px, 6dvh, 54px); }
   .gate .phrases { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
   .gate [data-campus-minimap] { width: 100px; }
   .gate .quests { top: auto; bottom: var(--gate-footer-space); left: var(--hud-gap); right: auto; width: min(228px, calc(100% - 100px - 3 * var(--hud-gap))); max-height: min(26dvh, 196px); }
@@ -260,6 +259,8 @@ span.nameChip { cursor: default; }
       width: min(17rem, calc(100% - 100px - 3 * var(--hud-gap)));
       max-width: min(560px, calc(100% - 100px - 3 * var(--hud-gap)));
     }
+    .gate .chat[data-open=true]:not([data-sized]) { width: min(17rem, calc(100% - 100px - 3 * var(--hud-gap))); height: auto; }
+    .gate .log { flex: 1 1 auto; height: clamp(40px, 6dvh, 54px); }
     .gate .chat[data-open=true] [data-gate-chat-toggle] { padding: 7px 45px 7px 8px; gap: 3px; }
     .gate .chat [data-gate-chat-toggle] > span:first-child > svg { display: none; }
     .gate .quests { top: var(--hud-top); bottom: auto; width: min(175px, calc(100% - 138px)); max-height: clamp(76px, 15dvh, 115px); }
