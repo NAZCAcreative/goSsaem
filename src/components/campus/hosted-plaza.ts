@@ -1,13 +1,14 @@
 import { createClient } from '@/lib/supabase/client';
-import type { PlazaAction, PlazaEvent } from '@/lib/campus/plaza-protocol';
+import { encodeTravelPose, type PlazaAction, type PlazaEvent } from '@/lib/campus/plaza-protocol';
 
 type Snapshot = Extract<PlazaEvent, { kind: 'snapshot' }>;
 type Action = PlazaAction | { kind: 'join'; channel?: number } | { kind: 'snapshot'; after?: string };
 type Reply = { status: number; kind?: undefined } | ({ status: number } & (Snapshot | { kind: 'full' }));
 
 export async function requestHostedPlaza(owner: string, client: string, session: string | null, action: Action, signal: AbortSignal): Promise<Reply> {
+  const payload = action.kind === 'pose' ? { ...action, pose: encodeTravelPose(action.pose) } : action;
   const { data, error, status } = await createClient().rpc('campus_plaza', {
-    p_client: client, p_session: session, p_action: { ...action, expectedOwner: owner },
+    p_client: client, p_session: session, p_action: { ...payload, expectedOwner: owner },
   }).abortSignal(signal);
   if (error || !data) return { status: error?.code === '42501' ? 403 : status >= 400 ? status : 503 };
   return data as Reply;

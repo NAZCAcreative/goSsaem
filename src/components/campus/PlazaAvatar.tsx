@@ -70,11 +70,12 @@ const LegacySprite = forwardRef<SpriteHandle, SpriteProps>(function LegacySprite
       }
       view.current = next;
       if (!context) return;
+      const sheetMotion = next.motion === 'run' ? 'walk' : next.motion;
       const angle = wrapAngle(Math.round(yaw / 3) * 3),
         frame =
-          next.motion === 'idle' && !reduced.matches ? blink.current : poseFrame(next.motion, next.elapsed, reduced.matches, look.model);
+          next.motion === 'idle' && !reduced.matches ? blink.current : poseFrame(sheetMotion, next.elapsed, reduced.matches, look.model);
       lastAngle.current = angle;
-      if (next.map && look.model === 'ken-picnic-v2' && next.motion === 'walk') {
+      if (next.map && look.model === 'ken-picnic-v2' && sheetMotion === 'walk') {
         lastStep = frame % 6 === 0 ? undefined : frame / 12;
       } else if (!next.map || (next.motion !== 'idle' && next.motion !== 'wave')) {
         lastStep = undefined;
@@ -84,7 +85,7 @@ const LegacySprite = forwardRef<SpriteHandle, SpriteProps>(function LegacySprite
       const plantedPhase = next.motion === 'idle' || next.motion === 'wave' ? lastStep : undefined;
       const key = [appearance, angle, next.motion, frame, width, plantedPhase, turnDirection].join(':');
       if (drawn.current === key) return;
-      const source = studentFrame(look, angle, next.motion, frame, width, plantedPhase, turnDirection);
+      const source = studentFrame(look, angle, sheetMotion, frame, width, plantedPhase, turnDirection);
       if (!source) return;
       context.clearRect(0, 0, source.canvas.width, source.canvas.height);
       context.drawImage(source.canvas, 0, 0);

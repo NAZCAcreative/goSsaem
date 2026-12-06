@@ -6,6 +6,11 @@ export const CHAT_HISTORY = 80;
 export const CHAT_LENGTH = 240;
 export const BUBBLE_DURATION = 5000;
 
+/** The hosted DB and older campus clients accept walking coordinates during a run. */
+export function encodeTravelPose(pose: PlazaPose) {
+  return pose.motion === 'run' ? { ...pose, motion: 'walk' as const, running: true } : pose;
+}
+
 export function isPlazaToken(value: unknown): value is string {
   return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }

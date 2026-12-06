@@ -8,7 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Armchair, ScrollText, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Compass, Smile, Crosshair, DoorOpen, Footprints, Hand, Heart, Keyboard, LogOut, Map as MapIcon, MapPin, Menu, MessageCircle, Minus, Music2, PanelBottomClose, PanelBottomOpen, Plus, Shirt, SlidersHorizontal, Tags, Users, X } from 'lucide-react';
 import type { SchoolStudent } from '@/lib/school-identity';
 import { ENTRANCES, type EntranceId } from '@/lib/campus/plaza-map';
-import { defaultLook, type AvatarLook, type PlazaPose } from '@/lib/campus/plaza-avatar';
+import { defaultLook, isMovingMotion, type AvatarLook, type PlazaPose } from '@/lib/campus/plaza-avatar';
 import type { CharacterLook } from '@/lib/campus/character-look';
 import { CAMPUS_MENU } from '@/lib/campus/campus-menu';
 import { plazaEmotes, type PlazaEmote } from '@/lib/campus/plaza-emotes';
@@ -202,7 +202,7 @@ export function Plaza({ student, initialCharacter, initialLook, hosted, home, fi
   const onPose = useCallback((pose: PlazaPose) => {
     // While you walk, the windows fade further so the path ahead stays visible.
     const root = app.current;
-    root?.toggleAttribute('data-walking', pose.motion === 'walk');
+    root?.toggleAttribute('data-walking', isMovingMotion(pose.motion));
     // A side window steps aside when you walk under or beside it, so the doors at the edges are never covered.
     const me = root?.querySelector('[data-plaza-player]')?.getBoundingClientRect();
     if (root && me) {
@@ -356,7 +356,7 @@ export function Plaza({ student, initialCharacter, initialLook, hosted, home, fi
         <StageCrowd scene={PLAZA_SCENE} cast={crowd} />
       </PlazaStage>
       <CampusMinimap map={PLAZA_SCENE} controller={controller} lockedDoors={lockedDoors} raised title={t('Campus Plaza', '캠퍼스 광장')} here="plaza" full={classroomOpen} />
-      <div className={styles.walkHint}><Footprints size={15} />{t('Tap to walk', '바닥을 눌러 이동')}</div>
+      <div className={styles.walkHint}><Footprints size={15} />{t('Tap to walk · Double-tap to run', '바닥을 한 번 누르면 걷기 · 두 번 누르면 달리기')}</div>
       <div className={styles.mapTools}>
         <MapTool label="축소 · Zoom out" disabled={zoom === 0} onActivate={() => changeZoom(-1)}><Minus size={17} /></MapTool>
         <MapTool label="확대 · Zoom in" disabled={zoom === 2} onActivate={() => changeZoom(1)}><Plus size={17} /></MapTool>
@@ -485,8 +485,8 @@ export function Plaza({ student, initialCharacter, initialLook, hosted, home, fi
           <b lang="ko" translate="no">{emote.text}</b><i lang="ko-Latn">{emote.say}</i><small>{emote.use}</small></button>)}</div>
       </div>}
       {sheet === 'help' && <div className={styles.instructions}>
-        <p><Footprints /><span><b>바닥을 한 번 누르세요</b><small>Click or tap the lawn. Your student walks around obstacles.</small></span></p>
-        <p><Keyboard /><span><b>WASD · 방향키</b><small>Walk with the keys. Enter opens the chat, C sits down, Space jumps.</small></span></p>
+        <p><Footprints /><span><b>{t('Move on the map', '바닥을 눌러 이동')}</b><small>{t('Click or tap once to walk. Double-click or double-tap a spot to run there.', '바닥을 한 번 누르면 걸어가고, 같은 곳을 빠르게 두 번 누르면 뛰어가요.')}</small></span></p>
+        <p><Keyboard /><span><b>{t('WASD or arrow keys', 'WASD · 방향키')}</b><small>{t('Press the same movement key twice and hold the second press to run. Enter opens chat, C sits down, and Space jumps.', '같은 이동 키를 두 번 누르고 두 번째에 누른 채 있으면 달려요. Enter는 채팅, C는 앉기, Space는 점프예요.')}</small></span></p>
         <p><Armchair /><span><b>앉아서 이야기해 보세요</b><small>Choose Sit to sit down. Tap the ground or use a movement key to get up and walk.</small></span></p>
         <p><Compass /><span><b>지도를 드래그해 둘러보세요</b><small>Drag to look around. Use the crosshair to find yourself again.</small></span></p>
         <p><MapPin /><span><b>두 건물의 문턱까지 걸어보세요</b><small>Visit each doorstep to see its Korean name.</small></span></p>

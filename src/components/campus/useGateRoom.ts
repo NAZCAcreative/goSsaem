@@ -5,7 +5,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/client';
 import { characterBodies, characterGenders, randomCharacterLook, readCharacterLook, type CharacterLook } from '@/lib/campus/character-look';
 import { GATE_LOG, GATE_PACE, GATE_PEERS, GATE_SERVERS, cleanGateName, cleanGateText, gateChannel, readGatePose } from '@/lib/campus/gate-room';
-import { BUBBLE_DURATION } from '@/lib/campus/plaza-protocol';
+import { BUBBLE_DURATION, encodeTravelPose } from '@/lib/campus/plaza-protocol';
 import { defaultLook, type PlazaPose } from '@/lib/campus/plaza-avatar';
 import type { SceneMap } from '@/lib/campus/scene-map';
 import type { PlazaPeer } from './PlazaStage';
@@ -97,7 +97,7 @@ export function useGateRoom(scene: Pick<SceneMap, 'walkable' | 'world' | 'spawn'
     const room = supabase.channel(topic ?? gateChannel(server), { config: { broadcast: { self: false }, presence: { key: id } } });
     const heard = new Map<string, number>(), timers = new Map<string, ReturnType<typeof setTimeout>>();
     const sendPose = () => {
-      if (pose.current && room.state === 'joined') void room.send({ type: 'broadcast', event: 'pose', payload: { id, pose: pose.current } });
+      if (pose.current && room.state === 'joined') void room.send({ type: 'broadcast', event: 'pose', payload: { id, pose: encodeTravelPose(pose.current) } });
     };
     room.on('presence', { event: 'sync' }, () => {
       const state = room.presenceState<{ name?: unknown; look?: unknown; flag?: unknown }>();

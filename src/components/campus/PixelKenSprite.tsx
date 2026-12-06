@@ -127,7 +127,8 @@ export const PixelKenSprite = forwardRef<SpriteHandle, SpriteProps>(
         if (!active || !manifest || !image) return;
         clearTimeout(timer);
         const { direction, motion, elapsed, start } = view.current;
-        const duration = manifest.durations[motion];
+        const sheetMotion = motion === 'run' ? 'walk' : motion;
+        const duration = manifest.durations[sheetMotion];
         const autonomous = motion === 'idle' || motion === 'sit';
         const time = autonomous
           ? animateIdle
@@ -140,10 +141,10 @@ export const PixelKenSprite = forwardRef<SpriteHandle, SpriteProps>(
             : motion === 'bow'
               ? 2
               : 0
-          : exposure(duration, motion, time);
+          : exposure(duration, sheetMotion, time);
         const key = direction + '/' + motion + '/' + index;
         if (last !== key) {
-          const frame = manifest.frames[direction][motion][index];
+          const frame = manifest.frames[direction][sheetMotion][index];
           const crown = paintExposure(context, image, manifest, frame, options);
           if (trackCrown)
             el.parentElement?.style.setProperty(

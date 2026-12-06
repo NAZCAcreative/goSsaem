@@ -23,6 +23,19 @@ const GATE_SCENE = gateScene('winter');
 const { createCrowd } = campusModule('./gate-crowd');
 const { PLAZA_SCENE } = campusModule('./scene-map');
 const { ROOM_IDS, roomScene, roomPlan, isRoomId } = campusModule('./room-maps');
+const { encodeTravelPose } = campusModule('./plaza-protocol');
+const { readGatePose } = campusModule('./gate-room');
+
+test('gate peers read running and existing walking poses from the same channel', () => {
+  const walk = { ...GATE_SCENE.spawn, facing: 'left', motion: 'walk' };
+  const run = { ...walk, motion: 'run' };
+  const sent = encodeTravelPose(run);
+  assert.deepEqual(sent, { ...walk, running: true });
+  assert.deepEqual(readGatePose(sent, GATE_SCENE), run);
+  assert.deepEqual(readGatePose(walk, GATE_SCENE), walk);
+  assert.deepEqual(encodeTravelPose(walk), walk);
+  assert.equal(readGatePose({ ...sent, x: -1 }, GATE_SCENE), null);
+});
 
 test('a visitor can walk from the forecourt up the steps to the gate, but not through the wall', () => {
   const door = GATE_SCENE.entrances.gate;

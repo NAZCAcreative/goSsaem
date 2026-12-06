@@ -4,13 +4,13 @@ import { UiCopy } from '@/lib/i18n/UiCopy';
 import { useUiLanguage } from '@/lib/i18n/language';
 
 /* eslint-disable @next/next/no-img-element -- These WebP textures have a fixed world-space size and are packed for the renderer. */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject, type MutableRefObject } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject, type MutableRefObject } from 'react';
 import { FITTING_SPOT, SPAWN, type EntranceId, type Point } from '@/lib/campus/plaza-map';
 import { PLAZA_SCENE, type SceneDoor, type SceneMap } from '@/lib/campus/scene-map';
 import { DoorOpen, Lock } from 'lucide-react';
 import world from './CampusWorld.module.css';
-import { modelLook, type AvatarLook, type PlazaPose } from '@/lib/campus/plaza-avatar';
-import { mountPlaza, pixelStride, type PlazaController } from './plaza-controller';
+import { isMovingMotion, modelLook, type AvatarLook, type PlazaPose } from '@/lib/campus/plaza-avatar';
+import { mountPlaza, pixelStride, WALK_STRIDE, type PlazaController } from './plaza-controller';
 import { AvatarSprite, CampusSprite, type SpriteHandle } from './PlazaAvatar';
 import { ProfileFlag } from '@/components/shared/ProfileFlag';
 import type { CharacterLook } from '@/lib/campus/character-look';
@@ -78,7 +78,7 @@ function DoorGuide({ door, locked, name }: { door: SceneDoor; locked: boolean; n
 function RemoteActor({ peer, onMove }: { peer: PlazaPeer; onMove: () => void }) {
   const anchor = useRef<HTMLDivElement>(null), sprite = useRef<SpriteHandle>(null);
   const shown = useRef({ x: peer.x, y: peer.y });
-  const pixelPhase=useRef(0);
+  const strideCycles = useRef(0);
   const pixel=!peer.character && peer.look.model==='ken-picnic-v3';
   const clock = useRef({ received: 0, motion: peer.motion, motionSince: 0 });
   const { x, y, facing, motion } = peer;
@@ -86,7 +86,8 @@ function RemoteActor({ peer, onMove }: { peer: PlazaPeer; onMove: () => void }) 
     const el = anchor.current!, start = { ...shown.current }, received = performance.now();
     const previous = clock.current;
     const travel = Math.hypot(start.x - x, start.y - y);
-    const maxInterval = previous.motion === 'walk' && motion === 'walk' ? 500 : 180;
+    const moving = isMovingMotion(motion);
+    const maxInterval = moving && isMovingMotion(previous.motion) ? 500 : 180;
     const duration = previous.received && travel < 250 ? Math.min(maxInterval, Math.max(65, received - previous.received)) : 0;
     const motionSince = previous.motion === motion && previous.motionSince ? previous.motionSince : received;
     clock.current = { received, motion, motionSince };
@@ -94,7 +95,10 @@ function RemoteActor({ peer, onMove }: { peer: PlazaPeer; onMove: () => void }) 
     function tick(now: number) {
       const t = duration ? Math.min(1, (now - received) / duration) : 1;
       const current = { x: start.x + (x - start.x) * t, y: start.y + (y - start.y) * t };
-      if (pixel && motion==='walk') pixelPhase.current+=Math.hypot(current.x-shown.current.x,(current.y-shown.current.y)/.82)/pixelStride(facing);
+      if (moving) {
+        const distance = Math.hypot(current.x - shown.current.x, (current.y - shown.current.y) / .82);
+        strideCycles.current += distance / (pixel ? pixelStride(facing) : WALK_STRIDE);
+      }
       shown.current = current;
       el.style.transform = 'translate3d(' + current.x + 'px,' + current.y + 'px,0)';
       el.style.zIndex = String(Math.round(current.y * 10));
@@ -102,9 +106,9 @@ function RemoteActor({ peer, onMove }: { peer: PlazaPeer; onMove: () => void }) 
       el.dataset.y = current.y.toFixed(2);
       el.dataset.motion = motion;
       el.dataset.facing = facing;
-      sprite.current?.show(facing, motion, pixel && motion==='walk' ? pixelPhase.current*620 : now - motionSince);
+      sprite.current?.show(facing, motion, moving ? strideCycles.current * 620 : now - motionSince);
       if (travel > .01 || (now === received && previous.motion !== motion)) onMove();
-      if ((t < 1 && travel > .01) || motion === 'walk' || motion === 'dance' || motion === 'bow' || motion === 'wave') raf = requestAnimationFrame(tick);
+      if ((t < 1 && travel > .01) || motion === 'dance' || motion === 'bow' || motion === 'wave') raf = requestAnimationFrame(tick);
     }
     tick(received);
     return () => cancelAnimationFrame(raf);
@@ -206,6 +210,7 @@ export function PlazaStage<Id extends string = EntranceId>({ controller, look, c
   map = PLAZA_SCENE as unknown as SceneMap<Id>, label, lockedDoors, children }: Props<Id>) {
   const { t } = useUiLanguage();
   const stage = useRef<HTMLDivElement>(null), world = useRef<HTMLDivElement>(null);
+  const movementHelpId = useId();
   const player = useRef<HTMLDivElement>(null), sprite = useRef<SpriteHandle>(null), destination = useRef<HTMLSpanElement>(null);
   const events = useRef({ onPose, onEntrance, onBlocked });
   // The map is shown first; the students are drawn after it and come in softly.
@@ -244,7 +249,9 @@ export function PlazaStage<Id extends string = EntranceId>({ controller, look, c
   }, [controller, queueSpeech, map]);
 
   return <UiCopy><div ref={stage} className={styles.stage} data-plaza-stage="" tabIndex={0} role="region" style={{ backgroundImage: 'linear-gradient(#1d3327d9, #1d3327d9), url(' + map.image + ')' }}
-    aria-label={label ?? 'Campus Plaza · 바닥을 눌러 이동 · Click to walk, drag to look around, or use arrow keys'}>
+    aria-label={label ?? 'Campus Plaza · 바닥을 눌러 이동 · Click to walk, drag to look around, or use arrow keys'}
+    aria-describedby={movementHelpId}>
+    <span id={movementHelpId} className="sr-only">{t('Double-click or double-tap the ground to run. With the arrow keys or WASD, press the same key twice and hold the second press.', '바닥을 빠르게 두 번 누르면 그곳까지 뛰어가요. 방향키나 WASD로 달리려면 같은 키를 빠르게 두 번 누르세요. 두 번째는 길게 누르세요.')}</span>
     <div ref={world} className={styles.world} data-plaza-world="" data-map={map.id} data-map-ready={painted === map.image ? '' : undefined} style={{ width: map.world.width, height: map.world.height }}>
       <img ref={ground} className={styles.ground} src={map.image} alt="" draggable={false} fetchPriority="high" onLoad={() => setPainted(map.image)} onError={() => setPainted(map.image)} />
       {map.scenery.map(object => <div key={object.id} className={styles.scenery} data-depth={object.id} aria-hidden="true"

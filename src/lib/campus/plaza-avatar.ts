@@ -17,9 +17,10 @@ export type EquippedAvatar = { look: AvatarLook; updatedAt: string };
 export const plazaFacings = ['front','front-right','right','back-right','back','back-left','left','front-left'] as const;
 export type Facing = (typeof plazaFacings)[number];
 export const headingAt = (degrees: number): Facing => plazaFacings[(Math.round(degrees / 45) % 8 + 8) % 8];
-export const plazaMotions = ['idle', 'walk', 'wave', 'bow', 'dance', 'sit'] as const;
+export const plazaMotions = ['idle', 'walk', 'run', 'wave', 'bow', 'dance', 'sit'] as const;
 export type Motion = (typeof plazaMotions)[number];
 export type PlazaPose = { x: number; y: number; facing: Facing; motion: Motion };
+export const isMovingMotion = (motion: Motion) => motion === 'walk' || motion === 'run';
 
 const skinTones = { peach: 0xffcfad, honey: 0xdeaa79, umber: 0xb57d59, mocha: 0x8c5b47 };
 const coatTones = { hana: skinTones.peach, ken: skinTones.peach, miso: 0xe9b989, bomi: 0xf5e2d1, 'ken-picnic-v1': skinTones.peach, 'ken-picnic-v2': skinTones.peach, 'ken-picnic-v3': skinTones.peach };

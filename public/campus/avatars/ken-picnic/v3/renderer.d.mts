@@ -3,6 +3,7 @@ import type {
   Facing,
   Motion,
 } from '../../../../../src/lib/campus/plaza-avatar';
+type SheetMotion = Exclude<Motion, 'run'>;
 export type PixelFrame = {
   cell: [number, number];
   crown: number;
@@ -14,8 +15,8 @@ export type PixelAtlas = {
   pivot: [number, number];
   atlas: string;
   partsAtlas: string;
-  durations: Record<Motion, number[]>;
-  frames: Record<Facing, Record<Motion, PixelFrame[]>>;
+  durations: Record<SheetMotion, number[]>;
+  frames: Record<Facing, Record<SheetMotion, PixelFrame[]>>;
   slots: (keyof AvatarLook)[];
   options: Record<string, string[]>;
   orders: number[][];
@@ -25,7 +26,7 @@ export type PixelAtlas = {
 };
 export function exposure(
   times: number[],
-  motion: Motion,
+  motion: SheetMotion,
   elapsed: number
 ): number;
 export function paintExposure(

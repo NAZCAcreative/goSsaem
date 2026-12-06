@@ -67,6 +67,8 @@ async function campusPage(browser, account, errors, options = {}) {
   await context.addCookies([...cookies, { name: 'gossaem-school-language', value: 'en', url: origin }]);
   await context.route('**/*', route => {
     const url = new URL(route.request().url());
+    // A failed font @import reports an error on the app's entire stylesheet in Chrome.
+    if (url.origin === 'https://fonts.googleapis.com') return route.fulfill({ contentType: 'text/css', body: '' });
     return [origin, api].includes(url.origin) || ['data:', 'blob:'].includes(url.protocol) ? route.continue() : route.abort();
   });
   const page = await context.newPage();
@@ -495,6 +497,11 @@ async function run() {
     await first.keyboard.down('ArrowLeft');
     try { await first.locator('[data-plaza-player][data-motion=walk]').waitFor({ state: 'attached' }); }
     finally { await first.keyboard.up('ArrowLeft'); }
+    await first.keyboard.press('ArrowRight');
+    await first.keyboard.down('ArrowRight');
+    try { await first.locator('[data-plaza-player][data-motion=run]').waitFor({ state: 'attached' }); }
+    finally { await first.keyboard.up('ArrowRight'); }
+    await first.locator('[data-plaza-player][data-motion=idle]').waitFor({ state: 'attached' });
     await first.setViewportSize({ width: 390, height: 844 });
     await first.reload();
     await postStickyNote(first, '[data-board-compose]', 'Looking forward to class!');

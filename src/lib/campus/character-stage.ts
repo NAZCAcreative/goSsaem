@@ -1,5 +1,5 @@
 import type { CharacterLook } from './character-look';
-import { plazaFacings, type Facing, type Motion } from './plaza-avatar';
+import { isMovingMotion, plazaFacings, type Facing, type Motion } from './plaza-avatar';
 
 import type { CharacterObject, ModelLook } from './character3d/clay3d';
 
@@ -159,7 +159,7 @@ function drawLive(actor: Live, now: number) {
   actor.yaw = still ? actor.heading : actor.yaw + gap * (1 - Math.exp(-dt * 11));
   actor.character.rotation.y = actor.yaw;
   // standing and walking run on one clock so breathing and steps never jump; a gesture starts from its beginning
-  const looped = actor.motion === 'idle' || actor.motion === 'walk';
+  const looped = actor.motion === 'idle' || isMovingMotion(actor.motion);
   actor.character.userData.pose(still ? (actor.motion === 'sit' ? 'sit' : 'idle') : actor.motion, still ? .5 : looped ? actor.clock : actor.clock - actor.since);
   stage.draw(actor.character, 'map');
   actor.paper.clearRect(0, 0, canvas.width, canvas.height);

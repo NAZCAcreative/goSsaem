@@ -11,6 +11,10 @@ const DIRECTIONS: Record<string, [number, number]> = {
   ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1],
 };
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
+const DOUBLE_TAP_MS = 320;
+const DOUBLE_TAP_RADIUS = 16; // CSS pixels, independent of the map zoom.
+const RUN_SPEED_MULTIPLIER = 1.8;
+export const WALK_STRIDE = 64;
 
 // Measured ground travel for two planted shoes from the 128 px exposures, in world units.
 export function pixelStride(facing: Facing) {
@@ -39,13 +43,17 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
   let lastPose: PlazaPose | undefined, lastPublished = -Infinity;
   let path: Point[] = [], nearby: Id | null = null;
   const keys = new Set<string>();
+  let lastDirectionTap: { code: string; at: number } | null = null;
+  let runningKey: string | null = null;
+  let runningPath = false;
+  type MapTap = { x: number; y: number; at: number; quick: boolean; pointerType: string; target: Point; door: Id | null };
+  let lastMapTap: MapTap | null = null, pendingMouseTap: MapTap | null = null;
   let width = 0, height = 0, scale = 1, zoom = 1;
   let left = 0, top = 0, following = true;
-  let drag: { pointer: number; x: number; y: number; left: number; top: number; moved: boolean; door?: Id } | null = null;
+  let drag: { pointer: number; x: number; y: number; started: number; left: number; top: number; moved: boolean; door?: Id } | null = null;
   const abort = new AbortController();
   const signal = abort.signal;
   let raf = 0, previousTime = 0, walkingTime = 0, strideDistance = 0, pixelCycles = 0;
-  const strideLength=64;
   function direction(dx:number,dy:number): Facing {
     if (eightWay()) return headingAt(Math.atan2(dx,dy)*180/Math.PI);
     return Math.abs(dx) > Math.abs(dy)*1.15 ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'back' : 'front');
@@ -75,6 +83,7 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
   }
 
   function resize() {
+    lastMapTap = null;
     width = stage.clientWidth; height = stage.clientHeight;
     const cover = Math.max(width / WORLD.width, height / WORLD.height);
     // Filling a tall phone screen would crop the map to a sliver and blow the character up.
@@ -91,7 +100,7 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
     player.dataset.x = position.x.toFixed(2);
     player.dataset.y = position.y.toFixed(2);
     const performing = now - actionStarted < actionDuration[action] && !moving;
-    const motion: Motion = moving ? 'walk' : seated ? 'sit' : performing ? action : 'idle';
+    const motion: Motion = moving ? (runningKey || runningPath ? 'run' : 'walk') : seated ? 'sit' : performing ? action : 'idle';
     const heading = motion === 'wave' ? greetingFacing : facing;
     player.dataset.motion = motion;
     player.dataset.facing = heading;
@@ -106,23 +115,33 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
     if (next !== nearby) { nearby = next; onEntrance(next); }
   }
 
+  function resetInput() {
+    keys.clear();
+    runningKey = null;
+    lastDirectionTap = null;
+    lastMapTap = null;
+    pendingMouseTap = null;
+  }
   function stopPath() {
     path = [];
+    runningPath = false;
     waveOnArrival=false;
     destination.hidden = true;
   }
-  function walkTo(target: Point) {
+  function walkTo(target: Point, run = false) {
     waveOnArrival=false;
     const route = routeTo(position, target);
-    if (!route) { onBlocked(); return; }
+    if (!route) { onBlocked(); return false; }
     path = route;
-    keys.clear();
+    resetInput();
+    runningPath = run;
     seated = false;
     actionStarted = -Infinity;
     following = true;
     destination.style.left = target.x + 'px';
     destination.style.top = target.y + 'px';
     destination.hidden = false;
+    return true;
   }
   function nearbyGreetingFacing(): Facing {
     let nearest = 200;
@@ -139,7 +158,7 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
   }
   function perform(nextAction: Action, towards?: Facing) {
     stopPath();
-    keys.clear();
+    resetInput();
     seated = false;
     if (nextAction === 'wave') greetingFacing = towards ?? nearbyGreetingFacing();
     facing = nextAction === 'wave' ? greetingFacing : 'front';
@@ -150,7 +169,7 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
   function wave() { perform('wave'); }
   function toggleSit() {
     stopPath();
-    keys.clear();
+    resetInput();
     actionStarted = -Infinity;
     seated = !seated;
     facing = 'front';
@@ -158,7 +177,7 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
   }
   function placeAt(point: Point & Partial<Pick<PlazaPose, 'motion' | 'facing'>>) {
     if (!walkable(point)) return;
-    keys.clear(); stopPath();
+    resetInput(); stopPath();
     position = { x: point.x, y: point.y };
     seated = point.motion === 'sit';
     facing = point.facing ?? 'front';
@@ -170,7 +189,7 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
   }
   function navigate(dt: number) {
     const before = position;
-    const budget = dt * (usesPixelKen() ? .16 : .24);
+    const budget = dt * (usesPixelKen() ? .16 : .24) * (runningKey || runningPath ? RUN_SPEED_MULTIPLIER : 1);
     if (keys.size) {
       let dx = 0, dy = 0;
       for (const code of keys) { dx += DIRECTIONS[code][0]; dy += DIRECTIONS[code][1]; }
@@ -210,9 +229,9 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
     const remaining=path.length===1 ? Math.hypot(path[0].x-position.x,(path[0].y-position.y)/.82) : Infinity;
     // Shorten the last swing to a planted step. Animation distance comes from the
     // accepted movement, including collision slides and the slower approach.
-    const phase=strideDistance/strideLength;
+    const phase=strideDistance/WALK_STRIDE;
     const planted=Math.round(phase*2)/2;
-    const blend=keys.size ? 1 : path.length ? Math.min(1,remaining/(strideLength*.25)) : 0;
+    const blend=keys.size ? 1 : path.length ? Math.min(1,remaining/(WALK_STRIDE*.25)) : 0;
     walkingTime=(planted+(phase-planted)*blend)*620;
     return true;
   }
@@ -229,10 +248,28 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
     raf = requestAnimationFrame(frame);
   }
 
+  function moveOnTap(tap: MapTap, event: MouseEvent) {
+    const previous = lastMapTap;
+    lastMapTap = null;
+    const plain = !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+    const doubleTap = plain && previous !== null && previous.pointerType === tap.pointerType
+      && (event.detail === 2 || (tap.quick && previous.quick && tap.at - previous.at <= DOUBLE_TAP_MS
+        && Math.hypot(tap.x - previous.x, tap.y - previous.y) <= DOUBLE_TAP_RADIUS));
+    // Following the player can slide the map under the pointer between the two taps.
+    const { target, door } = doubleTap ? previous : tap;
+    if (!door && SCENERY.some(object => inPolygon(target, object.outline))) onBlocked();
+    else if (walkTo(door ? ENTRANCES[door] : target, doubleTap) && plain && !doubleTap) lastMapTap = tap;
+  }
   stage.addEventListener('pointerdown', event => {
-    if (!event.isPrimary || event.button !== 0) return;
+    lastDirectionTap = null;
+    pendingMouseTap = null;
+    if (!event.isPrimary || event.button !== 0) {
+      lastMapTap = null;
+      if (!event.isPrimary) drag = null;
+      return;
+    }
     const door = (event.target as HTMLElement).closest<HTMLElement>('[data-entrance]')?.dataset.entrance as Id | undefined;
-    drag = { pointer: event.pointerId, x: event.clientX, y: event.clientY, left, top, moved: false, door };
+    drag = { pointer: event.pointerId, x: event.clientX, y: event.clientY, started: event.timeStamp, left, top, moved: false, door };
     stage.setPointerCapture(event.pointerId);
     stage.focus({ preventScroll: true });
   }, { signal });
@@ -241,31 +278,50 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
     const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
     if (!drag.moved && Math.hypot(dx, dy) < 7) return;
     drag.moved = true;
+    lastMapTap = null;
     following = false;
     left = drag.left + dx; top = drag.top + dy;
     camera();
   }, { signal });
   stage.addEventListener('pointerup', event => {
     if (!drag || event.pointerId !== drag.pointer) return;
-    if (!drag.moved) {
+    if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 7) {
       const rect = world.getBoundingClientRect();
       const target = { x: (event.clientX - rect.left) * WORLD.width / rect.width, y: (event.clientY - rect.top) * WORLD.height / rect.height };
-      const door = drag.door ?? entranceAt(target);
-      if (!door && SCENERY.some(object => inPolygon(target, object.outline))) onBlocked();
-      else walkTo(door ? ENTRANCES[door] : target);
+      const tap: MapTap = { x: event.clientX, y: event.clientY, at: event.timeStamp, quick: event.timeStamp - drag.started <= DOUBLE_TAP_MS,
+        pointerType: event.pointerType, target, door: drag.door ?? entranceAt(target) };
+      // Mouse click carries the system double-click count; touch can act immediately on release.
+      if (event.pointerType === 'mouse') pendingMouseTap = tap;
+      else moveOnTap(tap, event);
+    } else {
+      lastMapTap = null;
     }
     drag = null;
   }, { signal });
-  stage.addEventListener('lostpointercapture', () => { drag = null; }, { signal });
+  stage.addEventListener('click', event => {
+    const tap = pendingMouseTap;
+    pendingMouseTap = null;
+    if (tap && event.detail > 0) moveOnTap(tap, event);
+  }, { signal });
+  function cancelPointer(event: PointerEvent) {
+    // Normal pointerup releases capture too. Preserve the completed tap in that case.
+    if (drag?.pointer !== event.pointerId) return;
+    drag = null;
+    lastMapTap = null;
+  }
+  stage.addEventListener('pointercancel', cancelPointer, { signal });
+  stage.addEventListener('lostpointercapture', cancelPointer, { signal });
 
   window.addEventListener('keydown', event => {
     const target = event.target;
+    lastMapTap = null;
+    if (!DIRECTIONS[event.code] || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) lastDirectionTap = null;
     if (!(target instanceof HTMLElement) || (target !== document.body && !target.closest('[data-campus-plaza]'))) return;
     if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey || target.isContentEditable ||
       target.closest('input, textarea, select, dialog, [role="dialog"]') || document.querySelector('dialog[open]')) return;
     // Enter opens the chat, C sits down or stands up, Space hops. A focused button keeps its own Enter and Space.
     const onControl = !!target.closest('button, a, summary');
-    if (event.code === 'Enter' && !onControl) { event.preventDefault(); keys.clear(); window.dispatchEvent(new CustomEvent('campus-chat')); return; }
+    if (event.code === 'Enter' && !onControl) { event.preventDefault(); resetInput(); window.dispatchEvent(new CustomEvent('campus-chat')); return; }
     if (event.code === 'KeyC') { event.preventDefault(); if (!event.repeat) toggleSit(); return; }
     if (event.code === 'Space' && !onControl) {
       event.preventDefault();
@@ -279,13 +335,32 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
     }
     if (!DIRECTIONS[event.code]) return;
     event.preventDefault();
+    if (event.repeat || keys.has(event.code)) return;
+    if (lastDirectionTap?.code === event.code && event.timeStamp - lastDirectionTap.at <= DOUBLE_TAP_MS) {
+      runningKey = event.code;
+      lastDirectionTap = null;
+    } else {
+      lastDirectionTap = event.shiftKey ? null : { code: event.code, at: event.timeStamp };
+    }
     stopPath(); keys.add(event.code); following = true; actionStarted = -Infinity;
     seated = false;
   }, { signal });
-  window.addEventListener('keyup', event => keys.delete(event.code), { signal });
-  function releaseKeys() { keys.clear(); previousTime = 0; }
-  window.addEventListener('blur', releaseKeys, { signal });
-  document.addEventListener('visibilitychange', releaseKeys, { signal });
+  window.addEventListener('keyup', event => {
+    keys.delete(event.code);
+    if (runningKey === event.code) runningKey = null;
+  }, { signal });
+  function releaseControls() {
+    resetInput();
+    runningPath = false;
+    drag = null;
+    previousTime = 0;
+  }
+  window.addEventListener('blur', releaseControls, { signal });
+  document.addEventListener('visibilitychange', releaseControls, { signal });
+  document.addEventListener('focusin', event => {
+    const target = event.target;
+    if (target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select, dialog, [role="dialog"]'))) resetInput();
+  }, { signal });
   const observer = new ResizeObserver(resize);
   observer.observe(stage);
   resize();
@@ -297,9 +372,9 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
       walkTo(FOUNTAIN_GREETING);
       waveOnArrival=path.length>0 || Math.hypot(position.x-FOUNTAIN_GREETING.x,position.y-FOUNTAIN_GREETING.y)<1;
     },
-    recenter() { following = true; camera(); stage.focus({ preventScroll: true }); },
+    recenter() { lastMapTap = null; following = true; camera(); stage.focus({ preventScroll: true }); },
     setZoom(value: number) { zoom = value; following = true; resize(); },
-    suspend() { keys.clear(); stopPath(); },
+    suspend() { resetInput(); stopPath(); drag = null; },
     destroy() { abort.abort(); observer.disconnect(); cancelAnimationFrame(raf); },
   };
 }

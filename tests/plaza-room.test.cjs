@@ -103,6 +103,9 @@ test('광장 회원·채팅·착장의 동시성, 복구와 영속성', async t 
     assert.equal(last.motion, 'bow');
     assert.equal(last.x, 820);
     assert.deepEqual(last.look, look);
+    assert.equal((await hana.act({ kind: 'pose', sequence: 4, pose: { ...pose, motion: 'run', x: 835 } })).status, 200);
+    const running = ken.events.filter(e => e.kind === 'member' && e.member.id === hana.id).at(-1).member;
+    assert.deepEqual([running.x, running.motion], [835, 'run']);
     assert.equal((await room.act(ken.id, hana.client, hana.session, { kind: 'heartbeat' })).status, 409);
   });
   await t.test('앉은 학생의 자세가 새로 들어온 친구에게 보이고 다시 일어날 수 있다', async () => {

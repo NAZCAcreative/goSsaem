@@ -1,6 +1,6 @@
 'use client';
 import { forwardRef, useImperativeHandle, useLayoutEffect, useRef } from 'react';
-import { headingAt, type AvatarLook, type Facing, type Motion } from '@/lib/campus/plaza-avatar';
+import { headingAt, isMovingMotion, type AvatarLook, type Facing, type Motion } from '@/lib/campus/plaza-avatar';
 import { CLAY_CAST, type ClayCharacter } from './clay-student-atlas';
 import type { SpriteHandle, SpriteProps } from './PlazaAvatar';
 import css from './PlazaAvatar.module.css';
@@ -13,7 +13,7 @@ export function clayCharacter(look: AvatarLook): ClayCharacter {
 
 export function clayFrame(who: ClayCharacter, facing: Facing, motion: Motion, elapsed: number, still = false): { frame: number; flip: boolean } {
   const beat = (ms: number, count: number) => Math.floor(Math.max(0, elapsed) / ms) % count;
-  if (motion === 'walk' && !still) return { frame: who.walk[facing].frame + beat(150, 4), flip: who.walk[facing].flip };
+  if (isMovingMotion(motion) && !still) return { frame: who.walk[facing].frame + beat(150, 4), flip: who.walk[facing].flip };
   if (motion === 'wave') return { frame: who.wave + (still ? 0 : beat(170, 4)), flip: false };
   if (motion === 'bow') return { frame: !still && elapsed < 160 ? who.front : who.bow, flip: false };
   if (motion === 'dance') {
@@ -38,7 +38,7 @@ export const ClaySprite = forwardRef<SpriteHandle, SpriteProps>(function ClaySpr
     const el = element.current!, image = art.current!, reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     paint.current = () => {
       const { facing, motion, elapsed } = view.current, { frame, flip } = clayFrame(who, facing, motion, elapsed, reduced.matches);
-      const key = frame + (flip ? 'f' : '');
+      const key = facing + ':' + motion + ':' + frame + (flip ? 'f' : '');
       if (key === last.current) return;
       last.current = key;
       image.style.backgroundPosition = (frame % who.cols) / (who.cols - 1) * 100 + '% ' + (who.rows > 1 ? Math.floor(frame / who.cols) / (who.rows - 1) * 100 : 0) + '%';

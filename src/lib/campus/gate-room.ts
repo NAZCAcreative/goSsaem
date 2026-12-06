@@ -29,9 +29,9 @@ export const cleanGateName = (value: unknown) => cleanGateText(value, GATE_NAME)
 
 export function readGatePose(value: unknown, scene: { world: { width: number; height: number }; walkable: (point: Point) => boolean }): PlazaPose | null {
   if (!value || typeof value !== 'object') return null;
-  const { x, y, facing, motion } = value as Record<string, unknown>;
+  const { x, y, facing, motion, running } = value as Record<string, unknown>;
   if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) return null;
   if (x < 0 || y < 0 || x > scene.world.width || y > scene.world.height || !scene.walkable({ x, y })) return null;
   if (!plazaFacings.includes(facing as Facing) || !plazaMotions.includes(motion as Motion)) return null;
-  return { x, y, facing: facing as Facing, motion: motion as Motion };
+  return { x, y, facing: facing as Facing, motion: motion === 'walk' && running === true ? 'run' : motion as Motion };
 }
