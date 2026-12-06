@@ -37,12 +37,15 @@ function lessonRequests(store) {
         join lesson_sessions s on s.id=e.session_id where s.teacher_id=$1 and ($2::uuid is null or s.id=$2)
         and e.status='confirmed'`, [teacher.id, eq('session_id')]);
     }
-    return store.db.query(`select e.*, json_build_object('id',s.id,'title',s.title,'scheduled_at',s.scheduled_at,
+    const statusFilter = url.searchParams.get('status');
+    const statuses = statusFilter?.startsWith('in.(') ? statusFilter.slice(4, -1).split(',')
+      : statusFilter?.startsWith('eq.') ? [eq('status')] : null;
+    return store.db.query(`select e.*, json_build_object('id',s.id,'title',s.title,'scheduled_at',s.scheduled_at,'status',s.status,
       'duration_minutes',s.duration_minutes,'teacher_lesson_id',s.teacher_lesson_id,'teacher_id',s.teacher_id,
       'profiles',json_build_object('name',p.name),'teacher_lessons',json_build_object('price',l.price,'currency',l.currency)) as lesson_sessions
       from enrollments e join lesson_sessions s on s.id=e.session_id join profiles p on p.id=s.teacher_id
       join teacher_lessons l on l.id=s.teacher_lesson_id where e.student_id=$1 and ($2::uuid is null or e.id=$2)
-      and ($3::text is null or e.status::text=$3)`, [account.id, eq('id'), eq('status')]);
+      and ($3::text[] is null or e.status::text=any($3))`, [account.id, eq('id'), statuses]);
   };
 }
 
@@ -67,10 +70,15 @@ async function signedPage(browser, account, errors, options = {}) {
   return page;
 }
 
-async function book(page, session) {
+async function applyForLesson(page, session) {
   await page.goto(origin + '/lessons/' + session.lessonId);
   await page.locator('a[href*="/student/booking/confirm"]').first().click();
   await page.getByRole('button', { name: /예약 확인 단계로 계속하기|continue to confirm booking/i }).click();
+  await page.waitForURL('**/student/payment?enrollment=*');
+}
+
+async function book(page, session) {
+  await applyForLesson(page, session);
   await page.getByRole('button', { name: /무료 예약 확정하기|confirm free (booking|reservation)/i }).click();
   await page.waitForURL('**/student/confirmation?enrollment=*');
 }
@@ -248,11 +256,33 @@ async function run() {
     await noScript.locator('a[href="/student/campus/plaza"]:visible').first().waitFor();
     assert.equal(await noScript.locator('[data-class-board]').count(), 0);
     await store.db.query("update enrollments set status='cancelled' where session_id=$1 and student_id=$2", [reading.id, students[0].id]);
+    await first.bringToFront();
+    await first.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await first.getByText(/your booking for this lesson is no longer active|수업 예약이 더 이상 유효하지 않아/i).waitFor();
+    assert.equal(await first.locator('[data-class-board]').count(), 0);
+
+    // A new reservation is enough to visit and play, even three days before class and before checkout.
+    await applyForLesson(first, writing);
+    const enrollmentId = new URL(first.url()).searchParams.get('enrollment');
+    await first.locator('a[data-class-room][href$="' + writing.id + '"]').click();
+    await first.waitForURL('**/student/campus/class/' + writing.id);
+    await first.locator('[data-class-board][data-open=true]').waitFor();
+    await first.locator('[data-plaza-stage]').focus();
+    await first.keyboard.down('ArrowLeft');
+    try { await first.locator('[data-plaza-player][data-motion=walk]').waitFor({ state: 'attached' }); }
+    finally { await first.keyboard.up('ArrowLeft'); }
+    await postStudentNote(first, 'guestbook', 'Looking forward to class!');
+    assert.equal(await first.locator('[data-class-enter]').count(), 0);
+    await enterBookedRoom(first, writing);
+    await first.goto(origin + '/student/campus/room/classroom?from=hall');
+    await first.waitForURL('**/student/campus/class/' + writing.id);
+    await first.locator('[data-class-board][data-open=true]').waitFor();
+    await store.db.query("update enrollments set expires_at=now()-interval '1 second' where id=$1", [enrollmentId]);
     await first.evaluate(() => window.dispatchEvent(new Event('focus')));
     await first.getByText(/your booking for this lesson is no longer active|수업 예약이 더 이상 유효하지 않아/i).waitFor();
     assert.equal(await first.locator('[data-class-board]').count(), 0);
     assert.deepEqual(errors, []);
-    console.log('PASS: two free bookings, partner chart, student notes, teacher refresh, class switching, entry retry and cancelled access.');
+    console.log('PASS: reserved and confirmed classroom entry, walking, notes, partners, meeting retry, expired and cancelled access.');
   } catch (error) {
     console.error('Browser pages on failure:', browser?.contexts().flatMap(ctx => ctx.pages().map(p => new URL(p.url()).pathname)));
     throw error;

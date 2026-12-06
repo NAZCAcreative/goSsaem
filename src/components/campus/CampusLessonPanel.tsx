@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { BellRing, CalendarClock, DoorOpen, GraduationCap, RefreshCw, School, Star } from 'lucide-react';
 import { useSchoolLanguage } from '@/components/school/SchoolUI';
-import { canEnterLesson, lessonPhase, minutesUntil, ENTRY_LEAD_MINUTES, type LessonPhase } from '@/lib/campus/classroom';
+import { canEnterLesson, canVisitClassroom, lessonPhase, lessonRoomHref, minutesUntil, ENTRY_LEAD_MINUTES, type LessonPhase } from '@/lib/campus/classroom';
 import { listMyCampusLessons, type CampusLesson } from '@/lib/queries/campusLessons';
 import { getLessonCatalog, lessonBookingHref, lessonPrice, matchingSession, readCatalogFilters, type CatalogLesson } from '@/lib/queries/lessonCatalog';
 import { listFeaturedTeachers, type TeacherCard } from '@/lib/queries/teachers';
@@ -41,8 +41,8 @@ export function useCampusLessons(studentId: string) {
   const reload = useCallback(() => { setLoading(true); setRevision(value => value + 1); }, []);
   const timed: TimedLesson[] = lessons
     .map(lesson => ({ ...lesson, phase: lessonPhase(lesson.scheduledAt, lesson.durationMinutes, now) }))
-    .filter(lesson => lesson.phase !== 'ended');
-  return { lessons: timed, loading, failed, reload, now, ready: timed.find(lesson => canEnterLesson(lesson.phase)) };
+    .filter(lesson => lesson.phase !== 'ended' && canVisitClassroom(lesson, now));
+  return { lessons: timed, loading, failed, reload, now, ready: timed.find(lesson => lesson.status === 'confirmed' && canEnterLesson(lesson.phase)) };
 }
 
 function useLoaded<T>(enabled: boolean, load: () => Promise<T>) {
@@ -96,7 +96,8 @@ export function CampusLessonPanel({ tab, onTab, mine, onEnter }: {
             <button type="button" className={styles.primary} onClick={() => onTab('open')}>{t('Browse open lessons', '열린 수업 보기')}</button>
           </div>
         : mine.lessons.map(lesson => {
-            const enterable = canEnterLesson(lesson.phase);
+            const confirmed = lesson.status === 'confirmed';
+            const enterable = confirmed && canEnterLesson(lesson.phase);
             return <article key={lesson.enrollmentId} className={styles.card} data-phase={lesson.phase} data-my-lesson={lesson.enrollmentId}>
               {enterable && <span className={styles.live}><BellRing size={13} aria-hidden />
                 {lesson.phase === 'live' ? t('In class now', '지금 수업 중')
@@ -105,12 +106,15 @@ export function CampusLessonPanel({ tab, onTab, mine, onEnter }: {
               <p>{formatLessonTime(lesson.scheduledAt, zone)} · {t(lesson.durationMinutes + ' min', lesson.durationMinutes + '분')}</p>
               <div className={styles.cardFoot}>
                 <span translate="no">{lesson.teacherName}</span>
-                <button type="button" className={styles.primary} disabled={!enterable} data-enter-lesson="" onClick={() => onEnter(lesson)}>
-                  <DoorOpen size={15} aria-hidden />{t('Enter', '입장하기')}</button>
+                {!confirmed && <small>{t('Awaiting payment', '결제 대기')}</small>}
               </div>
-              {!enterable && <small>{t('Entry opens ' + ENTRY_LEAD_MINUTES + ' minutes before class.', '수업 ' + ENTRY_LEAD_MINUTES + '분 전부터 입장할 수 있어요.')}</small>}
-              <Link className={styles.roomLink} href={'/student/campus/class/' + lesson.sessionId} prefetch={false} data-class-room="">
-                <School size={15} aria-hidden />{t('Visit the classroom · classmates, partner, guestbook', '우리 반 교실 가기 · 친구, 짝꿍, 방명록')}</Link>
+              <Link className={styles.roomLink} href={lessonRoomHref(lesson.sessionId)} prefetch={false} data-class-room="">
+                <School size={15} aria-hidden />{t('Visit classroom', '우리 반 교실 가기')}</Link>
+              {confirmed && <>
+                <button type="button" className={styles.ghost} disabled={!enterable} data-enter-lesson="" onClick={() => onEnter(lesson)}>
+                  <DoorOpen size={15} aria-hidden />{t('Join lesson', '수업 참여')}</button>
+                {!enterable && <small>{t('Lesson entry opens ' + ENTRY_LEAD_MINUTES + ' minutes before class.', '수업 참여는 시작 ' + ENTRY_LEAD_MINUTES + '분 전부터 가능해요.')}</small>}
+              </>}
             </article>;
           }))}
 

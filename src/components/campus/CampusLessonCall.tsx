@@ -43,7 +43,7 @@ export function LessonCallout({ lesson, onEnter, onDismiss }: { lesson: TimedLes
  * Where to join a lesson. The link the teacher registered for this session comes first;
  * the shared classroom is used only when the teacher has not registered one.
  */
-export function ClassroomEntry({ lesson }: { lesson: TimedLesson }) {
+export function ClassroomEntry({ lesson }: { lesson: Pick<TimedLesson, 'sessionId' | 'title' | 'teacherName'> }) {
   const { t } = useSchoolLanguage();
   const access = useQuery({
     queryKey: ['campus-classroom-entry', lesson.sessionId],

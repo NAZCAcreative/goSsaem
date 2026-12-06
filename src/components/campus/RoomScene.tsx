@@ -6,12 +6,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { DoorOpen, Footprints, MapPin, Menu, PanelBottomClose, PanelBottomOpen } from 'lucide-react';
 import { CAMPUS_MENU } from '@/lib/campus/campus-menu';
+import { lessonRoomHref } from '@/lib/campus/classroom';
 import type { CharacterLook } from '@/lib/campus/character-look';
 import { SchoolBrand, useSchoolLanguage } from '@/components/school/SchoolUI';
 import { createCrowd } from '@/lib/campus/gate-crowd';
 import { modelLook, type AvatarLook, type PlazaPose } from '@/lib/campus/plaza-avatar';
 import { ROOM_INFO, roomDoorRoute, roomDoorStudentOnly, roomPlan, roomScene, type RoomDoorId, type RoomId } from '@/lib/campus/room-maps';
 import type { SchoolStudent } from '@/lib/school-identity';
+import { formatLessonTime } from '@/lib/time';
+import { useTimeZone } from '@/lib/use-time-zone';
 import { ClassroomEntry, LessonCallout, SheetDialog } from './CampusLessonCall';
 import { useCampusLessons, type TimedLesson } from './CampusLessonPanel';
 import { CampusMinimap } from './CampusMinimap';
@@ -38,6 +41,7 @@ export function RoomScene({ room, student, look, initialCharacter, full = false,
 }) {
   const { t } = useSchoolLanguage();
   const router = useRouter();
+  const zone = useTimeZone();
   const controller = useRef<PlazaController | null>(null);
   usePlazaChatSound(); // the hop sound, under the same switch as the chat sound
   const { data: character } = useStudentCharacter(student.id, initialCharacter);
@@ -47,12 +51,14 @@ export function RoomScene({ room, student, look, initialCharacter, full = false,
   const [leaving, setLeaving] = useState(false);
   // A booked lesson calls the student from any map, not only the plaza.
   const mine = useCampusLessons(student.id);
+  const [choosingClassroom, setChoosingClassroom] = useState(false);
+  const classroomOpen = full || mine.lessons.length > 0;
   const [dismissed, setDismissed] = useState(''), [entry, setEntry] = useState<TimedLesson | null>(null);
   const calling = mine.ready && mine.ready.enrollmentId !== dismissed ? mine.ready : null;
   const [hint, setHint] = useState<'blocked' | 'soon' | 'student' | null>(null);
   const hintTimer = useRef<number | undefined>(undefined);
-  // Locked: doors that lead nowhere yet, and the classroom until you are a full student.
-  const lockedDoors = useMemo(() => Object.keys(plan.doors).filter(door => !plan.doors[door].to || (!full && roomDoorStudentOnly(room, door))), [plan, room, full]);
+  const lockedDoors = useMemo(() => Object.keys(plan.doors).filter(door =>
+    !plan.doors[door].to || (!classroomOpen && !mine.loading && roomDoorStudentOnly(room, door))), [plan, room, classroomOpen, mine.loading]);
 
   useEffect(() => {
     const crowd = createCrowd(scene, plan.spots.map((spot, index) => ({ spot, eightWay: GUESTS[index].look.model === 'ken-picnic-v3' })));
@@ -83,13 +89,21 @@ export function RoomScene({ room, student, look, initialCharacter, full = false,
   // Stepping on a doorway walks you through it; a door that has not opened yet says so.
   const onEntrance = useCallback((door: RoomDoorId | null) => {
     if (!door) return;
-    const route = roomDoorRoute(room, door);
+    let route = roomDoorRoute(room, door);
     if (!route) return showHint('soon');
-    if (!full && roomDoorStudentOnly(room, door)) return showHint('student');
+    if (roomDoorStudentOnly(room, door)) {
+      if (mine.lessons.length > 1) {
+        controller.current?.suspend();
+        setChoosingClassroom(true);
+        return;
+      }
+      if (mine.lessons.length === 1) route = lessonRoomHref(mine.lessons[0].sessionId);
+      else if (!full && !mine.loading && !mine.failed) return showHint('student');
+    }
     controller.current?.suspend();
     setLeaving(true);
     window.setTimeout(() => router.push(route), 420);
-  }, [router, room, full, showHint]);
+  }, [router, room, full, mine.lessons, mine.loading, mine.failed, showHint]);
   const onBlocked = useCallback(() => showHint('blocked'), [showHint]);
   const onPose = useCallback(() => {}, []);
   const title = t(info.en, info.ko), exit = scene.entrances.exit;
@@ -119,7 +133,7 @@ export function RoomScene({ room, student, look, initialCharacter, full = false,
       <div className={plaza.arrivalLive} aria-live="polite">
         {hint === 'blocked' && <span className={plaza.hint}>{t('You can’t walk there.', '그곳으로는 갈 수 없어요.')}</span>}
         {hint === 'soon' && <span className={plaza.hint} data-soon-hint="">{t('This place is not open yet.', '이곳은 아직 준비 중이에요.')}</span>}
-        {hint === 'student' && <span className={plaza.hint} data-locked-hint="">{t('Take a paid lesson to become a full student and open the classroom.', '유료 수업을 들으면 정식 학생이 되어 교실이 열려요.')}</span>}
+        {hint === 'student' && <span className={plaza.hint} data-locked-hint="">{t('Book a lesson to visit its classroom.', '수업을 신청하면 그 수업의 교실에 들어갈 수 있어요.')}</span>}
       </div>
       <CampusMinimap map={scene} controller={controller} title={title} here={room === 'classroom' ? 'hall' : room} full={full} lockedDoors={lockedDoors} left={minimapLeft} />
     </section>
@@ -134,6 +148,12 @@ export function RoomScene({ room, student, look, initialCharacter, full = false,
     </header>
     {calling && <LessonCallout lesson={calling} onEnter={() => { controller.current?.suspend(); setEntry(calling); }} onDismiss={() => setDismissed(calling.enrollmentId)} />}
     {entry && <SheetDialog title="교실 입장" onClose={() => setEntry(null)}><ClassroomEntry lesson={entry} /></SheetDialog>}
+    {choosingClassroom && <SheetDialog title={t('Choose a classroom', '들어갈 수업 교실')} onClose={() => setChoosingClassroom(false)}>
+      <div className={hud.list}>{mine.lessons.length ? mine.lessons.map(lesson =>
+        <Link key={lesson.sessionId} href={lessonRoomHref(lesson.sessionId)} prefetch={false} className={hud.card}>
+          <strong translate="no">{lesson.title}</strong><small>{formatLessonTime(lesson.scheduledAt, zone)}</small>
+        </Link>) : <p>{t('You have no booked lessons yet.', '아직 예약한 수업이 없어요.')}</p>}</div>
+    </SheetDialog>}
     {menuOpen && <nav className={hud.panel + ' ' + world.roomMenu} data-room-menu="" aria-label={t('Campus menu', '캠퍼스 메뉴')}>
       {CAMPUS_MENU.map(item => <Link key={item.key} href={item.href} prefetch={false}>{t(item.en, item.ko)}</Link>)}
     </nav>}

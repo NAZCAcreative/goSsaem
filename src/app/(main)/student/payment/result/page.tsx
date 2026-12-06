@@ -6,10 +6,18 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ServicePage, actionClass } from "@/components/shared/ServicePage";
 import { PageLoading } from "@/components/shared/PageLoading";
+import { useQuery } from "@tanstack/react-query";
+import { LessonRoomLink } from "@/components/campus/LessonRoomLink";
+import { getEnrollmentDetail } from "@/lib/queries/bookings";
 function Result() {
   const params = useSearchParams();
   const [message, setMessage] = useState("결제 결과를 확인하고 있습니다.");
   const [booking, setBooking] = useState("");
+  const { data: enrollment } = useQuery({
+    queryKey: ['enrollment-detail', booking],
+    enabled: Boolean(booking),
+    queryFn: () => getEnrollmentDetail(booking),
+  });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -87,6 +95,7 @@ function Result() {
             예약 상세
           </Link>
         )}
+        {enrollment && <LessonRoomLink booking={enrollment} className="inline-flex min-h-12 items-center font-semibold text-primary" />}
         <Link
           className="inline-flex min-h-12 items-center text-primary"
           href="/student/payment-history"

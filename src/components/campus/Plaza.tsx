@@ -85,7 +85,7 @@ function MapTool({ label, disabled, onActivate, children }: { label: string; dis
     }}>{children}</button></UiCopy>;
 }
 
-/** Doors that lead to another map. The classroom has no map yet and is handled on its own. */
+/** The plaza's classroom door leads into the main hall. */
 const ROOM_DOORS: Partial<Record<EntranceId, string>> = { cafe: '/student/campus/room/cafe', library: '/student/campus/room/library', classroom: '/student/campus/room/hall?from=plaza',
   living: '/student/campus/room/living?from=plaza', learning: '/student/campus/room/learning?from=plaza', gate: '/student' };
 
@@ -172,6 +172,7 @@ export function Plaza({ student, initialCharacter, initialLook, hosted, home, fi
   const serverRefused = room.refused;
   useEffect(() => { if (serverRefused) showToast(t('That server just filled up. You were seated where there is room.', '그 서버가 방금 가득 찼어요. 자리가 있는 서버로 들어왔어요.')); }, [serverRefused, t]);
   const mine = useCampusLessons(student.id);
+  const classroomOpen = fullStudent || mine.lessons.length > 0;
   // Three small things to try each day. They are ticked on this device and start again tomorrow.
   const daily = useDailyQuests(student.id);
   const questsDone = useRef(daily.done);
@@ -245,9 +246,6 @@ export function Plaza({ student, initialCharacter, initialLook, hosted, home, fi
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  const fullStudentRef = useRef(fullStudent);
-  useEffect(() => { fullStudentRef.current = fullStudent; }, [fullStudent]);
-  const onClassroomDoor = useRef(() => {});
   const onEntrance = useCallback((door: EntranceId | null) => {
     setNearby(door);
     if (!door) return;
@@ -259,7 +257,7 @@ export function Plaza({ student, initialCharacter, initialLook, hosted, home, fi
       controller.current?.suspend();
       setTravel(door);
       window.setTimeout(() => router.push(destination), 420);
-    } else if (door === 'classroom') onClassroomDoor.current();
+    }
   }, [router, finishQuest]);
   // Coming back out of a room, you stand just outside the door you used.
   const arrived = useRef(false);
@@ -276,7 +274,6 @@ export function Plaza({ student, initialCharacter, initialLook, hosted, home, fi
     hintTimer.current = setTimeout(() => { setBlocked(false); setLockedHint(false); }, kind === 'locked' ? 4200 : 2100);
   }, []);
   const onBlocked = useCallback(() => showHint('blocked'), [showHint]);
-  useEffect(() => { onClassroomDoor.current = () => showHint('locked'); }, [showHint]);
   const lockedDoors = useMemo<EntranceId[]>(() => [], []);
   useEffect(() => () => { clearTimeout(speechTimer.current); clearTimeout(hintTimer.current); }, []);
   function openSheet(value: Sheet) {
@@ -344,7 +341,7 @@ export function Plaza({ student, initialCharacter, initialLook, hosted, home, fi
       go: { label: t('Look', '보기'), run: () => { browseLessons('open'); if (narrow) openSheet('lessons'); else setSheet(null); } } },
   ];
   const questCount = quests.filter(quest => quest.done).length;
-  const maps = <CampusMapList fullStudent={fullStudent} visited={visited} onWalk={walkTo} onLockedClassroom={showOpenLessons} />;
+  const maps = <CampusMapList classroomOpen={classroomOpen} visited={visited} onWalk={walkTo} onLockedClassroom={showOpenLessons} />;
   const lessons = <CampusLessonPanel tab={lessonTab} onTab={browseLessons} mine={mine} onEnter={enter} />;
   const roster = <PlazaRoster members={room.members} self={student.id} status={room.status} retry={room.retry}
     onPick={member => { setCardOf({ id: member.id, name: member.name, flag: member.displayFlag }); setSheet('card'); }} />;
@@ -358,7 +355,7 @@ export function Plaza({ student, initialCharacter, initialLook, hosted, home, fi
         speech={room.bubbles[student.id]?.text || greeting} speechId={room.bubbles[student.id]?.id} onEntrance={onEntrance} onBlocked={onBlocked} lockedDoors={lockedDoors}>
         <StageCrowd scene={PLAZA_SCENE} cast={crowd} />
       </PlazaStage>
-      <CampusMinimap map={PLAZA_SCENE} controller={controller} lockedDoors={lockedDoors} raised title={t('Campus Plaza', '캠퍼스 광장')} here="plaza" full={fullStudent} />
+      <CampusMinimap map={PLAZA_SCENE} controller={controller} lockedDoors={lockedDoors} raised title={t('Campus Plaza', '캠퍼스 광장')} here="plaza" full={classroomOpen} />
       <div className={styles.walkHint}><Footprints size={15} />{t('Tap to walk', '바닥을 눌러 이동')}</div>
       <div className={styles.mapTools}>
         <MapTool label="축소 · Zoom out" disabled={zoom === 0} onActivate={() => changeZoom(-1)}><Minus size={17} /></MapTool>
@@ -368,7 +365,7 @@ export function Plaza({ student, initialCharacter, initialLook, hosted, home, fi
       </div>
       <div className={styles.arrivalLive} aria-live="polite">
         {nearby && !lockedHint && <div className={styles.arrival} data-nearby={nearby}><MapPin size={17} /><strong>{t(ENTRANCES[nearby].en, ENTRANCES[nearby].ko)}</strong></div>}
-        {lockedHint && <span className={styles.hint} data-locked-hint="">{t('Take a paid lesson to become a full student and open the classroom.', '유료 수업을 들으면 정식 학생이 되어 교실이 열려요.')}</span>}
+        {lockedHint && <span className={styles.hint} data-locked-hint="">{t('Book a lesson to enter the classroom.', '수업을 신청하면 교실에 들어갈 수 있어요.')}</span>}
         {blocked && !lockedHint && !nearby && <span className={styles.hint}>잔디나 돌길을 눌러 주세요 · Tap the ground</span>}
       </div>
     </section>

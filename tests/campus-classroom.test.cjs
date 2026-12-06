@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { lessonPhase, canEnterLesson, classroomDestination, minutesUntil, CLASSROOM_LINK, ENTRY_LEAD_MINUTES } = require('../src/lib/campus/classroom.ts');
+const { lessonPhase, canEnterLesson, canVisitClassroom, classroomDestination, minutesUntil, CLASSROOM_LINK, ENTRY_LEAD_MINUTES } = require('../src/lib/campus/classroom.ts');
 const { classroomNoteColors } = require('../src/lib/campus/note-colors.ts');
 
 test('classroom papers keep separate colours across both boards, including a full class and former students', () => {
@@ -24,7 +24,18 @@ test('classroom papers keep separate colours across both boards, including a ful
 const start = '2026-12-10T10:00:00.000Z';
 const at = minutes => Date.parse(start) + minutes * 60000;
 
-test('a booked lesson opens for entry ten minutes before it starts and closes when it ends', () => {
+test('the campus room link follows the active reservation even when the live lesson is days away', () => {
+  const now = at(-3 * 24 * 60);
+  const booking = { status: 'pending_payment', sessionStatus: 'scheduled', scheduledAt: start, expiresAt: new Date(now + 15 * 60000).toISOString() };
+  assert.equal(canVisitClassroom(booking, now), true);
+  assert.equal(canVisitClassroom(booking, now + 15 * 60000), false);
+  for (const change of [{ expiresAt: null }, { expiresAt: 'invalid' }, { status: 'cancelled' }, { sessionStatus: 'cancelled' }, { scheduledAt: new Date(now).toISOString() }]) {
+    assert.equal(canVisitClassroom({ ...booking, ...change }, now), false);
+  }
+  assert.equal(canVisitClassroom({ ...booking, status: 'confirmed', expiresAt: null }, now), true);
+});
+
+test('the live lesson opens ten minutes before it starts and closes when it ends', () => {
   assert.equal(ENTRY_LEAD_MINUTES, 10);
   assert.equal(lessonPhase(start, 50, at(-11)), 'upcoming');
   assert.equal(lessonPhase(start, 50, at(-10)), 'soon');
@@ -49,7 +60,7 @@ test('the temporary classroom is an https link', () => {
   assert.equal(new URL(CLASSROOM_LINK).protocol, 'https:');
 });
 
-test('only an open lesson without a registered meeting offers the shared room', () => {
+test('the shared teaching link is offered only in the live lesson window when there is no registered meeting', () => {
   const open = {
     status: 'scheduled', scheduledAt: start, durationMinutes: 50,
     serverNow: new Date(at(-10)).toISOString(), canJoin: false, meetingUrl: null,

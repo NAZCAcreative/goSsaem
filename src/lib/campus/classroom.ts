@@ -26,6 +26,19 @@ export function canEnterLesson(phase: LessonPhase) {
   return phase === 'soon' || phase === 'live';
 }
 
+export type ClassroomBooking = { status: string; sessionStatus: string; scheduledAt: string; expiresAt: string | null };
+
+/** The campus room also opens while the student's seat is being held for checkout. */
+export function canVisitClassroom(booking: ClassroomBooking, now = Date.now()) {
+  if (booking.status === 'confirmed' || booking.status === 'completed') return true;
+  return booking.status === 'pending_payment' && booking.sessionStatus === 'scheduled' && booking.expiresAt !== null
+    && Date.parse(booking.expiresAt) > now && Date.parse(booking.scheduledAt) > now;
+}
+
+export function lessonRoomHref(sessionId: string) {
+  return '/student/campus/class/' + sessionId;
+}
+
 export function classroomDestination(access: SessionAccess) {
   const phase = lessonPhase(access.scheduledAt, access.durationMinutes, Date.parse(access.serverNow));
   if (!canEnterLesson(phase) || (access.status !== 'scheduled' && access.status !== 'ongoing')) return null;

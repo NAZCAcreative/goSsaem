@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/client';
+import type { ClassroomBooking } from '@/lib/campus/classroom';
 
 export type TeacherLesson = {
   id: string;
@@ -60,11 +61,9 @@ export async function createBookingDraft(input: CreateBookingInput): Promise<{ e
   return data as { enrollmentId: string };
 }
 
-export type EnrollmentDetail = {
+export type EnrollmentDetail = ClassroomBooking & {
   id: string;
-  status: string;
   sessionId: string;
-  scheduledAt: string;
   durationMinutes: number;
   sessionTitle: string;
   teacherId: string;
@@ -80,7 +79,7 @@ export async function getEnrollmentDetail(enrollmentId: string): Promise<Enrollm
   const { data, error } = await supabase
     .from('enrollments')
     .select(
-      'id, status, session_id, reserved_price, reserved_currency, expires_at, lesson_sessions(scheduled_at, duration_minutes, title, teacher_id, teacher_lesson_id, teacher_lessons(price, currency), profiles(name))',
+      'id, status, session_id, reserved_price, reserved_currency, expires_at, lesson_sessions(status, scheduled_at, duration_minutes, title, teacher_id, teacher_lesson_id, teacher_lessons(price, currency), profiles(name))',
     )
     .eq('id', enrollmentId)
     .maybeSingle();
@@ -109,6 +108,8 @@ export async function getEnrollmentDetail(enrollmentId: string): Promise<Enrollm
   return {
     id: data.id,
     status: data.status,
+    expiresAt: data.expires_at,
+    sessionStatus: session.status,
     sessionId: data.session_id,
     scheduledAt: session.scheduled_at,
     durationMinutes: session.duration_minutes,
@@ -152,10 +153,9 @@ export async function confirmPayment(input: ConfirmPaymentInput): Promise<void> 
   if (error) throw new Error(error.code === 'P0003' ? '유료 결제는 준비 중입니다. 결제가 진행되지 않았습니다.' : '예약이 만료되었거나 쿠폰을 사용할 수 없습니다. 예약을 다시 확인해주세요.');
 }
 
-export type MyEnrollment = {
+export type MyEnrollment = ClassroomBooking & {
   id: string;
-  status: string;
-  scheduledAt: string;
+  sessionId: string;
   sessionTitle: string;
   teacherName: string;
 };
@@ -209,7 +209,7 @@ export async function listMyEnrollments(studentId: string, page = 1): Promise<My
   const supabase = createClient();
   const { data, error } = await supabase
     .from('enrollments')
-    .select('id, status, lesson_sessions(scheduled_at, title, profiles!lesson_sessions_teacher_id_fkey(name))')
+    .select('id, status, session_id, expires_at, lesson_sessions(status, scheduled_at, title, profiles!lesson_sessions_teacher_id_fkey(name))')
     .eq('student_id', studentId)
     .order('created_at', { ascending: false }).order('id', { ascending: false }).range((page - 1) * 20, page * 20 - 1);
 
@@ -223,6 +223,9 @@ export async function listMyEnrollments(studentId: string, page = 1): Promise<My
       return {
         id: row.id,
         status: String(row.status),
+        expiresAt: row.expires_at,
+        sessionStatus: session.status,
+        sessionId: row.session_id,
         scheduledAt: session.scheduled_at,
         sessionTitle: session.title,
         teacherName: teacherProfile?.name ?? '쌤',

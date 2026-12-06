@@ -11,6 +11,7 @@ import { listMyEnrollments, type MyEnrollment } from '@/lib/queries/bookings';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTimeZone } from '@/lib/use-time-zone';
 import { formatLessonTime } from '@/lib/time';
+import { LessonRoomLink } from '@/components/campus/LessonRoomLink';
 
 const STATUS_LABEL: Record<string, { label: string; className: string }> = {
   pending_payment: { label: '결제 대기', className: 'bg-secondary-fixed text-secondary' },
@@ -91,7 +92,11 @@ export default function MyBookingsListPage() {
                   <p translate="no" className="mt-1 font-body-md text-body-md text-on-surface-variant">{booking.sessionTitle}</p>
                   <p className="mt-1 font-label-sm text-label-sm text-primary">{formatLessonTime(booking.scheduledAt,zone)}</p>
                 </div>
-                <div className="flex shrink-0 flex-col items-end gap-2"><span className={`rounded-full px-3 py-1 font-label-sm text-label-sm ${status.className}`}>{status.label}</span><Link className="inline-flex min-h-11 items-center text-sm font-semibold text-primary" href={`/student/bookings/${booking.id}`}>예약 상세</Link></div>
+                <div className="flex shrink-0 flex-col items-end gap-2">
+                  <span className={`rounded-full px-3 py-1 font-label-sm text-label-sm ${status.className}`}>{status.label}</span>
+                  <LessonRoomLink booking={booking} className="inline-flex min-h-11 items-center text-sm font-semibold text-primary" />
+                  <Link className="inline-flex min-h-11 items-center text-sm text-primary" href={`/student/bookings/${booking.id}`}>예약 상세</Link>
+                </div>
               </article>
             );
           })}

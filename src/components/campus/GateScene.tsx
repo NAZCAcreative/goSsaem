@@ -86,7 +86,7 @@ export function GateScene({ next, season, auth: initialAuth = null, student = nu
     t('I can’t wait for my first class!', '첫 수업이 정말 기대돼요!'),
     t('Annyeonghaseyo! Are you new here too?', '안녕하세요! 처음 오셨어요?'),
     t('I heard the plaza inside is beautiful.', '안쪽 광장이 정말 예쁘대요.'),
-    t('Students get into the classroom building.', '정식 학생이 되면 교실에도 들어갈 수 있대요.'),
+    t('I can hang out in the classroom as soon as I book a lesson!', '수업을 신청하면 바로 교실에서 놀 수 있대요!'),
     t('The cherry blossoms are out!', '벚꽃이 활짝 폈어요!'),
     t('Knock on the gate to enrol.', '교문을 두드리면 입학할 수 있어요.'),
   ], [t]);
@@ -172,7 +172,7 @@ export function GateScene({ next, season, auth: initialAuth = null, student = nu
         <ol className={styles.steps}>
           <li data-now=""><b>{t('Visitor', '방문객')}</b><span>{t('Look around outside the gate', '교문 앞을 둘러봐요')}</span></li>
           <li><b>{t('Pre-student', '예비 학생')}</b><span>{t('Enrol free and enter the campus plaza', '무료로 입학하면 캠퍼스 광장에 들어가요')}</span></li>
-          <li><b>{t('Student', '정식 학생')}</b><span>{t('Take a paid class to open classrooms and rewards', '유료 수업을 들으면 교실과 혜택이 열려요')}</span></li>
+          <li><b>{t('Student', '정식 학생')}</b><span>{t('Take a paid class to unlock student rewards', '유료 수업을 들으면 정식 학생 혜택이 열려요')}</span></li>
         </ol>
         <div className={styles.actions}>
           <button type="button" className={hud.primary} onClick={() => setAuth('signup')}><GraduationCap size={17} aria-hidden />{t('Enrol for free', '무료로 입학하기')}</button>

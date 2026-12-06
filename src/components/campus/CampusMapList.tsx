@@ -7,12 +7,8 @@ import { campusRooms } from '@/lib/campus/rooms';
 import { ENTRANCES, type EntranceId } from '@/lib/campus/plaza-map';
 import styles from './CampusHud.module.css';
 
-/**
- * Maps of the campus. The café and library are entered through their doors on the plaza;
- * the classroom opens to full students once its map exists, and the other rooms are announced as coming.
- */
-export function CampusMapList({ fullStudent, visited, onWalk, onLockedClassroom }: {
-  fullStudent: boolean; visited: EntranceId[]; onWalk: (id: EntranceId) => void; onLockedClassroom: () => void;
+export function CampusMapList({ classroomOpen, visited, onWalk, onLockedClassroom }: {
+  classroomOpen: boolean; visited: EntranceId[]; onWalk: (id: EntranceId) => void; onLockedClassroom: () => void;
 }) {
   const { t } = useSchoolLanguage();
   const soon = t('Coming soon', '준비 중');
@@ -22,10 +18,10 @@ export function CampusMapList({ fullStudent, visited, onWalk, onLockedClassroom 
         <img src="/campus/maps/plaza/thumb.webp" alt="" />
         <span><b>{t('Campus Plaza', '캠퍼스 광장')}</b><small><MapPin size={11} aria-hidden />{t('You are here', '지금 여기')}</small></span>
       </div></li>
-      <li><button type="button" className={styles.map} data-map="classroom" data-locked={fullStudent ? undefined : ''} onClick={() => onWalk('classroom')}>
-        {fullStudent ? <img src="/campus/maps/classroom/thumb.webp" alt="" /> : <i className={styles.classroomThumb} aria-hidden><Lock size={15} /></i>}
+      <li><button type="button" className={styles.map} data-map="classroom" data-locked={classroomOpen ? undefined : ''} onClick={() => classroomOpen ? onWalk('classroom') : onLockedClassroom()}>
+        {classroomOpen ? <img src="/campus/maps/classroom/thumb.webp" alt="" /> : <i className={styles.classroomThumb} aria-hidden><Lock size={15} /></i>}
         <span><b>{t('Classroom', '교실')}</b>
-          <small>{fullStudent ? t('Through the main hall', '본관 안에 있어요') : t('Opens after your first paid lesson', '첫 유료 수업을 들으면 열려요')}</small></span>
+          <small>{classroomOpen ? t('Through the main hall', '본관 안에 있어요') : t('Book a lesson to enter', '수업을 신청하면 열려요')}</small></span>
       </button></li>
       {campusRooms.filter(room => room.id === 'cafe' || room.id === 'library').map(room => <li key={room.id}>
         <button type="button" className={styles.map} data-map={room.id} onClick={() => onWalk(room.id as EntranceId)}>

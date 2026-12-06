@@ -14,6 +14,7 @@ import { addWishlist, listWishlistedTeacherIds, removeWishlist } from '@/lib/que
 import { useAuthStore } from '@/stores/auth-store';
 import { showToast } from '@/components/shared/Toast';
 import { startPaidCheckout } from '@/lib/payment-client';
+import { LessonRoomLink } from '@/components/campus/LessonRoomLink';
 
 function formatScheduledAt(iso: string, locale: string) {
   const date = new Date(iso);
@@ -170,6 +171,7 @@ function PaymentContent() {
           </div>
         </section>
 
+        <LessonRoomLink booking={enrollment} className="mb-5 inline-flex min-h-11 items-center rounded-lg border border-primary px-4 font-semibold text-primary" />
         {totalDue > 0 && paidEnabled && <p className="mb-5 text-sm">결제 수단은 실제 결제창에서 선택합니다. <Link href="/policies/refunds" className="text-primary underline">취소·환불 안내</Link></p>}
 
         {enrollment.price > 0 && <section className="mb-stack-lg">

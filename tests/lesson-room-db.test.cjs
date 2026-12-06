@@ -2,6 +2,46 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const { createTestDb, asUser } = require('./helpers/local-db.cjs');
+const { openLessonRoomFixture } = require('./helpers/lesson-room-fixture.cjs');
+const { teacher, student, plazaStudents } = require('./helpers/campus-fixture.cjs');
+
+test('reserving a place opens its campus room before checkout and only while the hold is valid', async () => {
+  const outsider = plazaStudents[0];
+  const fixture = await openLessonRoomFixture({ teacher, students: [student, outsider] });
+  const { db, rpc } = fixture;
+  const [, session] = fixture.sessions;
+  const room = id => rpc(id, 'lesson_room', { p_session: session.id });
+  const write = () => rpc(student.id, 'lesson_room_write', { p_session: session.id, p_kind: 'guestbook', p_body: 'Hello classmates!' });
+  const reserve = () => rpc(student.id, 'reserve_lesson', { p_lesson: session.lessonId, p_start: session.start });
+  try {
+    assert.equal(await room(student.id), null);
+    const { enrollmentId } = await reserve();
+    const { rows: [booking] } = await db.query('select status, expires_at > now() as active from enrollments where id=$1', [enrollmentId]);
+    assert.deepEqual(booking, { status: 'pending_payment', active: true });
+    const early = await room(student.id);
+    assert.equal(early?.role, 'student');
+    assert.ok(!early.members.some(member => member.id === student.id));
+    assert.equal((await write()).status, 200);
+    assert.equal(await room(outsider.id), null);
+    await assert.rejects(rpc(student.id, 'session_access', { p_session: session.id }), { code: '42501' });
+
+    await db.query("update enrollments set expires_at=now()-interval '1 second' where id=$1", [enrollmentId]);
+    assert.equal(await room(student.id), null);
+    assert.equal((await write()).status, 403);
+    await reserve();
+    assert.equal((await room(student.id))?.role, 'student');
+    await db.query("update enrollments set status='cancelled' where id=$1", [enrollmentId]);
+    assert.equal(await room(student.id), null);
+    await reserve();
+    for (const status of ['cancelled', 'completed']) {
+      await db.query('update lesson_sessions set status=$2 where id=$1', [session.id, status]);
+      assert.equal(await room(student.id), null);
+      assert.equal((await write()).status, 403);
+    }
+  } finally {
+    await fixture.close();
+  }
+});
 
 test('a lesson has its own room: only its class gets in, leaves notes and is paired a day before', async () => {
   const db = await createTestDb();

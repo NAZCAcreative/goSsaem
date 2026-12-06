@@ -39,7 +39,9 @@ function startCampusFixture({ port, appPort, appPorts = [appPort], testMode = fa
   };
   function booking(id, session, title, scheduledAt, status) {
     return { id, session_id: session, student_id: student.id, status, reserved_price: lesson.price, reserved_currency: 'KRW',
-      lesson_sessions: { title, duration_minutes: 50, scheduled_at: scheduledAt, teacher_id: teacher.id, teacher_lesson_id: lesson.id,
+      expires_at: status === 'pending_payment' ? new Date(Date.now() + 15 * 60000).toISOString() : null,
+      lesson_sessions: { id: session, status: status === 'completed' ? 'completed' : 'scheduled',
+        title, duration_minutes: 50, scheduled_at: scheduledAt, teacher_id: teacher.id, teacher_lesson_id: lesson.id,
         teacher_lessons: { price: lesson.price, currency: 'KRW' }, profiles: { name: teacher.name } } };
   }
   const upcomingBooking = booking(enrollmentId, sessionId, lesson.title, upcomingAt, testMode ? 'pending_payment' : 'confirmed');
@@ -156,7 +158,10 @@ function startCampusFixture({ port, appPort, appPorts = [appPort], testMode = fa
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return reply({ message: 'Read-only fixture' }, 405);
     let rows = [];
-    const match = (column, value) => !url.searchParams.has(column) || url.searchParams.get(column) === 'eq.' + value;
+    const match = (column, value) => {
+      const filter = url.searchParams.get(column);
+      return !filter || filter === 'eq.' + value || (filter.startsWith('in.(') && filter.slice(4, -1).split(',').includes(value));
+    };
     if (name === 'profiles' && account && match('id', account.id)) rows = [{ id: account.id, role: account.role, email: account.email,
       ...await (await avatarStore).profile(account.id) }];
     if (name === 'account_preferences' && account && match('user_id', account.id)) {

@@ -40,7 +40,7 @@ export function CampusWorldMap({ here, guest = false, full = false, onEnrol, onC
   const note = !picked ? t('Pick a place to go there.', '가고 싶은 곳을 누르면 이동해요.')
     : picked.visit === 'here' ? t('You are here: ' + picked.place.en + '.', '지금 ' + picked.place.ko + '에 있어요.')
     : picked.visit === 'soon' ? t(picked.place.en + ' is opening soon.', picked.place.ko + ' 구역은 곧 열려요.')
-    : picked.visit === 'student' ? t('The main hall classrooms open once you take a paid class.', '본관 교실은 유료 수업을 들으면 열려요.')
+    : picked.visit === 'student' ? t('The main hall classrooms open when you book a lesson.', '수업을 신청하면 본관 교실에 들어갈 수 있어요.')
     : picked.visit === 'enrol' ? t('Enrol for free to go inside.', '무료로 입학하면 들어갈 수 있어요.')
     : picked.visit === 'inside' ? t('You are already past the gate.', '이미 교문을 지나 들어왔어요.')
     : t('Heading to ' + picked.place.en + '…', picked.place.ko + '(으)로 가는 중…');
@@ -73,7 +73,7 @@ export function CampusWorldMap({ here, guest = false, full = false, onEnrol, onC
         {picked?.visit === 'enrol' && onEnrol && <button type="button" className={styles.worldEnrol} onClick={() => { onClose(); onEnrol(); }}><GraduationCap size={16} aria-hidden />{t('Enrol', '입학하기')}</button>}
         <ul aria-label={t('Legend', '범례')}>
           <li data-key="open">{t('Open', '갈 수 있음')}</li>
-          <li data-key="locked"><Lock size={11} aria-hidden />{guest ? t('After enrolling', '입학 후') : t('Students', '정식 학생')}</li>
+          <li data-key="locked"><Lock size={11} aria-hidden />{guest ? t('After enrolling', '입학 후') : t('After booking', '수업 신청 후')}</li>
           <li data-key="soon"><Clock size={11} aria-hidden />{t('Soon', '준비 중')}</li>
         </ul>
       </footer>

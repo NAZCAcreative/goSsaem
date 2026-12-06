@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { getEnrollmentDetail, type EnrollmentDetail } from '@/lib/queries/bookings';
 import { showToast } from '@/components/shared/Toast';
+import { LessonRoomLink } from '@/components/campus/LessonRoomLink';
 
 function formatScheduledAt(iso: string, locale: string) {
   const date = new Date(iso);
@@ -132,6 +133,7 @@ function ConfirmationContent() {
         </Link>}
 
         <div className="mt-auto flex w-full flex-col gap-stack-md pt-10">
+          {enrollment && <LessonRoomLink booking={enrollment} className="flex min-h-12 items-center justify-center rounded-xl border border-primary font-semibold text-primary" />}
           {confirmed && enrollment && <Link
             href={`/student/bookings/${enrollment.id}`}
             className="primary-gradient flex h-14 w-full items-center justify-center gap-2 rounded-xl font-headline-md text-headline-md text-white shadow-sm transition-all duration-100 active:scale-[0.98]"

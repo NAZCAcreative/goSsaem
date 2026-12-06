@@ -24,6 +24,7 @@ import { getOrCreateRoom } from "@/lib/queries/chat";
 import { CalendarDownload } from '@/components/features/CalendarDownload';
 import { LessonFeedback } from '@/components/features/LessonFeedback';
 import { RescheduleChoices } from '@/components/features/RescheduleChoices';
+import { LessonRoomLink } from '@/components/campus/LessonRoomLink';
 
 const statuses: Record<string, string> = {
   pending_payment: "결제 대기",
@@ -155,6 +156,7 @@ export default function Page() {
               </p>
             </div>
             <div className="flex flex-col gap-3">
+              <LessonRoomLink booking={booking} className="inline-flex min-h-11 items-center font-semibold text-primary" />
               {booking.status === "pending_payment" && (
                 <Link
                   className={actionClass}
