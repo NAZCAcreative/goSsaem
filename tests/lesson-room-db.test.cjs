@@ -44,7 +44,7 @@ test('reserving a place opens its campus room before checkout and only while the
 });
 
 test('a lesson has its own room: only its class gets in, leaves notes and is paired a day before', async () => {
-  const db = await createTestDb();
+  const db = await createTestDb(undefined, undefined, '0083_lesson_room_reservations.sql');
   const teacher = randomUUID(), outsider = randomUUID(), students = Array.from({ length: 5 }, () => randomUUID());
   const [a, b, c, d, e] = students;
   async function as(id, sql, params) {
@@ -95,11 +95,32 @@ test('a lesson has its own room: only its class gets in, leaves notes and is pai
     assert.equal(early.members.find(member => member.id === a).name, 'Dal');
     assert.equal((await room(a, solo)).partners, 'none');
 
-    // Notes: one wish per student, the teacher reads everything and may write in the guestbook only.
+    // An existing class already has student notes and two teacher guestbook entries before the upgrade.
     assert.equal(await write(a, far, 'wish', 'Ordering food'), 200);
     assert.equal(await write(a, far, 'wish', '  Ordering food in Korean  '), 200);
     assert.equal(await write(b, far, 'guestbook', 'Nice to meet you'), 200);
     assert.equal(await write(teacher, far, 'guestbook', 'Welcome!'), 200);
+    await db.query("update lesson_room_notes set created_at=now()-interval '1 hour' where session_id=$1 and author_id=$2", [far, teacher]);
+    assert.equal(await write(teacher, far, 'guestbook', 'Bring your questions!'), 200);
+    await createTestDb(undefined, db);
+    const chalk = snapshot => snapshot.notes.filter(note => note.kind === 'chalkboard');
+    const migrated = await room(a, far);
+    assert.deepEqual(chalk(migrated).map(note => [note.body, note.author, note.teacher]), [['Bring your questions!', teacher, true]]);
+    assert.deepEqual(migrated.notes.filter(note => note.kind === 'guestbook' && note.teacher).map(note => note.body).sort(),
+      ['Bring your questions!', 'Welcome!']);
+    assert.deepEqual(chalk(await room(a, near)), []);
+    assert.equal(await write(outsider, far, 'chalkboard', 'Outsider message'), 403);
+    assert.equal(await write(a, far, 'chalkboard', 'Student message'), 403);
+    assert.equal(await write(a, far, 'chalkboard', ''), 403);
+    assert.equal((await as(a, 'select public.lesson_room_erase($1) as r', [chalk(migrated)[0].id])).r, false);
+    assert.equal(await write(teacher, far, 'chalkboard', '<b>hello</b>'), 400);
+    assert.equal(await write(teacher, far, 'chalkboard', 'x'.repeat(201)), 400);
+    assert.equal(await write(teacher, far, 'chalkboard', '오늘은 시장에 가요!'), 200);
+    assert.equal(await write(teacher, far, 'chalkboard', '오늘은 카페에 가요!'), 200);
+    assert.deepEqual(chalk(await room(b, far)).map(note => note.body), ['오늘은 카페에 가요!']);
+    assert.equal(await write(teacher, far, 'chalkboard', ''), 200);
+    assert.deepEqual(chalk(await room(b, far)), []);
+    assert.deepEqual(chalk(await room(a, near)), []);
     assert.equal(await write(teacher, far, 'wish', 'x'), 403);
     assert.equal(await write(a, far, 'guestbook', '<b>x</b>'), 400);
     assert.equal(await write(a, far, 'guestbook', '   '), 400);

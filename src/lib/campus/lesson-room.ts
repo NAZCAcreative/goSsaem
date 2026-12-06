@@ -3,13 +3,15 @@ import { createClient } from '@/lib/supabase/client';
 export const ROOM_NOTE_LENGTH = 200;
 export type RoomNoteKind = 'guestbook' | 'wish';
 export type RoomMember = { id: string; name: string; flag: string; card: boolean; interests: string[]; pair: number | null };
-export type RoomNote = { id: string; kind: RoomNoteKind; body: string; author: string; name: string; teacher: boolean; at: string };
+type RoomEntry<K extends string> = { id: string; kind: K; body: string; author: string; name: string; teacher: boolean; at: string };
+export type RoomNote = RoomEntry<'guestbook'> | RoomEntry<'wish'>;
+type Chalkboard = RoomEntry<'chalkboard'>;
 /** `partners`: 'none' for a one-to-one lesson, 'soon' until a day before the lesson, then 'open'. */
 export type LessonRoom = {
   role: 'student' | 'teacher'; me: string;
   session: { id: string; title: string; type: string; scheduledAt: string; durationMinutes: number; status: string; teacherName: string };
   partners: 'none' | 'soon' | 'open'; partnersAt: string;
-  members: RoomMember[]; notes: RoomNote[];
+  members: RoomMember[]; notes: (RoomNote | Chalkboard)[];
 };
 export type RoomWriteResult = 'ok' | 'limit' | 'closed' | 'failed';
 
@@ -21,7 +23,11 @@ export async function loadLessonRoom(sessionId: string, signal?: AbortSignal): P
   return (data as LessonRoom | null) ?? null;
 }
 
-export async function writeRoomNote(sessionId: string, kind: RoomNoteKind, body: string): Promise<RoomWriteResult> {
+export function getChalkboard(room: LessonRoom) {
+  return room.notes.find(note => note.kind === 'chalkboard');
+}
+
+export async function writeRoomNote(sessionId: string, kind: RoomNoteKind | 'chalkboard', body: string): Promise<RoomWriteResult> {
   const { data, error } = await createClient().rpc('lesson_room_write', { p_session: sessionId, p_kind: kind, p_body: body });
   const status = error ? 0 : (data as { status?: number } | null)?.status;
   return status === 200 ? 'ok' : status === 429 ? 'limit' : status === 409 ? 'closed' : 'failed';

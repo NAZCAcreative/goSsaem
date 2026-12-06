@@ -9,6 +9,7 @@ const { startCampusFixture, student, plazaStudents, teacher, password } = requir
 const { openLessonRoomFixture } = require('./helpers/lesson-room-fixture.cjs');
 
 const students = [student, plazaStudents[0]];
+const extraNotes = [[plazaStudents[1], '오늘 배운 표현, 함께 써 봐요!'], [plazaStudents[2], '시장에 가면 뭐가 맛있어요?']];
 const hostname = '127.0.0.1', port = 34635;
 const origin = 'http://' + hostname + ':' + port, api = 'http://' + hostname + ':' + (port + 1);
 const rpcNames = new Set(['public_lesson_catalog', 'lesson_booking_slots', 'reserve_lesson', 'checkout_free_booking',
@@ -167,6 +168,8 @@ async function enterBookedRoom(page, session) {
   }
   await roomLink.first().click();
   await page.waitForURL('**/student/campus/class/' + session.id);
+  const board = page.locator('[data-class-board][data-open=false]');
+  await board.getByRole('button', { expanded: false }).click();
   await page.locator('[data-class-board][data-open=true]').waitFor();
 }
 
@@ -198,15 +201,30 @@ function classroomNote(board, author, body) {
   return board.locator('[data-classroom-note="' + author.id + '"]').filter({ hasText: body });
 }
 
-async function verifyStickyNotes(first, board, wish, welcome, greeting) {
-  const teacherGreeting = 'Welcome to our class! Let’s practise these questions together.';
+async function verifyStickyNotes(first, board, wish, welcome, greeting, archivedGreeting) {
+  const teacherGreeting = '어서 와요, 우리 반!';
+  const announcement = '오늘은 시장에서\n인사해 봐요!';
+  const chalkboard = first.locator('[data-class-chalkboard]');
+  const editor = board.locator('form[data-chalkboard-editor]');
+  for (const text of [teacherGreeting, announcement]) {
+    await editor.getByRole('textbox').fill(text);
+    const saved = board.page().waitForResponse(r => r.url().endsWith('/rpc/lesson_room_write')
+      && r.request().postDataJSON()?.p_kind === 'chalkboard');
+    await editor.locator('[type=submit]').click();
+    assert.equal((await (await saved).json()).status, 200);
+    await first.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await chalkboard.getByText(text, { exact: true }).waitFor({ state: 'attached' });
+  }
+  await first.reload();
+  await chalkboard.getByText(announcement, { exact: true }).waitFor();
+  assert.equal(await first.locator('[data-chalkboard-editor]').count(), 0);
+  assert.equal(await first.locator('[data-wall-note="' + teacher.id + '"]').count(), 0);
+
   const paperColor = card => card.evaluate(el => getComputedStyle(el).backgroundColor);
   const firstColor = await paperColor(classroomNote(board, students[0], greeting));
-  await board.getByRole('textbox').fill(teacherGreeting);
-  await board.locator('form [type=submit]').click();
-  const notes = [[students[0], greeting], [students[1], welcome], [teacher, teacherGreeting]];
+  const notes = [[students[0], greeting], [students[1], welcome], ...extraNotes];
   const colors = await Promise.all(notes.map(([author, text]) => paperColor(classroomNote(board, author, text))));
-  assert.equal(new Set(colors).size, 3, 'Each author has a distinct paper color');
+  assert.equal(new Set(colors).size, notes.length, 'Each author has a distinct paper color');
   assert.ok(!colors.includes('rgba(0, 0, 0, 0)'), 'Colored paper is visible');
   assert.equal(colors[0], firstColor, 'A new post does not recolor an existing note');
   assert.equal(await paperColor(classroomNote(board, students[0], wish)), colors[0]);
@@ -216,7 +234,7 @@ async function verifyStickyNotes(first, board, wish, welcome, greeting) {
   const studentBoard = first.locator('[data-class-board]');
   if (await studentBoard.getAttribute('data-open') === 'false') await studentBoard.getByRole('button', { expanded: false }).click();
   await first.locator('[data-class-tab=guestbook]').click();
-  await studentBoard.getByText(teacherGreeting, { exact: true }).waitFor();
+  await classroomNote(studentBoard, teacher, archivedGreeting).waitFor();
   for (const [i, [author, text]] of notes.entries()) {
     const card = classroomNote(studentBoard, author, text);
     assert.equal(await paperColor(card), colors[i]);
@@ -251,7 +269,41 @@ async function verifyStickyNotes(first, board, wish, welcome, greeting) {
     const note = first.locator('[data-wall-note="' + author.id + '"]').filter({ hasText: text });
     assert.equal(await paperColor(note), colors[i]);
   }
+  const metrics = await first.locator('[data-wall-note]').evaluateAll(cards => {
+    const board = document.querySelector('[data-class-chalkboard]').getBoundingClientRect();
+    return cards.map(card => {
+      const r = card.getBoundingClientRect();
+      return { surface: card.dataset.noteSurface, width: card.offsetWidth, height: card.offsetHeight,
+        clear: r.right <= board.left || r.left >= board.right || r.bottom <= board.top || r.top >= board.bottom };
+    });
+  });
+  assert.deepEqual(new Set(metrics.map(note => note.surface)), new Set(['wall', 'desk']));
+  assert.ok(metrics.every(note => note.clear && note.width >= 120 && note.height >= 90),
+    'The enlarged wall and desk notes keep the central chalkboard clear');
+  const boardFont = await chalkboard.locator('[data-chalkboard-text]').evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+  assert.ok(boardFont >= 24, 'The teacher message uses large chalk lettering');
   await first.screenshot({ ...screenshot, path: path.join(shots, 'classroom-wall.png') });
+  await chalkboard.click();
+  const detail = first.locator('[data-class-chalkboard-detail]');
+  await detail.filter({ hasText: announcement }).waitFor();
+  await first.keyboard.press('Escape');
+  await detail.waitFor({ state: 'hidden' });
+  await first.setViewportSize({ width: 390, height: 844 });
+  await first.waitForFunction(() => {
+    const title = document.querySelector('[data-chalkboard-text]').getBoundingClientRect();
+    const panel = document.querySelector('[data-class-board]').getBoundingClientRect();
+    return title.top >= 0 && title.bottom < panel.top && title.left >= 0 && title.right <= innerWidth;
+  });
+  await first.screenshot({ ...screenshot, path: path.join(shots, 'classroom-wall-mobile.png') });
+  await studentBoard.getByRole('button', { expanded: false }).click();
+  await first.locator('[data-class-tab=class]').click();
+  await studentBoard.getByRole('button', { name: /read the chalkboard|선생님 칠판 읽기/i }).click();
+  await detail.getByText(announcement, { exact: true }).waitFor();
+  await first.screenshot({ ...screenshot, path: path.join(shots, 'classroom-chalkboard-mobile.png') });
+  await first.keyboard.press('Escape');
+  await detail.waitFor({ state: 'hidden' });
+  await studentBoard.getByRole('button', { expanded: true }).click();
+  await first.setViewportSize({ width: 1440, height: 810 });
   await first.locator('[data-wall-note="' + students[1].id + '"]').click();
   assert.equal(await first.locator('[data-class-tab=guestbook]').getAttribute('aria-selected'), 'true');
   await studentBoard.locator('[data-classroom-note="' + students[1].id + '"]:focus').filter({ hasText: welcome }).waitFor();
@@ -267,14 +319,14 @@ async function verifyStickyNotes(first, board, wish, welcome, greeting) {
   const next = first.locator('[data-class-wall]').getByRole('button', { name: /next notes|다음 포스트잇/i });
   await next.click();
   const older = await visibleNotes();
-  assert.equal(older.length, 1);
-  assert.equal(new Set([...newest, ...older]).size, 7);
+  assert.equal(older.length, 2);
+  assert.equal(new Set([...newest, ...older]).size, 8);
   await next.click();
   assert.deepEqual(await visibleNotes(), newest);
 }
 
 async function run() {
-  fs.mkdirSync('.tmp', { recursive: true });
+  fs.mkdirSync('.tmp/classroom-notes', { recursive: true });
   const dir = fs.mkdtempSync(path.resolve('.tmp/lesson-room-browser-'));
   let store, fixture, app, web, browser;
   try {
@@ -286,7 +338,7 @@ async function run() {
       NEXT_PUBLIC_SCHOOL_V2: 'true', NEXT_PUBLIC_CAMPUS_PREVIEW: 'true', VERCEL_ENV: 'development', NEXT_PUBLIC_VERCEL_ENV: 'development',
       NEXT_DIST_DIR: '.next', NEXT_TELEMETRY_DISABLED: '1', SUPABASE_SERVICE_ROLE_KEY: '', PAYMENTS_ENABLED: 'false', PAYMENTS_MODE: 'disabled',
       NEXT_PUBLIC_TOSS_CLIENT_KEY: '', TOSS_SECRET_KEY: '', CAMPUS_ROOM_DB_DIR: path.join(dir, 'plaza-db') });
-    store = await openLessonRoomFixture({ teacher, students });
+    store = await openLessonRoomFixture({ teacher, students: [student, ...plazaStudents] });
     fixture = await startCampusFixture({ port: port + 1, appPort: port, testMode: true, restFixture: lessonRequests(store) });
     app = require('next')({ dev: true, dir, hostname, port });
     await app.prepare();
@@ -317,12 +369,19 @@ async function run() {
     await tutor.bringToFront();
     await Promise.all([postStudentNote(first, 'wish', wish), postStudentNote(second, 'guestbook', welcome)]);
     await postStickyNote(first, '[data-wall-compose]', greeting);
+    const archivedGreeting = '지난 시간도 즐거웠어요!';
+    for (const [author, text] of extraNotes) {
+      const { enrollmentId } = await store.rpc(author.id, 'reserve_lesson', { p_lesson: reading.lessonId, p_start: reading.start });
+      await store.rpc(author.id, 'checkout_free_booking', { p_enrollment: enrollmentId });
+      assert.equal((await store.rpc(author.id, 'lesson_room_write', { p_session: reading.id, p_kind: 'guestbook', p_body: text })).status, 200);
+    }
+    await store.rpc(teacher.id, 'lesson_room_write', { p_session: reading.id, p_kind: 'guestbook', p_body: archivedGreeting });
     // No navigation, post, focus event or manual refresh on the teacher's page.
     await board.getByText(wish, { exact: true }).waitFor({ timeout: 45000 });
     await board.getByText(welcome, { exact: true }).waitFor();
     await board.getByText(greeting, { exact: true }).waitFor();
-    await verifyStickyNotes(first, board, wish, welcome, greeting);
-    await board.getByRole('textbox').fill('Unsent draft for the market class');
+    await verifyStickyNotes(first, board, wish, welcome, greeting, archivedGreeting);
+    await board.locator('[data-chalkboard-editor]').getByRole('textbox').fill('Unsent draft for the market class');
     console.log('Both classmates and their notes reached the open teacher board');
 
     // Delay the previous class response until the teacher is looking at the next class.
@@ -342,8 +401,9 @@ async function run() {
       await Promise.race([started, new Promise((_, reject) => { const t = setTimeout(() => reject(Error('No refresh request to delay')), 10000); t.unref(); })]);
       await tutor.getByRole('button', { name: /다음 일정|next (session|schedule)/i }).click();
       const other = tutor.locator('[data-teacher-room="' + writing.id + '"]');
-      await other.getByRole('textbox').waitFor();
-      assert.equal(await other.getByRole('textbox').inputValue(), '');
+      const otherEditor = other.locator('[data-chalkboard-editor]').getByRole('textbox');
+      await otherEditor.waitFor();
+      assert.equal(await otherEditor.inputValue(), '');
       release();
       await tutor.unrouteAll({ behavior: 'wait' });
       await tutor.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -381,7 +441,7 @@ async function run() {
     const enrollmentId = new URL(first.url()).searchParams.get('enrollment');
     await first.locator('a[data-class-room][href$="' + writing.id + '"]').click();
     await first.waitForURL('**/student/campus/class/' + writing.id);
-    await first.locator('[data-class-board][data-open=true]').waitFor();
+    await first.locator('[data-class-board][data-open=false]').waitFor();
     await first.locator('[data-plaza-stage]').focus();
     await first.keyboard.down('ArrowLeft');
     try { await first.locator('[data-plaza-player][data-motion=walk]').waitFor({ state: 'attached' }); }
@@ -396,7 +456,7 @@ async function run() {
     await enterBookedRoom(first, writing);
     await first.goto(origin + '/student/campus/room/classroom?from=hall');
     await first.waitForURL('**/student/campus/class/' + writing.id);
-    await first.locator('[data-class-board][data-open=true]').waitFor();
+    await first.locator('[data-class-board][data-open=false]').waitFor();
     await store.db.query("update enrollments set expires_at=now()-interval '1 second' where id=$1", [enrollmentId]);
     await first.evaluate(() => window.dispatchEvent(new Event('focus')));
     await first.getByText(/your booking for this lesson is no longer active|수업 예약이 더 이상 유효하지 않아/i).waitFor();

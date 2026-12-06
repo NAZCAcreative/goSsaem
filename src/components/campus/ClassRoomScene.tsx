@@ -4,13 +4,13 @@ import { UiCopy } from '@/lib/i18n/UiCopy';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { BookHeart, CalendarClock, ChevronDown, DoorOpen, Footprints, Heart, HeartHandshake, Lock, MapPin, NotebookPen, Pin, Send, Sparkles, SquarePen, Trash2, UsersRound } from 'lucide-react';
+import { BookHeart, CalendarClock, ChevronDown, DoorOpen, Footprints, Heart, HeartHandshake, Lock, MapPin, NotebookPen, Pin, Presentation, Send, Sparkles, SquarePen, Trash2, UsersRound } from 'lucide-react';
 import { SchoolBrand, useSchoolLanguage } from '@/components/school/SchoolUI';
 import { ProfileFlag } from '@/components/shared/ProfileFlag';
 import type { CharacterLook } from '@/lib/campus/character-look';
 import { canEnterLesson, lessonPhase } from '@/lib/campus/classroom';
 import { classroomNoteColors } from '@/lib/campus/note-colors';
-import { eraseRoomNote, partnerChart, partnersOf, ROOM_NOTE_LENGTH, writeRoomNote, type LessonRoom, type RoomMember, type RoomNoteKind } from '@/lib/campus/lesson-room';
+import { eraseRoomNote, getChalkboard, partnerChart, partnersOf, ROOM_NOTE_LENGTH, writeRoomNote, type LessonRoom, type RoomMember, type RoomNote, type RoomNoteKind } from '@/lib/campus/lesson-room';
 import type { AvatarLook } from '@/lib/campus/plaza-avatar';
 import { roomScene, type RoomDoorId } from '@/lib/campus/room-maps';
 import { CARD_INTERESTS } from '@/lib/campus/student-card';
@@ -106,6 +106,10 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
   const canJoinMeeting = Boolean(mine) && !cancelled && canEnterLesson(phase);
   const chart = useMemo(() => partnerChart(room), [room]);
   const noteColors = useMemo(() => classroomNoteColors(room, student.id), [room, student.id]);
+  const chalkboard = getChalkboard(room);
+  const studentNotes = room.notes.filter((note): note is RoomNote => note.kind !== 'chalkboard' && !note.teacher);
+  const [readingChalkboard, setReadingChalkboard] = useState(false);
+  const chalkboardTitle = t('Teacher’s chalkboard', '선생님 칠판');
 
   // A heart over the partner's head. The room only knows digests, so the partners' digests are worked out here.
   const partnerIds = partners.map(partner => partner.id).join(',');
@@ -119,7 +123,7 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
   const peers = useMemo<PlazaPeer[]>(() => live.peers.map(peer => hearts.has(peer.id) ? { ...peer, name: '♥ ' + peer.name } : peer), [live.peers, hearts]);
 
   const [tab, setTab] = useState<Tab>('class');
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const classroom = useRef<HTMLElement>(null);
   useCampusKeyboardInset(classroom, open && (tab === 'guestbook' || tab === 'wish'));
   const [wallPage, setWallPage] = useState(0);
@@ -132,7 +136,6 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
     paper?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     setWallSelection(null);
   }, [wallSelection]);
-  useEffect(() => { setOpen(window.innerWidth > 860); }, []);
   const [cardOf, setCardOf] = useState<RoomMember | null>(null);
   const [entering, setEntering] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -169,7 +172,7 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
           setWallPage(0);
           guestbookInput.current?.blur();
         }
-        setNotice({ kind, text: kind === 'wish' ? t('Saved. Your teacher will read it before class.', '저장했어요. 선생님이 수업 전에 읽어 볼 거예요.') : t('Your note is on the classroom board.', '교실 칠판에 포스트잇을 붙였어요.') });
+        setNotice({ kind, text: kind === 'wish' ? t('Saved. Your teacher will read it before class.', '저장했어요. 선생님이 수업 전에 읽어 볼 거예요.') : t('Your sticky note is up in the classroom.', '교실에 포스트잇을 붙였어요.') });
         await reload();
       } else {
         setNotice({ kind, bad: true, text: result === 'limit' ? t('You can pin up to ten guestbook notes per class.', '방명록 포스트잇은 한 수업에 열 장까지 붙일 수 있어요.')
@@ -207,7 +210,12 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
       <PlazaStage<RoomDoorId> controller={controller} map={scene} look={look} character={playerCharacter} characterPending={!playerCharacter} name={student.name} displayFlag={student.displayFlag} fitting={false}
         speech={live.bubble?.text ?? ''} speechId={live.bubble?.id} peers={peers} onPose={live.publishPose} onEntrance={onEntrance} onBlocked={onBlocked}
         label={t('Classroom. Click the ground to walk. Walk to the door to go back to the plaza.', '교실. 바닥을 눌러 이동하세요. 문으로 가면 광장으로 돌아가요.')}>
-        <ClassroomWallNotes notes={room.notes} colors={noteColors} page={wallPage} onPageChange={setWallPage}
+        {chalkboard && <button type="button" className={styles.chalkboard} data-class-chalkboard="" data-long={chalkboard.body.length > 45 || undefined}
+          onPointerDownCapture={event => event.stopPropagation()} onClick={() => setReadingChalkboard(true)} aria-haspopup="dialog"
+          aria-label={chalkboardTitle + ' · ' + chalkboard.body}>
+          <span translate="no" dir="auto" data-chalkboard-text="">{chalkboard.body}</span>
+        </button>}
+        <ClassroomWallNotes notes={studentNotes} colors={noteColors} page={wallPage} onPageChange={setWallPage}
           onCompose={cancelled ? undefined : composeGuestbook} onOpen={note => {
           setTab(note.kind); setOpen(true); setWallSelection(note.id);
         }} />
@@ -247,6 +255,9 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
                   : phase === 'live' ? t('In class now', '지금 수업 중') : t('Starts in ' + timeLeft(startsAt - now, t), timeLeft(startsAt - now, t) + ' 후 시작')}</b></div>
               {canJoinMeeting && <button type="button" className={hud.primary + ' ' + styles.wide} onClick={() => setEntering(true)}><DoorOpen size={15} aria-hidden />{t('Join the lesson', '수업 입장')}</button>}
             </article>
+            {chalkboard && <button type="button" className={styles.chalkboardLink} onClick={() => setReadingChalkboard(true)} aria-haspopup="dialog">
+              <Presentation size={17} aria-hidden />{t('Read the chalkboard', '선생님 칠판 읽기')}
+            </button>}
             <section className={styles.block}>
               <h3><UsersRound size={14} aria-hidden />{t('Classmates', '같은 반 친구')} <small>{room.members.length}</small></h3>
               <div className={styles.members}>{room.members.map(memberChip)}</div>
@@ -289,7 +300,7 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
             </>)}
 
           {tab === 'guestbook' && <>
-            {composer('guestbook', t('Guestbook note', '방명록에 남길 말'), t('What would you like to tell your class?', '친구들에게 남기고 싶은 말을 적어 보세요.'), t('Pin to board', '칠판에 붙이기'))}
+            {composer('guestbook', t('Guestbook note', '방명록에 남길 말'), t('What would you like to tell your class?', '친구들에게 남기고 싶은 말을 적어 보세요.'), t('Pin note', '포스트잇 붙이기'))}
             {guestbook.length > 0 && <ol className={noteBoardClass}>{[...guestbook].reverse().map(note =>
                 <ClassroomNote key={note.id} note={note} color={noteColors.get(note.author)} action={
                   note.author === student.id && <button type="button" onClick={() => void erase(note.id)} disabled={busy} aria-label={t('Delete', '삭제')}><Trash2 size={13} /></button>
@@ -309,6 +320,12 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
     </aside>
 
     <GateChat room={live} startOpen={false} member sound={sound} classroom />
+    {readingChalkboard && <SheetDialog title={chalkboardTitle} onClose={() => setReadingChalkboard(false)}>
+      <div className={styles.chalkboardDetail} data-class-chalkboard-detail="">
+        {chalkboard ? <><p dir="auto" translate="no">{chalkboard.body}</p><span dir="auto" translate="no">{session.teacherName}</span></>
+          : <p>{t('The chalkboard is empty.', '칠판이 비었어요.')}</p>}
+      </div>
+    </SheetDialog>}
     {entering && canJoinMeeting && <SheetDialog title="교실 입장" onClose={() => setEntering(false)}>
       <ClassroomEntry lesson={{ sessionId, title: session.title, teacherName: session.teacherName }} /></SheetDialog>}
     {cardOf && <SheetDialog title="학생증" onClose={() => setCardOf(null)}>

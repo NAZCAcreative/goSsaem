@@ -5,22 +5,40 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useUiLanguage } from '@/lib/i18n/language';
 import { ClassroomNote, noteBoardClass } from '@/components/campus/ClassroomNote';
 import { useLessonRoom } from '@/components/campus/useLessonRoom';
-import { eraseRoomNote, partnerChart, ROOM_NOTE_LENGTH, writeRoomNote } from '@/lib/campus/lesson-room';
+import { eraseRoomNote, getChalkboard, partnerChart, ROOM_NOTE_LENGTH, writeRoomNote } from '@/lib/campus/lesson-room';
 import { classroomNoteColors } from '@/lib/campus/note-colors';
 
-/**
- * What the class left in the lesson's campus classroom, for the teacher: what each student wants to learn,
- * the partner chart and the guestbook, where the teacher can write a welcome too.
- */
+/** The teacher's chalkboard, students' notes and the partner chart for this lesson. */
 export function TeacherLessonRoom({ sessionId }: { sessionId: string }) {
   const { t } = useUiLanguage();
   const { data: room, isError, refetch } = useLessonRoom(sessionId);
   const cache = useQueryClient();
   const [text, setText] = useState('');
+  const [boardDraft, setBoardDraft] = useState<string | null>(null);
+  const [boardNotice, setBoardNotice] = useState<{ message: string; error?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const refresh = () => cache.invalidateQueries({ queryKey: ['lesson-room', sessionId], exact: true });
   const saveError = t('That could not be saved. Please try again.', '저장하지 못했어요. 다시 시도해 주세요.');
+  async function saveBoard(body: string) {
+    if (busy) return;
+    setBusy(true);
+    setBoardNotice(null);
+    try {
+      const result = await writeRoomNote(sessionId, 'chalkboard', body);
+      if (result === 'ok') {
+        await refresh();
+        setBoardDraft(null);
+        setBoardNotice({ message: body ? t('Saved to the chalkboard.', '교실 칠판에 썼어요.') : t('Chalkboard cleared.', '칠판을 지웠어요.') });
+      } else {
+        setBoardNotice({ error: true, message: result === 'closed' ? t('This lesson was cancelled.', '취소된 수업이에요.') : saveError });
+      }
+    } catch {
+      setBoardNotice({ error: true, message: saveError });
+    } finally {
+      setBusy(false);
+    }
+  }
   async function post(event: FormEvent) {
     event.preventDefault();
     if (!text.trim() || busy) return;
@@ -54,8 +72,11 @@ export function TeacherLessonRoom({ sessionId }: { sessionId: string }) {
   </p>;
   if (room === undefined) return <section className="mb-8 rounded-xl border border-surface-container-high bg-surface-container-lowest p-4 text-on-surface-variant">
     {retry || <p role="status">{t('Loading classroom notes…', '교실 소식을 불러오는 중…')}</p>}</section>;
-  if (!room) return null;
+  if (!room || room.role !== 'teacher') return null;
   const wishes = room.notes.filter(note => note.kind === 'wish'), guestbook = room.notes.filter(note => note.kind === 'guestbook');
+  const savedBoard = getChalkboard(room)?.body ?? '';
+  const boardText = boardDraft ?? savedBoard;
+  const boardLocked = busy || room.session.status === 'cancelled';
   const noteColors = classroomNoteColors(room);
   const chart = partnerChart(room);
   const card = 'rounded-xl border border-surface-container bg-surface-container-low p-4';
@@ -64,6 +85,23 @@ export function TeacherLessonRoom({ sessionId }: { sessionId: string }) {
     {retry}
     <p className="mt-1 font-body-md text-body-md text-on-surface-variant">{t('What your students wrote in this lesson’s campus classroom before class.', '학생들이 수업 전에 캠퍼스 교실에 남긴 글이에요.')}</p>
     <div className="mt-4 grid gap-3 lg:grid-cols-2">
+      <form data-chalkboard-editor="" className={card + ' lg:col-span-2'}
+        onSubmit={event => { event.preventDefault(); void saveBoard(boardText.trim()); }}>
+        <h3 className="font-label-lg text-label-lg text-on-surface">{t('Classroom chalkboard', '교실 칠판')}</h3>
+        <p className="mt-1 text-sm text-on-surface-variant">{t('Students see this message on the front board when they enter the classroom.', '학생들이 교실에 들어오면 정면 칠판에 이 글이 보여요.')}</p>
+        <textarea aria-label={t('Chalkboard message', '칠판에 쓸 말')} dir="auto" value={boardText} disabled={boardLocked}
+          maxLength={ROOM_NOTE_LENGTH} rows={3} placeholder={t('What would you like to tell the class?', '우리 반에 하고 싶은 말을 적어 주세요.')}
+          onChange={event => { setBoardDraft(event.target.value); setBoardNotice(null); }}
+          className="mt-3 block w-full resize-y rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-base font-medium text-on-surface focus-visible:outline-primary" />
+        <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
+          <span className="mr-auto text-xs tabular-nums text-on-surface-variant">{boardText.length}/{ROOM_NOTE_LENGTH}</span>
+          {savedBoard && <button type="button" disabled={boardLocked} onClick={() => void saveBoard('')}
+            className="min-h-11 rounded-lg px-3 text-sm font-semibold text-on-surface-variant hover:underline disabled:opacity-50">{t('Clear board', '칠판 지우기')}</button>}
+          <button type="submit" disabled={boardLocked || boardText.trim() === savedBoard}
+            className="min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary disabled:opacity-50">{t('Save to board', '칠판에 저장')}</button>
+        </div>
+        {boardNotice && <p role={boardNotice.error ? 'alert' : 'status'} className={'mt-2 text-sm ' + (boardNotice.error ? 'text-error' : 'text-on-surface-variant')}>{boardNotice.message}</p>}
+      </form>
       <article className={card}>
         <h3 className="font-label-lg text-label-lg text-on-surface">{t('What they want to learn', '배우고 싶은 것')} <span className="text-outline">{wishes.length}/{room.members.length}</span></h3>
         {!wishes.length ? <p className="mt-2 text-sm text-on-surface-variant">{t('No one has written yet.', '아직 남긴 학생이 없어요.')}</p>
@@ -83,7 +121,7 @@ export function TeacherLessonRoom({ sessionId }: { sessionId: string }) {
         <h3 className="font-label-lg text-label-lg text-on-surface">{t('Guestbook', '방명록')}</h3>
         <form onSubmit={event => void post(event)} className="mt-2 flex gap-2">
           <input value={text} disabled={busy} onChange={event => setText(event.target.value)} maxLength={ROOM_NOTE_LENGTH} aria-label={t('Guestbook line', '방명록에 남길 말')}
-            placeholder={t('Leave a welcome for your class…', '우리 반에 환영 인사를 남겨 보세요…')} className="min-w-0 flex-1 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm" />
+            placeholder={t('Leave a line in the guestbook…', '방명록에 한 줄 남겨 주세요…')} className="min-w-0 flex-1 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm" />
           <button type="submit" disabled={busy || !text.trim()} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">{t('Post', '남기기')}</button>
         </form>
         {problem && <p role="alert" className="mt-2 text-sm text-error">{problem}</p>}

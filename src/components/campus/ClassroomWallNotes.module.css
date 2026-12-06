@@ -1,87 +1,121 @@
-/* Coordinates inside the chalkboard frame on the 1536 × 1024 classroom map. */
 .wall {
   position: absolute;
-  left: 562px;
-  top: 106px;
-  width: 407px;
-  height: 108px;
+  inset: 0;
   z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
   pointer-events: none;
 }
-.papers {
-  display: grid;
-  grid-template-columns: repeat(3, 80px);
-  gap: 7px 8px;
-  justify-content: center;
-}
-.papers:has(> :only-child) { grid-template-columns: 88px; }
-.papers:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, 88px); }
-.add {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  flex: none;
-  width: 78px;
-  min-height: 68px;
-  gap: 3px;
-  border: 2px dashed #f9f3cf;
-  border-radius: 4px;
-  background: #33493c;
-  color: #fff7ce;
-  font-size: 13px;
-  line-height: 1.2;
-  font-weight: 750;
-  pointer-events: auto;
-  cursor: pointer;
-}
-.add:hover { background: #213c32; }
+
 .paper {
-  position: relative;
+  --tilt: -3deg;
+  position: absolute;
   display: flex;
   flex-direction: column;
-  gap: 4px;
   align-items: stretch;
-  min-width: 0;
-  height: 72px;
-  padding: 10px 7px 6px;
+  width: 178px;
+  height: 132px;
+  padding: 20px 15px 11px;
   border: 0;
-  border-radius: 1px 1px 3px 1px;
-  background: #f4df9c;
-  background-image: linear-gradient(to bottom, #fff3 0 11px, transparent 12px);
-  color: #403321;
+  border-radius: 1px 2px 9px 2px;
+  background-color: #ffe797;
+  background-image: linear-gradient(to bottom, #fff3 0 13px, transparent 14px);
+  box-shadow: 1px 5px 6px #38201355, inset 0 -1px 1px #73502c35;
+  color: #382c29;
   text-align: start;
-  line-height: 1.2;
-  box-shadow: 1px 3px 4px #17251c66, inset 0 -1px #6f55241a;
-  transform: rotate(-2deg);
+  transform: translate(-50%, -50%) rotate(var(--tilt));
   pointer-events: auto;
   cursor: pointer;
 }
-.paper:nth-child(3n + 2) { transform: rotate(2deg); }
-.paper:nth-child(3n + 3) { transform: rotate(-1deg); }
-.paper b, .paper span { overflow: hidden; overflow-wrap: anywhere; }
-.paper b { display: block; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; }
-.paper span {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  font-size: 11px;
+.paper:nth-child(2n) { --tilt: 2deg; }
+.paper:nth-child(3) { --tilt: 3deg; }
+.paper[data-note-surface='wall']::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 25px);
+  top: -6px;
+  width: 50px;
+  height: 16px;
+  background: #fae2b2e6;
+  clip-path: polygon(2% 0, 99% 2%, 96% 29%, 100% 56%, 97% 86%, 100% 100%, 0 98%, 4% 66%, 0 43%, 4% 20%);
+  transform: rotate(-4deg);
 }
-.wall[data-dense] .paper { height: 47px; gap: 2px; padding-top: 8px; }
-.wall[data-dense] .paper span { -webkit-line-clamp: 1; }
-.add:focus-visible, .paper:focus-visible, .next:focus-visible { outline: 3px solid white; outline-offset: 3px; }
-.paper:hover { box-shadow: 1px 5px 7px #13211899; }
-.next {
+.paper[data-note-surface='desk'] {
+  width: 183px;
+  box-shadow: 1px 3px 4px #40251266, inset 0 -1px 1px #73502c35;
+  transform: translate(-50%, -50%) perspective(650px) rotateX(28deg) rotate(var(--tilt));
+}
+.paper::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 2px 0 9px 0;
+  background: linear-gradient(139deg, transparent 44%, #ac815b40 49%, #fff7 57%, #fff3 76%, transparent);
+  pointer-events: none;
+}
+.message {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 1.22;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+.signature {
+  display: block;
+  overflow: hidden;
+  margin-top: auto;
+  padding-top: 5px;
+  border-top: 1px solid #47332332;
+  color: #513e35;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.15;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The teacher's desk has a narrow wooden lip directly under the chalkboard. */
+.tools {
+  position: absolute;
+  left: 768px;
+  top: 318px;
   display: flex;
   align-items: center;
-  min-height: 50px;
-  padding: 0;
-  color: #fcfae4;
-  font-size: 14px;
-  font-weight: 700;
+  gap: 4px;
+  transform: translate(-50%, -50%);
+}
+.add, .next {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 39px;
+  gap: 5px;
+  padding: 0 12px;
+  border: 1px solid #76512e;
+  border-radius: 4px;
+  background: #f8e4bb;
+  box-shadow: 0 2px 2px #4b291e66;
+  color: #4d3322;
+  font-size: 16px;
+  font-weight: 750;
+  white-space: nowrap;
   pointer-events: auto;
   cursor: pointer;
+}
+.next { gap: 0; padding: 0 8px; font-variant-numeric: tabular-nums; }
+.add::after, .next::after { content: ''; position: absolute; inset: -10px 0; }
+.paper:focus-visible, .add:focus-visible, .next:focus-visible {
+  outline: 4px solid #3c2722;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px #fff7df;
+}
+@media (hover: hover) {
+  .paper:hover { box-shadow: 1px 6px 9px #38201380; }
+  .add:hover, .next:hover { background: #fff0d2; }
 }

@@ -1,7 +1,10 @@
 /* The board of one lesson's classroom: a floating panel on the right, a bottom sheet on a phone. */
 .board { position: absolute; z-index: 5; right: var(--hud-gap); top: var(--hud-top); width: min(340px, calc(100% - 2 * var(--hud-gap))); max-height: calc(100% - var(--hud-top) - var(--hud-gap) - 70px); }
 .board.board { background: rgb(255 252 244 / 90%); }
-.board[data-open=false] { width: auto; max-width: min(300px, calc(100% - 2 * var(--hud-gap))); }
+.board[data-open=false] {
+  inset: auto var(--hud-gap) calc(var(--hud-gap) + env(safe-area-inset-bottom, 0px)) auto;
+  width: auto; max-width: min(300px, calc(100% - 2 * var(--hud-gap)));
+}
 .boardHead { display: flex; align-items: stretch; flex: none; }
 .boardHead > button:first-child { flex: 1; width: auto; min-width: 0; }
 .writeNote {
@@ -17,6 +20,32 @@
 .tabs button svg { color: #8b9a80; }
 .tabs button[aria-selected=true] svg { color: #c4573d; }
 .body { gap: 11px; }
+/* The painted writing surface in the 1536 × 1024 classroom world. */
+.chalkboard {
+  position: absolute; z-index: 1; left: 566px; top: 102px; width: 404px; height: 111px;
+  display: grid; place-items: center; padding: 0 9px; border: 0; border-radius: 5px;
+  background: transparent; color: #fffbed; text-align: center; cursor: pointer;
+  text-shadow: 0 1px 3px #20351c; font-size: 34px; line-height: 1.24; font-weight: 750;
+}
+.chalkboard span {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  max-width: 100%; white-space: pre-line; overflow-wrap: anywhere; text-wrap: balance;
+}
+.chalkboard[data-long] { font-size: 27px; }
+.chalkboard[data-long] span { -webkit-line-clamp: 3; }
+.chalkboard:hover, .chalkboard:focus-visible { outline: 2px dashed #faf2c7; outline-offset: -2px; }
+.chalkboardLink {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px;
+  color: #34543d; background: #edf1e5; border: 1px solid #cad4bd; border-radius: 12px;
+  font-size: .84rem; font-weight: 750; text-align: start;
+}
+.chalkboardLink:hover { background: #e1e9d8; }
+.chalkboardDetail {
+  display: grid; gap: 18px; padding: clamp(18px, 5vw, 32px); background: #344f3b;
+  color: #fffbed; border-radius: 8px; box-shadow: inset 0 -4px #b78b57;
+}
+.chalkboardDetail p { font-size: clamp(20px, 4.5vw, 28px); font-weight: 650; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chalkboardDetail span { justify-self: end; max-width: 100%; overflow-wrap: anywhere; color: #e1ebda; font-size: .9rem; }
 .wide { width: 100%; margin-top: 10px; min-height: 42px; }
 .when { flex: none; padding: 3px 9px; border-radius: 12px; background: #e6efdc; color: #2f5a3d; font-size: .7rem; font-weight: 800; white-space: nowrap; }
 .when[data-phase=soon], .when[data-phase=live] { background: #fde6dc; color: #a23c26; }
@@ -95,7 +124,7 @@
     bottom: calc(var(--campus-keyboard-inset, 0px) + var(--sheet-height) + 6px);
     max-height: calc(100% - var(--campus-keyboard-inset, 0px) - var(--sheet-height) - var(--hud-top) - 12px);
   }
-  .board[data-open=false] { inset: var(--hud-top) var(--hud-gap) auto auto; width: auto; max-width: 62%; border-radius: 18px; padding-bottom: 0; }
+  .board[data-open=false] { max-width: 70%; border-radius: 18px; padding-bottom: 0; }
   @media (max-height: 540px) {
     .board[data-open=true], .board[data-open=true] ~ [data-gate-chat] { --sheet-height: 44%; }
     .board[data-open=true]:focus-within, .board[data-open=true]:focus-within ~ [data-gate-chat] {
