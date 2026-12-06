@@ -4,11 +4,11 @@ import { UiCopy } from '@/lib/i18n/UiCopy';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { BookHeart, CalendarClock, ChevronDown, DoorOpen, Footprints, Heart, HeartHandshake, Lock, MapPin, NotebookPen, Pin, Presentation, Send, Sparkles, SquarePen, Trash2, UsersRound } from 'lucide-react';
+import { BookHeart, CalendarClock, ChevronDown, DoorOpen, ExternalLink, Footprints, Heart, HeartHandshake, Lock, MapPin, NotebookPen, Pin, Presentation, Send, Sparkles, SquarePen, Trash2, UsersRound, Video } from 'lucide-react';
 import { SchoolBrand, useSchoolLanguage } from '@/components/school/SchoolUI';
 import { ProfileFlag } from '@/components/shared/ProfileFlag';
 import type { CharacterLook } from '@/lib/campus/character-look';
-import { canEnterLesson, lessonPhase } from '@/lib/campus/classroom';
+import { canEnterLesson, ENTRY_LEAD_MINUTES, lessonPhase, lessonRoomHref } from '@/lib/campus/classroom';
 import { classroomNoteColors } from '@/lib/campus/note-colors';
 import { eraseRoomNote, getChalkboard, partnerChart, partnersOf, ROOM_NOTE_LENGTH, writeRoomNote, type LessonRoom, type RoomMember, type RoomNote, type RoomNoteKind } from '@/lib/campus/lesson-room';
 import type { AvatarLook } from '@/lib/campus/plaza-avatar';
@@ -103,7 +103,10 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
   const phase = lessonPhase(session.scheduledAt, session.durationMinutes, now), cancelled = session.status === 'cancelled';
   const partners = useMemo(() => partnersOf(room, student.id), [room, student.id]);
   const mine = room.members.find(member => member.id === student.id);
-  const canJoinMeeting = Boolean(mine) && !cancelled && canEnterLesson(phase);
+  const meetingScheduled = session.status === 'scheduled' || session.status === 'ongoing';
+  const canJoinMeeting = Boolean(mine) && meetingScheduled && canEnterLesson(phase);
+  const meetingHref = lessonRoomHref(sessionId) + '/join';
+  const meetingLabel = t('Open lesson link', '수업 링크 열기');
   const chart = useMemo(() => partnerChart(room), [room]);
   const noteColors = useMemo(() => classroomNoteColors(room, student.id), [room, student.id]);
   const chalkboard = getChalkboard(room);
@@ -219,6 +222,13 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
           onCompose={cancelled ? undefined : composeGuestbook} onOpen={note => {
           setTab(note.kind); setOpen(true); setWallSelection(note.id);
         }} />
+        {canJoinMeeting ? <a className={styles.meetingSign} href={meetingHref} target="_blank" rel="noopener noreferrer"
+          data-class-lesson-link="" onPointerDownCapture={event => event.stopPropagation()}>
+          <Video size={24} aria-hidden />{meetingLabel}<ExternalLink size={17} aria-hidden />
+        </a> : mine && meetingScheduled && phase === 'upcoming' && <span className={styles.meetingSign} data-class-link-countdown="">
+          <CalendarClock size={21} aria-hidden />
+          {t('Lesson link opens ' + ENTRY_LEAD_MINUTES + ' min before class', '수업 링크는 시작 ' + ENTRY_LEAD_MINUTES + '분 전에 열려요')}
+        </span>}
       </PlazaStage>
       <div className={plaza.walkHint}><Footprints size={15} />{live.count > 1 ? t(live.count + ' classmates are here now', '지금 교실에 ' + live.count + '명이 있어요') : t('Wait here for your classmates', '여기서 같은 반 친구를 기다려 보세요')}</div>
       <div className={plaza.arrivalLive} aria-live="polite">{blocked && <span className={plaza.hint}>{t('You can’t walk there.', '그곳으로는 갈 수 없어요.')}</span>}</div>
@@ -253,7 +263,7 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
               <div className={hud.cardFoot}><span translate="no">{session.teacherName}</span>
                 <b className={styles.when} data-phase={cancelled ? 'cancelled' : phase}>{cancelled ? t('Cancelled', '취소됨') : phase === 'ended' ? t('Finished', '수업 끝')
                   : phase === 'live' ? t('In class now', '지금 수업 중') : t('Starts in ' + timeLeft(startsAt - now, t), timeLeft(startsAt - now, t) + ' 후 시작')}</b></div>
-              {canJoinMeeting && <button type="button" className={hud.primary + ' ' + styles.wide} onClick={() => setEntering(true)}><DoorOpen size={15} aria-hidden />{t('Join the lesson', '수업 입장')}</button>}
+              {canJoinMeeting && <a className={hud.primary + ' ' + styles.wide} href={meetingHref} target="_blank" rel="noopener noreferrer"><ExternalLink size={15} aria-hidden />{meetingLabel}</a>}
             </article>
             {chalkboard && <button type="button" className={styles.chalkboardLink} onClick={() => setReadingChalkboard(true)} aria-haspopup="dialog">
               <Presentation size={17} aria-hidden />{t('Read the chalkboard', '선생님 칠판 읽기')}

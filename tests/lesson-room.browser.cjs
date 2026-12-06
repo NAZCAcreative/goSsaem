@@ -7,6 +7,7 @@ const { chromium } = require('playwright');
 const { createServerClient } = require('@supabase/ssr');
 const { startCampusFixture, student, plazaStudents, teacher, password } = require('./helpers/campus-fixture.cjs');
 const { openLessonRoomFixture } = require('./helpers/lesson-room-fixture.cjs');
+const { CLASSROOM_LINK } = require('../src/lib/campus/classroom.ts');
 
 const students = [student, plazaStudents[0]];
 const extraNotes = [[plazaStudents[1], '오늘 배운 표현, 함께 써 봐요!'], [plazaStudents[2], '시장에 가면 뭐가 맛있어요?']];
@@ -17,9 +18,12 @@ const rpcNames = new Set(['public_lesson_catalog', 'lesson_booking_slots', 'rese
 
 // Use the migrated database for the room and checkout RPCs. Only the PostgREST
 // projections used by these pages need adapting to the isolated HTTP fixture.
-function lessonRequests(store) {
+function lessonRequests(store, failedMeetingLookups) {
   return async ({ name, url, account, body, method }) => {
     if (url.pathname.includes('/rpc/') && rpcNames.has(name)) {
+      if (name === 'session_access' && failedMeetingLookups.delete(account?.id)) {
+        return { value: { message: 'Meeting lookup unavailable' }, status: 503 };
+      }
       try { return { value: await store.rpc(account?.id, name, body) }; }
       catch (error) { return { value: { code: error.code, message: error.message }, status: 400 }; }
     }
@@ -201,6 +205,22 @@ function classroomNote(board, author, body) {
   return board.locator('[data-classroom-note="' + author.id + '"]').filter({ hasText: body });
 }
 
+async function openMeetingFromRoom(page, sessionId, destination) {
+  const link = page.locator('[data-plaza-world] [data-class-lesson-link]');
+  await link.waitFor();
+  assert.equal(await link.getAttribute('href'), '/student/campus/class/' + sessionId + '/join');
+  assert.equal(await link.getAttribute('target'), '_blank');
+  const { width, height } = page.viewportSize();
+  const rect = await link.boundingBox();
+  assert.ok(rect && rect.x >= 0 && rect.y >= 0 && rect.x + rect.width <= width + 1 && rect.y + rect.height <= height + 1,
+    'A student can see the whole lesson link when entering the classroom');
+  await page.context().route(destination, route => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Fixture meeting</title>' }));
+  const [meetingTab] = await Promise.all([page.waitForEvent('popup'), link.click()]);
+  await meetingTab.waitForURL(destination);
+  await meetingTab.close();
+  assert.equal(new URL(page.url()).pathname, '/student/campus/class/' + sessionId);
+}
+
 async function verifyStickyNotes(first, board, wish, welcome, greeting, archivedGreeting) {
   const teacherGreeting = '어서 와요, 우리 반!';
   const announcement = '오늘은 시장에서\n인사해 봐요!';
@@ -339,7 +359,8 @@ async function run() {
       NEXT_DIST_DIR: '.next', NEXT_TELEMETRY_DISABLED: '1', SUPABASE_SERVICE_ROLE_KEY: '', PAYMENTS_ENABLED: 'false', PAYMENTS_MODE: 'disabled',
       NEXT_PUBLIC_TOSS_CLIENT_KEY: '', TOSS_SECRET_KEY: '', CAMPUS_ROOM_DB_DIR: path.join(dir, 'plaza-db') });
     store = await openLessonRoomFixture({ teacher, students: [student, ...plazaStudents] });
-    fixture = await startCampusFixture({ port: port + 1, appPort: port, testMode: true, restFixture: lessonRequests(store) });
+    const failedMeetingLookups = new Set();
+    fixture = await startCampusFixture({ port: port + 1, appPort: port, testMode: true, restFixture: lessonRequests(store, failedMeetingLookups) });
     app = require('next')({ dev: true, dir, hostname, port });
     await app.prepare();
     web = http.createServer(app.getRequestHandler());
@@ -423,6 +444,23 @@ async function run() {
     const meeting = first.locator('[data-classroom-entry=teacher] a[target=_blank]').first();
     await meeting.waitFor();
     assert.equal(await meeting.getAttribute('href'), reading.meetingUrl);
+    await first.keyboard.press('Escape');
+    await openMeetingFromRoom(first, reading.id, reading.meetingUrl);
+    const retry = await first.context().newPage();
+    failedMeetingLookups.add(students[0].id);
+    await retry.goto(origin + '/student/campus/class/' + reading.id + '/join');
+    const failure = retry.locator('[data-class-meeting-state=failed]');
+    await failure.waitFor();
+    assert.equal(await failure.locator('a[href^=https]').count(), 0);
+    await failure.getByRole('link', { name: /try again|다시 시도/i }).click();
+    await retry.waitForURL(reading.meetingUrl);
+    await retry.close();
+
+    // The same control on a phone opens the shared classroom when the teacher has no link.
+    await store.db.query('delete from public.session_meetings where session_id=$1', [reading.id]);
+    await second.setViewportSize({ width: 390, height: 844 });
+    await second.reload();
+    await openMeetingFromRoom(second, reading.id, CLASSROOM_LINK);
     await second.goto(origin + '/student/campus/class/' + writing.id);
     await second.waitForURL('**/student/campus/plaza');
     await second.locator('[data-campus-plaza]').waitFor();
@@ -430,11 +468,22 @@ async function run() {
     await noScript.goto(origin + '/student/campus/class/' + writing.id);
     await noScript.locator('a[href="/student/campus/plaza"]:visible').first().waitFor();
     assert.equal(await noScript.locator('[data-class-board]').count(), 0);
+    const futureRoom = '/student/campus/class/' + writing.id;
+    await second.goto(origin + futureRoom + '/join');
+    await second.locator('[data-class-meeting-state=denied]').waitFor();
+    const seat = await store.rpc(students[1].id, 'reserve_lesson', { p_lesson: writing.lessonId, p_start: writing.start });
+    await store.rpc(students[1].id, 'checkout_free_booking', { p_enrollment: seat.enrollmentId });
+    await second.goto(origin + futureRoom);
+    await second.locator('[data-class-link-countdown]').waitFor();
+    assert.equal(await second.locator('[data-class-lesson-link]').count(), 0);
+    await second.goto(origin + futureRoom + '/join');
+    await second.locator('[data-class-meeting-state=closed]').waitFor();
     await store.db.query("update enrollments set status='cancelled' where session_id=$1 and student_id=$2", [reading.id, students[0].id]);
     await first.bringToFront();
     await first.evaluate(() => window.dispatchEvent(new Event('focus')));
     await first.getByText(/your booking for this lesson is no longer active|수업 예약이 더 이상 유효하지 않아/i).waitFor();
     assert.equal(await first.locator('[data-class-board]').count(), 0);
+    assert.equal(await first.locator('[data-class-lesson-link]').count(), 0);
 
     // A new reservation is enough to visit and play, even three days before class and before checkout.
     await applyForLesson(first, writing);
@@ -453,10 +502,20 @@ async function run() {
     await first.locator('[data-wall-note-id]').filter({ hasText: 'Looking forward to class!' }).waitFor({ state: 'attached' });
     await first.setViewportSize({ width: 1440, height: 900 });
     assert.equal(await first.locator('[data-class-enter]').count(), 0);
+    assert.equal(await first.locator('[data-class-lesson-link], [data-class-link-countdown]').count(), 0);
     await enterBookedRoom(first, writing);
     await first.goto(origin + '/student/campus/room/classroom?from=hall');
     await first.waitForURL('**/student/campus/class/' + writing.id);
     await first.locator('[data-class-board][data-open=false]').waitFor();
+    await store.db.query("update lesson_sessions set status='cancelled' where id=$1", [reading.id]);
+    await store.db.query("update lesson_sessions set scheduled_at=now()+interval '5 minutes' where id=$1", [writing.id]);
+    await first.reload();
+    await first.locator('[data-class-board][data-open=false]').waitFor();
+    assert.equal(await first.locator('[data-class-lesson-link], [data-class-link-countdown]').count(), 0, 'A held seat can visit the room during the entry window but cannot open the meeting');
+    const heldSeat = await first.context().newPage();
+    await heldSeat.goto(origin + futureRoom + '/join');
+    await heldSeat.locator('[data-class-meeting-state=denied]').waitFor();
+    await heldSeat.close();
     await store.db.query("update enrollments set expires_at=now()-interval '1 second' where id=$1", [enrollmentId]);
     await first.evaluate(() => window.dispatchEvent(new Event('focus')));
     await first.getByText(/your booking for this lesson is no longer active|수업 예약이 더 이상 유효하지 않아/i).waitFor();
