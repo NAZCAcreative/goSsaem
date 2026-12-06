@@ -24,8 +24,6 @@ export function pixelStride(facing: Facing) {
 }
 
 /** The viewport has one transform. Picking reads its *displayed* rectangle, even during a camera pan. */
-/** Height kept free under the map on a phone, where the action bar and the menu buttons sit. */
-const PHONE_MENU_STRIP = 150;
 
 export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFrame: (facing: Facing, motion: Motion, time: number) => void,
   onEntrance: (id: Id | null) => void, onBlocked: () => void, onPose: (pose: PlazaPose) => void, onCamera: () => void,
@@ -77,11 +75,9 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
   function resize() {
     lastMapTap = null;
     width = stage.clientWidth; height = stage.clientHeight;
+    // The map always covers the whole stage, so no empty band shows under it; on a tall phone the camera follows the character.
     const cover = Math.max(width / WORLD.width, height / WORLD.height);
-    // Filling a tall phone screen would crop the map to a sliver and blow the character up.
-    // A phone shows a wider slice instead, follows the character, and leaves the strip under the map for the menus.
-    const base = width < 600 ? Math.max(width / WORLD.width, Math.min(cover, (height - PHONE_MENU_STRIP) / WORLD.height)) : cover;
-    scale = base * Math.max(1, zoom);
+    scale = cover * Math.max(1, zoom);
     world.style.setProperty('--speech-width', Math.max(0, width - 14) / scale + 'px');
     if (scale > 0) world.style.setProperty('--animal-hit-size', 44 / scale + 'px');
     camera();
@@ -305,11 +301,20 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
     lastMapTap = null;
     if (!DIRECTIONS[event.code] || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) lastDirectionTap = null;
     if (!(target instanceof HTMLElement) || (target !== document.body && !target.closest('[data-campus-plaza]'))) return;
-    if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey || target.isContentEditable ||
-      target.closest('input, textarea, select, dialog, [role="dialog"]') || document.querySelector('dialog[open]')) return;
+    if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.metaKey || event.ctrlKey || event.altKey || target.isContentEditable ||
+      target.closest('input, textarea, select, [role="textbox"], dialog, [role="dialog"]') ||
+      document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]:not([hidden])')) return;
     // Enter opens the chat, C sits down or stands up, Space hops. A focused button keeps its own Enter and Space.
-    const onControl = !!target.closest('button, a, summary');
-    if (event.code === 'Enter' && !onControl) { event.preventDefault(); resetInput(); window.dispatchEvent(new CustomEvent('campus-chat')); return; }
+    const onControl = !!target.closest('button, a, summary, [role="button"], [role="link"]');
+    if (event.key === 'Enter' && !event.shiftKey && !onControl) {
+      event.preventDefault();
+      if (!event.repeat) {
+        stopPath();
+        resetInput();
+        window.dispatchEvent(new CustomEvent('campus-chat'));
+      }
+      return;
+    }
     if (event.code === 'KeyC') { event.preventDefault(); if (!event.repeat) toggleSit(); return; }
     if (event.code === 'Space' && !onControl) {
       event.preventDefault();

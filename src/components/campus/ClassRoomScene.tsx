@@ -126,6 +126,9 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
   const [tab, setTab] = useState<Tab>('class');
   const [open, setOpen] = useState(false);
   const classroom = useRef<HTMLElement>(null);
+  const makeRoomForChat = useCallback(() => {
+    if (classroom.current && classroom.current.clientWidth <= 860) setOpen(false);
+  }, []);
   useCampusKeyboardInset(classroom, open && (tab === 'guestbook' || tab === 'wish'));
   const [wallPage, setWallPage] = useState(0);
   const guestbookInput = useRef<HTMLTextAreaElement>(null);
@@ -328,7 +331,7 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
       </>}
     </aside>
 
-    <GateChat room={live} startOpen={false} member sound={sound} classroom />
+    <GateChat room={live} startOpen={false} member sound={sound} classroom onOpenChat={makeRoomForChat} />
     {readingChalkboard && <SheetDialog title={chalkboardTitle} onClose={() => setReadingChalkboard(false)}>
       <div className={styles.chalkboardDetail} data-class-chalkboard-detail="">
         {chalkboard ? <><p dir="auto" translate="no">{chalkboard.body}</p><span dir="auto" translate="no">{session.teacherName}</span></>

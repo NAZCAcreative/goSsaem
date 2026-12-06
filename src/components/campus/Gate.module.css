@@ -1,5 +1,5 @@
 /* The school gate for visitors. Layout variables and the stage come from Plaza.module.css (.app). */
-.gate { background: #b9a59a; }
+.gate { --gate-footer-space: calc(var(--hud-gap) + 64px + env(safe-area-inset-bottom, 0px)); background: #b9a59a; }
 .spacer { flex: 1; }
 .where { display: inline-flex; align-items: center; gap: 5px; padding-left: 10px; border-left: 1px solid var(--line); color: #55694f; font-size: .8rem; font-weight: 800; white-space: nowrap; }
 .language { padding: 0 10px; }
@@ -109,8 +109,8 @@
 .steps li { border-width: 2px; }
 .toast { border: 2px solid #cdb17a; box-shadow: 0 3px 0 #ab8f55; }
 
-/* Quests sit under the logo; the chat with other visitors sits bottom-left, above the menu bar. */
-.quests { position: absolute; z-index: 5; left: var(--hud-gap); top: var(--hud-top); width: min(264px, calc(100% - 2 * var(--hud-gap))); }
+/* The gate keeps quests opposite the conversation; other rooms dock chat above their menus. */
+.gate .quests { position: absolute; z-index: 5; right: var(--hud-gap); top: var(--hud-top); width: min(264px, calc(100% - 2 * var(--hud-gap))); grid-template-columns: minmax(0, 1fr); }
 .chat { position: absolute; z-index: 5; left: var(--hud-gap); bottom: calc(var(--hud-gap) + 66px + env(safe-area-inset-bottom, 0px)); width: min(292px, calc(100% - 2 * var(--hud-gap))); max-height: calc(100% - var(--hud-top) - 250px); }
 .chat[data-open=false] { width: auto; min-width: 176px; }
 .chat > button { position: relative; }
@@ -143,8 +143,7 @@
   .chat { bottom: calc(var(--hud-gap) + env(safe-area-inset-bottom, 0px)); max-height: calc(100% - var(--hud-top) - 190px); }
 }
 @container plaza (max-width: 860px) {
-  .hint { top: calc(var(--hud-top) + 78px); }
-  .quests { width: min(228px, calc(100% - 2 * var(--hud-gap))); }
+  .gate .quests { width: min(228px, calc(100% - 2 * var(--hud-gap))); }
 }
 
 /* A signed-in student outside the gate. */
@@ -175,56 +174,101 @@ span.nameChip { cursor: default; }
 
 .chatOptions:not([hidden]) { display: grid; gap: 7px; }
 
-/* Guests enter with just the chat button beside the map. Keep the conversation low
-   and translucent, while giving each message a readable surface of its own. */
-.chat[data-guest] {
-  --dock-bottom: calc(var(--hud-gap) + 64px + env(safe-area-inset-bottom, 0px));
-  --chat-bottom: max(var(--dock-bottom), calc(var(--campus-keyboard-inset, 0px) + var(--hud-gap)));
+/* A tall, clear column: the map shows through the panel while messages and controls keep their own contrast. */
+.gate .chat {
+  --chat-top: var(--hud-top);
+  --chat-clearance: var(--gate-footer-space);
+  --chat-room: calc(100% - var(--chat-top) - max(var(--chat-clearance), calc(var(--campus-keyboard-inset, 0px) + var(--hud-gap))));
   left: max(var(--hud-gap), env(safe-area-inset-left, 0px));
-  bottom: var(--chat-bottom);
-  width: min(18rem, calc(100% - var(--hud-gap) * 2));
-  max-width: min(400px, calc(100% - var(--hud-gap) * 2));
-  max-height: min(400px, 52dvh, calc(100% - var(--hud-top) - var(--chat-bottom) - var(--hud-gap)));
+  top: var(--chat-top);
+  bottom: auto;
+  width: min(19rem, calc(100% - var(--hud-gap) * 2));
+  max-width: min(560px, calc(100% - var(--hud-gap) * 2));
+  max-height: var(--chat-room);
   border: 1px solid rgb(255 243 204 / 66%);
   border-radius: 15px;
-  background: rgb(245 242 225 / var(--chat-surface-opacity, .62));
-  backdrop-filter: blur(3px);
+  background: rgb(245 242 225 / var(--chat-surface-opacity, .25));
+  /* The clearer the panel, the less it blurs the map behind it. */
+  backdrop-filter: blur(calc(var(--chat-surface-opacity, .25) * 4px));
   box-shadow: 0 3px 12px rgb(22 42 30 / 24%);
 }
-.chat[data-guest][data-open=false] { width: max-content; min-width: 0; border-radius: 24px; }
-.chat[data-guest] [data-gate-chat-toggle] {
+.gate .chat[data-open=true]:not([data-sized]) { height: min(560px, var(--chat-room)); }
+.gate .chat[data-open=false] { width: max-content; min-width: 0; border-radius: 24px; }
+.gate .chat [data-gate-chat-toggle] {
   min-height: 44px; gap: 8px; padding: 7px 12px;
   background: rgb(28 64 47 / 88%); box-shadow: none; color: #fffbee;
 }
-.chat[data-guest][data-open=true] [data-gate-chat-toggle] { padding-right: 64px; }
-.chat[data-guest] .here { padding: 2px 5px; }
-.chat[data-guest] .chatSettings {
-  position: absolute; z-index: 1; top: 0; right: 19px;
+.gate .chat[data-open=true] [data-gate-chat-toggle] { padding-right: 50px; }
+.gate .here { padding: 2px 5px; }
+.gate .chat .chatSettings {
+  position: absolute; z-index: 1; top: 0; right: 0;
   display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: #fffbee;
 }
 .chatSettings[aria-expanded=true] { background: rgb(255 255 255 / 15%); }
-.chat[data-guest] :is([data-gate-chat-toggle], .chatSettings):focus-visible { outline: 2px solid #fff0bd; outline-offset: -4px; }
-.chat[data-guest] .grip { width: 20px; height: 20px; }
-.chat[data-guest] .chatBody { overflow-y: auto; overscroll-behavior: contain; padding: 8px; gap: 6px; }
-.chat[data-guest] .log { background: transparent; box-shadow: none; padding: 2px; min-height: 48px; max-height: 104px; }
-.chat[data-guest][data-sized] .log { max-height: none; }
-.chat[data-guest] .log li { background: #fffdf4ed; }
-.chat[data-guest] .log li[data-own] { background: #e2f3d8f0; }
-.chat[data-guest] .log .empty { padding: 3px 9px; color: #3b5040; }
-.chat[data-guest] .composer input { background: #fffdf5f0; }
-.chat[data-guest] .phrases { gap: 5px; }
-.chat[data-guest] .phrases button { flex: 1 0 auto; padding: 2px 6px; }
-.chat[data-guest] .note, .chat[data-guest] .server > span, .transparency {
+.gate .chat :is([data-gate-chat-toggle], .chatSettings):focus-visible { outline: 2px solid #fff0bd; outline-offset: -4px; }
+.gate .grip { top: auto; bottom: 0; width: 20px; height: 20px; border-radius: 12px 0 15px 0; background: linear-gradient(315deg, #f5d688 0 38%, transparent 39%); cursor: nwse-resize; }
+.gate .chatBody { overflow-y: auto; overscroll-behavior: contain; padding: 8px 10px 14px; gap: 6px; }
+.gate .log { flex: 1 1 0; min-height: 40px; max-height: none; background: transparent; box-shadow: none; padding: 2px; }
+/* New lines gather just above the message field, like a game chat. */
+.gate .log li:first-child { margin-top: auto; }
+.gate .chat .log li { background: #fffdf4f7; font-size: .84rem; box-shadow: 0 1px 3px rgb(22 42 30 / 28%); }
+.gate .chat .log li[data-own] { background: #e2f3d8f7; }
+.gate .log .empty { padding: 3px 9px; color: #3b5040; }
+.gate .composer input { background: #fffdf5f0; }
+.gate .phrases { gap: 5px; }
+.gate .phrases button { flex: 1 0 auto; padding: 2px 6px; }
+.gate .note, .gate .server > span, .transparency {
   color: var(--ink); background: rgb(255 252 242 / 90%); border-radius: 9px; padding: 4px 8px;
 }
 .transparency > span { display: flex; align-items: center; justify-content: space-between; font-size: .76rem; font-weight: 750; }
 .transparency input { display: block; width: 100%; height: 28px; accent-color: var(--pine); cursor: pointer; }
-@container plaza (min-width: 861px) {
-  .chat[data-guest][data-open=false] { --dock-bottom: calc(var(--hud-gap) + env(safe-area-inset-bottom, 0px)); }
-}
-@container plaza (min-width: 1320px) {
-  .chat[data-guest] { --dock-bottom: calc(var(--hud-gap) + env(safe-area-inset-bottom, 0px)); }
-}
 @container plaza (max-width: 860px) {
-  .chat[data-guest] :is(.composer, .me) input { font-size: 16px; }
+  .gate [data-campus-minimap] { top: auto; bottom: var(--gate-footer-space); }
+  .gate .hint { top: auto; bottom: var(--gate-footer-space); }
+  .gate .chat { max-width: min(560px, calc(100% - 250px)); }
+  .chat :is(.composer, .me) input { font-size: 16px; }
+  [data-campus-room] .chat[data-open=true],
+  [data-campus-class] [data-class-board][data-open=false] ~ .chat[data-open=true] {
+    --chat-bottom: max(calc(var(--hud-gap) + 66px + env(safe-area-inset-bottom, 0px)), calc(var(--campus-keyboard-inset, 0px) + var(--hud-gap)));
+    bottom: var(--chat-bottom);
+    max-height: calc(100% - var(--hud-top) - var(--chat-bottom) - 8px);
+  }
+  .chatBody { overflow-y: auto; overscroll-behavior: contain; }
+}
+@container plaza (max-width: 575px) {
+  .gate .hint { bottom: calc(var(--gate-footer-space) + min(26dvh, 196px) + 10px); }
+  .gate .chat {
+    --chat-clearance: calc(var(--gate-footer-space) + min(26dvh, 196px) + 8px);
+    width: min(18rem, calc(100% - var(--hud-gap) * 2));
+    max-width: calc(100% - var(--hud-gap) * 2);
+  }
+  .gate .chat[data-open=true]:not([data-sized]) { height: auto; }
+  .gate .chatBody { padding: 6px 8px 10px; gap: 4px; }
+  .gate .log { flex: 1 1 auto; height: clamp(40px, 6dvh, 54px); }
+  .gate .phrases { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+  .gate [data-campus-minimap] { width: 100px; }
+  .gate .quests { top: auto; bottom: var(--gate-footer-space); left: var(--hud-gap); right: auto; width: min(228px, calc(100% - 100px - 3 * var(--hud-gap))); max-height: min(26dvh, 196px); }
+  .quests > ol { min-height: 0; overflow-y: auto; }
+  .quests > [role=status] { top: auto; bottom: 100%; translate: -50% -8px; }
+}
+/* On a short phone the gate itself is in the upper half of the map. */
+@media (max-height: 760px) {
+  @container plaza (max-width: 575px) {
+    .gate .chat {
+      --chat-top: max(var(--hud-top), min(calc(50% - 12px), calc(100% - 300px - var(--campus-keyboard-inset, 0px))));
+      --chat-clearance: var(--gate-footer-space);
+      width: min(17rem, calc(100% - 100px - 3 * var(--hud-gap)));
+      max-width: min(560px, calc(100% - 100px - 3 * var(--hud-gap)));
+    }
+    .gate .chat[data-open=true] [data-gate-chat-toggle] { padding: 7px 45px 7px 8px; gap: 3px; }
+    .gate .chat [data-gate-chat-toggle] > span:first-child > svg { display: none; }
+    .gate .quests { top: var(--hud-top); bottom: auto; width: min(175px, calc(100% - 138px)); max-height: clamp(76px, 15dvh, 115px); }
+    .gate .quests > button { gap: 4px; }
+    .quests > [role=status] { top: 100%; bottom: auto; translate: -50% 8px; }
+    .gate .hint {
+      top: var(--hud-top); bottom: auto; left: auto; right: var(--hud-gap); translate: none;
+      max-width: calc(100% - min(175px, 100% - 138px) - 3 * var(--hud-gap)); padding-inline: 8px; white-space: normal; word-break: keep-all;
+    }
+    .gate .hint svg { flex: none; }
+  }
 }

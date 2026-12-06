@@ -49,7 +49,7 @@
 .starters button { color: #475e43; background: #f1f1e4; border: 1px solid #dfdfce; border-radius: 20px; padding: 5px 7px; font-size: .64rem; }
 .error { margin: 0; color: #914c36; font-size: .75rem; }
 .chat[data-compact] { gap: 6px; padding: 2px 11px 11px; }
-.chat[data-compact] .chatHead { justify-content: flex-end; min-height: 0; margin-top: -4px; }
+.chat[data-compact] .chatHead { justify-content: flex-end; flex-wrap: wrap; min-height: 0; }
 .chat[data-compact] .starters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 .chat[data-compact] .starters button { flex: none; white-space: nowrap; }
 @container plaza (max-width: 860px) {

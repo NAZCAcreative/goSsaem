@@ -3,7 +3,7 @@ import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { useUiLanguage } from '@/lib/i18n/language';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { ChevronDown, Flower2, MessageCircle, Send, Volume2, VolumeX } from 'lucide-react';
 import { CHAT_LENGTH, PLAZA_CAPACITY, type PlazaMember, type PlazaMessage } from '@/lib/campus/plaza-protocol';
 import type { ConnectionState } from './usePlazaRoom';
@@ -37,11 +37,13 @@ export function PlazaRoster({ members, self, status, retry, onPick }: {
   </div></UiCopy>;
 }
 
-export function PlazaChat({ self, members, messages, status, send, soundEnabled, onToggleSound, compact = false }: {
+export function PlazaChat({ self, members, messages, status, send, soundEnabled, onToggleSound, inputRef, onReturnToMap, compact = false, children }: {
   self: string; members: PlazaMember[]; messages: PlazaMessage[]; status: ConnectionState; send: (text: string) => Promise<boolean>;
   soundEnabled: boolean; onToggleSound: () => void;
+  inputRef: RefObject<HTMLInputElement>; onReturnToMap: () => void;
   /** The surrounding panel already shows the chat title and starter phrases stay on one row. */
   compact?: boolean;
+  children?: ReactNode;
 }) {
   const { lang, t } = useUiLanguage();
   const [text, setText] = useState('');
@@ -77,7 +79,7 @@ export function PlazaChat({ self, members, messages, status, send, soundEnabled,
     if (!composing.current) void submit(text, true);
   }
   return <UiCopy><section className={styles.chat} data-plaza-chat="" data-compact={compact || undefined} aria-label="광장 채팅 · Plaza chat">
-    <div className={styles.chatHead}>{!compact && <span><MessageCircle size={16} /><h3>캠퍼스 채팅</h3></span>}
+    <div className={styles.chatHead}>{!compact && <span><MessageCircle size={16} /><h3>캠퍼스 채팅</h3></span>}{children}
       <PlazaFlagSettings owner={self} /><button type="button" className={styles.sound} data-chat-sound="" aria-pressed={soundEnabled}
         aria-label="채팅 효과음 · Chat sound" title={soundEnabled ? '효과음 끄기 · Mute' : '효과음 켜기 · Unmute'} onClick={onToggleSound}>
         {soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}</button></div>
@@ -90,15 +92,20 @@ export function PlazaChat({ self, members, messages, status, send, soundEnabled,
       </li>)}
     </ol>
     <form className={styles.composer} onSubmit={sendForm}>
-      <input aria-label="광장 메시지 · Message" data-chat-input="" autoComplete="off" maxLength={CHAT_LENGTH}
+      <input ref={inputRef} aria-label="광장 메시지 · Message" data-chat-input="" autoComplete="off" maxLength={CHAT_LENGTH} enterKeyHint="send"
         placeholder={status === 'online' ? '한국어로 인사해 보세요…' : statusText[status]} value={text}
         onChange={event => setText(event.target.value)} onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; }}
         onKeyDown={event => {
-          if (event.key === 'Enter' && (composing.current || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)) { event.preventDefault(); return; }
-          // Escape, or Enter on an empty box, hands the keyboard back to the map.
+          if (event.key !== 'Escape' && event.key !== 'Enter') return;
+          if (composing.current || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 ||
+            (event.key === 'Enter' && event.repeat)) {
+            event.preventDefault();
+            return;
+          }
           if (event.key === 'Escape' || (event.key === 'Enter' && !text.trim())) {
-            const stage = event.currentTarget.closest('[data-campus-plaza]')?.querySelector<HTMLElement>('[data-plaza-stage]');
-            if (stage) { event.preventDefault(); event.stopPropagation(); stage.focus({ preventScroll: true }); }
+            event.preventDefault();
+            event.stopPropagation();
+            onReturnToMap();
           }
         }} />
       <button aria-label="메시지 보내기 · Send" data-chat-submit="" type="submit" disabled={status !== 'online' || !text.trim() || sending}><Send size={17} /></button>

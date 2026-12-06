@@ -78,7 +78,13 @@ export function GateScene({ next, season, auth: initialAuth = null, student = nu
   }
   const [reached, setReached] = useState(false), [greeted, setGreeted] = useState(false), [formSeen, setFormSeen] = useState(initialAuth === 'signup');
   const [wide, setWide] = useState(true);
-  useEffect(() => { setWide(window.innerWidth > 860); }, []);
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 861px)');
+    const resize = () => setWide(media.matches);
+    resize();
+    media.addEventListener('change', resize);
+    return () => media.removeEventListener('change', resize);
+  }, []);
   useEffect(() => { if (room.lines.some(line => line.own)) setGreeted(true); }, [room.lines]);
   useEffect(() => { if (auth === 'signup') setFormSeen(true); }, [auth]);
 
@@ -116,6 +122,7 @@ export function GateScene({ next, season, auth: initialAuth = null, student = nu
   const onEntrance = useCallback((id: GateDoorId | null) => { setAtGate(!!id); if (id) { setClosed(false); setReached(true); } }, []);
   const onBlocked = useCallback(() => { setBlocked(true); window.setTimeout(() => setBlocked(false), 1800); }, []);
   const showCard = atGate && !closed && !auth;
+  const closeGateCard = useCallback(() => setClosed(true), []);
   const walkToGate = () => { setClosed(false); controller.current?.walkTo(scene.entrances.gate); };
   const quests: Quest[] = [
     { id: 'walk', label: t('Walk up to the gate', '교문까지 걸어가기'), done: reached, go: { label: t('Go', '가기'), run: walkToGate } },
@@ -193,7 +200,10 @@ export function GateScene({ next, season, auth: initialAuth = null, student = nu
     </nav>}
     {!auth && !student && <QuestBoard className={styles.quests} title={t('First-day quests', '첫 등교 퀘스트')} quests={quests} startOpen={wide}
       reward={t('All set — enrol to step into the plaza!', '준비 끝! 입학하면 광장으로 들어갈 수 있어요.')} />}
-    {!auth && !(showCard && !wide) && <GateChat room={room} startOpen={!!student && wide} member={!!student} sound={sound} />}
+    {!auth && <div hidden={showCard && !wide}>
+      <GateChat room={room} startOpen member={!!student} sound={sound}
+        onOpenChat={showCard && !wide ? closeGateCard : undefined} />
+    </div>}
     <CampusMenuLayer layer={menuLayer} guest={!student} />
     {auth && <GateAuth mode={auth} next={next} onMode={setAuth} onClose={closeAuth} />}
   </main></UiCopy>;

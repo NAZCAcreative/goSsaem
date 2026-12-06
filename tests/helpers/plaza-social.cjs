@@ -22,7 +22,7 @@ async function connection(page, state, timeout = 15000) {
 
 async function countStudents(page, total) {
   await page.locator('[data-roster-count="' + total + '"]').first().waitFor({ state: 'attached', timeout: 18000 });
-  await until(async () => await page.locator('[data-plaza-peer]').count() === total - 1, 'unique rendered peers ' + total);
+  await until(async () => await page.locator('[data-plaza-peer]:not([data-plaza-peer^="npc-"])').count() === total - 1, 'unique rendered student peers ' + total);
 }
 
 async function wardrobe(page) {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { BellRing, Clock3, Copy, DoorOpen, ExternalLink, X } from 'lucide-react';
 import { UiCopy } from '@/lib/i18n/UiCopy';
@@ -16,7 +16,7 @@ import hud from './CampusHud.module.css';
 /** A window over the map, used for every campus sheet. */
 export function SheetDialog({ title, children, onClose, centered }: { title: string; children: ReactNode; onClose: () => void; centered?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
     return () => { dialog.close(); };

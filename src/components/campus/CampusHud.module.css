@@ -5,6 +5,7 @@
 .panelHead svg { flex: none; color: #6f8468; }
 .panelHead[aria-expanded=true] > svg:last-child { rotate: 180deg; }
 .panelBody { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.panelBody[hidden] { display: none; }
 
 /* Map list */
 .maps { flex: 1; min-height: 0; display: flex; flex-direction: column; }

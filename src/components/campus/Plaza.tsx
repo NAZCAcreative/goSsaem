@@ -4,8 +4,9 @@ import { translateUi } from '@/lib/i18n/messages';
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { flushSync } from 'react-dom';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Armchair, ScrollText, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Compass, Smile, Crosshair, DoorOpen, Footprints, Hand, Heart, Keyboard, LogOut, Map as MapIcon, MapPin, Menu, MessageCircle, Minus, Music2, PanelBottomClose, PanelBottomOpen, Plus, Shirt, SlidersHorizontal, Tags, Users, X } from 'lucide-react';
+import { Armchair, ScrollText, CalendarDays, ChevronLeft, ChevronRight, CircleHelp, Compass, Smile, Crosshair, DoorOpen, Footprints, Hand, Heart, Keyboard, LogOut, Map as MapIcon, MapPin, Menu, MessageCircle, Minus, Music2, PanelBottomClose, PanelBottomOpen, Plus, Shirt, SlidersHorizontal, Tags, Users, X } from 'lucide-react';
 import type { SchoolStudent } from '@/lib/school-identity';
 import { ENTRANCES, type EntranceId, type PlazaArrivalEntrance } from '@/lib/campus/plaza-map';
 import { defaultLook, isMovingMotion, type AvatarLook, type PlazaPose } from '@/lib/campus/plaza-avatar';
@@ -35,13 +36,14 @@ import { CampusMusic } from './CampusMusic';
 import { QuestBoard, useDailyQuests, type Quest } from './CampusQuests';
 import { usePlazaRoom } from './usePlazaRoom';
 import { usePlazaChatSound } from './usePlazaChatSound';
+import { useCampusKeyboardInset } from './useCampusKeyboardInset';
 import { CampusMenuLayer, useMenuLayer } from './CampusMenuLayer';
 import { StudentCardView } from './StudentCard';
 import type { PlazaController } from './plaza-controller';
 import styles from './Plaza.module.css';
 import hud from './CampusHud.module.css';
 
-const sheetTitles = { maps: '지도 목록', lessons: '수업 목록', people: '접속 학생 목록', avatar: '내 아바타', emotes: '한국어 표현', quests: '오늘의 퀘스트', card: '학생증', servers: '서버 선택', help: '산책하는 법', chat: '광장 채팅', menu: '캠퍼스 메뉴', windows: '창 설정' } as const;
+const sheetTitles = { maps: '지도 목록', lessons: '수업 목록', people: '접속 학생 목록', avatar: '내 아바타', emotes: '한국어 표현', quests: '오늘의 퀘스트', card: '학생증', servers: '서버 선택', help: '산책하는 법', chat: '광장 채팅', quickChat: '광장 채팅', menu: '캠퍼스 메뉴', windows: '창 설정' } as const;
 type Sheet = keyof typeof sheetTitles | null;
 // On a wide screen these three live in the floating docks instead of a sheet.
 const docked: Sheet[] = ['maps', 'lessons', 'chat'];
@@ -98,11 +100,15 @@ export function Plaza({ student, initialCharacter, initialLook, hosted, home, fi
   const scene = useMemo(() => arrive ? { ...PLAZA_SCENE, spawn: ENTRANCES[arrive].arrow } : PLAZA_SCENE, [arrive]);
   const [travel, setTravel] = useState<EntranceId | null>(null);
   const app = useRef<HTMLDivElement>(null);
+  const dockChatInput = useRef<HTMLInputElement>(null);
+  const sheetChatInput = useRef<HTMLInputElement>(null);
+  const [leftView, setLeftView] = useState<'chat' | 'maps'>('chat');
   const [narrow, setNarrow] = useState(false);
   const controller = useRef<PlazaController | null>(null);
   const [nearby, setNearby] = useState<EntranceId | null>(null);
   const [visited, setVisited] = useState<EntranceId[]>([]);
   const [sheet, setSheet] = useState<Sheet>(wardrobe ? 'avatar' : null);
+  useCampusKeyboardInset(app, narrow && (sheet === 'quickChat' || sheet === 'chat'));
   const [saving, setSaving] = useState(false);
   const [privateLook, setPrivateLook] = useState<AvatarLook>();
   const { lang, t } = useSchoolLanguage();
@@ -132,13 +138,20 @@ export function Plaza({ student, initialCharacter, initialLook, hosted, home, fi
   // Enter on the map jumps into the chat box; Escape or an empty Enter there goes back to walking.
   useEffect(() => {
     const onChat = () => {
-      if (narrow) { setSheet('chat'); return; }
-      setChatOpen(true); setTucked(previous => previous.left ? { ...previous, left: false } : previous);
-      window.setTimeout(() => app.current?.querySelector<HTMLInputElement>('[data-chat-input]')?.focus(), 60);
+      const useSheet = narrow || hudFolded || tucked.left || app.current?.hasAttribute('data-near-left');
+      flushSync(() => {
+        if (useSheet) setSheet('quickChat');
+        else setLeftView('chat');
+      });
+      (useSheet ? sheetChatInput : dockChatInput).current?.focus({ preventScroll: true });
     };
     window.addEventListener('campus-chat', onChat);
     return () => window.removeEventListener('campus-chat', onChat);
-  }, [narrow]);
+  }, [narrow, hudFolded, tucked.left]);
+  function returnFromChat() {
+    if (sheet === 'quickChat' || sheet === 'chat') flushSync(() => setSheet(null));
+    app.current?.querySelector<HTMLElement>('[data-plaza-stage]')?.focus({ preventScroll: true });
+  }
   // Links that do not fit the menu bar are left out whole, and the menu button appears so they can still be reached.
   const menuBar = useRef<HTMLElement>(null);
   const [menuClipped, setMenuClipped] = useState(false);
@@ -158,8 +171,6 @@ export function Plaza({ student, initialCharacter, initialLook, hosted, home, fi
   const [greeting, setGreeting] = useState('');
   const [blocked, setBlocked] = useState(false);
   const [lockedHint, setLockedHint] = useState(false);
-  const [mapsOpen, setMapsOpen] = useState(true);
-  const [chatOpen, setChatOpen] = useState(true);
   const [lessonTab, setLessonTab] = useState<LessonTab>('mine');
   const [fullStudent, setFullStudent] = useState(false);
   const [entry, setEntry] = useState<TimedLesson | null>(null);
@@ -339,8 +350,8 @@ export function Plaza({ student, initialCharacter, initialLook, hosted, home, fi
   const lessons = <CampusLessonPanel tab={lessonTab} onTab={browseLessons} mine={mine} onEnter={enter} />;
   const roster = <PlazaRoster members={room.members} self={student.id} status={room.status} retry={room.retry}
     onPick={member => { setCardOf({ id: member.id, name: member.name, flag: member.displayFlag }); setSheet('card'); }} />;
-  const chat = <PlazaChat self={student.id} members={room.members} messages={room.messages} status={room.status} send={sendChat}
-    soundEnabled={sound.enabled} onToggleSound={sound.toggle} />;
+  const chatProps = { self: student.id, members: room.members, messages: room.messages, status: room.status,
+    send: sendChat, soundEnabled: sound.enabled, onToggleSound: sound.toggle, onReturnToMap: returnFromChat };
 
   return <UiCopy><div ref={app} className={'school-v2 ' + styles.app} data-campus-plaza="" data-names={showNames ? 'shown' : 'hidden'} data-hud={hudFolded ? 'folded' : 'open'} data-menu={menuClipped ? 'clipped' : undefined}
     data-tuck-left={tucked.left || undefined} data-tuck-right={tucked.right || undefined} data-window-size={windows.size} data-autofade={windows.autoFade || undefined} data-glass={windows.alpha < 100 || undefined} style={{ '--hud-alpha': windows.alpha / 100 } as CSSProperties}>
@@ -391,22 +402,20 @@ export function Plaza({ student, initialCharacter, initialLook, hosted, home, fi
 
     {calling && <LessonCallout lesson={calling} onEnter={() => enter(calling)} onDismiss={() => setDismissed(calling.enrollmentId)} />}
 
-    {!narrow && <aside className={styles.leftDock} data-dock="left" aria-label={t('Maps and chat', '지도와 대화')}>
-      <div className={hud.panel + ' ' + styles.mapsPanel} data-open={mapsOpen}>
-        <button type="button" className={hud.panelHead} aria-expanded={mapsOpen} onClick={() => setMapsOpen(value => !value)}>
-          <span><MapIcon size={16} aria-hidden />{t('Map list', '지도 목록')}</span><ChevronDown size={16} aria-hidden /></button>
-        {mapsOpen && <div className={hud.panelBody}>{maps}</div>}
+    {!narrow && <aside className={styles.leftDock + ' ' + hud.panel} data-dock="left" aria-label={t('Maps and chat', '지도와 대화')}>
+      <div className={styles.dockSwitch} role="group" aria-label={t('Panel view', '패널 보기')}>
+        <button type="button" data-open-chat="" aria-pressed={leftView === 'chat'} aria-controls="plaza-dock-chat" onClick={() => setLeftView('chat')}>
+          <MessageCircle size={16} aria-hidden />{t('Chat', '채팅')}</button>
+        <button type="button" data-open-maps="" aria-pressed={leftView === 'maps'} aria-controls="plaza-dock-maps" onClick={() => setLeftView('maps')}>
+          <MapIcon size={16} aria-hidden />{t('Map list', '지도 목록')}</button>
       </div>
-      <div className={hud.panel + ' ' + styles.chatPanel} data-open={chatOpen}>
-        <div className={styles.chatBar}>
+      <div id="plaza-dock-chat" className={hud.panelBody} hidden={leftView !== 'chat'}>
+        <PlazaChat {...chatProps} inputRef={dockChatInput} compact>
           <button type="button" className={styles.peopleChip} onClick={() => openSheet('people')} aria-label={t('Students online', '접속 학생 보기')}>
             <i data-online={room.status === 'online'} /><Users size={14} aria-hidden />{memberCount}</button>
-          <button type="button" className={hud.panelHead} aria-expanded={chatOpen} onClick={() => setChatOpen(value => !value)}>
-            <span><MessageCircle size={16} aria-hidden />{t('Plaza chat', '광장 대화')}</span><ChevronDown size={16} aria-hidden /></button>
-        </div>
-        {chatOpen && <div className={hud.panelBody}><PlazaChat self={student.id} members={room.members} messages={room.messages} status={room.status} send={sendChat}
-          soundEnabled={sound.enabled} onToggleSound={sound.toggle} compact /></div>}
+        </PlazaChat>
       </div>
+      <div id="plaza-dock-maps" className={hud.panelBody} hidden={leftView !== 'maps'}>{maps}</div>
     </aside>}
     {!narrow && <aside className={styles.rightDock + ' ' + hud.panel} data-dock="right" aria-label={t('Lessons', '수업')}>{lessons}</aside>}
 
@@ -473,7 +482,10 @@ export function Plaza({ student, initialCharacter, initialLook, hosted, home, fi
       {sheet === 'people' && roster}
       {sheet === 'card' && cardOf && <StudentCardView studentId={cardOf.id} name={cardOf.name} flag={cardOf.flag}
         character={cardOf.id === student.id ? character : characters?.[cardOf.id]} />}
-      {sheet === 'chat' && <div className={styles.chatSheet}>{roster}{chat}</div>}
+      {(sheet === 'chat' || sheet === 'quickChat') && <div className={styles.chatSheet}>
+        {sheet === 'chat' && roster}
+        <PlazaChat {...chatProps} inputRef={sheetChatInput} compact={sheet === 'quickChat'} />
+      </div>}
       {sheet === 'emotes' && <div className={styles.emotes}>
         <p>누르면 캐릭터가 광장에서 이 말을 해요.</p>
         <div>{plazaEmotes.map(emote => <button key={emote.text} type="button" data-emote={emote.say} onClick={() => express(emote)}>

@@ -6,13 +6,13 @@ import { createClient } from '@/lib/supabase/client';
 import { characterBodies, characterGenders, randomCharacterLook, readCharacterLook, type CharacterLook } from '@/lib/campus/character-look';
 import { GATE_LOG, GATE_PACE, GATE_PEERS, GATE_SERVERS, cleanGateName, cleanGateText, gateChannel, readGatePose } from '@/lib/campus/gate-room';
 import { BUBBLE_DURATION, encodeTravelPose } from '@/lib/campus/plaza-protocol';
-import { defaultLook, type PlazaPose } from '@/lib/campus/plaza-avatar';
+import { defaultLook, readAvatarLook, type AvatarLook, type PlazaPose } from '@/lib/campus/plaza-avatar';
 import type { SceneMap } from '@/lib/campus/scene-map';
 import type { PlazaPeer } from './PlazaStage';
 
-export type GateGuest = { id: string; name: string; look: CharacterLook; flag?: string };
-/** A signed-in student standing outside the gate: shown under their own name, character and flag. */
-export type GateMember = { name: string; look?: CharacterLook | null; flag?: string; /** The student's id: one student is one figure, however many tabs or devices are open. */ key?: string };
+export type GateGuest = { id: string; name: string; look: CharacterLook; flag?: string; avatar?: AvatarLook };
+/** A signed-in student with a custom character or the campus avatar from their wardrobe. */
+export type GateMember = { name: string; look?: CharacterLook | null; avatar?: AvatarLook; flag?: string; /** The student's id: one student is one figure, however many tabs or devices are open. */ key?: string };
 export type GateLine = { id: string; who: string; name: string; text: string; own: boolean };
 type Remote = GateGuest & { pose: PlazaPose; speech: string; speechId?: string };
 
@@ -22,7 +22,7 @@ const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.le
 const randomLook = () => randomCharacterLook({ body: pick(characterBodies), gender: pick(characterGenders) });
 const baseLook = defaultLook();
 const readFlag = (value: unknown) => typeof value === 'string' && /^[A-Z]{2}$/.test(value) ? value : '';
-const card = (guest: GateGuest) => ({ name: guest.name, look: guest.look, flag: guest.flag ?? '' });
+const card = (guest: GateGuest) => ({ name: guest.name, look: guest.look, avatar: guest.avatar, flag: guest.flag ?? '' });
 
 function loadGuest(): GateGuest {
   try {
@@ -40,21 +40,18 @@ export async function gateId(key: string) {
   return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20, 32)].join('-');
 }
 
-/**
- * The visitors standing outside the gate right now. Each one is a guest with a random look and a name
- * they can change; poses and short messages travel over a realtime channel and are never stored.
- */
-/** `topic` names a room of its own (a lesson's classroom): one channel, no servers to pick from. */
+/** Live movement and chat. The gate has numbered servers, and each campus map or lesson uses its own topic. */
 export function useGateRoom(scene: Pick<SceneMap, 'walkable' | 'world' | 'spawn'>, member?: GateMember, topic?: string) {
   const memberKey = member?.key;
   const [identity, setSelf] = useState<(GateGuest & { memberKey?: string }) | null>(null);
   const guest = identity?.memberKey === memberKey ? identity : null;
   const memberName = member?.name, memberLook = member?.look, memberFlag = member?.flag;
+  const avatar = memberLook ? undefined : member?.avatar;
   const self = useMemo<GateGuest | null>(() => {
     if (!guest || memberName === undefined) return guest;
     if (memberLook === undefined) return null;
-    return { ...guest, name: cleanGateName(memberName) || guest.name, look: memberLook ?? guest.look, flag: readFlag(memberFlag) };
-  }, [guest, memberName, memberLook, memberFlag]);
+    return { ...guest, name: cleanGateName(memberName) || guest.name, look: memberLook ?? guest.look, avatar, flag: readFlag(memberFlag) };
+  }, [guest, memberName, memberLook, memberFlag, avatar]);
   const [remotes, setRemotes] = useState<Record<string, Remote>>({});
   const [lines, setLines] = useState<GateLine[]>([]);
   const [online, setOnline] = useState(false);
@@ -71,8 +68,6 @@ export function useGateRoom(scene: Pick<SceneMap, 'walkable' | 'world' | 'spawn'
   const channel = useRef<RealtimeChannel | null>(null);
   const pose = useRef<PlazaPose | null>(null), sentPose = useRef(''), lastSaid = useRef(0);
   const selfRef = useRef<GateGuest | null>(null);
-  const known = useRef(remotes);
-  useEffect(() => { known.current = remotes; }, [remotes]);
 
   useEffect(() => {
     let live = true;
@@ -100,7 +95,7 @@ export function useGateRoom(scene: Pick<SceneMap, 'walkable' | 'world' | 'spawn'
       if (pose.current && room.state === 'joined') void room.send({ type: 'broadcast', event: 'pose', payload: { id, pose: encodeTravelPose(pose.current) } });
     };
     room.on('presence', { event: 'sync' }, () => {
-      const state = room.presenceState<{ name?: unknown; look?: unknown; flag?: unknown }>();
+      const state = room.presenceState<{ name?: unknown; look?: unknown; flag?: unknown; avatar?: unknown }>();
       // Arrived at a full server without choosing it: step on to the next one.
       if (!topic && !picked.current && server < GATE_SERVERS && Object.keys(state).filter(key => key !== id).length >= GATE_PEERS) { setServerState(server + 1); return; }
       setRemotes(previous => {
@@ -110,6 +105,7 @@ export function useGateRoom(scene: Pick<SceneMap, 'walkable' | 'world' | 'spawn'
           const before = previous[key], look = readCharacterLook(metas[0]?.look);
           next[key] = {
             id: key, name: cleanGateName(metas[0]?.name) || 'Guest', flag: readFlag(metas[0]?.flag),
+            avatar: readAvatarLook(metas[0]?.avatar) ?? undefined,
             // The same look keeps its object, so a figure is not redrawn every time someone else arrives.
             look: before && (!look || JSON.stringify(look) === JSON.stringify(before.look)) ? before.look : look ?? randomLook(),
             pose: before?.pose ?? { x: scene.spawn.x, y: scene.spawn.y, facing: 'front', motion: 'idle' },
@@ -127,11 +123,12 @@ export function useGateRoom(scene: Pick<SceneMap, 'walkable' | 'world' | 'spawn'
       .on('broadcast', { event: 'say' }, ({ payload }) => {
         const who = payload?.id, text = cleanGateText(payload?.text), mid = typeof payload?.mid === 'string' && UUID.test(payload.mid) ? payload.mid : '';
         const now = Date.now();
-        if (typeof who !== 'string' || !text || !mid || now - (heard.get(who) ?? 0) < GATE_PACE - 300) return;
-        heard.set(who, now);
-        const speaker = known.current[who];
+        if (typeof who !== 'string' || who === id || !UUID.test(who) || !text || !mid || now - (heard.get(who) ?? 0) < GATE_PACE - 300) return;
+        const speaker = room.presenceState<{ name?: unknown }>()[who]?.[0];
         if (!speaker) return;
-        setLines(log => log.some(line => line.id === mid) ? log : [...log, { id: mid, who, name: speaker.name, text, own: false }].slice(-GATE_LOG));
+        heard.set(who, now);
+        const name = cleanGateName(speaker.name) || 'Guest';
+        setLines(log => log.some(line => line.id === mid) ? log : [...log, { id: mid, who, name, text, own: false }].slice(-GATE_LOG));
         setRemotes(previous => previous[who] ? { ...previous, [who]: { ...previous[who], speech: text, speechId: mid } } : previous);
         clearTimeout(timers.get(who));
         timers.set(who, setTimeout(() => setRemotes(previous => previous[who]?.speechId === mid ? { ...previous, [who]: { ...previous[who], speech: '', speechId: undefined } } : previous), BUBBLE_DURATION));
@@ -200,7 +197,7 @@ export function useGateRoom(scene: Pick<SceneMap, 'walkable' | 'world' | 'spawn'
   }, [server]);
 
   const peers = useMemo<PlazaPeer[]>(() => Object.values(remotes).map(remote => ({
-    ...remote.pose, id: 'guest-' + remote.id, name: remote.name, displayFlag: remote.flag ?? '', look: baseLook, character: remote.look,
+    ...remote.pose, id: 'guest-' + remote.id, name: remote.name, displayFlag: remote.flag ?? '', look: remote.avatar ?? baseLook, character: remote.avatar ? undefined : remote.look,
     speech: remote.speech, speechId: remote.speechId,
   })), [remotes]);
 

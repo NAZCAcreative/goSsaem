@@ -137,16 +137,29 @@ async function doors(page, geometry, touch) {
 }
 
 async function checkVisits(page, touch, expected) {
-  const tally = new RegExp('^' + expected + '\\s*/\\s*2$');
+  const maps = page.locator('[data-campus-maps]:visible');
+  const dock = page.locator('[data-dock="left"]');
+  const chat = dock.locator('[data-chat-input]');
+  assert.equal(await maps.count(), 0, 'The map list starts closed');
   if (touch) {
-    await page.getByRole('button', { name: '광장 안내' }).tap();
-    const sheet = page.getByRole('dialog', { name: '광장 안내' });
-    await sheet.getByText(tally).waitFor();
-    await sheet.getByRole('button', { name: /닫기/ }).tap();
-    await sheet.waitFor({ state: 'hidden' });
+    await page.locator('[data-open-maps]').tap();
   } else {
-    await page.getByRole('complementary', { name: '광장 안내' }).getByText(tally).waitFor();
+    await chat.waitFor();
+    assert.equal(await dock.locator('[data-open-chat]').getAttribute('aria-pressed'), 'true');
+    await dock.locator('[data-open-maps]').click();
+    await chat.waitFor({ state: 'hidden' });
   }
+  await maps.waitFor();
+  const destinations = await maps.locator('[data-walk-to]').count();
+  await maps.getByText(new RegExp('^' + expected + '\\s*/\\s*' + destinations + '$')).waitFor();
+  if (touch) {
+    await page.getByRole('dialog').getByRole('button', { name: /닫기|close/i }).tap();
+  } else {
+    assert.equal(await dock.locator('[data-open-maps]').getAttribute('aria-pressed'), 'true');
+    await dock.locator('[data-open-chat]').click();
+    await chat.waitFor();
+  }
+  await maps.waitFor({ state: 'hidden' });
 }
 
 async function inspectTree(page, tree) {

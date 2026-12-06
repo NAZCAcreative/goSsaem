@@ -20,7 +20,9 @@ import { useCampusLessons, type TimedLesson } from './CampusLessonPanel';
 import { CampusMinimap } from './CampusMinimap';
 import { CampusMusic } from './CampusMusic';
 import { useStudentCharacter } from './AvatarSettingsCard';
+import { GateChat } from './GateChat';
 import type { PlazaController } from './plaza-controller';
+import { useGateRoom } from './useGateRoom';
 import { usePlazaChatSound } from './usePlazaChatSound';
 import { PlazaStage, type PlazaPeer } from './PlazaStage';
 import plaza from './Plaza.module.css';
@@ -36,7 +38,7 @@ const GUESTS: Npc[] = [
   { name: 'Linh', flag: 'VN', look: modelLook('ken-picnic-v3') },
 ];
 
-/** A map off the plaza. For now you meet the school's own characters here, not other students. */
+/** A campus map shared by its students and the school's characters. */
 export function RoomScene({ room, student, look, initialCharacter, full = false, from }: {
   room: RoomId; student: SchoolStudent; look: AvatarLook; initialCharacter?: CharacterLook | null; full?: boolean; from?: string;
 }) {
@@ -44,9 +46,16 @@ export function RoomScene({ room, student, look, initialCharacter, full = false,
   const router = useRouter();
   const zone = useTimeZone();
   const controller = useRef<PlazaController | null>(null);
-  usePlazaChatSound(); // the hop sound, under the same switch as the chat sound
   const { data: character } = useStudentCharacter(student.id, initialCharacter);
   const scene = roomScene(room, from), plan = roomPlan(room), info = ROOM_INFO[room];
+  const live = useGateRoom(scene, { key: student.id, name: student.name, flag: student.displayFlag, look: character ?? null, avatar: look }, 'campus-room-' + room);
+  const sound = usePlazaChatSound(), playSound = sound.play, heard = useRef('');
+  useEffect(() => {
+    const last = live.lines.at(-1);
+    if (!last || last.id === heard.current) return;
+    heard.current = last.id;
+    playSound(!last.own);
+  }, [live.lines, playSound]);
   const [poses, setPoses] = useState<PlazaPose[]>(() => plan.spots.map(spot => ({ ...spot, facing: 'front' as const, motion: 'idle' as const })));
   const [speaking, setSpeaking] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -76,11 +85,11 @@ export function RoomScene({ room, student, look, initialCharacter, full = false,
   const peers = useMemo<PlazaPeer[]>(() => {
     const host = HOSTS[room], spot = plan.host;
     // Without a host, the first passer-by says the phrase.
-    const guests = plan.spots.map((_, index) => ({ ...poses[index], id: 'npc-' + index, name: GUESTS[index].name, displayFlag: GUESTS[index].flag, look: GUESTS[index].look,
+    const guests: PlazaPeer[] = plan.spots.map((_, index) => ({ ...poses[index], id: 'npc-' + index, name: GUESTS[index].name, displayFlag: GUESTS[index].flag, look: GUESTS[index].look,
       speech: !host && index === 0 && speaking ? info.phrase[0] : '', speechId: 'guest-line' }));
-    if (!host || !spot) return guests;
-    return [{ id: 'npc-host', x: spot.x, y: spot.y, facing: 'front', motion: speaking ? 'wave' : 'idle', name: host.name, displayFlag: host.flag, look: host.look, speech: speaking ? info.phrase[0] : '', speechId: 'host-line' }, ...guests];
-  }, [room, plan, poses, speaking, info]);
+    if (host && spot) guests.unshift({ id: 'npc-host', x: spot.x, y: spot.y, facing: 'front', motion: speaking ? 'wave' : 'idle', name: host.name, displayFlag: host.flag, look: host.look, speech: speaking ? info.phrase[0] : '', speechId: 'host-line' });
+    return guests.concat(live.peers);
+  }, [room, plan, poses, speaking, info, live.peers]);
 
   const showHint = useCallback((kind: 'blocked' | 'soon' | 'student') => {
     setHint(kind);
@@ -106,7 +115,6 @@ export function RoomScene({ room, student, look, initialCharacter, full = false,
     window.setTimeout(() => router.push(route), 420);
   }, [router, room, full, mine.lessons, mine.loading, mine.failed, showHint]);
   const onBlocked = useCallback(() => showHint('blocked'), [showHint]);
-  const onPose = useCallback(() => {}, []);
   const title = t(info.en, info.ko), exit = scene.entrances.exit;
   // Keep the bottom of the screen clear where a door is: the minimap and the phrase card take the free corners.
   const taken = new Set(Object.values(plan.doors).filter(door => door.y > 640).map(door => door.x < 512 ? 'left' : door.x > 1024 ? 'right' : 'centre'));
@@ -128,7 +136,7 @@ export function RoomScene({ room, student, look, initialCharacter, full = false,
   return <UiCopy><main className={'school-v2 ' + plaza.app} data-campus-plaza="" data-campus-room={room} data-room-hud={folded ? 'folded' : 'open'}>
     <section className={plaza.mapCard} aria-label={title}>
       <PlazaStage<RoomDoorId> controller={controller} map={scene} look={look} character={character} characterPending={character === undefined} name={student.name} displayFlag={student.displayFlag} fitting={false}
-        speech="" peers={peers} onPose={onPose} onEntrance={onEntrance} onBlocked={onBlocked} lockedDoors={lockedDoors}
+        speech={live.bubble?.text ?? ''} speechId={live.bubble?.id} peers={peers} onPose={live.publishPose} onEntrance={onEntrance} onBlocked={onBlocked} lockedDoors={lockedDoors}
         label={t(info.en + '. Click the ground to walk. Follow the arrows to a door to go through it.', info.ko + '. 바닥을 눌러 이동하세요. 화살표를 따라 문으로 가면 그곳으로 이동해요.')} />
       <div className={plaza.walkHint}><Footprints size={15} />{t('Follow the arrows to a door', '화살표를 따라 문으로 가 보세요')}</div>
       <div className={plaza.arrivalLive} aria-live="polite">
@@ -136,7 +144,6 @@ export function RoomScene({ room, student, look, initialCharacter, full = false,
         {hint === 'soon' && <span className={plaza.hint} data-soon-hint="">{t('This place is not open yet.', '이곳은 아직 준비 중이에요.')}</span>}
         {hint === 'student' && <span className={plaza.hint} data-locked-hint="">{t('Book a lesson to visit its classroom.', '수업을 신청하면 그 수업의 교실에 들어갈 수 있어요.')}</span>}
       </div>
-      <CampusMinimap map={scene} controller={controller} title={title} here={room === 'classroom' ? 'hall' : room} full={full} lockedDoors={lockedDoors} left={minimapLeft} />
     </section>
     <header className={plaza.top}>
       <div className={plaza.brandGroup}><SchoolBrand href="/student/campus/plaza" />
@@ -159,10 +166,14 @@ export function RoomScene({ room, student, look, initialCharacter, full = false,
     {menuOpen && <nav className={hud.panel + ' ' + world.roomMenu} data-room-menu="" aria-label={t('Campus menu', '캠퍼스 메뉴')}>
       {CAMPUS_MENU.map(item => <Link key={item.key} href={item.href} prefetch={false}>{t(item.en, item.ko)}</Link>)}
     </nav>}
-    {phraseSide && <aside className={hud.panel + ' ' + world.phrase} data-side={phraseSide} aria-label={t('Phrase for this place', '이곳의 표현')}>
-      <small>{t('Try saying this here', '여기서 이렇게 말해 보세요')}</small>
-      <b lang="ko" translate="no">{info.phrase[0]}</b><span>{info.phrase[1]}</span>
-    </aside>}
+    <div className={world.roomChatDock}>
+      <GateChat room={live} roomTitle={title} startOpen={false} member sound={sound} />
+      <CampusMinimap map={scene} controller={controller} title={title} here={room === 'classroom' ? 'hall' : room} full={full} lockedDoors={lockedDoors} left={minimapLeft} />
+      {phraseSide && <aside className={hud.panel + ' ' + world.phrase} data-side={phraseSide} aria-label={t('Phrase for this place', '이곳의 표현')}>
+        <small>{t('Try saying this here', '여기서 이렇게 말해 보세요')}</small>
+        <b lang="ko" translate="no">{info.phrase[0]}</b><span>{info.phrase[1]}</span>
+      </aside>}
+    </div>
     {leaving ? <div className={world.travel} role="status"><span><DoorOpen size={20} aria-hidden />{t('On the way…', '이동하는 중…')}</span></div> : <div className={world.arriving} aria-hidden="true" />}
   </main></UiCopy>;
 }

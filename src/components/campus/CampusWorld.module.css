@@ -96,6 +96,16 @@
 .phrase small { color: #a0702a; font-size: .68rem; font-weight: 800; }
 .phrase b { font-size: 1.05rem; font-weight: 800; }
 .phrase span { color: var(--muted); font-size: .8rem; }
+.roomChatDock { display: contents; }
+.roomChatDock > [data-gate-chat][data-open=false] { min-width: 0; width: max-content; }
+@container plaza (min-width: 861px) {
+  /* Stack chat above whichever map control already occupies the bottom-left corner. */
+  .roomChatDock { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end;
+    gap: 8px; padding: var(--hud-top) var(--hud-gap) var(--hud-gap); pointer-events: none; }
+  .roomChatDock > * { pointer-events: auto; }
+  .roomChatDock > [data-gate-chat] { position: relative; inset: auto; }
+  .roomChatDock > :is(.minimap[data-left], .phrase[data-side=left]) { position: static; flex-shrink: 0; }
+}
 @container plaza (max-width: 860px) {
   .back { height: 46px; padding: 0 12px; font-size: .8rem; }
   .roomName { display: none; }

@@ -94,14 +94,19 @@ async function verifyGuestChat(browser, errors, viewport) {
     });
     await page.goto(origin + '/student');
     const chat = page.locator('[data-gate-chat]');
-    const toggle = chat.getByRole('button', { expanded: false }).first();
-    await toggle.waitFor();
+    const toggle = chat.locator('[data-gate-chat-toggle]');
+    const input = chat.locator('[data-gate-chat-input]');
+    await input.waitFor();
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'true', 'The gate chat starts open');
+    assert.equal(await input.evaluate(el => el === document.activeElement), false, 'The open chat waits for the visitor to focus the composer');
+    assert.match(await chat.evaluate(el => getComputedStyle(el).backgroundColor), /^rgba\(.+, 0\.\d+\)$/, 'The chat background starts translucent');
     await chat.locator('[data-online=true]').waitFor({ state: 'attached' });
+    await toggle.click();
+    await input.waitFor({ state: 'hidden' });
     const compact = await chat.boundingBox();
     assert.ok(compact && compact.width * compact.height < viewport.width * viewport.height * .035,
       'The closed chat leaves the map in view');
     await toggle.click();
-    const input = chat.locator('[data-gate-chat-input]');
     const message = 'Hello from the gate!';
     await input.fill(message);
     await input.press('Enter');
@@ -114,6 +119,7 @@ async function verifyGuestChat(browser, errors, viewport) {
       'The chat leaves the gate menu accessible');
     await chat.locator('[data-gate-chat-settings]').click();
     await chat.locator('[data-gate-server]').waitFor();
+    assert.equal(await chat.getByText('Visitors only see this while they are here. Nothing is saved.', { exact: true }).count(), 0);
     const slider = chat.locator('[data-gate-transparency]');
     const colors = () => chat.evaluate(el => ({
       surface: getComputedStyle(el).backgroundColor,
@@ -141,7 +147,7 @@ async function verifyGuestChat(browser, errors, viewport) {
       throw new Error('Chat shortcut did not focus the message field: ' + JSON.stringify(state), { cause: error });
     });
     await page.reload();
-    await toggle.click();
+    await input.waitFor();
     await chat.locator('[data-gate-chat-settings]').click();
     assert.equal(await slider.inputValue(), transparency, 'Transparency survives a reload');
   } catch (error) {
@@ -199,6 +205,12 @@ async function enterBookedRoom(page, session) {
   await card.locator('a[data-class-room]').click();
   await page.waitForURL('**/student/campus/class/' + session.id);
   const board = page.locator('[data-class-board][data-open=false]');
+  const stage = page.locator('[data-plaza-stage]');
+  await stage.press('Enter');
+  await page.keyboard.insertText('안녕');
+  assert.equal(await page.locator('[data-gate-chat-input]:focus').inputValue(), '안녕');
+  await page.keyboard.press('Escape');
+  assert.ok(await stage.evaluate(el => el === document.activeElement));
   await board.getByRole('button', { expanded: false }).click();
   await page.locator('[data-class-board][data-open=true]').waitFor();
 }

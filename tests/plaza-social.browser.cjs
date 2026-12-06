@@ -353,14 +353,30 @@ async function koreanComposition(page) {
     const observed = await field.getAttribute('data-observed-ime');
     assert.match(observed || '', /^true\/(true|false)\/229$/, 'The IME check must observe a trusted composition key');
     report.checks.ime = { observed, committed: await field.inputValue(), partialRows: 0 };
-    await page.locator('[data-chat-submit]:visible').first().tap();
+    await field.press('Enter');
   } finally {
     await client.detach();
   }
 }
 
 async function exchange(desktop, mobile) {
-  await openChat(mobile);
+  const leftPanel = desktop.locator('[data-side-tab="left"]');
+  if (await leftPanel.getAttribute('aria-pressed') === 'false') await leftPanel.click();
+  const hud = desktop.locator('[data-fold-hud]');
+  if (await hud.getAttribute('aria-pressed') === 'false') await hud.click();
+  for (const page of [desktop, mobile]) {
+    await page.locator('[data-plaza-stage]').focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.insertText('첫');
+    const focused = page.locator('[data-chat-input]:focus');
+    assert.equal(await focused.inputValue(), '첫', 'The first character goes straight to chat on Enter');
+    await focused.fill('');
+  }
+  const desktopSheet = desktop.locator('dialog[open]').filter({ has: desktop.locator('[data-chat-input]') });
+  if (await desktopSheet.isVisible()) await desktopSheet.getByRole('button', { name: /닫기|close/i }).first().click();
+  if (await hud.getAttribute('aria-pressed') === 'true') await hud.click();
+  if (await leftPanel.getAttribute('aria-pressed') === 'true') await leftPanel.click();
+  await desktop.locator('[data-plaza-stage]').press('Enter');
   const before = await currentIds(desktop);
   const kenBefore = await currentIds(mobile);
   await closeChat(mobile);
@@ -552,7 +568,6 @@ async function main() {
     await connection(desktop, 'online');
     await countStudents(desktop, 1);
     assert.equal(await desktop.locator('[data-plaza-sample]').count(), 1);
-    assert.equal(await desktop.locator('[data-plaza-peer]').count(), 0);
     report.checks.fitting = { testFigure: 1, realStudents: 1 };
     await leave(desktop);
     assert.deepEqual(report.browserErrors, []);
