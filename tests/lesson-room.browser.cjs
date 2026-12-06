@@ -49,14 +49,16 @@ function lessonRequests(store) {
   };
 }
 
-async function signedPage(browser, account, errors, options = {}) {
+async function campusPage(browser, account, errors, options = {}) {
   const context = await browser.newContext({ locale: 'en-US', viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', ...options });
   const cookies = [];
-  const auth = createServerClient(api, 'local-fixture', { cookies: {
-    getAll: () => [], setAll: items => cookies.push(...items.map(({ name, value }) => ({ name, value, url: origin }))),
-  } });
-  const { error } = await auth.auth.signInWithPassword({ email: account.email, password });
-  if (error) throw error;
+  if (account) {
+    const auth = createServerClient(api, 'local-fixture', { cookies: {
+      getAll: () => [], setAll: items => cookies.push(...items.map(({ name, value }) => ({ name, value, url: origin }))),
+    } });
+    const { error } = await auth.auth.signInWithPassword({ email: account.email, password });
+    if (error) throw error;
+  }
   await context.addCookies([...cookies, { name: 'gossaem-school-language', value: 'en', url: origin }]);
   await context.route('**/*', route => {
     const url = new URL(route.request().url());
@@ -68,6 +70,79 @@ async function signedPage(browser, account, errors, options = {}) {
   page.on('pageerror', cause => errors.push({ path: new URL(page.url()).pathname,
     error: (cause.stack || cause.message).split('\n').slice(0, 7).join('\n') }));
   return page;
+}
+
+async function verifyGuestChat(browser, errors, viewport) {
+  const page = await campusPage(browser, null, errors, { viewport });
+  const socketEvents = [];
+  try {
+    // Acknowledge the visitor's local Realtime connection so the real chat UI can send.
+    await page.context().routeWebSocket('**/realtime/v1/**', socket => {
+      socket.onMessage(message => {
+        if (typeof message !== 'string') return;
+        const [join, ref, topic, event] = JSON.parse(message);
+        socketEvents.push(event);
+        if (ref) socket.send(JSON.stringify([join, ref, topic, 'phx_reply', { status: 'ok', response: {} }]));
+      });
+    });
+    await page.goto(origin + '/student');
+    const chat = page.locator('[data-gate-chat]');
+    const toggle = chat.getByRole('button', { expanded: false }).first();
+    await toggle.waitFor();
+    await chat.locator('[data-online=true]').waitFor({ state: 'attached' });
+    const compact = await chat.boundingBox();
+    assert.ok(compact && compact.width * compact.height < viewport.width * viewport.height * .035,
+      'The closed chat leaves the map in view');
+    await toggle.click();
+    const input = chat.locator('[data-gate-chat-input]');
+    const message = 'Hello from the gate!';
+    await input.fill(message);
+    await input.press('Enter');
+    await chat.locator('[data-gate-line][data-own=true]').getByText(message, { exact: true }).waitFor();
+    const size = await chat.boundingBox();
+    const menu = await page.locator('[data-walk-gate]').boundingBox();
+    assert.ok(size && size.x >= 0 && size.y >= 0 && size.x + size.width <= viewport.width + 1
+      && size.y + size.height <= viewport.height + 1, 'The open chat fits the viewport');
+    assert.ok(menu && (size.x + size.width <= menu.x || size.y + size.height <= menu.y + 1),
+      'The chat leaves the gate menu accessible');
+    await chat.locator('[data-gate-chat-settings]').click();
+    await chat.locator('[data-gate-server]').waitFor();
+    const slider = chat.locator('[data-gate-transparency]');
+    const colors = () => chat.evaluate(el => ({
+      surface: getComputedStyle(el).backgroundColor,
+      text: getComputedStyle(el.querySelector('[data-gate-chat-toggle]')).color,
+    }));
+    const original = await colors();
+    await slider.press('End');
+    await page.waitForFunction(previous => getComputedStyle(document.querySelector('[data-gate-chat]')).backgroundColor !== previous, original.surface);
+    const changed = await colors();
+    const transparency = await slider.inputValue();
+    assert.notEqual(changed.surface, original.surface);
+    assert.equal(changed.text, original.text);
+    await chat.locator('[data-gate-chat-settings]').click();
+    if (viewport.width < 600) {
+      await page.screenshot({ path: '.tmp/classroom-notes/guest-chat-mobile.png', animations: 'disabled',
+        style: 'nextjs-portal { display: none; }' });
+    }
+    await input.press('Escape');
+    await chat.locator('button[aria-expanded=false]:focus').waitFor();
+    assert.equal(await input.count(), 0);
+    await page.locator('[data-plaza-stage]').focus();
+    await page.keyboard.press('Enter');
+    await chat.locator('[data-gate-chat-input]:focus').waitFor().catch(async error => {
+      const state = await chat.evaluate(el => ({ open: el.dataset.open, focus: document.activeElement?.outerHTML.slice(0, 140) }));
+      throw new Error('Chat shortcut did not focus the message field: ' + JSON.stringify(state), { cause: error });
+    });
+    await page.reload();
+    await toggle.click();
+    await chat.locator('[data-gate-chat-settings]').click();
+    assert.equal(await slider.inputValue(), transparency, 'Transparency survives a reload');
+  } catch (error) {
+    const state = await page.locator('[data-gate-chat]').evaluate(el => ({
+      markup: el.outerHTML.slice(0, 800), focused: document.activeElement?.outerHTML.slice(0, 160),
+    })).catch(() => null);
+    throw new Error('Guest gate at ' + viewport.width + ' px: ' + JSON.stringify({ socketEvents, state, errors }), { cause: error });
+  } finally { await page.context().close(); }
 }
 
 async function applyForLesson(page, session) {
@@ -103,6 +178,22 @@ async function postStudentNote(page, tab, text) {
   await form.getByRole('status').waitFor();
 }
 
+async function postStickyNote(page, opener, text) {
+  await page.locator(opener).click();
+  const form = page.locator('[data-room-form=guestbook]');
+  await form.locator('textarea:focus').waitFor();
+  await form.getByRole('textbox').fill(text);
+  const viewport = page.viewportSize();
+  const mobile = viewport.width < 600;
+  if (mobile) {
+    assert.ok(await form.getByRole('textbox').evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 16));
+    await page.setViewportSize({ width: viewport.width, height: 420 });
+  }
+  try { await form.locator('[type=submit]').click(); }
+  finally { if (mobile) await page.setViewportSize(viewport); }
+  await page.locator('[data-wall-note-id]').filter({ hasText: text }).waitFor({ state: 'attached' });
+}
+
 function classroomNote(board, author, body) {
   return board.locator('[data-classroom-note="' + author.id + '"]').filter({ hasText: body });
 }
@@ -123,6 +214,8 @@ async function verifyStickyNotes(first, board, wish, welcome, greeting) {
   // The same author keeps their paper color across boards and viewers.
   await first.evaluate(() => window.dispatchEvent(new Event('focus')));
   const studentBoard = first.locator('[data-class-board]');
+  if (await studentBoard.getAttribute('data-open') === 'false') await studentBoard.getByRole('button', { expanded: false }).click();
+  await first.locator('[data-class-tab=guestbook]').click();
   await studentBoard.getByText(teacherGreeting, { exact: true }).waitFor();
   for (const [i, [author, text]] of notes.entries()) {
     const card = classroomNote(studentBoard, author, text);
@@ -153,14 +246,31 @@ async function verifyStickyNotes(first, board, wish, welcome, greeting) {
   assert.equal(await paperColor(classroomNote(studentBoard, students[0], wish)), colors[0]);
 
   await studentBoard.getByRole('button', { expanded: true }).click();
-  assert.equal(await first.locator('[data-wall-note]').count(), notes.length);
-  for (const [i, [author]] of notes.entries()) {
-    assert.equal(await paperColor(first.locator('[data-wall-note="' + author.id + '"]')), colors[i]);
+  assert.equal(await first.locator('[data-wall-note]').count(), notes.length + 1);
+  for (const [i, [author, text]] of notes.entries()) {
+    const note = first.locator('[data-wall-note="' + author.id + '"]').filter({ hasText: text });
+    assert.equal(await paperColor(note), colors[i]);
   }
   await first.screenshot({ ...screenshot, path: path.join(shots, 'classroom-wall.png') });
   await first.locator('[data-wall-note="' + students[1].id + '"]').click();
   assert.equal(await first.locator('[data-class-tab=guestbook]').getAttribute('aria-selected'), 'true');
   await studentBoard.locator('[data-classroom-note="' + students[1].id + '"]:focus').filter({ hasText: welcome }).waitFor();
+
+  // Multiple messages from the same author remain individual sheets as the wall fills up.
+  for (const note of ['See you in class!', 'Let’s share our favourite words.', 'I like learning together.']) {
+    await postStickyNote(first, '[data-board-compose]', note);
+  }
+  await studentBoard.getByRole('button', { expanded: true }).click();
+  const visibleNotes = () => first.locator('[data-wall-note-id]').evaluateAll(cards => cards.map(card => card.dataset.wallNoteId));
+  const newest = await visibleNotes();
+  assert.equal(newest.length, 6);
+  const next = first.locator('[data-class-wall]').getByRole('button', { name: /next notes|다음 포스트잇/i });
+  await next.click();
+  const older = await visibleNotes();
+  assert.equal(older.length, 1);
+  assert.equal(new Set([...newest, ...older]).size, 7);
+  await next.click();
+  assert.deepEqual(await visibleNotes(), newest);
 }
 
 async function run() {
@@ -184,7 +294,12 @@ async function run() {
     await new Promise((resolve, reject) => web.once('error', reject).listen(port, hostname, resolve));
     browser = await chromium.launch(process.platform === 'win32' ? { channel: 'chrome' } : {});
     const errors = [];
-    const [first, second, tutor] = await Promise.all([...students, teacher].map(person => signedPage(browser, person, errors)));
+    // Warm up the gate route before starting a guest's realtime connection in the dev server.
+    await (await fetch(origin + '/student')).arrayBuffer();
+    await verifyGuestChat(browser, errors, { width: 1440, height: 900 });
+    await verifyGuestChat(browser, errors, { width: 390, height: 844 });
+    console.log('Guest gate chat opens, sends and folds on desktop and mobile');
+    const [first, second, tutor] = await Promise.all([...students, teacher].map(person => campusPage(browser, person, errors)));
     const [reading, writing] = store.sessions;
     const wish = 'Can we practice ordering tea?', welcome = '반가워요! 같이 한국어로 이야기해 봐요.';
     const greeting = '서울에 가면 시장에서 떡볶이를 주문해 보고 싶어요. 처음 만나는 분에게 자연스럽게 인사하고, 음식을 추천해 달라고 말하는 표현도 함께 연습하면 좋겠어요!';
@@ -201,7 +316,7 @@ async function run() {
     await board.waitFor();
     await tutor.bringToFront();
     await Promise.all([postStudentNote(first, 'wish', wish), postStudentNote(second, 'guestbook', welcome)]);
-    await postStudentNote(first, 'guestbook', greeting);
+    await postStickyNote(first, '[data-wall-compose]', greeting);
     // No navigation, post, focus event or manual refresh on the teacher's page.
     await board.getByText(wish, { exact: true }).waitFor({ timeout: 45000 });
     await board.getByText(welcome, { exact: true }).waitFor();
@@ -251,7 +366,7 @@ async function run() {
     await second.goto(origin + '/student/campus/class/' + writing.id);
     await second.waitForURL('**/student/campus/plaza');
     await second.locator('[data-campus-plaza]').waitFor();
-    const noScript = await signedPage(browser, students[1], errors, { javaScriptEnabled: false });
+    const noScript = await campusPage(browser, students[1], errors, { javaScriptEnabled: false });
     await noScript.goto(origin + '/student/campus/class/' + writing.id);
     await noScript.locator('a[href="/student/campus/plaza"]:visible').first().waitFor();
     assert.equal(await noScript.locator('[data-class-board]').count(), 0);
@@ -271,7 +386,12 @@ async function run() {
     await first.keyboard.down('ArrowLeft');
     try { await first.locator('[data-plaza-player][data-motion=walk]').waitFor({ state: 'attached' }); }
     finally { await first.keyboard.up('ArrowLeft'); }
-    await postStudentNote(first, 'guestbook', 'Looking forward to class!');
+    await first.setViewportSize({ width: 390, height: 844 });
+    await first.reload();
+    await postStickyNote(first, '[data-board-compose]', 'Looking forward to class!');
+    await first.reload();
+    await first.locator('[data-wall-note-id]').filter({ hasText: 'Looking forward to class!' }).waitFor({ state: 'attached' });
+    await first.setViewportSize({ width: 1440, height: 900 });
     assert.equal(await first.locator('[data-class-enter]').count(), 0);
     await enterBookedRoom(first, writing);
     await first.goto(origin + '/student/campus/room/classroom?from=hall');

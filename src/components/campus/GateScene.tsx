@@ -190,7 +190,7 @@ export function GateScene({ next, season, auth: initialAuth = null, student = nu
     </nav>}
     {!auth && !student && <QuestBoard className={styles.quests} title={t('First-day quests', '첫 등교 퀘스트')} quests={quests} startOpen={wide}
       reward={t('All set — enrol to step into the plaza!', '준비 끝! 입학하면 광장으로 들어갈 수 있어요.')} />}
-    {!auth && !(showCard && !wide) && <GateChat room={room} startOpen={wide} member={!!student} sound={sound} />}
+    {!auth && !(showCard && !wide) && <GateChat room={room} startOpen={!!student && wide} member={!!student} sound={sound} />}
     <CampusMenuLayer layer={menuLayer} guest={!student} />
     {auth && <GateAuth mode={auth} next={next} onMode={setAuth} onClose={closeAuth} />}
   </main></UiCopy>;

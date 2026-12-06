@@ -17,6 +17,9 @@ test('classroom papers keep separate colours across both boards, including a ful
   assert.deepEqual(classroomNoteColors({ members, notes: notes.toReversed() }), colors);
   const edited = classroomNoteColors({ members, notes: notes.slice(0, -1) });
   assert.deepEqual(edited, colors);
+  const draftColors = classroomNoteColors({ members, notes }, 'pending-student');
+  assert.equal(draftColors.size, colors.size + 1);
+  assert.deepEqual(draftColors, classroomNoteColors({ members, notes: [...notes, { author: 'pending-student', kind: 'guestbook' }] }));
   const firstGroup = classroomNoteColors({ members: members.slice(0, 8), notes: [] });
   for (const [id, color] of firstGroup) assert.equal(colors.get(id), color);
 });

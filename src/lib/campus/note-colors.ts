@@ -16,7 +16,7 @@ function paperAt(slot: number) {
   return `hsl(${(n * 137.508 + 47) % 360} 68% ${[79, 85, 74][n % 3]}%)`;
 }
 
-export function classroomNoteColors(room: Pick<LessonRoom, 'members' | 'notes'>) {
+export function classroomNoteColors(room: Pick<LessonRoom, 'members' | 'notes'>, writer?: string) {
   const colors = new Map<string, string>();
   const occupied = new Set<number>();
   function assign(id: string) {
@@ -36,5 +36,6 @@ export function classroomNoteColors(room: Pick<LessonRoom, 'members' | 'notes'>)
   const teacher = room.notes.find(note => note.teacher)?.author;
   if (teacher) colors.set(teacher, teacherPaper);
   for (const note of room.notes) assign(note.author); // A former classmate's note can still be on the wall.
+  if (writer) assign(writer); // A student holding a seat can write before joining the class roster.
   return colors;
 }

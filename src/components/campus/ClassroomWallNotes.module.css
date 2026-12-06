@@ -9,17 +9,36 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: 8px;
   pointer-events: none;
 }
 .papers {
   display: grid;
-  grid-template-columns: repeat(3, 88px);
-  gap: 7px 12px;
+  grid-template-columns: repeat(3, 80px);
+  gap: 7px 8px;
   justify-content: center;
 }
 .papers:has(> :only-child) { grid-template-columns: 88px; }
 .papers:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, 88px); }
+.add {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  flex: none;
+  width: 78px;
+  min-height: 68px;
+  gap: 3px;
+  border: 2px dashed #f9f3cf;
+  border-radius: 4px;
+  background: #33493c;
+  color: #fff7ce;
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: 750;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.add:hover { background: #213c32; }
 .paper {
   position: relative;
   display: flex;
@@ -53,13 +72,13 @@
 }
 .wall[data-dense] .paper { height: 47px; gap: 2px; padding-top: 8px; }
 .wall[data-dense] .paper span { -webkit-line-clamp: 1; }
-.paper:focus-visible, .next:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+.add:focus-visible, .paper:focus-visible, .next:focus-visible { outline: 3px solid white; outline-offset: 3px; }
 .paper:hover { box-shadow: 1px 5px 7px #13211899; }
 .next {
   display: flex;
   align-items: center;
   min-height: 50px;
-  padding: 0 4px;
+  padding: 0;
   color: #fcfae4;
   font-size: 14px;
   font-weight: 700;

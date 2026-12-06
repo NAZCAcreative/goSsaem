@@ -172,3 +172,59 @@ span.nameChip { cursor: default; }
 /* Which gate server you are standing at, and the list to move to another. */
 .server { display: flex; align-items: center; gap: 8px; font-size: .74rem; font-weight: 800; color: var(--muted); }
 .server select { flex: 1; min-width: 0; min-height: 34px; padding: 0 8px; border: 2px solid #d9d2b4; border-radius: 11px; background: #fffdf6; color: var(--ink); font: inherit; font-size: .8rem; font-weight: 750; }
+
+.chatOptions:not([hidden]) { display: grid; gap: 7px; }
+
+/* Guests enter with just the chat button beside the map. Keep the conversation low
+   and translucent, while giving each message a readable surface of its own. */
+.chat[data-guest] {
+  --dock-bottom: calc(var(--hud-gap) + 64px + env(safe-area-inset-bottom, 0px));
+  --chat-bottom: max(var(--dock-bottom), calc(var(--campus-keyboard-inset, 0px) + var(--hud-gap)));
+  left: max(var(--hud-gap), env(safe-area-inset-left, 0px));
+  bottom: var(--chat-bottom);
+  width: min(18rem, calc(100% - var(--hud-gap) * 2));
+  max-width: min(400px, calc(100% - var(--hud-gap) * 2));
+  max-height: min(400px, 52dvh, calc(100% - var(--hud-top) - var(--chat-bottom) - var(--hud-gap)));
+  border: 1px solid rgb(255 243 204 / 66%);
+  border-radius: 15px;
+  background: rgb(245 242 225 / var(--chat-surface-opacity, .62));
+  backdrop-filter: blur(3px);
+  box-shadow: 0 3px 12px rgb(22 42 30 / 24%);
+}
+.chat[data-guest][data-open=false] { width: max-content; min-width: 0; border-radius: 24px; }
+.chat[data-guest] [data-gate-chat-toggle] {
+  min-height: 44px; gap: 8px; padding: 7px 12px;
+  background: rgb(28 64 47 / 88%); box-shadow: none; color: #fffbee;
+}
+.chat[data-guest][data-open=true] [data-gate-chat-toggle] { padding-right: 64px; }
+.chat[data-guest] .here { padding: 2px 5px; }
+.chat[data-guest] .chatSettings {
+  position: absolute; z-index: 1; top: 0; right: 19px;
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: #fffbee;
+}
+.chatSettings[aria-expanded=true] { background: rgb(255 255 255 / 15%); }
+.chat[data-guest] :is([data-gate-chat-toggle], .chatSettings):focus-visible { outline: 2px solid #fff0bd; outline-offset: -4px; }
+.chat[data-guest] .grip { width: 20px; height: 20px; }
+.chat[data-guest] .chatBody { overflow-y: auto; overscroll-behavior: contain; padding: 8px; gap: 6px; }
+.chat[data-guest] .log { background: transparent; box-shadow: none; padding: 2px; min-height: 48px; max-height: 104px; }
+.chat[data-guest][data-sized] .log { max-height: none; }
+.chat[data-guest] .log li { background: #fffdf4ed; }
+.chat[data-guest] .log li[data-own] { background: #e2f3d8f0; }
+.chat[data-guest] .log .empty { padding: 3px 9px; color: #3b5040; }
+.chat[data-guest] .composer input { background: #fffdf5f0; }
+.chat[data-guest] .phrases { gap: 5px; }
+.chat[data-guest] .phrases button { flex: 1 0 auto; padding: 2px 6px; }
+.chat[data-guest] .note, .chat[data-guest] .server > span, .transparency {
+  color: var(--ink); background: rgb(255 252 242 / 90%); border-radius: 9px; padding: 4px 8px;
+}
+.transparency > span { display: flex; align-items: center; justify-content: space-between; font-size: .76rem; font-weight: 750; }
+.transparency input { display: block; width: 100%; height: 28px; accent-color: var(--pine); cursor: pointer; }
+@container plaza (min-width: 861px) {
+  .chat[data-guest][data-open=false] { --dock-bottom: calc(var(--hud-gap) + env(safe-area-inset-bottom, 0px)); }
+}
+@container plaza (min-width: 1320px) {
+  .chat[data-guest] { --dock-bottom: calc(var(--hud-gap) + env(safe-area-inset-bottom, 0px)); }
+}
+@container plaza (max-width: 860px) {
+  .chat[data-guest] :is(.composer, .me) input { font-size: 16px; }
+}

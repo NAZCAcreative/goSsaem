@@ -3,7 +3,8 @@ import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { BookHeart, CalendarClock, ChevronDown, DoorOpen, Footprints, Heart, HeartHandshake, Lock, MapPin, NotebookPen, Send, Sparkles, Trash2, UsersRound } from 'lucide-react';
+import { flushSync } from 'react-dom';
+import { BookHeart, CalendarClock, ChevronDown, DoorOpen, Footprints, Heart, HeartHandshake, Lock, MapPin, NotebookPen, Pin, Send, Sparkles, SquarePen, Trash2, UsersRound } from 'lucide-react';
 import { SchoolBrand, useSchoolLanguage } from '@/components/school/SchoolUI';
 import { ProfileFlag } from '@/components/shared/ProfileFlag';
 import type { CharacterLook } from '@/lib/campus/character-look';
@@ -26,6 +27,7 @@ import type { PlazaController } from './plaza-controller';
 import { PlazaStage, type PlazaPeer } from './PlazaStage';
 import { StudentCardView } from './StudentCard';
 import { gateId, useGateRoom } from './useGateRoom';
+import { useCampusKeyboardInset } from './useCampusKeyboardInset';
 import { useLessonRoom } from './useLessonRoom';
 import { usePlazaChatSound } from './usePlazaChatSound';
 import plaza from './Plaza.module.css';
@@ -103,7 +105,7 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
   const mine = room.members.find(member => member.id === student.id);
   const canJoinMeeting = Boolean(mine) && !cancelled && canEnterLesson(phase);
   const chart = useMemo(() => partnerChart(room), [room]);
-  const noteColors = useMemo(() => classroomNoteColors(room), [room]);
+  const noteColors = useMemo(() => classroomNoteColors(room, student.id), [room, student.id]);
 
   // A heart over the partner's head. The room only knows digests, so the partners' digests are worked out here.
   const partnerIds = partners.map(partner => partner.id).join(',');
@@ -118,6 +120,10 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
 
   const [tab, setTab] = useState<Tab>('class');
   const [open, setOpen] = useState(true);
+  const classroom = useRef<HTMLElement>(null);
+  useCampusKeyboardInset(classroom, open && (tab === 'guestbook' || tab === 'wish'));
+  const [wallPage, setWallPage] = useState(0);
+  const guestbookInput = useRef<HTMLTextAreaElement>(null);
   const [wallSelection, setWallSelection] = useState<string | null>(null);
   useEffect(() => {
     if (!wallSelection) return;
@@ -144,19 +150,33 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
   const [draft, setDraft] = useState<Record<RoomNoteKind, string>>({ guestbook: '', wish: myWish });
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: RoomNoteKind; text: string; bad?: boolean } | null>(null);
+  function composeGuestbook() {
+    controller.current?.suspend();
+    // Mount and focus during the tap so a phone can open its keyboard.
+    flushSync(() => { setTab('guestbook'); setOpen(true); });
+    guestbookInput.current?.focus();
+  }
   async function submit(event: FormEvent, kind: RoomNoteKind) {
     event.preventDefault();
     const text = draft[kind].trim();
-    if (!text || busy) return;
+    if (!text || busy || cancelled) return;
     setBusy(true); setNotice(null);
-    const result = await writeRoomNote(sessionId, kind, text);
-    setBusy(false);
-    if (result === 'ok') {
-      if (kind === 'guestbook') setDraft(previous => ({ ...previous, guestbook: '' }));
-      setNotice({ kind, text: kind === 'wish' ? t('Saved. Your teacher will read it before class.', '저장했어요. 선생님이 수업 전에 읽어 볼 거예요.') : t('Posted to the guestbook.', '방명록에 남겼어요.') });
-      await reload();
-    } else setNotice({ kind, bad: true, text: result === 'limit' ? t('You can leave up to ten lines in one guestbook.', '방명록은 한 수업에 열 줄까지 남길 수 있어요.')
-      : result === 'closed' ? t('This lesson was cancelled.', '취소된 수업이에요.') : t('That could not be saved. Please try again.', '저장하지 못했어요. 다시 시도해 주세요.') });
+    try {
+      const result = await writeRoomNote(sessionId, kind, text).catch(() => 'failed');
+      if (result === 'ok') {
+        if (kind === 'guestbook') {
+          setDraft(previous => ({ ...previous, guestbook: '' }));
+          setWallPage(0);
+          guestbookInput.current?.blur();
+        }
+        setNotice({ kind, text: kind === 'wish' ? t('Saved. Your teacher will read it before class.', '저장했어요. 선생님이 수업 전에 읽어 볼 거예요.') : t('Your note is on the classroom board.', '교실 칠판에 포스트잇을 붙였어요.') });
+        await reload();
+      } else {
+        setNotice({ kind, bad: true, text: result === 'limit' ? t('You can pin up to ten guestbook notes per class.', '방명록 포스트잇은 한 수업에 열 장까지 붙일 수 있어요.')
+          : result === 'closed' ? t('This lesson was cancelled.', '취소된 수업이에요.') : t('That could not be saved. Please try again.', '저장하지 못했어요. 다시 시도해 주세요.') });
+        if (kind === 'guestbook') guestbookInput.current?.focus({ preventScroll: true });
+      }
+    } finally { setBusy(false); }
   }
   async function erase(id: string) {
     if (busy) return;
@@ -167,11 +187,14 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
   const guestbook = room.notes.filter(note => note.kind === 'guestbook'), wishes = room.notes.filter(note => note.kind === 'wish');
   const tabs: [Tab, string, typeof Heart][] = [['class', t('Class', '수업'), CalendarClock], ['partner', t('Partner', '짝꿍'), Heart],
     ['guestbook', t('Guestbook', '방명록'), BookHeart], ['wish', t('I want to learn', '배우고 싶은 것'), NotebookPen]];
-  const composer = (kind: RoomNoteKind, label: string, hint: string, action: string) => <form className={styles.composer} onSubmit={event => void submit(event, kind)} data-room-form={kind}>
-    <textarea aria-label={label} placeholder={hint} maxLength={ROOM_NOTE_LENGTH} rows={kind === 'wish' ? 3 : 2} value={draft[kind]} disabled={cancelled}
+  const composer = (kind: RoomNoteKind, label: string, hint: string, action: string) => <form className={styles.composer} onSubmit={event => void submit(event, kind)} data-room-form={kind}
+    style={kind === 'guestbook' ? { backgroundColor: noteColors.get(student.id) } : undefined}>
+    {kind === 'guestbook' && <label className={styles.paperLabel} htmlFor="guestbook-draft"><Pin size={14} aria-hidden />{t('My sticky note', '내 포스트잇')}</label>}
+    <textarea id={kind === 'guestbook' ? 'guestbook-draft' : undefined} ref={kind === 'guestbook' ? guestbookInput : undefined}
+      aria-label={label} placeholder={hint} maxLength={ROOM_NOTE_LENGTH} rows={3} value={draft[kind]} disabled={cancelled} readOnly={busy}
       onChange={event => setDraft(previous => ({ ...previous, [kind]: event.target.value }))} />
     <div><small>{draft[kind].length}/{ROOM_NOTE_LENGTH}</small>
-      <button type="submit" className={hud.primary} disabled={busy || cancelled || !draft[kind].trim() || (kind === 'wish' && draft.wish.trim() === myWish)}><Send size={14} aria-hidden />{action}</button></div>
+      <button type="submit" className={hud.primary} disabled={busy || cancelled || !draft[kind].trim() || (kind === 'wish' && draft.wish.trim() === myWish)}>{kind === 'guestbook' ? <Pin size={14} aria-hidden /> : <Send size={14} aria-hidden />}{action}</button></div>
     {notice?.kind === kind && <p className={styles.notice} data-bad={notice.bad || undefined} role={notice.bad ? 'alert' : 'status'}>{notice.text}</p>}
   </form>;
   const memberChip = (member: RoomMember) => <button key={member.id} type="button" className={styles.member} data-me={member.id === student.id || undefined}
@@ -179,12 +202,13 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
     <b translate="no">{member.name}</b><ProfileFlag flag={member.flag} symbolOnly /></button>;
   const title = t('Classroom', '교실');
 
-  return <UiCopy><main className={'school-v2 ' + plaza.app} data-campus-plaza="" data-campus-class={sessionId}>
+  return <UiCopy><main ref={classroom} className={'school-v2 ' + plaza.app} data-campus-plaza="" data-campus-class={sessionId}>
     <section className={plaza.mapCard} aria-label={title + ' · ' + session.title}>
       <PlazaStage<RoomDoorId> controller={controller} map={scene} look={look} character={playerCharacter} characterPending={!playerCharacter} name={student.name} displayFlag={student.displayFlag} fitting={false}
         speech={live.bubble?.text ?? ''} speechId={live.bubble?.id} peers={peers} onPose={live.publishPose} onEntrance={onEntrance} onBlocked={onBlocked}
         label={t('Classroom. Click the ground to walk. Walk to the door to go back to the plaza.', '교실. 바닥을 눌러 이동하세요. 문으로 가면 광장으로 돌아가요.')}>
-        <ClassroomWallNotes notes={room.notes} colors={noteColors} onOpen={note => {
+        <ClassroomWallNotes notes={room.notes} colors={noteColors} page={wallPage} onPageChange={setWallPage}
+          onCompose={cancelled ? undefined : composeGuestbook} onOpen={note => {
           setTab(note.kind); setOpen(true); setWallSelection(note.id);
         }} />
       </PlazaStage>
@@ -201,10 +225,14 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
     </header>
 
     <aside className={hud.panel + ' ' + styles.board} data-class-board="" data-open={open} aria-label={t('Class board', '우리 반 게시판')}>
-      <button type="button" className={hud.panelHead} aria-expanded={open} onClick={() => setOpen(value => !value)}>
-        <span><UsersRound size={16} aria-hidden /><span translate="no">{session.title}</span></span>
-        <span className={styles.count}>{t(room.members.length + ' in class', room.members.length + '명')}</span><ChevronDown size={16} aria-hidden />
-      </button>
+      <div className={styles.boardHead}>
+        <button type="button" className={hud.panelHead} aria-expanded={open} onClick={() => setOpen(value => !value)}>
+          <span><UsersRound size={16} aria-hidden /><span translate="no">{session.title}</span></span>
+          <span className={styles.count}>{t(room.members.length + ' in class', room.members.length + '명')}</span><ChevronDown size={16} aria-hidden />
+        </button>
+        {!cancelled && <button type="button" className={styles.writeNote} data-board-compose="" onClick={composeGuestbook}
+          title={t('Add a sticky note', '포스트잇 붙이기')} aria-label={t('Add a sticky note', '포스트잇 붙이기')}><SquarePen size={19} aria-hidden /></button>}
+      </div>
       {open && <>
         <div className={hud.tabs + ' ' + styles.tabs} role="tablist">{tabs.map(([key, label, Icon]) =>
           <button key={key} type="button" role="tab" aria-selected={tab === key} data-class-tab={key} onClick={() => setTab(key)}><Icon size={15} aria-hidden /><span>{label}</span>
@@ -261,9 +289,8 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
             </>)}
 
           {tab === 'guestbook' && <>
-            {composer('guestbook', t('Guestbook line', '방명록에 남길 말'), t('Say hello to your class…', '우리 반에 한마디 남겨 보세요…'), t('Post', '남기기'))}
-            {!guestbook.length ? <p className={styles.tip}>{t('Be the first to write in the guestbook.', '첫 번째로 방명록을 남겨 보세요.')}</p>
-              : <ol className={noteBoardClass}>{[...guestbook].reverse().map(note =>
+            {composer('guestbook', t('Guestbook note', '방명록에 남길 말'), t('What would you like to tell your class?', '친구들에게 남기고 싶은 말을 적어 보세요.'), t('Pin to board', '칠판에 붙이기'))}
+            {guestbook.length > 0 && <ol className={noteBoardClass}>{[...guestbook].reverse().map(note =>
                 <ClassroomNote key={note.id} note={note} color={noteColors.get(note.author)} action={
                   note.author === student.id && <button type="button" onClick={() => void erase(note.id)} disabled={busy} aria-label={t('Delete', '삭제')}><Trash2 size={13} /></button>
                 } />

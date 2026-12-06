@@ -2,6 +2,14 @@
 .board { position: absolute; z-index: 5; right: var(--hud-gap); top: var(--hud-top); width: min(340px, calc(100% - 2 * var(--hud-gap))); max-height: calc(100% - var(--hud-top) - var(--hud-gap) - 70px); }
 .board.board { background: rgb(255 252 244 / 90%); }
 .board[data-open=false] { width: auto; max-width: min(300px, calc(100% - 2 * var(--hud-gap))); }
+.boardHead { display: flex; align-items: stretch; flex: none; }
+.boardHead > button:first-child { flex: 1; width: auto; min-width: 0; }
+.writeNote {
+  flex: none; width: 44px; min-height: 44px; display: grid; place-items: center;
+  border-inline-start: 1px solid #c7ac68; color: #483e25; background: #f6df99;
+}
+.writeNote:hover { background: #ffecb9; }
+.writeNote:focus-visible { outline: 2px solid var(--pine); outline-offset: -4px; }
 .count { flex: none !important; padding: 2px 8px; border-radius: 12px; background: #ffffff24; font-size: .7rem; font-weight: 800; }
 .tabs { grid-template-columns: repeat(4, 1fr); }
 .tabs button { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 54px; padding: 5px 3px; font-size: .68rem; line-height: 1.15; }
@@ -56,6 +64,21 @@
 .composer { display: grid; gap: 6px; }
 .composer textarea { width: 100%; padding: 9px 11px; border: 2px solid #dcdcc8; border-radius: 12px; background: #fff; font: inherit; font-size: .84rem; line-height: 1.45; resize: none; }
 .composer textarea:focus-visible { border-color: var(--pine); outline: none; }
+.composer[data-room-form=guestbook] {
+  flex: none; gap: 8px; padding: 14px 12px 10px; margin: 3px 0;
+  border-radius: 1px 1px 5px 1px; color: #40372c;
+  background-image: linear-gradient(180deg, #fff3 0 13px, transparent 14px);
+  box-shadow: 0 1px 2px #4c392d33, 1px 4px 5px -3px #4c392d80;
+}
+.paperLabel { display: flex; align-items: center; gap: 5px; font-size: .78rem; font-weight: 750; }
+.composer[data-room-form=guestbook] textarea {
+  padding: 7px 4px; border-radius: 2px; border: 1px solid transparent; color: inherit;
+  background: repeating-linear-gradient(transparent 0 1.55em, #51412d2a 1.55em calc(1.55em + 1px));
+  background-origin: content-box; line-height: calc(1.55em + 1px);
+}
+.composer[data-room-form=guestbook] textarea::placeholder { color: #665d50; }
+.composer[data-room-form=guestbook] textarea:focus-visible { border-color: #675d4a; }
+.composer[data-room-form=guestbook] small { color: #574c3f; }
 .composer > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .composer small { color: #8a927f; font-size: .68rem; }
 .notice { color: #2f5a3d; font-size: .74rem; font-weight: 700; }
@@ -63,14 +86,20 @@
 
 @container plaza (max-width: 860px) {
   .board { inset: auto 0 0; width: auto; max-height: 62%; border-radius: 20px 20px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
-  .board[data-open=true] { height: min(62%, 36rem); }
+  .composer textarea { font-size: 16px; }
+  .board[data-open=true], .board[data-open=true] ~ [data-gate-chat] {
+    --sheet-height: min(62%, 36rem, calc(100% - var(--campus-keyboard-inset, 0px) - var(--hud-top) - 8px));
+  }
+  .board[data-open=true] { height: var(--sheet-height); bottom: var(--campus-keyboard-inset, 0px); max-height: none; }
   .board[data-open=true] ~ [data-gate-chat] {
-    bottom: calc(min(62%, 36rem) + 6px);
-    max-height: calc(100% - min(62%, 36rem) - var(--hud-top) - 12px);
+    bottom: calc(var(--campus-keyboard-inset, 0px) + var(--sheet-height) + 6px);
+    max-height: calc(100% - var(--campus-keyboard-inset, 0px) - var(--sheet-height) - var(--hud-top) - 12px);
   }
   .board[data-open=false] { inset: var(--hud-top) var(--hud-gap) auto auto; width: auto; max-width: 62%; border-radius: 18px; padding-bottom: 0; }
   @media (max-height: 540px) {
-    .board[data-open=true] { height: 44%; }
-    .board[data-open=true] ~ [data-gate-chat] { bottom: calc(44% + 4px); max-height: calc(56% - var(--hud-top) - 8px); }
+    .board[data-open=true], .board[data-open=true] ~ [data-gate-chat] { --sheet-height: 44%; }
+    .board[data-open=true]:focus-within, .board[data-open=true]:focus-within ~ [data-gate-chat] {
+      --sheet-height: calc(100% - var(--campus-keyboard-inset, 0px) - var(--hud-top) - 8px);
+    }
   }
 }
