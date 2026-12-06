@@ -1,5 +1,6 @@
 'use client';
 import { UiCopy } from '@/lib/i18n/UiCopy';
+import { CampusMusic } from './CampusMusic';
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
@@ -235,6 +236,7 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
       <div className={plaza.brandGroup}><SchoolBrand href="/student/campus/plaza" />
         <span className={world.roomName}><MapPin size={15} aria-hidden /><h1><span>{title}</span> · <span translate="no">{session.title}</span></h1></span></div>
       <span className={world.spacer} />
+      <CampusMusic map="classroom" className={plaza.iconButton} />
       {canJoinMeeting && <button type="button" className={world.back + ' ' + styles.enter} onClick={() => setEntering(true)} data-class-enter=""><Sparkles size={17} aria-hidden />{t('Join the lesson', '수업 입장')}</button>}
       <button type="button" className={world.back} onClick={() => controller.current?.walkTo(exit)} data-room-exit=""><DoorOpen size={17} aria-hidden />{t(exit.en, exit.ko)}</button>
     </header>

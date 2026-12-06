@@ -1,5 +1,6 @@
 'use client';
 import { UiCopy } from '@/lib/i18n/UiCopy';
+import { CampusMusic } from './CampusMusic';
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -143,11 +144,13 @@ export function GateScene({ next, season, auth: initialAuth = null, student = nu
           <Link href="/student/profile" className={plaza.avatarButton} data-gate-student="" aria-label={t('My info', '내 정보')}>
             <span className={plaza.avatarThumb}>{playerCharacter && <CharacterPortrait look={playerCharacter} view="face" />}</span>
             <span className={plaza.who}><strong><span translate="no">{student.name}</span><ProfileFlag flag={student.displayFlag} /></strong><small>{t('Outside the gate', '교문 앞')}</small></span></Link>
+          <CampusMusic map="gate" className={plaza.iconButton} />
           <Link href={next} className={styles.join} data-gate-enter=""><DoorOpen size={17} aria-hidden />{t('Enter the plaza', '광장으로 들어가기')}</Link>
           <button type="button" className={plaza.logoutButton} onClick={() => void signOut()} disabled={leaving} aria-label={t('Sign out', '로그아웃')}><LogOut size={17} aria-hidden /><span>{t('Sign out', '로그아웃')}</span></button>
         </div>
       </> : <>
         <span className={styles.spacer} />
+        <CampusMusic map="gate" className={plaza.iconButton} />
         <div className={plaza.brandGroup + ' ' + styles.language}><SchoolLanguageSelect /></div>
         <button type="button" className={styles.login} onClick={() => setAuth('login')} data-gate-login=""><LogIn size={16} aria-hidden />{t('Log in', '로그인')}</button>
         <button type="button" className={styles.join} onClick={() => setAuth('signup')} data-gate-join=""><GraduationCap size={17} aria-hidden />{t('Enrol', '입학하기')}</button>

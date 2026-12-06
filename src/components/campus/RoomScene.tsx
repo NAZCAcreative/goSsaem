@@ -18,6 +18,7 @@ import { useTimeZone } from '@/lib/use-time-zone';
 import { ClassroomEntry, LessonCallout, SheetDialog } from './CampusLessonCall';
 import { useCampusLessons, type TimedLesson } from './CampusLessonPanel';
 import { CampusMinimap } from './CampusMinimap';
+import { CampusMusic } from './CampusMusic';
 import { useStudentCharacter } from './AvatarSettingsCard';
 import type { PlazaController } from './plaza-controller';
 import { usePlazaChatSound } from './usePlazaChatSound';
@@ -141,6 +142,7 @@ export function RoomScene({ room, student, look, initialCharacter, full = false,
       <div className={plaza.brandGroup}><SchoolBrand href="/student/campus/plaza" />
         <span className={world.roomName}><MapPin size={15} aria-hidden /><h1>{title}</h1></span></div>
       <span className={world.spacer} />
+      <CampusMusic map={room} className={plaza.iconButton} />
       <button type="button" className={plaza.iconButton} onClick={toggleFold} aria-pressed={folded} data-fold-hud=""
         aria-label={folded ? t('Show menus', '메뉴 펼치기') : t('Fold menus', '메뉴 접기')} title={folded ? t('Show menus', '메뉴 펼치기') : t('Fold menus', '메뉴 접기')}>{folded ? <PanelBottomOpen size={19} /> : <PanelBottomClose size={19} />}</button>
       <button type="button" className={plaza.iconButton} onClick={() => setMenuOpen(value => !value)} aria-expanded={menuOpen} data-open-menu="" aria-label={t('Campus menu', '캠퍼스 메뉴')} title={t('Campus menu', '캠퍼스 메뉴')}><Menu size={19} /></button>

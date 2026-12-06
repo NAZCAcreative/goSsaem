@@ -31,6 +31,7 @@ import { CampusLessonPanel, useCampusLessons, type LessonTab, type TimedLesson }
 import { ClassroomEntry, LessonCallout, SheetDialog } from './CampusLessonCall';
 import { CampusMapList } from './CampusMapList';
 import { PlazaBell } from './PlazaBell';
+import { CampusMusic } from './CampusMusic';
 import { QuestBoard, useDailyQuests, type Quest } from './CampusQuests';
 import { usePlazaRoom } from './usePlazaRoom';
 import { usePlazaChatSound } from './usePlazaChatSound';
@@ -380,6 +381,7 @@ export function Plaza({ student, initialCharacter, initialLook, hosted, home, fi
         {!narrow && <button type="button" className={styles.iconButton + ' ' + styles.questButton} onClick={() => openSheet('quests')} data-open-quests="" data-complete={questCount === quests.length || undefined}
           aria-label={t('Today’s quests', '오늘의 퀘스트') + ' ' + questCount + '/' + quests.length} title={t('Today’s quests', '오늘의 퀘스트')}><ScrollText size={18} aria-hidden /><b>{questCount}/{quests.length}</b></button>}
         <PlazaBell className={styles.iconButton} />
+        {!narrow && <CampusMusic map="plaza" className={styles.iconButton} />}
         <button type="button" className={styles.iconButton} onClick={() => openSheet('windows')} data-open-windows="" aria-label={t('Window settings', '창 설정')} title={t('Window settings', '창 설정')}><SlidersHorizontal size={18} /></button>
         <button className={styles.iconButton} onClick={() => openSheet('help')} aria-label="조작 도움말 · Controls"><CircleHelp size={19} /></button>
         <button type="button" className={styles.iconButton + ' ' + styles.homeLink} onClick={() => openSheet('menu')} data-open-menu="" aria-label={t('Campus menu', '캠퍼스 메뉴')}><Menu size={19} /></button>
@@ -427,6 +429,7 @@ export function Plaza({ student, initialCharacter, initialLook, hosted, home, fi
       <div className={styles.controlsNote}><Keyboard size={17} /><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / 방향키<kbd>Enter</kbd>{t('Chat', '채팅')}<kbd>C</kbd>{t('Sit', '앉기')}<kbd>Space</kbd>{t('Jump', '점프')}</span></div>
     </div>
 
+    {narrow && !hudFolded && <CampusMusic map="plaza" className={styles.iconButton} floating />}
     {narrow && <div className={styles.mobileDock}>
       <button type="button" data-open-maps="" onClick={() => openSheet('maps')}><MapIcon size={20} aria-hidden />{t('Maps', '지도')}</button>
       <button type="button" data-open-lessons="" onClick={() => openSheet('lessons')}><CalendarDays size={20} aria-hidden />{t('Lessons', '수업')}
