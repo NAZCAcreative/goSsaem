@@ -14,8 +14,9 @@ export type LessonRoom = {
 export type RoomWriteResult = 'ok' | 'limit' | 'closed' | 'failed';
 
 /** The lesson's own room. Null when the reader has no booking in it and does not teach it. */
-export async function loadLessonRoom(sessionId: string): Promise<LessonRoom | null> {
-  const { data, error } = await createClient().rpc('lesson_room', { p_session: sessionId });
+export async function loadLessonRoom(sessionId: string, signal?: AbortSignal): Promise<LessonRoom | null> {
+  const request = createClient().rpc('lesson_room', { p_session: sessionId });
+  const { data, error } = await (signal ? request.abortSignal(signal) : request);
   if (error) throw new Error(error.message);
   return (data as LessonRoom | null) ?? null;
 }

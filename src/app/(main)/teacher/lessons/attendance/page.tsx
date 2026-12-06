@@ -42,7 +42,7 @@ function TeacherAttendanceContent() {
 
   const [sessions, setSessions] = useState<TeacherSessionSummary[]>([]);
   const [sessionIndex, setSessionIndex] = useState(0);
-  const [roster, setRoster] = useState<AttendanceStudentRow[]>([]);
+  const [rosterResult, setRosterResult] = useState<{ sessionId: string; rows: AttendanceStudentRow[] | null } | null>(null);
   const [stats, setStats] = useState<StudentAttendanceStat[]>([]);
   const [statuses, setStatuses] = useState<Record<string, AttendanceStatus | null>>({});
   const [loading, setLoading] = useState(true);
@@ -74,10 +74,11 @@ function TeacherAttendanceContent() {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, isHydrated]);
+  }, [user, isHydrated, requestedSessionId]);
 
   const currentSession = sessions[sessionIndex];
+  const currentRoster = rosterResult?.sessionId === currentSession?.id ? rosterResult : null;
+  const roster = currentRoster?.rows ?? [];
 
   useEffect(() => {
     if (!currentSession) return;
@@ -86,11 +87,11 @@ function TeacherAttendanceContent() {
     listSessionRoster(currentSession.id)
       .then((rows) => {
         if (cancelled) return;
-        setRoster(rows);
+        setRosterResult({ sessionId: currentSession.id, rows });
         setStatuses(Object.fromEntries(rows.map((row) => [row.enrollmentId, row.status])));
       })
       .catch(() => {
-        if (!cancelled) showError('수강생 명단을 불러오지 못했습니다');
+        if (!cancelled) setRosterResult({ sessionId: currentSession.id, rows: null });
       });
 
     return () => {
@@ -99,7 +100,7 @@ function TeacherAttendanceContent() {
   }, [currentSession]);
 
   const handleSave = async () => {
-    if (!user || !currentSession) return;
+    if (!user || !currentSession || !roster.length || saving) return;
     setSaving(true);
     try {
       await Promise.all(
@@ -165,7 +166,7 @@ function TeacherAttendanceContent() {
             <button
               type="button"
               onClick={() => setSessionIndex((prev) => Math.max(0, prev - 1))}
-              disabled={sessionIndex === 0}
+              disabled={saving || sessionIndex === 0}
               className="flex items-center justify-center rounded-lg p-1 transition-transform hover:bg-surface-container-highest active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-30"
               aria-label="이전 일정"
             >
@@ -178,7 +179,7 @@ function TeacherAttendanceContent() {
             <button
               type="button"
               onClick={() => setSessionIndex((prev) => Math.min(sessions.length - 1, prev + 1))}
-              disabled={sessionIndex === sessions.length - 1}
+              disabled={saving || sessionIndex === sessions.length - 1}
               className="flex items-center justify-center rounded-lg p-1 transition-transform hover:bg-surface-container-highest active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-30"
               aria-label="다음 일정"
             >
@@ -227,14 +228,18 @@ function TeacherAttendanceContent() {
         </section>
       )}
 
-      <TeacherLessonRoom sessionId={currentSession.id} />
+      <TeacherLessonRoom key={currentSession.id} sessionId={currentSession.id} />
 
       <section>
         <div className="mb-4 flex items-center justify-between">
           <h3 className="font-headline-md text-lg font-bold">수강생 명단</h3>
           <span className="font-body-md text-body-md text-outline">상태를 선택해주세요</span>
         </div>
-        {roster.length === 0 && <p className="py-10 text-center font-body-md text-on-surface-variant">이 수업에 예약한 학생이 없습니다.</p>}
+        {roster.length === 0 && <p role="status" className="py-10 text-center font-body-md text-on-surface-variant">
+          {!currentRoster ? t('Loading the class roster…', '수강생 명단을 불러오는 중…')
+            : currentRoster.rows === null ? t('The roster could not be loaded.', '수강생 명단을 불러오지 못했습니다.')
+              : t('There are no bookings for this lesson.', '이 수업에 예약한 학생이 없습니다.')}
+        </p>}
         <div className="grid gap-4 lg:grid-cols-2">
           {roster.map((student) => (
             <article key={student.enrollmentId} className="flex flex-col gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">

@@ -1,0 +1,278 @@
+// Run with node tests/lesson-room.browser.cjs. All accounts, bookings and notes live on loopback.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { chromium } = require('playwright');
+const { createServerClient } = require('@supabase/ssr');
+const { startCampusFixture, student, plazaStudents, teacher, password } = require('./helpers/campus-fixture.cjs');
+const { openLessonRoomFixture } = require('./helpers/lesson-room-fixture.cjs');
+
+const students = [student, plazaStudents[0]];
+const hostname = '127.0.0.1', port = 34635;
+const origin = 'http://' + hostname + ':' + port, api = 'http://' + hostname + ':' + (port + 1);
+const rpcNames = new Set(['public_lesson_catalog', 'lesson_booking_slots', 'reserve_lesson', 'checkout_free_booking',
+  'lesson_room', 'lesson_room_write', 'lesson_room_erase', 'session_access']);
+
+// Use the migrated database for the room and checkout RPCs. Only the PostgREST
+// projections used by these pages need adapting to the isolated HTTP fixture.
+function lessonRequests(store) {
+  return async ({ name, url, account, body, method }) => {
+    if (url.pathname.includes('/rpc/') && rpcNames.has(name)) {
+      try { return { value: await store.rpc(account?.id, name, body) }; }
+      catch (error) { return { value: { code: error.code, message: error.message }, status: 400 }; }
+    }
+    if (!account || method !== 'GET') return;
+    const eq = field => url.searchParams.get(field)?.replace(/^eq\./, '') ?? null;
+    if (name === 'teacher_lessons') return store.db.query('select * from teacher_lessons where teacher_id=$1 and is_published', [eq('teacher_id')]);
+    if (name === 'teacher_profiles' && eq('profile_id') === teacher.id) return { rows: [{ profile_id: teacher.id, profiles: { name: teacher.name } }] };
+    if (name === 'lesson_sessions' && account.id === teacher.id && eq('teacher_id') === teacher.id) {
+      return store.db.query('select id,title,scheduled_at,capacity,enrolled_count from lesson_sessions where teacher_id=$1 order by scheduled_at,id', [teacher.id]);
+    }
+    if (name !== 'enrollments') return;
+    if (eq('lesson_sessions.type') === 'free_trial') return { rows: [] };
+    if (account.id === teacher.id) {
+      return store.db.query(`select e.id,e.student_id,json_build_object('name',p.name) as profiles,
+        '[]'::json as attendance_records from enrollments e join profiles p on p.id=e.student_id
+        join lesson_sessions s on s.id=e.session_id where s.teacher_id=$1 and ($2::uuid is null or s.id=$2)
+        and e.status='confirmed'`, [teacher.id, eq('session_id')]);
+    }
+    return store.db.query(`select e.*, json_build_object('id',s.id,'title',s.title,'scheduled_at',s.scheduled_at,
+      'duration_minutes',s.duration_minutes,'teacher_lesson_id',s.teacher_lesson_id,'teacher_id',s.teacher_id,
+      'profiles',json_build_object('name',p.name),'teacher_lessons',json_build_object('price',l.price,'currency',l.currency)) as lesson_sessions
+      from enrollments e join lesson_sessions s on s.id=e.session_id join profiles p on p.id=s.teacher_id
+      join teacher_lessons l on l.id=s.teacher_lesson_id where e.student_id=$1 and ($2::uuid is null or e.id=$2)
+      and ($3::text is null or e.status::text=$3)`, [account.id, eq('id'), eq('status')]);
+  };
+}
+
+async function signedPage(browser, account, errors, options = {}) {
+  const context = await browser.newContext({ locale: 'en-US', viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', ...options });
+  const cookies = [];
+  const auth = createServerClient(api, 'local-fixture', { cookies: {
+    getAll: () => [], setAll: items => cookies.push(...items.map(({ name, value }) => ({ name, value, url: origin }))),
+  } });
+  const { error } = await auth.auth.signInWithPassword({ email: account.email, password });
+  if (error) throw error;
+  await context.addCookies([...cookies, { name: 'gossaem-school-language', value: 'en', url: origin }]);
+  await context.route('**/*', route => {
+    const url = new URL(route.request().url());
+    return [origin, api].includes(url.origin) || ['data:', 'blob:'].includes(url.protocol) ? route.continue() : route.abort();
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(25000);
+  page.setDefaultNavigationTimeout(90000);
+  page.on('pageerror', cause => errors.push({ path: new URL(page.url()).pathname,
+    error: (cause.stack || cause.message).split('\n').slice(0, 7).join('\n') }));
+  return page;
+}
+
+async function book(page, session) {
+  await page.goto(origin + '/lessons/' + session.lessonId);
+  await page.locator('a[href*="/student/booking/confirm"]').first().click();
+  await page.getByRole('button', { name: /예약 확인 단계로 계속하기|continue to confirm booking/i }).click();
+  await page.getByRole('button', { name: /무료 예약 확정하기|confirm free (booking|reservation)/i }).click();
+  await page.waitForURL('**/student/confirmation?enrollment=*');
+}
+
+async function enterBookedRoom(page, session) {
+  await page.goto(origin + '/student/campus/plaza');
+  const roomLink = page.locator('a[data-class-room][href$="' + session.id + '"]:visible');
+  if (!await roomLink.count()) {
+    const lessonsButton = page.locator('[data-open-lessons]:visible');
+    if (await lessonsButton.count()) await lessonsButton.click();
+  }
+  await roomLink.first().click();
+  await page.waitForURL('**/student/campus/class/' + session.id);
+  await page.locator('[data-class-board][data-open=true]').waitFor();
+}
+
+async function postStudentNote(page, tab, text) {
+  await page.locator('[data-class-tab=' + tab + ']').click();
+  const form = page.locator('[data-room-form=' + tab + ']');
+  await form.getByRole('textbox').fill(text);
+  await form.locator('[type=submit]').click();
+  await form.getByRole('status').waitFor();
+}
+
+function classroomNote(board, author, body) {
+  return board.locator('[data-classroom-note="' + author.id + '"]').filter({ hasText: body });
+}
+
+async function verifyStickyNotes(first, board, wish, welcome, greeting) {
+  const teacherGreeting = 'Welcome to our class! Let’s practise these questions together.';
+  const paperColor = card => card.evaluate(el => getComputedStyle(el).backgroundColor);
+  const firstColor = await paperColor(classroomNote(board, students[0], greeting));
+  await board.getByRole('textbox').fill(teacherGreeting);
+  await board.locator('form [type=submit]').click();
+  const notes = [[students[0], greeting], [students[1], welcome], [teacher, teacherGreeting]];
+  const colors = await Promise.all(notes.map(([author, text]) => paperColor(classroomNote(board, author, text))));
+  assert.equal(new Set(colors).size, 3, 'Each author has a distinct paper color');
+  assert.ok(!colors.includes('rgba(0, 0, 0, 0)'), 'Colored paper is visible');
+  assert.equal(colors[0], firstColor, 'A new post does not recolor an existing note');
+  assert.equal(await paperColor(classroomNote(board, students[0], wish)), colors[0]);
+
+  // The same author keeps their paper color across boards and viewers.
+  await first.evaluate(() => window.dispatchEvent(new Event('focus')));
+  const studentBoard = first.locator('[data-class-board]');
+  await studentBoard.getByText(teacherGreeting, { exact: true }).waitFor();
+  for (const [i, [author, text]] of notes.entries()) {
+    const card = classroomNote(studentBoard, author, text);
+    assert.equal(await paperColor(card), colors[i]);
+    assert.equal(await card.getByRole('button', { name: /delete|삭제/i }).count(), author.id === students[0].id ? 1 : 0);
+  }
+  const greetingCard = classroomNote(studentBoard, students[0], greeting);
+  const shots = '.tmp/classroom-notes';
+  fs.mkdirSync(shots, { recursive: true });
+  await greetingCard.scrollIntoViewIfNeeded();
+  const screenshot = { animations: 'disabled', style: 'nextjs-portal { display: none; }' };
+  await first.screenshot({ ...screenshot, path: path.join(shots, 'classroom-desktop.png') });
+  await first.setViewportSize({ width: 375, height: 812 });
+  await greetingCard.scrollIntoViewIfNeeded();
+  const fits = await greetingCard.getByText(greeting, { exact: true }).evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    return rect.left >= 0 && rect.right <= window.innerWidth && el.scrollWidth <= el.clientWidth + 1
+      && el.scrollHeight <= el.clientHeight + 1 && el.clientHeight > parseFloat(getComputedStyle(el).lineHeight) * 1.8;
+  });
+  assert.ok(fits, 'A long mobile note wraps to multiple lines without clipping');
+  const chatBox = await first.locator('[data-gate-chat]').boundingBox();
+  const boardBox = await studentBoard.boundingBox();
+  assert.ok(chatBox && boardBox && chatBox.y + chatBox.height <= boardBox.y + 1,
+    'The mobile chat control stays above the open board');
+  await first.screenshot({ ...screenshot, path: path.join(shots, 'classroom-mobile.png') });
+  await first.setViewportSize({ width: 1440, height: 810 });
+  await first.locator('[data-class-tab=wish]').click();
+  assert.equal(await paperColor(classroomNote(studentBoard, students[0], wish)), colors[0]);
+
+  await studentBoard.getByRole('button', { expanded: true }).click();
+  assert.equal(await first.locator('[data-wall-note]').count(), notes.length);
+  for (const [i, [author]] of notes.entries()) {
+    assert.equal(await paperColor(first.locator('[data-wall-note="' + author.id + '"]')), colors[i]);
+  }
+  await first.screenshot({ ...screenshot, path: path.join(shots, 'classroom-wall.png') });
+  await first.locator('[data-wall-note="' + students[1].id + '"]').click();
+  assert.equal(await first.locator('[data-class-tab=guestbook]').getAttribute('aria-selected'), 'true');
+  await studentBoard.locator('[data-classroom-note="' + students[1].id + '"]:focus').filter({ hasText: welcome }).waitFor();
+}
+
+async function run() {
+  fs.mkdirSync('.tmp', { recursive: true });
+  const dir = fs.mkdtempSync(path.resolve('.tmp/lesson-room-browser-'));
+  let store, fixture, app, web, browser;
+  try {
+    for (const file of ['src', 'scripts', 'next.config.js', 'tsconfig.json', 'next-env.d.ts', 'tailwind.config.ts', 'postcss.config.js', 'package.json']) {
+      fs.cpSync(path.resolve(file), path.join(dir, file), { recursive: true });
+    }
+    fs.symlinkSync(path.resolve('public'), path.join(dir, 'public'), process.platform === 'win32' ? 'junction' : 'dir');
+    Object.assign(process.env, { NODE_ENV: 'development', NEXT_PUBLIC_SUPABASE_URL: api, NEXT_PUBLIC_SUPABASE_ANON_KEY: 'local-fixture',
+      NEXT_PUBLIC_SCHOOL_V2: 'true', NEXT_PUBLIC_CAMPUS_PREVIEW: 'true', VERCEL_ENV: 'development', NEXT_PUBLIC_VERCEL_ENV: 'development',
+      NEXT_DIST_DIR: '.next', NEXT_TELEMETRY_DISABLED: '1', SUPABASE_SERVICE_ROLE_KEY: '', PAYMENTS_ENABLED: 'false', PAYMENTS_MODE: 'disabled',
+      NEXT_PUBLIC_TOSS_CLIENT_KEY: '', TOSS_SECRET_KEY: '', CAMPUS_ROOM_DB_DIR: path.join(dir, 'plaza-db') });
+    store = await openLessonRoomFixture({ teacher, students });
+    fixture = await startCampusFixture({ port: port + 1, appPort: port, testMode: true, restFixture: lessonRequests(store) });
+    app = require('next')({ dev: true, dir, hostname, port });
+    await app.prepare();
+    web = http.createServer(app.getRequestHandler());
+    await new Promise((resolve, reject) => web.once('error', reject).listen(port, hostname, resolve));
+    browser = await chromium.launch(process.platform === 'win32' ? { channel: 'chrome' } : {});
+    const errors = [];
+    const [first, second, tutor] = await Promise.all([...students, teacher].map(person => signedPage(browser, person, errors)));
+    const [reading, writing] = store.sessions;
+    const wish = 'Can we practice ordering tea?', welcome = '반가워요! 같이 한국어로 이야기해 봐요.';
+    const greeting = '서울에 가면 시장에서 떡볶이를 주문해 보고 싶어요. 처음 만나는 분에게 자연스럽게 인사하고, 음식을 추천해 달라고 말하는 표현도 함께 연습하면 좋겠어요!';
+    console.log('Reserving two places through the lesson and free checkout pages');
+    await book(first, reading);
+    await book(second, reading);
+    await Promise.all([enterBookedRoom(first, reading), enterBookedRoom(second, reading)]);
+    for (const [page, partner] of [[first, students[1]], [second, students[0]]]) {
+      await page.locator('[data-class-tab=partner]').click();
+      await page.locator('[data-partner=open]').getByText(partner.name, { exact: true }).waitFor();
+    }
+    await tutor.goto(origin + '/teacher/lessons/attendance?session=' + reading.id);
+    const board = tutor.locator('[data-teacher-room="' + reading.id + '"]');
+    await board.waitFor();
+    await tutor.bringToFront();
+    await Promise.all([postStudentNote(first, 'wish', wish), postStudentNote(second, 'guestbook', welcome)]);
+    await postStudentNote(first, 'guestbook', greeting);
+    // No navigation, post, focus event or manual refresh on the teacher's page.
+    await board.getByText(wish, { exact: true }).waitFor({ timeout: 45000 });
+    await board.getByText(welcome, { exact: true }).waitFor();
+    await board.getByText(greeting, { exact: true }).waitFor();
+    await verifyStickyNotes(first, board, wish, welcome, greeting);
+    await board.getByRole('textbox').fill('Unsent draft for the market class');
+    console.log('Both classmates and their notes reached the open teacher board');
+
+    // Delay the previous class response until the teacher is looking at the next class.
+    let release, intercepted;
+    const delayed = new Promise(resolve => { release = resolve; });
+    const started = new Promise(resolve => { intercepted = resolve; });
+    const pattern = '**/rest/v1/rpc/lesson_room';
+    const delayReading = async route => {
+      if (route.request().postDataJSON()?.p_session !== reading.id) return route.continue();
+      const response = await route.fetch();
+      intercepted(); await delayed;
+      await route.fulfill({ response }).catch(() => {});
+    };
+    await tutor.route(pattern, delayReading);
+    try {
+      await tutor.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await Promise.race([started, new Promise((_, reject) => { const t = setTimeout(() => reject(Error('No refresh request to delay')), 10000); t.unref(); })]);
+      await tutor.getByRole('button', { name: /다음 일정|next (session|schedule)/i }).click();
+      const other = tutor.locator('[data-teacher-room="' + writing.id + '"]');
+      await other.getByRole('textbox').waitFor();
+      assert.equal(await other.getByRole('textbox').inputValue(), '');
+      release();
+      await tutor.unrouteAll({ behavior: 'wait' });
+      await tutor.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      assert.equal(await other.getByText(wish).count(), 0);
+      assert.equal(await other.getByText(welcome).count(), 0);
+      assert.equal(await board.count(), 0);
+    } finally { release(); }
+    await first.route('**/rest/v1/rpc/session_access', route => route.fulfill({
+      status: 503, json: { message: 'Temporary lesson access lookup failure' },
+    }));
+    await first.locator('[data-class-enter]').click();
+    const failedEntry = first.locator('[data-classroom-entry=failed]');
+    await failedEntry.waitFor();
+    assert.equal(await failedEntry.getByRole('link').count(), 0);
+    await first.unroute('**/rest/v1/rpc/session_access');
+    await failedEntry.getByRole('button', { name: /try again|retry|다시 시도/i }).click();
+    const meeting = first.locator('[data-classroom-entry=teacher] a[target=_blank]').first();
+    await meeting.waitFor();
+    assert.equal(await meeting.getAttribute('href'), reading.meetingUrl);
+    await second.goto(origin + '/student/campus/class/' + writing.id);
+    await second.waitForURL('**/student/campus/plaza');
+    await second.locator('[data-campus-plaza]').waitFor();
+    const noScript = await signedPage(browser, students[1], errors, { javaScriptEnabled: false });
+    await noScript.goto(origin + '/student/campus/class/' + writing.id);
+    await noScript.locator('a[href="/student/campus/plaza"]:visible').first().waitFor();
+    assert.equal(await noScript.locator('[data-class-board]').count(), 0);
+    await store.db.query("update enrollments set status='cancelled' where session_id=$1 and student_id=$2", [reading.id, students[0].id]);
+    await first.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await first.getByText(/your booking for this lesson is no longer active|수업 예약이 더 이상 유효하지 않아/i).waitFor();
+    assert.equal(await first.locator('[data-class-board]').count(), 0);
+    assert.deepEqual(errors, []);
+    console.log('PASS: two free bookings, partner chart, student notes, teacher refresh, class switching, entry retry and cancelled access.');
+  } catch (error) {
+    console.error('Browser pages on failure:', browser?.contexts().flatMap(ctx => ctx.pages().map(p => new URL(p.url()).pathname)));
+    throw error;
+  } finally {
+    await browser?.close();
+    if (web?.listening) { web.closeAllConnections(); await new Promise(resolve => web.close(resolve)); }
+    await app?.close();
+    if (fixture?.listening) { fixture.closeAllConnections(); await new Promise(resolve => fixture.close(resolve)); }
+    await fixture?.closeAvatarStore();
+    await store?.close();
+    const actual = fs.realpathSync(dir);
+    assert.equal(path.dirname(actual), fs.realpathSync('.tmp'));
+    assert.ok(path.basename(actual).startsWith('lesson-room-browser-'));
+    const assets = path.join(actual, 'public');
+    if (fs.existsSync(assets)) {
+      assert.ok(fs.lstatSync(assets).isSymbolicLink());
+      fs.unlinkSync(assets);
+    }
+    fs.rmSync(actual, { recursive: true, maxRetries: 3, retryDelay: 200 });
+  }
+}
+
+run().then(() => process.exit(0)).catch(error => { console.error(error); process.exit(1); });

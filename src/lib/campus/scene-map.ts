@@ -11,6 +11,8 @@ export type SceneMap<Id extends string = string> = {
   image: string;
   world: { width: number; height: number };
   spawn: Point;
+  /** Vertical screen position of the player's feet while following them, as a fraction of the viewport. */
+  followHeight?: number;
   /** Where "come and say hello" walks the student. */
   greeting: Point;
   entrances: Record<Id, SceneDoor<Id>>;

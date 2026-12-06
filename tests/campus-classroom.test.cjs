@@ -1,6 +1,25 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { lessonPhase, canEnterLesson, minutesUntil, CLASSROOM_LINK, ENTRY_LEAD_MINUTES } = require('../src/lib/campus/classroom.ts');
+const { lessonPhase, canEnterLesson, classroomDestination, minutesUntil, CLASSROOM_LINK, ENTRY_LEAD_MINUTES } = require('../src/lib/campus/classroom.ts');
+const { classroomNoteColors } = require('../src/lib/campus/note-colors.ts');
+
+test('classroom papers keep separate colours across both boards, including a full class and former students', () => {
+  const members = Array.from({ length: 100 }, (_, i) => ({ id: 'student-' + i }));
+  const notes = [
+    { author: 'student-9', kind: 'wish' },
+    { author: 'teacher', kind: 'guestbook', teacher: true },
+    { author: 'former-student', kind: 'guestbook' },
+    { author: 'student-9', kind: 'guestbook' },
+  ];
+  const colors = classroomNoteColors({ members, notes });
+  assert.equal(colors.size, 102);
+  assert.equal(new Set(colors.values()).size, colors.size);
+  assert.deepEqual(classroomNoteColors({ members, notes: notes.toReversed() }), colors);
+  const edited = classroomNoteColors({ members, notes: notes.slice(0, -1) });
+  assert.deepEqual(edited, colors);
+  const firstGroup = classroomNoteColors({ members: members.slice(0, 8), notes: [] });
+  for (const [id, color] of firstGroup) assert.equal(colors.get(id), color);
+});
 
 const start = '2026-12-10T10:00:00.000Z';
 const at = minutes => Date.parse(start) + minutes * 60000;
@@ -28,4 +47,18 @@ test('the countdown rounds up and stops at zero', () => {
 
 test('the temporary classroom is an https link', () => {
   assert.equal(new URL(CLASSROOM_LINK).protocol, 'https:');
+});
+
+test('only an open lesson without a registered meeting offers the shared room', () => {
+  const open = {
+    status: 'scheduled', scheduledAt: start, durationMinutes: 50,
+    serverNow: new Date(at(-10)).toISOString(), canJoin: false, meetingUrl: null,
+  };
+  assert.deepEqual(classroomDestination(open), { url: CLASSROOM_LINK, own: false });
+  const url = 'https://meet.google.com/abc-defg-hij';
+  assert.deepEqual(classroomDestination({ ...open, status: 'ongoing', meetingUrl: url, canJoin: true }), { url, own: true });
+  assert.equal(classroomDestination({ ...open, meetingUrl: url }), null);
+  assert.equal(classroomDestination({ ...open, status: 'cancelled' }), null);
+  assert.equal(classroomDestination({ ...open, serverNow: new Date(at(-11)).toISOString() }), null);
+  assert.equal(classroomDestination({ ...open, serverNow: new Date(at(50)).toISOString() }), null);
 });

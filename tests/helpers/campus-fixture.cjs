@@ -23,7 +23,7 @@ const lesson = {
 const sessionStart = '2030-05-22T09:00:00Z';
 const authUser = account => ({ id: account.id, email: account.email, aud: 'authenticated', role: 'authenticated', identities: [], app_metadata: {}, user_metadata: {}, created_at: '2025-01-01T00:00:00Z' });
 
-function startCampusFixture({ port, appPort, appPorts = [appPort], testMode = false, profileFile, avatarDirectory, seedKen = false, equipSeedKen = false, legacyRoom,
+function startCampusFixture({ port, appPort, appPorts = [appPort], testMode = false, restFixture, profileFile, avatarDirectory, seedKen = false, equipSeedKen = false, legacyRoom,
   state = { dashboard: 'populated', registrations: 0 } }) {
   let avatarStore;
   const savedProfiles = profileFile && fs.existsSync(profileFile) ? JSON.parse(fs.readFileSync(profileFile, 'utf8')) : {};
@@ -111,6 +111,13 @@ function startCampusFixture({ port, appPort, appPorts = [appPort], testMode = fa
     }
     if (!url.pathname.startsWith('/rest/v1/')) return reply({}, 404);
     const name = url.pathname.split('/').pop();
+    if (testMode && restFixture) {
+      const result = await restFixture({ name, url, account, body, method: req.method });
+      if (result) {
+        if ('rows' in result) return reply(req.headers.accept?.includes('vnd.pgrst.object') ? result.rows[0] ?? null : result.rows);
+        return reply(result.value, result.status);
+      }
+    }
     if (url.pathname.startsWith('/rest/v1/rpc/')) {
       if (!['GET', 'POST', 'HEAD'].includes(req.method)) return reply({ message: 'Read-only fixture' }, 405);
       if (name === 'public_lesson_catalog') return reply({ items: [lesson], total: 1, categories: ['회화'], levels: ['초급'] });

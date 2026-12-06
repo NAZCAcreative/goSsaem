@@ -1,7 +1,6 @@
-/**
- * Temporary classroom destination. Every lesson opens this shared space until
- * each lesson session carries its own room link.
- */
+import type { SessionAccess } from '@/lib/queries/launch';
+
+/** Shared destination for an open campus lesson whose teacher has not supplied a meeting URL. */
 export const CLASSROOM_LINK = 'https://zep.us/play/aWZ5kp';
 
 /** Students may enter this long before the scheduled start. */
@@ -25,6 +24,13 @@ export function lessonPhase(scheduledAt: string, durationMinutes: number, now: n
 
 export function canEnterLesson(phase: LessonPhase) {
   return phase === 'soon' || phase === 'live';
+}
+
+export function classroomDestination(access: SessionAccess) {
+  const phase = lessonPhase(access.scheduledAt, access.durationMinutes, Date.parse(access.serverNow));
+  if (!canEnterLesson(phase) || (access.status !== 'scheduled' && access.status !== 'ongoing')) return null;
+  if (access.meetingUrl === null) return { url: CLASSROOM_LINK, own: false };
+  return access.canJoin && /^https:\/\//i.test(access.meetingUrl) ? { url: access.meetingUrl, own: true } : null;
 }
 
 /** Whole minutes until the start, never negative. */

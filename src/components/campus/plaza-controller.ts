@@ -56,12 +56,15 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
     const focus = position.x - (width < 600 ? 88 * nearStart : 0);
     return clamp(width / 2 - focus * scale, Math.min(0, width - WORLD.width * scale), 0);
   }
+  function followTop() {
+    return clamp(height * (map.followHeight ?? .68) - position.y * scale, Math.min(0, height - WORLD.height * scale), 0);
+  }
   function camera(blend = 1) {
     const minLeft = Math.min(0, width - WORLD.width * scale);
     const minTop = Math.min(0, height - WORLD.height * scale);
     if (following) {
       const targetLeft = followLeft();
-      const targetTop = clamp(height * 0.68 - position.y * scale, minTop, 0);
+      const targetTop = followTop();
       left += (targetLeft - left) * blend;
       top += (targetTop - top) * blend;
     }
@@ -222,7 +225,7 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
     if (moving || player.dataset.motion !== (seated ? 'sit' : 'idle') || now - actionStarted < actionDuration[action]) render(moving, now);
     if (waveOnArrival && !moving && !path.length) perform('wave', 'front');
     if (following && (moving || Math.abs(left - followLeft()) > 0.03 ||
-      Math.abs(top - clamp(height * 0.68 - position.y * scale, height - WORLD.height * scale, 0)) > 0.03)) camera(1 - Math.exp(-dt / 85));
+      Math.abs(top - followTop()) > 0.03)) camera(1 - Math.exp(-dt / 85));
     raf = requestAnimationFrame(frame);
   }
 

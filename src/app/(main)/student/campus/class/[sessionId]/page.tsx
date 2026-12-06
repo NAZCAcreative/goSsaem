@@ -1,6 +1,7 @@
 import { localizedMetadata } from '@/lib/i18n/server';
 import { notFound, redirect } from 'next/navigation';
 import { ClassRoomScene } from '@/components/campus/ClassRoomScene';
+import { ClosedClassRoom } from '@/components/campus/ClosedClassRoom';
 import { SchoolIdentityBoundary } from '@/components/school/SchoolIdentityBoundary';
 import { WorkspaceAuthIssue } from '@/components/school/WorkspaceDashboard';
 import type { LessonRoom } from '@/lib/campus/lesson-room';
@@ -26,7 +27,7 @@ export default async function LessonClassRoomPage({ params }: { params: Promise<
   const { data, error } = await db.rpc('lesson_room', { p_session: sessionId });
   if (error) return <WorkspaceAuthIssue />;
   // No booking in this lesson: back to the plaza, where the lesson list is.
-  if (!data) redirect('/student/campus/plaza');
+  if (!data) return <ClosedClassRoom returnToPlaza />;
   const look = await currentStudentLook(identity.student.id).catch(() => defaultLook());
   return <SchoolIdentityBoundary owner={identity.student.id}>
     <ClassRoomScene key={sessionId} sessionId={sessionId} student={identity.student} look={look} initial={data as LessonRoom} />

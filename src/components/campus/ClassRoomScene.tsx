@@ -7,7 +7,8 @@ import { BookHeart, CalendarClock, ChevronDown, DoorOpen, Footprints, Heart, Hea
 import { SchoolBrand, useSchoolLanguage } from '@/components/school/SchoolUI';
 import { ProfileFlag } from '@/components/shared/ProfileFlag';
 import { canEnterLesson, lessonPhase } from '@/lib/campus/classroom';
-import { eraseRoomNote, loadLessonRoom, partnerChart, partnersOf, ROOM_NOTE_LENGTH, writeRoomNote, type LessonRoom, type RoomMember, type RoomNoteKind } from '@/lib/campus/lesson-room';
+import { classroomNoteColors } from '@/lib/campus/note-colors';
+import { eraseRoomNote, partnerChart, partnersOf, ROOM_NOTE_LENGTH, writeRoomNote, type LessonRoom, type RoomMember, type RoomNoteKind } from '@/lib/campus/lesson-room';
 import type { AvatarLook } from '@/lib/campus/plaza-avatar';
 import { roomScene, type RoomDoorId } from '@/lib/campus/room-maps';
 import { CARD_INTERESTS } from '@/lib/campus/student-card';
@@ -16,11 +17,15 @@ import { formatLessonTime } from '@/lib/time';
 import { useTimeZone } from '@/lib/use-time-zone';
 import { useStudentCharacter } from './AvatarSettingsCard';
 import { ClassroomEntry, SheetDialog } from './CampusLessonCall';
+import { ClassroomNote, noteBoardClass, noteElementId } from './ClassroomNote';
+import { ClassroomWallNotes } from './ClassroomWallNotes';
+import { ClosedClassRoom } from './ClosedClassRoom';
 import { GateChat } from './GateChat';
 import type { PlazaController } from './plaza-controller';
 import { PlazaStage, type PlazaPeer } from './PlazaStage';
 import { StudentCardView } from './StudentCard';
 import { gateId, useGateRoom } from './useGateRoom';
+import { useLessonRoom } from './useLessonRoom';
 import { usePlazaChatSound } from './usePlazaChatSound';
 import plaza from './Plaza.module.css';
 import hud from './CampusHud.module.css';
@@ -52,6 +57,14 @@ function Interests({ keys, shared }: { keys: string[]; shared?: string[] }) {
  * leave a guestbook line, say what they want to learn and find out who their partner is.
  */
 export function ClassRoomScene({ sessionId, student, look, initial }: { sessionId: string; student: SchoolStudent; look: AvatarLook; initial: LessonRoom }) {
+  const { data: room = initial, refetch } = useLessonRoom(sessionId, initial);
+  if (!room) return <ClosedClassRoom />;
+  return <ActiveClassRoom room={room} reload={refetch} student={student} look={look} sessionId={sessionId} />;
+}
+
+function ActiveClassRoom({ sessionId, student, look, room, reload }: {
+  sessionId: string; student: SchoolStudent; look: AvatarLook; room: LessonRoom; reload: () => Promise<unknown>;
+}) {
   const { t } = useSchoolLanguage();
   const router = useRouter();
   const zone = useTimeZone();
@@ -59,7 +72,7 @@ export function ClassRoomScene({ sessionId, student, look, initial }: { sessionI
   // The same room as the school's classroom, but its door leads straight back to the plaza.
   const scene = useMemo(() => {
     const base = roomScene('classroom');
-    return { ...base, entrances: { ...base.entrances, exit: { ...base.entrances.exit, ko: '광장으로', en: 'To the plaza' } } };
+    return { ...base, followHeight: .92, entrances: { ...base.entrances, exit: { ...base.entrances.exit, ko: '광장으로', en: 'To the plaza' } } };
   }, []);
   const { data: character } = useStudentCharacter(student.id);
   const live = useGateRoom(scene, { name: student.name, look: character, flag: student.displayFlag, key: student.id }, 'campus-class-' + sessionId);
@@ -71,20 +84,6 @@ export function ClassRoomScene({ sessionId, student, look, initial }: { sessionI
     playSound(!last.own);
   }, [live.lines, playSound]);
 
-  // The class list, the notes and the partner chart: read again every half minute and after each change.
-  const [room, setRoom] = useState(initial);
-  const [gone, setGone] = useState(false);
-  const reload = useCallback(async () => {
-    try {
-      const next = await loadLessonRoom(sessionId);
-      if (next) setRoom(next); else setGone(true);
-    } catch { /* The last list stays on screen. */ }
-  }, [sessionId]);
-  useEffect(() => {
-    const timer = setInterval(() => { if (!document.hidden) void reload(); }, 30000);
-    window.addEventListener('focus', reload);
-    return () => { clearInterval(timer); window.removeEventListener('focus', reload); };
-  }, [reload]);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const clock = setInterval(() => setNow(Date.now()), 20000);
@@ -99,6 +98,7 @@ export function ClassRoomScene({ sessionId, student, look, initial }: { sessionI
   const partners = useMemo(() => partnersOf(room, student.id), [room, student.id]);
   const mine = room.members.find(member => member.id === student.id);
   const chart = useMemo(() => partnerChart(room), [room]);
+  const noteColors = useMemo(() => classroomNoteColors(room), [room]);
 
   // A heart over the partner's head. The room only knows digests, so the partners' digests are worked out here.
   const partnerIds = partners.map(partner => partner.id).join(',');
@@ -113,6 +113,14 @@ export function ClassRoomScene({ sessionId, student, look, initial }: { sessionI
 
   const [tab, setTab] = useState<Tab>('class');
   const [open, setOpen] = useState(true);
+  const [wallSelection, setWallSelection] = useState<string | null>(null);
+  useEffect(() => {
+    if (!wallSelection) return;
+    const paper = document.getElementById(noteElementId(wallSelection));
+    paper?.focus({ preventScroll: true });
+    paper?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    setWallSelection(null);
+  }, [wallSelection]);
   useEffect(() => { setOpen(window.innerWidth > 860); }, []);
   const [cardOf, setCardOf] = useState<RoomMember | null>(null);
   const [entering, setEntering] = useState(false);
@@ -170,7 +178,11 @@ export function ClassRoomScene({ sessionId, student, look, initial }: { sessionI
     <section className={plaza.mapCard} aria-label={title + ' · ' + session.title}>
       <PlazaStage<RoomDoorId> controller={controller} map={scene} look={look} character={live.self?.look ?? character} name={student.name} displayFlag={student.displayFlag} fitting={false}
         speech={live.bubble?.text ?? ''} speechId={live.bubble?.id} peers={peers} onPose={live.publishPose} onEntrance={onEntrance} onBlocked={onBlocked}
-        label={t('Classroom. Click the ground to walk. Walk to the door to go back to the plaza.', '교실. 바닥을 눌러 이동하세요. 문으로 가면 광장으로 돌아가요.')} />
+        label={t('Classroom. Click the ground to walk. Walk to the door to go back to the plaza.', '교실. 바닥을 눌러 이동하세요. 문으로 가면 광장으로 돌아가요.')}>
+        <ClassroomWallNotes notes={room.notes} colors={noteColors} onOpen={note => {
+          setTab(note.kind); setOpen(true); setWallSelection(note.id);
+        }} />
+      </PlazaStage>
       <div className={plaza.walkHint}><Footprints size={15} />{live.count > 1 ? t(live.count + ' classmates are here now', '지금 교실에 ' + live.count + '명이 있어요') : t('Wait here for your classmates', '여기서 같은 반 친구를 기다려 보세요')}</div>
       <div className={plaza.arrivalLive} aria-live="polite">{blocked && <span className={plaza.hint}>{t('You can’t walk there.', '그곳으로는 갈 수 없어요.')}</span>}</div>
     </section>
@@ -246,17 +258,19 @@ export function ClassRoomScene({ sessionId, student, look, initial }: { sessionI
           {tab === 'guestbook' && <>
             {composer('guestbook', t('Guestbook line', '방명록에 남길 말'), t('Say hello to your class…', '우리 반에 한마디 남겨 보세요…'), t('Post', '남기기'))}
             {!guestbook.length ? <p className={styles.tip}>{t('Be the first to write in the guestbook.', '첫 번째로 방명록을 남겨 보세요.')}</p>
-              : <ol className={styles.notes}>{[...guestbook].reverse().map(note => <li key={note.id} data-teacher={note.teacher || undefined} data-room-note="">
-                <header><b translate="no">{note.name}</b>{note.teacher && <i>{t('Teacher', '선생님')}</i>}
-                  {note.author === student.id && <button type="button" onClick={() => void erase(note.id)} disabled={busy} aria-label={t('Delete', '삭제')}><Trash2 size={13} /></button>}</header>
-                <p translate="no" dir="auto">{note.body}</p></li>)}</ol>}
+              : <ol className={noteBoardClass}>{[...guestbook].reverse().map(note =>
+                <ClassroomNote key={note.id} note={note} color={noteColors.get(note.author)} action={
+                  note.author === student.id && <button type="button" onClick={() => void erase(note.id)} disabled={busy} aria-label={t('Delete', '삭제')}><Trash2 size={13} /></button>
+                } />
+              )}</ol>}
           </>}
 
           {tab === 'wish' && <>
             <p className={styles.tip}>{t('What do you want to get out of this lesson? Your teacher and classmates can read it.', '이 수업에서 무엇을 배우고 싶나요? 선생님과 같은 반 친구가 읽을 수 있어요.')}</p>
             {composer('wish', t('What I want to learn', '배우고 싶은 것'), t('For example: ordering at a café, talking about my favourite drama…', '예: 카페에서 주문하기, 좋아하는 드라마 이야기하기…'), myWish ? t('Update', '고치기') : t('Save', '저장'))}
-            {wishes.filter(note => note.author !== student.id).length > 0 && <ol className={styles.notes}>{wishes.filter(note => note.author !== student.id).map(note =>
-              <li key={note.id} data-room-note=""><header><b translate="no">{note.name}</b></header><p translate="no" dir="auto">{note.body}</p></li>)}</ol>}
+            {wishes.length > 0 && <ol className={noteBoardClass}>{wishes.map(note =>
+              <ClassroomNote key={note.id} note={note} color={noteColors.get(note.author)} />
+            )}</ol>}
           </>}
         </div>
       </>}
@@ -267,8 +281,6 @@ export function ClassRoomScene({ sessionId, student, look, initial }: { sessionI
       <ClassroomEntry lesson={{ enrollmentId: '', sessionId, title: session.title, scheduledAt: session.scheduledAt, durationMinutes: session.durationMinutes, teacherName: session.teacherName, phase }} /></SheetDialog>}
     {cardOf && <SheetDialog title="학생증" onClose={() => setCardOf(null)}>
       <StudentCardView studentId={cardOf.id} name={cardOf.name} flag={cardOf.flag} character={cardOf.id === student.id ? character : undefined} /></SheetDialog>}
-    {gone && <SheetDialog title="교실" onClose={leave}><div className={hud.entry}><p>{t('Your booking for this lesson is no longer active, so the classroom is closed to you.', '이 수업 예약이 더 이상 유효하지 않아 교실에 머물 수 없어요.')}</p>
-      <div className={hud.entryActions}><button type="button" className={hud.primary} onClick={leave}><DoorOpen size={15} aria-hidden />{t('To the plaza', '광장으로')}</button></div></div></SheetDialog>}
     {leaving ? <div className={world.travel} role="status"><span><DoorOpen size={20} aria-hidden />{t('On the way…', '이동하는 중…')}</span></div> : <div className={world.arriving} aria-hidden="true" />}
   </main></UiCopy>;
 }

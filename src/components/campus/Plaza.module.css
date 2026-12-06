@@ -135,6 +135,12 @@
 .mapTools, .arrival, .hint { position: absolute; z-index: 1; background: rgb(255 252 242 / 96%); box-shadow: 0 3px 12px #44342124; }
 .walkHint { position: absolute; top: var(--hud-top); left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 6px; padding: 7px 12px; background: #fffaf0ee; border-radius: 18px; font-size: .74rem; font-weight: 650; white-space: nowrap; pointer-events: none; transition: opacity .25s; }
 .walkHint svg { color: #a58044; }
+.app[data-campus-class] .walkHint {
+  top: auto;
+  bottom: calc(var(--hud-gap) + 54px + env(safe-area-inset-bottom, 0px));
+  left: var(--hud-gap);
+  translate: none;
+}
 .stage[data-explored] ~ .walkHint { opacity: 0; }
 .mapTools { bottom: var(--hud-gap); right: var(--hud-gap); padding: 2px 4px; border-radius: 12px; }
 .mapTools button { display: grid; place-items: center; width: 38px; height: 37px; border-radius: 8px; touch-action: manipulation; }
@@ -201,6 +207,7 @@
   .chatPanel[data-open=true] { height: 220px; }
 }
 @container plaza (max-width: 860px) {
+  .app[data-campus-class] .walkHint { bottom: calc(var(--hud-gap) + 120px + env(safe-area-inset-bottom, 0px)); }
   .app { --hud-gap: 8px; --hud-top: 66px; }
   .menuBar { display: none; }
   .homeLink { display: grid; }
