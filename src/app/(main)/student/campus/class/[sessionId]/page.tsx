@@ -8,7 +8,7 @@ import type { LessonRoom } from '@/lib/campus/lesson-room';
 import { defaultLook } from '@/lib/campus/plaza-avatar';
 import { campusPlazaBackend } from '@/lib/school-flags';
 import { readSchoolIdentity } from '@/lib/school-identity';
-import { currentStudentLook } from '@/lib/server/student-avatar';
+import { currentStudentLook, studentCharacterLook } from '@/lib/server/student-avatar';
 import { createClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -28,8 +28,11 @@ export default async function LessonClassRoomPage({ params }: { params: Promise<
   if (error) return <WorkspaceAuthIssue />;
   // No booking in this lesson: back to the plaza, where the lesson list is.
   if (!data) return <ClosedClassRoom returnToPlaza />;
-  const look = await currentStudentLook(identity.student.id).catch(() => defaultLook());
+  const [look, initialCharacter] = await Promise.all([
+    currentStudentLook(identity.student.id).catch(() => defaultLook()),
+    studentCharacterLook(identity.student.id).catch(() => undefined),
+  ]);
   return <SchoolIdentityBoundary owner={identity.student.id}>
-    <ClassRoomScene key={sessionId} sessionId={sessionId} student={identity.student} look={look} initial={data as LessonRoom} />
+    <ClassRoomScene key={sessionId} sessionId={sessionId} student={identity.student} look={look} initialCharacter={initialCharacter} initial={data as LessonRoom} />
   </SchoolIdentityBoundary>;
 }

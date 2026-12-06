@@ -142,7 +142,7 @@ export default function ProfileSetupPage() {
         <section className="flex flex-col items-center space-y-4 text-center">
           <div className="relative">
             <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-primary/10 shadow-lg">
-              {character ? <CharacterPortrait look={character} /> : equippedLook ? <AvatarPortrait look={equippedLook} /> : profile?.avatarUrl ? (
+              {character === undefined ? null : character ? <CharacterPortrait look={character} /> : equippedLook ? <AvatarPortrait look={equippedLook} /> : profile?.avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img alt={profile.name} className="h-full w-full object-cover" src={profile.avatarUrl} />
               ) : (

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { DoorOpen, Footprints, MapPin, Menu, PanelBottomClose, PanelBottomOpen } from 'lucide-react';
 import { CAMPUS_MENU } from '@/lib/campus/campus-menu';
+import type { CharacterLook } from '@/lib/campus/character-look';
 import { SchoolBrand, useSchoolLanguage } from '@/components/school/SchoolUI';
 import { createCrowd } from '@/lib/campus/gate-crowd';
 import { modelLook, type AvatarLook, type PlazaPose } from '@/lib/campus/plaza-avatar';
@@ -32,12 +33,14 @@ const GUESTS: Npc[] = [
 ];
 
 /** A map off the plaza. For now you meet the school's own characters here, not other students. */
-export function RoomScene({ room, student, look, full = false, from }: { room: RoomId; student: SchoolStudent; look: AvatarLook; full?: boolean; from?: string }) {
+export function RoomScene({ room, student, look, initialCharacter, full = false, from }: {
+  room: RoomId; student: SchoolStudent; look: AvatarLook; initialCharacter?: CharacterLook | null; full?: boolean; from?: string;
+}) {
   const { t } = useSchoolLanguage();
   const router = useRouter();
   const controller = useRef<PlazaController | null>(null);
   usePlazaChatSound(); // the hop sound, under the same switch as the chat sound
-  const { data: character } = useStudentCharacter(student.id);
+  const { data: character } = useStudentCharacter(student.id, initialCharacter);
   const scene = roomScene(room, from), plan = roomPlan(room), info = ROOM_INFO[room];
   const [poses, setPoses] = useState<PlazaPose[]>(() => plan.spots.map(spot => ({ ...spot, facing: 'front' as const, motion: 'idle' as const })));
   const [speaking, setSpeaking] = useState(false);
@@ -109,7 +112,7 @@ export function RoomScene({ room, student, look, full = false, from }: { room: R
   }, [menuOpen]);
   return <UiCopy><main className={'school-v2 ' + plaza.app} data-campus-plaza="" data-campus-room={room} data-room-hud={folded ? 'folded' : 'open'}>
     <section className={plaza.mapCard} aria-label={title}>
-      <PlazaStage<RoomDoorId> controller={controller} map={scene} look={look} character={character} name={student.name} displayFlag={student.displayFlag} fitting={false}
+      <PlazaStage<RoomDoorId> controller={controller} map={scene} look={look} character={character} characterPending={character === undefined} name={student.name} displayFlag={student.displayFlag} fitting={false}
         speech="" peers={peers} onPose={onPose} onEntrance={onEntrance} onBlocked={onBlocked} lockedDoors={lockedDoors}
         label={t(info.en + '. Click the ground to walk. Follow the arrows to a door to go through it.', info.ko + '. 바닥을 눌러 이동하세요. 화살표를 따라 문으로 가면 그곳으로 이동해요.')} />
       <div className={plaza.walkHint}><Footprints size={15} />{t('Follow the arrows to a door', '화살표를 따라 문으로 가 보세요')}</div>

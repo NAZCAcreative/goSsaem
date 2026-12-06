@@ -20,9 +20,10 @@ import styles from './Plaza.module.css';
 
 export type PlazaPeer = PlazaPose & { id: string; name: string; displayFlag: string; look: AvatarLook; speech: string; speechId?: string;
   /** The student's own code-built character, when they have made one. It replaces the earlier avatar. */
-  character?: CharacterLook | null };
+  character?: CharacterLook | null; characterPending?: boolean };
 type Props<Id extends string> = {
   controller: MutableRefObject<PlazaController | null>; look: AvatarLook; character?: CharacterLook | null; name: string; displayFlag: string; fitting: boolean; speech: string; speechId?: string;
+  characterPending?: boolean;
   peers: PlazaPeer[]; onPose: (pose: PlazaPose) => void;
   onEntrance: (id: Id | null) => void; onBlocked: () => void;
   /** The map to walk on. Defaults to the campus plaza. */
@@ -33,17 +34,17 @@ type Props<Id extends string> = {
   children?: ReactNode;
 };
 
-function Actor({ look, character, name, displayFlag, sample, speech, speechId, peer, anchorRef, spriteRef, start = SPAWN }: {
+function Actor({ look, character, characterPending, name, displayFlag, sample, speech, speechId, peer, anchorRef, spriteRef, start = SPAWN }: {
   look: AvatarLook; character?: CharacterLook | null; name: string; displayFlag?: string; sample?: boolean; speech: string; speechId?: string; peer?: PlazaPeer;
+  characterPending?: boolean;
   anchorRef?: RefObject<HTMLDivElement>; spriteRef?: RefObject<SpriteHandle>; start?: Point;
 }) {
   const foot = useRef(peer || (sample ? FITTING_SPOT : start)).current;
   return <UiCopy><div ref={anchorRef} className={styles.actor} data-plaza-player={sample || peer ? undefined : ''} data-plaza-sample={sample ? '' : undefined} data-plaza-peer={peer?.id} data-x={foot.x} data-y={foot.y}
     style={{ transform: 'translate(' + foot.x + 'px,' + foot.y + 'px)', zIndex: Math.round(foot.y * 10) }}>
-    <i className={styles.footShadow} />
+    {!characterPending && <i className={styles.footShadow} />}
     <div className={styles.figure}>
-      {/* Students are the clay character; school NPCs keep the original avatars. */}
-      {character && !sample ? <CharacterSprite ref={spriteRef} className={styles.sprite} look={character} trackCrown lead={!peer} />
+      {characterPending ? null : character && !sample ? <CharacterSprite ref={spriteRef} className={styles.sprite} look={character} trackCrown lead={!peer} />
         : peer?.id.startsWith('npc-') || sample ? <AvatarSprite ref={spriteRef} className={styles.sprite} look={look} trackCrown animateIdle />
         : <CampusSprite ref={spriteRef} className={styles.sprite} look={look} trackCrown animateIdle />}
       <div className={styles.nameStack}>
@@ -107,8 +108,8 @@ function RemoteActor({ peer, onMove }: { peer: PlazaPeer; onMove: () => void }) 
     }
     tick(received);
     return () => cancelAnimationFrame(raf);
-  }, [x, y, facing, motion, onMove,pixel]);
-  return <Actor look={peer.look} character={peer.character} name={peer.name} displayFlag={peer.displayFlag} speech={peer.speech} speechId={peer.speechId} peer={peer} anchorRef={anchor} spriteRef={sprite} />;
+  }, [x, y, facing, motion, onMove, pixel, peer.characterPending, peer.character]);
+  return <Actor look={peer.look} character={peer.character} characterPending={peer.characterPending} name={peer.name} displayFlag={peer.displayFlag} speech={peer.speech} speechId={peer.speechId} peer={peer} anchorRef={anchor} spriteRef={sprite} />;
 }
 
 /**
@@ -201,7 +202,7 @@ function arrangeSpeech(world: HTMLElement) {
   }
 }
 
-export function PlazaStage<Id extends string = EntranceId>({ controller, look, character, name, displayFlag, speech, speechId, fitting, peers, onPose, onEntrance, onBlocked,
+export function PlazaStage<Id extends string = EntranceId>({ controller, look, character, characterPending, name, displayFlag, speech, speechId, fitting, peers, onPose, onEntrance, onBlocked,
   map = PLAZA_SCENE as unknown as SceneMap<Id>, label, lockedDoors, children }: Props<Id>) {
   const { t } = useUiLanguage();
   const stage = useRef<HTMLDivElement>(null), world = useRef<HTMLDivElement>(null);
@@ -256,7 +257,7 @@ export function PlazaStage<Id extends string = EntranceId>({ controller, look, c
       <span ref={destination} hidden className={styles.destination} aria-hidden="true" />
       {peers.map(peer => <RemoteActor key={peer.id} peer={peer} onMove={queueSpeech} />)}
       {fitting && <Actor look={modelLook(look.model === 'hana' ? 'ken' : 'hana')} name={look.model === 'hana' ? 'Ken' : 'Hana'} sample speech="같이 카페에 갈까요?" />}
-      <Actor anchorRef={player} spriteRef={sprite} start={map.spawn} look={look} character={character} name={name} displayFlag={displayFlag} speech={speech || (fitting ? '안녕하세요!' : '')} speechId={speechId} />
+      <Actor anchorRef={player} spriteRef={sprite} start={map.spawn} look={look} character={character} characterPending={characterPending} name={name} displayFlag={displayFlag} speech={speech || (fitting ? '안녕하세요!' : '')} speechId={speechId} />
     </div>
     <Ambience map={map} />
   </div></UiCopy>;

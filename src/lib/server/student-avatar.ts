@@ -41,7 +41,11 @@ export async function plazaCharacterLooks(ids: string[]): Promise<Record<string,
   const db = await createClient();
   const { data, error } = await db.rpc('plaza_character_looks', { p_ids: ids });
   // Before the database has this function, everyone simply keeps the earlier avatar.
-  if (error || !data || typeof data !== 'object' || Array.isArray(data)) return {};
+  if (error) {
+    if (error.code === 'PGRST202' || error.code === '42883') return {};
+    throw new Error(error.message);
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('아바타를 불러오지 못했습니다.');
   const looks: Record<string, CharacterLook> = {};
   for (const [id, value] of Object.entries(data)) { const look = readCharacterLook(value); if (look) looks[id] = look; }
   return looks;

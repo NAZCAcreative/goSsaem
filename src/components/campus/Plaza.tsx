@@ -9,6 +9,7 @@ import { Armchair, ScrollText, CalendarDays, ChevronDown, ChevronLeft, ChevronRi
 import type { SchoolStudent } from '@/lib/school-identity';
 import { ENTRANCES, type EntranceId } from '@/lib/campus/plaza-map';
 import { defaultLook, type AvatarLook, type PlazaPose } from '@/lib/campus/plaza-avatar';
+import type { CharacterLook } from '@/lib/campus/character-look';
 import { CAMPUS_MENU } from '@/lib/campus/campus-menu';
 import { plazaEmotes, type PlazaEmote } from '@/lib/campus/plaza-emotes';
 import { showToast } from '@/components/shared/Toast';
@@ -17,7 +18,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import { SchoolBrand, useSchoolLanguage } from '@/components/school/SchoolUI';
 import { PlazaStage, StageCrowd } from './PlazaStage';
 import { randomCrowd, type CrowdMember } from '@/lib/campus/gate-crowd';
-import { usePeerCharacters, useStudentCharacter } from './AvatarSettingsCard';
+import { usePeerCharacters, useStudentAvatar, useStudentCharacter } from './AvatarSettingsCard';
 import { CampusMinimap } from './CampusMinimap';
 import { PLAZA_SCENE } from '@/lib/campus/scene-map';
 import world from './CampusWorld.module.css';
@@ -88,7 +89,10 @@ function MapTool({ label, disabled, onActivate, children }: { label: string; dis
 const ROOM_DOORS: Partial<Record<EntranceId, string>> = { cafe: '/student/campus/room/cafe', library: '/student/campus/room/library', classroom: '/student/campus/room/hall?from=plaza',
   living: '/student/campus/room/living?from=plaza', learning: '/student/campus/room/learning?from=plaza', gate: '/student' };
 
-export function Plaza({ student, hosted, home, fitting, wardrobe = false, greet = false, arrive }: { student: SchoolStudent; hosted: boolean; home: string; fitting: boolean; wardrobe?: boolean; greet?:boolean; arrive?: EntranceId }) {
+export function Plaza({ student, initialCharacter, initialLook, hosted, home, fitting, wardrobe = false, greet = false, arrive }: {
+  student: SchoolStudent; initialCharacter?: CharacterLook | null; initialLook?: AvatarLook;
+  hosted: boolean; home: string; fitting: boolean; wardrobe?: boolean; greet?: boolean; arrive?: EntranceId;
+}) {
   const router = useRouter();
   const [travel, setTravel] = useState<EntranceId | null>(null);
   const app = useRef<HTMLDivElement>(null);
@@ -220,13 +224,16 @@ export function Plaza({ student, hosted, home, fitting, wardrobe = false, greet 
   const memberCount = t(room.members.length + ' online', room.members.length + '명');
   const name = selfMember?.name ?? student.name;
   const displayFlag = selfMember?.displayFlag ?? student.displayFlag;
-  const look = (sheet === 'avatar' ? privateLook : undefined) ?? savedLook ?? baseline;
-  // A student who has made a character is drawn as it.
-  const { data: character } = useStudentCharacter(student.id);
+  const { data: character } = useStudentCharacter(student.id, initialCharacter);
+  const { data: recoveredLook } = useStudentAvatar(character === null && !initialLook && !savedLook ? student.id : undefined);
+  const equippedLook = (sheet === 'avatar' ? privateLook : undefined) ?? savedLook ?? initialLook ?? recoveredLook;
+  const look = equippedLook ?? baseline;
+  const characterPending = character === undefined || (character === null && !equippedLook);
   const peerIds = useMemo(() => room.members.filter(member => member.id !== student.id).map(member => member.id), [room.members, student.id]);
   const characters = usePeerCharacters(peerIds);
   const peers = useMemo(() => room.members.filter(member => member.id !== student.id)
-    .map(member => ({ ...member, character: characters?.[member.id], speech: room.bubbles[member.id]?.text ?? '', speechId: room.bubbles[member.id]?.id })), [room.members, room.bubbles, student.id, characters]);
+    .map(member => ({ ...member, character: characters[member.id], characterPending: characters[member.id] === undefined,
+      speech: room.bubbles[member.id]?.text ?? '', speechId: room.bubbles[member.id]?.id })), [room.members, room.bubbles, student.id, characters]);
   // Passers-by keep the plaza lively: new looks and new spots on every visit. Chosen after loading, as they are random.
   const [crowd, setCrowd] = useState<CrowdMember[]>([]);
   useEffect(() => { setCrowd(randomCrowd(PLAZA_SCENE, 6, 1)); }, []);
@@ -347,7 +354,7 @@ export function Plaza({ student, hosted, home, fitting, wardrobe = false, greet 
   return <UiCopy><div ref={app} className={'school-v2 ' + styles.app} data-campus-plaza="" data-names={showNames ? 'shown' : 'hidden'} data-hud={hudFolded ? 'folded' : 'open'} data-menu={menuClipped ? 'clipped' : undefined}
     data-tuck-left={tucked.left || undefined} data-tuck-right={tucked.right || undefined} data-window-size={windows.size} data-autofade={windows.autoFade || undefined} data-glass={windows.alpha < 100 || undefined} style={{ '--hud-alpha': windows.alpha / 100 } as CSSProperties}>
     <section className={styles.mapCard} aria-label="광장 지도">
-      <PlazaStage controller={controller} look={look} character={character} name={name} displayFlag={displayFlag} fitting={fitting} peers={peers} onPose={onPose}
+      <PlazaStage controller={controller} look={look} character={character} characterPending={characterPending} name={name} displayFlag={displayFlag} fitting={fitting} peers={peers} onPose={onPose}
         speech={room.bubbles[student.id]?.text || greeting} speechId={room.bubbles[student.id]?.id} onEntrance={onEntrance} onBlocked={onBlocked} lockedDoors={lockedDoors}>
         <StageCrowd scene={PLAZA_SCENE} cast={crowd} />
       </PlazaStage>
@@ -378,7 +385,7 @@ export function Plaza({ student, hosted, home, fitting, wardrobe = false, greet 
       <nav ref={menuBar} className={styles.menuBar} aria-label={t('School menu', '학교 메뉴')}>{menu.map(([href, label]) => <Link key={href} prefetch={false} {...menuLayer.link(href)}>{label}</Link>)}</nav>
       <div className={styles.headerTools}>
         <button className={styles.avatarButton} onClick={() => openSheet('avatar')} aria-label={t('My avatar', '내 아바타')}>
-          <span className={styles.avatarThumb}>{character ? <CharacterPortrait look={character} view="face" /> : <AvatarPortrait look={look} />}</span>
+          <span className={styles.avatarThumb}>{characterPending ? null : character ? <CharacterPortrait look={character} view="face" /> : <AvatarPortrait look={look} />}</span>
           <span className={styles.who}><strong><span translate="no">{name}</span><ProfileFlag flag={displayFlag} /></strong><small data-student-tier={fullStudent ? 'full' : 'prospective'}>{tier}</small></span></button>
         {!narrow && <button type="button" className={styles.iconButton + ' ' + styles.questButton} onClick={() => openSheet('quests')} data-open-quests="" data-complete={questCount === quests.length || undefined}
           aria-label={t('Today’s quests', '오늘의 퀘스트') + ' ' + questCount + '/' + quests.length} title={t('Today’s quests', '오늘의 퀘스트')}><ScrollText size={18} aria-hidden /><b>{questCount}/{quests.length}</b></button>}

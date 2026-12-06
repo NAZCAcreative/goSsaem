@@ -3,6 +3,7 @@ import { AVATAR_SHOP_OPEN } from '@/lib/school-flags';
 import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import Link from 'next/link';
+import { useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, Flag, Shirt } from 'lucide-react';
 import { readAvatarLook } from '@/lib/campus/plaza-avatar';
@@ -25,12 +26,14 @@ export function useStudentAvatar(id?: string) {
 }
 
 /** The student's own code-built character, once they have made one. */
-export function useStudentCharacter(id?: string) {
+export function useStudentCharacter(id?: string, initialCharacter?: CharacterLook | null) {
   return useQuery({
     queryKey: ['campus-character', id], enabled: Boolean(id), staleTime: 0,
+    initialData: initialCharacter,
     queryFn: async ({ signal }) => {
       const response = await fetch('/api/campus/avatar?view=character', { cache: 'no-store', signal });
-      return response.ok ? readCharacterLook(await response.json()) : null;
+      if (!response.ok) throw new Error('아바타를 불러오지 못했습니다.');
+      return readCharacterLook(await response.json());
     },
   });
 }
@@ -38,23 +41,29 @@ export function useStudentCharacter(id?: string) {
 /** The characters of other students on the same map, by student id. Looked up again now and then, so a new outfit shows up. */
 export function usePeerCharacters(ids: string[]) {
   const list = [...ids].sort().join(',');
-  return useQuery({
-    queryKey: ['campus-characters', list], enabled: list.length > 0, staleTime: 10_000, refetchInterval: 20_000,
+  const lastBatch = useRef<Record<string, CharacterLook | null>>({});
+  const { data } = useQuery({
+    queryKey: ['campus-characters', list], enabled: list.length > 0, staleTime: 10_000, gcTime: 0, refetchInterval: 20_000,
     queryFn: async ({ signal }) => {
       const response = await fetch('/api/campus/avatar?view=characters&ids=' + list, { cache: 'no-store', signal });
-      const looks: Record<string, CharacterLook> = {};
-      if (!response.ok) return looks;
-      for (const [id, value] of Object.entries(await response.json() as Record<string, unknown>)) { const look = readCharacterLook(value); if (look) looks[id] = look; }
+      if (!response.ok) throw new Error('아바타를 불러오지 못했습니다.');
+      const values = await response.json() as Record<string, unknown>;
+      const looks: Record<string, CharacterLook | null> = {};
+      for (const id of ids) looks[id] = readCharacterLook(values[id]);
       return looks;
     },
-  }).data;
+  });
+  // A student joining changes the batch key. Keep the known classmates on screen
+  // even if that new batch is still loading or needs to be retried.
+  useEffect(() => { if (data) lastBatch.current = data; }, [data]);
+  return data ?? lastBatch.current;
 }
 
 export function AvatarSettingsCard({ student }: { student: Profile }) {
   const { data: look } = useStudentAvatar(student.id), { data: character } = useStudentCharacter(student.id);
   return <UiCopy><section className={styles.card} aria-labelledby="account-avatar-title">
     <div className={styles.preview} aria-hidden="true">
-      {character ? <CharacterPortrait look={character} view="full" /> : look ? <AvatarSprite look={look} resolution={160} /> : <Shirt size={35} />}
+      {character ? <CharacterPortrait look={character} view="full" /> : character === null && look ? <AvatarSprite look={look} resolution={160} /> : <Shirt size={35} />}
     </div>
     <div className={styles.info}>
       <h2 id="account-avatar-title">내 아바타</h2>

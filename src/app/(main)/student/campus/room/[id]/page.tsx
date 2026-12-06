@@ -8,7 +8,7 @@ import { isRoomId, STUDENT_ONLY_ROOMS } from '@/lib/campus/room-maps';
 import { attendedPaidLesson } from '@/lib/server/student-tier';
 import { campusPlazaBackend } from '@/lib/school-flags';
 import { readSchoolIdentity } from '@/lib/school-identity';
-import { currentStudentLook } from '@/lib/server/student-avatar';
+import { currentStudentLook, studentCharacterLook } from '@/lib/server/student-avatar';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata() {
@@ -25,8 +25,11 @@ export default async function CampusRoomPage({ params, searchParams }: { params:
   // A failed check counts as not yet a full student: the classroom stays shut.
   const full = await attendedPaidLesson(identity.student.id).catch(() => false);
   if (STUDENT_ONLY_ROOMS.includes(id) && !full) redirect('/student/campus/plaza');
-  const look = await currentStudentLook(identity.student.id).catch(() => defaultLook());
+  const [look, initialCharacter] = await Promise.all([
+    currentStudentLook(identity.student.id).catch(() => defaultLook()),
+    studentCharacterLook(identity.student.id).catch(() => undefined),
+  ]);
   return <SchoolIdentityBoundary owner={identity.student.id}>
-    <RoomScene key={id} room={id} from={typeof from === 'string' ? from : undefined} student={identity.student} look={look} full={full} />
+    <RoomScene key={id} room={id} from={typeof from === 'string' ? from : undefined} student={identity.student} look={look} initialCharacter={initialCharacter} full={full} />
   </SchoolIdentityBoundary>;
 }

@@ -4,6 +4,7 @@ import { SchoolIdentityBoundary } from '@/components/school/SchoolIdentityBounda
 import { Plaza } from '@/components/campus/Plaza';
 import { campusPlazaBackend } from '@/lib/school-flags';
 import { readSchoolIdentity } from '@/lib/school-identity';
+import { currentStudentLook, studentCharacterLook } from '@/lib/server/student-avatar';
 import { WorkspaceAuthIssue } from '@/components/school/WorkspaceDashboard';
 
 export const dynamic = 'force-dynamic';
@@ -24,7 +25,11 @@ export default async function PlazaPage({ searchParams }: {
     redirect('/login?' + new URLSearchParams({role:'student', next}));
   }
   const home = from === 'home' ? '/student/home' : '/student';
+  const initialCharacter = await studentCharacterLook(identity.student.id).catch(() => undefined);
+  const initialLook = initialCharacter === null
+    ? await currentStudentLook(identity.student.id).catch(() => undefined)
+    : undefined;
   return <SchoolIdentityBoundary owner={identity.student.id}>
-    <Plaza key={identity.student.id} student={identity.student} hosted={backend === 'supabase'} home={home} arrive={from === 'hall' ? 'classroom' : from === 'cafe' || from === 'library' || from === 'living' || from === 'learning' ? from : undefined} fitting={fitting === '1'} wardrobe={wardrobe === '1'} greet={greeting==='1'} />
+    <Plaza key={identity.student.id} student={identity.student} initialCharacter={initialCharacter} initialLook={initialLook} hosted={backend === 'supabase'} home={home} arrive={from === 'hall' ? 'classroom' : from === 'cafe' || from === 'library' || from === 'living' || from === 'learning' ? from : undefined} fitting={fitting === '1'} wardrobe={wardrobe === '1'} greet={greeting==='1'} />
   </SchoolIdentityBoundary>;
 }

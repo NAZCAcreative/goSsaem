@@ -7,6 +7,7 @@ import { GateScene } from '@/components/campus/GateScene';
 import { readSeason, seasonAt } from '@/lib/campus/season';
 import { safeAuthNext } from '@/lib/auth-redirect';
 import { createClient } from '@/lib/supabase/server';
+import { studentCharacterLook } from '@/lib/server/student-avatar';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,9 +35,14 @@ export default async function StudentEntryPage({ searchParams }: { searchParams:
   // The campus follows the Korean seasons; ?season= previews another one.
   const query = await searchParams;
   // An admin may pin one season for the gate (Admin › Operations); otherwise it follows the calendar.
-  const season = readSeason(query.season) ?? readSeason(await pinnedGateSeason()) ?? seasonAt();
+  const [gateSeason, initialCharacter] = await Promise.all([
+    readSeason(query.season) ?? pinnedGateSeason().then(readSeason),
+    student ? studentCharacterLook(student.id).catch(() => undefined) : undefined,
+  ]);
+  const season = gateSeason ?? seasonAt();
   // ?auth=login|signup opens the login layer on top of the map (old sign-up links land here).
   const auth = query.auth === 'login' || query.auth === 'signup' ? query.auth : null;
   const home = campusPlazaBackend() ? '/student/campus/plaza' : '/student/dashboard';
-  return <GateScene season={season} auth={student ? null : auth} student={student} next={typeof query.next === 'string' && query.next ? safeAuthNext(query.next) : home} />;
+  return <GateScene key={student?.id ?? 'guest'} season={season} auth={student ? null : auth} student={student} initialCharacter={initialCharacter}
+    next={typeof query.next === 'string' && query.next ? safeAuthNext(query.next) : home} />;
 }

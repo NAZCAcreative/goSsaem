@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { BookHeart, CalendarClock, ChevronDown, DoorOpen, Footprints, Heart, HeartHandshake, Lock, MapPin, NotebookPen, Send, Sparkles, Trash2, UsersRound } from 'lucide-react';
 import { SchoolBrand, useSchoolLanguage } from '@/components/school/SchoolUI';
 import { ProfileFlag } from '@/components/shared/ProfileFlag';
+import type { CharacterLook } from '@/lib/campus/character-look';
 import { canEnterLesson, lessonPhase } from '@/lib/campus/classroom';
 import { classroomNoteColors } from '@/lib/campus/note-colors';
 import { eraseRoomNote, partnerChart, partnersOf, ROOM_NOTE_LENGTH, writeRoomNote, type LessonRoom, type RoomMember, type RoomNoteKind } from '@/lib/campus/lesson-room';
@@ -52,18 +53,20 @@ function Interests({ keys, shared }: { keys: string[]; shared?: string[] }) {
   })}</ul>;
 }
 
+type ClassRoomProps = { sessionId: string; student: SchoolStudent; look: AvatarLook; initialCharacter?: CharacterLook | null };
+
 /**
  * The classroom of one lesson. Only the students who booked it stand here: they see each other walk, talk,
  * leave a guestbook line, say what they want to learn and find out who their partner is.
  */
-export function ClassRoomScene({ sessionId, student, look, initial }: { sessionId: string; student: SchoolStudent; look: AvatarLook; initial: LessonRoom }) {
+export function ClassRoomScene({ sessionId, student, look, initialCharacter, initial }: ClassRoomProps & { initial: LessonRoom }) {
   const { data: room = initial, refetch } = useLessonRoom(sessionId, initial);
   if (!room) return <ClosedClassRoom />;
-  return <ActiveClassRoom room={room} reload={refetch} student={student} look={look} sessionId={sessionId} />;
+  return <ActiveClassRoom room={room} reload={refetch} student={student} look={look} initialCharacter={initialCharacter} sessionId={sessionId} />;
 }
 
-function ActiveClassRoom({ sessionId, student, look, room, reload }: {
-  sessionId: string; student: SchoolStudent; look: AvatarLook; room: LessonRoom; reload: () => Promise<unknown>;
+function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, reload }: ClassRoomProps & {
+  room: LessonRoom; reload: () => Promise<unknown>;
 }) {
   const { t } = useSchoolLanguage();
   const router = useRouter();
@@ -74,8 +77,9 @@ function ActiveClassRoom({ sessionId, student, look, room, reload }: {
     const base = roomScene('classroom');
     return { ...base, followHeight: .92, entrances: { ...base.entrances, exit: { ...base.entrances.exit, ko: '광장으로', en: 'To the plaza' } } };
   }, []);
-  const { data: character } = useStudentCharacter(student.id);
+  const { data: character } = useStudentCharacter(student.id, initialCharacter);
   const live = useGateRoom(scene, { name: student.name, look: character, flag: student.displayFlag, key: student.id }, 'campus-class-' + sessionId);
+  const playerCharacter = character ?? live.self?.look;
   const sound = usePlazaChatSound(), playSound = sound.play, heard = useRef('');
   useEffect(() => {
     const last = live.lines[live.lines.length - 1];
@@ -176,7 +180,7 @@ function ActiveClassRoom({ sessionId, student, look, room, reload }: {
 
   return <UiCopy><main className={'school-v2 ' + plaza.app} data-campus-plaza="" data-campus-class={sessionId}>
     <section className={plaza.mapCard} aria-label={title + ' · ' + session.title}>
-      <PlazaStage<RoomDoorId> controller={controller} map={scene} look={look} character={live.self?.look ?? character} name={student.name} displayFlag={student.displayFlag} fitting={false}
+      <PlazaStage<RoomDoorId> controller={controller} map={scene} look={look} character={playerCharacter} characterPending={!playerCharacter} name={student.name} displayFlag={student.displayFlag} fitting={false}
         speech={live.bubble?.text ?? ''} speechId={live.bubble?.id} peers={peers} onPose={live.publishPose} onEntrance={onEntrance} onBlocked={onBlocked}
         label={t('Classroom. Click the ground to walk. Walk to the door to go back to the plaza.', '교실. 바닥을 눌러 이동하세요. 문으로 가면 광장으로 돌아가요.')}>
         <ClassroomWallNotes notes={room.notes} colors={noteColors} onOpen={note => {

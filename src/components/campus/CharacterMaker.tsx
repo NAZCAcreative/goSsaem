@@ -81,7 +81,9 @@ export function CharacterMaker({ student, onClose, onBusy }: { student: SchoolSt
     lock.current = true; setState('saving'); onBusy?.(true);
     try {
       if (!await saveCharacter(student.id, look)) throw new Error('refused');
-      await queries.invalidateQueries({ queryKey: ['campus-character', student.id] });
+      const queryKey = ['campus-character', student.id];
+      await queries.cancelQueries({ queryKey, exact: true });
+      queries.setQueryData(queryKey, look);
       if (onClose) onClose(); else router.push('/account');
     } catch { setState('failed'); } finally { lock.current = false; onBusy?.(false); }
   }

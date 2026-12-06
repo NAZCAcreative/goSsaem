@@ -46,10 +46,15 @@ export async function gateId(key: string) {
  */
 /** `topic` names a room of its own (a lesson's classroom): one channel, no servers to pick from. */
 export function useGateRoom(scene: Pick<SceneMap, 'walkable' | 'world' | 'spawn'>, member?: GateMember, topic?: string) {
-  const [guest, setSelf] = useState<GateGuest | null>(null);
+  const memberKey = member?.key;
+  const [identity, setSelf] = useState<(GateGuest & { memberKey?: string }) | null>(null);
+  const guest = identity?.memberKey === memberKey ? identity : null;
   const memberName = member?.name, memberLook = member?.look, memberFlag = member?.flag;
-  const self = useMemo<GateGuest | null>(() => guest && memberName !== undefined
-    ? { ...guest, name: cleanGateName(memberName) || guest.name, look: memberLook ?? guest.look, flag: readFlag(memberFlag) } : guest, [guest, memberName, memberLook, memberFlag]);
+  const self = useMemo<GateGuest | null>(() => {
+    if (!guest || memberName === undefined) return guest;
+    if (memberLook === undefined) return null;
+    return { ...guest, name: cleanGateName(memberName) || guest.name, look: memberLook ?? guest.look, flag: readFlag(memberFlag) };
+  }, [guest, memberName, memberLook, memberFlag]);
   const [remotes, setRemotes] = useState<Record<string, Remote>>({});
   const [lines, setLines] = useState<GateLine[]>([]);
   const [online, setOnline] = useState(false);
@@ -69,12 +74,11 @@ export function useGateRoom(scene: Pick<SceneMap, 'walkable' | 'world' | 'spawn'
   const known = useRef(remotes);
   useEffect(() => { known.current = remotes; }, [remotes]);
 
-  const memberKey = member?.key;
   useEffect(() => {
     let live = true;
     const fresh = loadGuest();
-    if (!memberKey || !crypto.subtle) { setSelf(fresh); return; }
-    gateId(memberKey).then(id => { if (live) setSelf({ ...fresh, id }); }).catch(() => { if (live) setSelf(fresh); });
+    if (!memberKey || !crypto.subtle) { setSelf({ ...fresh, memberKey }); return; }
+    gateId(memberKey).then(id => { if (live) setSelf({ ...fresh, id, memberKey }); }).catch(() => { if (live) setSelf({ ...fresh, memberKey }); });
     return () => { live = false; };
   }, [memberKey]);
   useEffect(() => {
@@ -86,7 +90,7 @@ export function useGateRoom(scene: Pick<SceneMap, 'walkable' | 'world' | 'spawn'
     if (self && channel.current?.state === 'joined') void channel.current.track(card(self));
   }, [self]);
 
-  const id = guest?.id;
+  const id = self?.id;
   useEffect(() => {
     if (!id || !process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return;
     const supabase = createClient();
