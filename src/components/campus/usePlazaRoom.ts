@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AvatarLook, PlazaPose } from '@/lib/campus/plaza-avatar';
+import type { PlazaArrivalEntrance } from '@/lib/campus/plaza-map';
 import { BUBBLE_DURATION, CHAT_HISTORY, PLAZA_CAPACITY, type PlazaAction, type PlazaEvent, type PlazaMember, type PlazaMessage, type PlazaServer } from '@/lib/campus/plaza-protocol';
 import { requestHostedPlaza, subscribeHostedPlaza } from './hosted-plaza';
 
@@ -12,7 +13,7 @@ function samePose(a: PlazaPose | null, b: PlazaPose) {
   return a && a.x === b.x && a.y === b.y && a.motion === b.motion && a.facing === b.facing;
 }
 
-export function usePlazaRoom(id: string, placeAt: (position: PlazaPose) => void, onMessage: (incoming: boolean) => void, hosted: boolean) {
+export function usePlazaRoom(id: string, placeAt: (position: PlazaPose) => void, onMessage: (incoming: boolean) => void, hosted: boolean, arrive?: PlazaArrivalEntrance) {
   const [status, setStatus] = useState<ConnectionState>('connecting');
   const [members, setMembers] = useState<PlazaMember[]>([]);
   const [messages, setMessages] = useState<PlazaMessage[]>([]);
@@ -22,6 +23,7 @@ export function usePlazaRoom(id: string, placeAt: (position: PlazaPose) => void,
   const [server, setServer] = useState<{ id: number; list: PlazaServer[]; capacity: number } | null>(null);
   const [refused, setRefused] = useState(0);
   const active = useRef<Session | null>(null);
+  const arrivalEntrance = useRef(arrive);
   const pendingPose = useRef<PlazaPose | null>(null);
   const retryConnection = useRef<() => void>();
   const pendingChat = useRef<{ text: string; nonce: string }>();
@@ -71,10 +73,12 @@ export function usePlazaRoom(id: string, placeAt: (position: PlazaPose) => void,
       disconnect();
       if (!alive) return;
       if (hosted) {
-        source = subscribeHostedPlaza(id, client, onEvent, retry, wanted ?? undefined);
+        source = subscribeHostedPlaza(id, client, onEvent, retry, wanted ?? undefined, arrivalEntrance.current);
         return;
       }
-      const stream = new EventSource(endpoint + '?client=' + client);
+      const params = new URLSearchParams({ client });
+      if (arrivalEntrance.current) params.set('entrance', arrivalEntrance.current);
+      const stream = new EventSource(endpoint + '?' + params);
       source = stream;
       stream.onerror = () => { if (source === stream) retry(); };
       stream.onmessage = ({ data }) => {
@@ -94,8 +98,12 @@ export function usePlazaRoom(id: string, placeAt: (position: PlazaPose) => void,
           if (event.channel && event.channels) setServer({ id: event.channel, list: event.channels, capacity: event.capacity ?? PLAZA_CAPACITY });
           const self = event.members.find(member => member.id === id);
           if (!joined && self) {
-            placeAt(self);
-            pendingPose.current = self;
+            // Door arrivals can already walk while the connection opens. Publish their latest pose.
+            if (!arrivalEntrance.current) {
+              placeAt(self);
+              pendingPose.current = self;
+            }
+            arrivalEntrance.current = undefined;
             joined = true;
           }
           lastPose = null;

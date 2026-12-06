@@ -67,7 +67,9 @@ async function main() {
         return {left,right,top,bottom,count};
       }
       const changes=[], models=[];
-      for (const name of avatarChoices.model) {
+      // Pixel Ken v3 uses its own atlas and canvas renderer.
+      const models3d = avatarChoices.model.filter(name => name !== 'ken-picnic-v3');
+      for (const name of models3d) {
         const look=modelLook(name), base={...look,hat:'none',accessory:'none'};
         const front=pixels(look), standing=silhouette(front), seated=silhouette(pixels(look,0,'sit'));
         const poster=new Image();poster.src='/'+name+'-3d.webp';await poster.decode();
@@ -86,7 +88,7 @@ async function main() {
         models.push({name,standing,seated,posterOverlap:intersection/union,rotations,actions,fullTurn:difference(front,pixels(look,360))});
         for (const motion of ['idle','sit']) {
           const start=pixels(base,0,motion);
-          for (const [part,options] of Object.entries(avatarChoices)) for (const value of options) {
+          for (const [part,options] of Object.entries({ ...avatarChoices, model: models3d })) for (const value of options) {
             if (value===base[part]) continue;
             changes.push({name,motion,part,value,delta:difference(start,pixels({...base,[part]:value},0,motion))});
           }

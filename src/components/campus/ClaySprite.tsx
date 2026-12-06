@@ -1,6 +1,6 @@
 'use client';
 import { forwardRef, useImperativeHandle, useLayoutEffect, useRef } from 'react';
-import { headingAt, isMovingMotion, type AvatarLook, type Facing, type Motion } from '@/lib/campus/plaza-avatar';
+import { headingAt, isMovingMotion, plazaFacings, type AvatarLook, type Facing, type Motion } from '@/lib/campus/plaza-avatar';
 import { CLAY_CAST, type ClayCharacter } from './clay-student-atlas';
 import type { SpriteHandle, SpriteProps } from './PlazaAvatar';
 import css from './PlazaAvatar.module.css';
@@ -14,6 +14,16 @@ export function clayCharacter(look: AvatarLook): ClayCharacter {
 export function clayFrame(who: ClayCharacter, facing: Facing, motion: Motion, elapsed: number, still = false): { frame: number; flip: boolean } {
   const beat = (ms: number, count: number) => Math.floor(Math.max(0, elapsed) / ms) % count;
   if (isMovingMotion(motion) && !still) return { frame: who.walk[facing].frame + beat(150, 4), flip: who.walk[facing].flip };
+  if (facing !== 'front' && (motion === 'wave' || motion === 'bow' || motion === 'dance' || motion === 'sit')) {
+    const stance = who.stand[facing];
+    if (!who.actions || (motion === 'bow' && !still && (elapsed < 120 || elapsed > 1320))) return stance;
+    const heading = plazaFacings.indexOf(facing);
+    const column = Math.min(heading, 8 - heading) - 1;
+    let first = who.actions[motion];
+    if (!still && motion === 'wave' && beat(180, 2)) first = who.actions.waveOut;
+    if (!still && motion === 'dance' && beat(270, 2)) first = who.actions.danceStep;
+    return { frame: first + column, flip: heading > 4 };
+  }
   if (motion === 'wave') return { frame: who.wave + (still ? 0 : beat(170, 4)), flip: false };
   if (motion === 'bow') return { frame: !still && elapsed < 160 ? who.front : who.bow, flip: false };
   if (motion === 'dance') {

@@ -212,6 +212,7 @@ export function PlazaStage<Id extends string = EntranceId>({ controller, look, c
   const stage = useRef<HTMLDivElement>(null), world = useRef<HTMLDivElement>(null);
   const movementHelpId = useId();
   const player = useRef<HTMLDivElement>(null), sprite = useRef<SpriteHandle>(null), destination = useRef<HTMLSpanElement>(null);
+  const playerFrame = useRef<Parameters<SpriteHandle['show']>>(['front', 'idle', 0]);
   const events = useRef({ onPose, onEntrance, onBlocked });
   // The map is shown first; the students are drawn after it and come in softly.
   const ground = useRef<HTMLImageElement>(null);
@@ -239,14 +240,16 @@ export function PlazaStage<Id extends string = EntranceId>({ controller, look, c
     return () => { cancelAnimationFrame(work.raf); work.raf = 0; };
   }, []);
   useLayoutEffect(() => { events.current = { onPose, onEntrance, onBlocked }; }, [onPose, onEntrance, onBlocked]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const scene = mountPlaza<Id>({ stage: stage.current!, world: world.current!, player: player.current!, destination: destination.current! },
-      (facing, motion, time) => { sprite.current?.show(facing, motion, time); queueSpeech(); },
+      (...frame) => { playerFrame.current = frame; sprite.current?.show(...frame); queueSpeech(); },
       id => events.current.onEntrance(id), () => events.current.onBlocked(), pose => events.current.onPose(pose), queueSpeech,
       ()=>pixelKen.current, map, ()=>turns.current);
     controller.current = scene;
     return () => { controller.current = null; scene.destroy(); };
   }, [controller, queueSpeech, map]);
+  // The player can turn or sit before their avatar finishes loading.
+  useLayoutEffect(() => { sprite.current?.show(...playerFrame.current); }, [characterPending, character, look.model]);
 
   return <UiCopy><div ref={stage} className={styles.stage} data-plaza-stage="" tabIndex={0} role="region" style={{ backgroundImage: 'linear-gradient(#1d3327d9, #1d3327d9), url(' + map.image + ')' }}
     aria-label={label ?? 'Campus Plaza · 바닥을 눌러 이동 · Click to walk, drag to look around, or use arrow keys'}

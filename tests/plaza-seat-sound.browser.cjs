@@ -43,11 +43,14 @@ async function assertMotion(node, motion) {
 
 async function toggleSeat(page, other, account, on, touch = false) {
   const before = await position(page);
+  const facing = await own(page).getAttribute('data-facing');
   assert.equal(await sit(page).getAttribute('aria-pressed'), String(!on));
   if (touch) await sit(page).tap();
   else await sit(page).click();
   await assertMotion(own(page), on ? 'sit' : 'idle');
   await assertMotion(peer(other, account), on ? 'sit' : 'idle');
+  assert.equal(await own(page).getAttribute('data-facing'), facing);
+  assert.equal(await peer(other, account).getAttribute('data-facing'), facing);
   assert.equal(await sit(page).getAttribute('aria-pressed'), String(on));
   assert.ok(distance(before, await position(page)) < .05, 'The posture button must preserve the world anchor');
 }

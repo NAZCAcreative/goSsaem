@@ -98,11 +98,10 @@ async function run() {
       const point = await onFriend.evaluate(el => ({x:Number(el.dataset.x),y:Number(el.dataset.y)}));
       return Math.hypot(point.x-target.x,point.y-target.y)<3;
     }, 'second worker observes movement');
-    const friendPoint = await position(b);
-    const towardFriend = friendPoint.x < target.x ? 'left' : 'right';
+    const heading = await a.locator('[data-plaza-player]').getAttribute('data-facing');
     await a.locator('[data-motion-action=wave]').click();
     await until(async () => await onFriend.getAttribute('data-motion') === 'wave' &&
-      await onFriend.getAttribute('data-facing') === towardFriend, 'turn and wave toward friend');
+      await onFriend.getAttribute('data-facing') === heading, 'wave in the last movement direction');
     const greeting = 'See you at the fountain!';
     await send(a,greeting);
     const messageId = await newMessage(b, greeting, []);
@@ -137,7 +136,7 @@ async function run() {
     await until(async()=>Math.abs(Number(await peer(a,friend).getAttribute('data-x'))-758)<2,'greeting partner visible');
     await a.locator('[data-motion-action=wave]').click();
     await until(async()=>await dressed.getAttribute('data-motion')==='wave' &&
-      await dressed.getAttribute('data-direction')==='front-right','shared pixel wave facing the other worker');
+      await dressed.getAttribute('data-direction')==='back-left','shared pixel wave keeps its diagonal heading');
 
     await a.getByRole('button',{name:'내 국기',exact:true}).click();
     const flag = a.getByRole('dialog',{name:'내 국기 설정'});
@@ -173,7 +172,7 @@ async function run() {
     assert.deepEqual(report.browserErrors,[]);
     const evidence = { environment:'Loopback production Next build with two workers, two Chromium processes, isolated PostgreSQL fixture',
       mode:'production', workers:workers.map(w=>w.pid), origins, publicAssetSha256:manifest, ...report,
-      peerMoved:true, greeted:true, pixelHeadings:['back-left','front-right'], reconnect:true, messageId, owned, outfit:'bookbag', flag:'BR',
+      peerMoved:true, greeted:true, pixelHeadings:['back-left'], reconnect:true, messageId, owned, outfit:'bookbag', flag:'BR',
       profile:'Spring Walker', peerPositionAfterReconnect:reconnectedPoint, departed:true };
     const output = path.resolve('docs/campus-evidence/ken-pixel/hosted-plaza.json');
     fs.writeFileSync(output, JSON.stringify(evidence,null,2) + '\n');

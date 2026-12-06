@@ -1,10 +1,10 @@
 'use client';
 
-import Link from 'next/link';
+import Link, { useLinkStatus } from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { BellRing, CalendarClock, DoorOpen, GraduationCap, RefreshCw, School, Star } from 'lucide-react';
+import { BellRing, CalendarClock, Clock3, GraduationCap, RefreshCw, School, Star, Video } from 'lucide-react';
 import { useSchoolLanguage } from '@/components/school/SchoolUI';
-import { canEnterLesson, canVisitClassroom, lessonPhase, lessonRoomHref, minutesUntil, ENTRY_LEAD_MINUTES, type LessonPhase } from '@/lib/campus/classroom';
+import { canEnterLesson, canVisitClassroom, lessonPhase, lessonRoomHref, minutesUntil, type LessonPhase } from '@/lib/campus/classroom';
 import { listMyCampusLessons, type CampusLesson } from '@/lib/queries/campusLessons';
 import { getLessonCatalog, lessonBookingHref, lessonPrice, matchingSession, readCatalogFilters, type CatalogLesson } from '@/lib/queries/lessonCatalog';
 import { listFeaturedTeachers, type TeacherCard } from '@/lib/queries/teachers';
@@ -64,6 +64,14 @@ function useLoaded<T>(enabled: boolean, load: () => Promise<T>) {
 const loadOpenLessons = () => getLessonCatalog(readCatalogFilters(new URLSearchParams({ type: 'all', scheduled: 'true' })));
 const loadTeachers = () => listFeaturedTeachers(8);
 
+function ClassroomLinkLabel() {
+  const { t } = useSchoolLanguage();
+  const { pending } = useLinkStatus();
+  return <><School size={16} aria-hidden /><span aria-live="polite">
+    {pending ? t('Entering…', '입장 중…') : t('Visit classroom', '교실 가기')}
+  </span></>;
+}
+
 export function CampusLessonPanel({ tab, onTab, mine, onEnter }: {
   tab: LessonTab; onTab: (tab: LessonTab) => void;
   mine: ReturnType<typeof useCampusLessons>; onEnter: (lesson: TimedLesson) => void;
@@ -98,23 +106,23 @@ export function CampusLessonPanel({ tab, onTab, mine, onEnter }: {
         : mine.lessons.map(lesson => {
             const confirmed = lesson.status === 'confirmed';
             const enterable = confirmed && canEnterLesson(lesson.phase);
-            return <article key={lesson.enrollmentId} className={styles.card} data-phase={lesson.phase} data-my-lesson={lesson.enrollmentId}>
+            return <article key={lesson.enrollmentId} className={styles.lessonCard} data-phase={lesson.phase} data-my-lesson={lesson.enrollmentId}>
               {enterable && <span className={styles.live}><BellRing size={13} aria-hidden />
                 {lesson.phase === 'live' ? t('In class now', '지금 수업 중')
                   : t('Starts in ' + minutesUntil(lesson.scheduledAt, mine.now) + ' min', minutesUntil(lesson.scheduledAt, mine.now) + '분 후 시작')}</span>}
               <h4 translate="no">{lesson.title}</h4>
-              <p>{formatLessonTime(lesson.scheduledAt, zone)} · {t(lesson.durationMinutes + ' min', lesson.durationMinutes + '분')}</p>
-              <div className={styles.cardFoot}>
-                <span translate="no">{lesson.teacherName}</span>
-                {!confirmed && <small>{t('Awaiting payment', '결제 대기')}</small>}
+              <div className={styles.lessonDetails}>
+                <span className={styles.lessonDate}><CalendarClock size={15} aria-hidden /><time dateTime={lesson.scheduledAt}>{formatLessonTime(lesson.scheduledAt, zone)}</time></span>
+                {lesson.teacherName && <span><GraduationCap size={15} aria-hidden /><span translate="no">{lesson.teacherName}</span></span>}
+                <span><Clock3 size={14} aria-hidden />{t(lesson.durationMinutes + ' min', lesson.durationMinutes + '분')}</span>
               </div>
-              <Link className={styles.roomLink} href={lessonRoomHref(lesson.sessionId)} prefetch={false} data-class-room="">
-                <School size={15} aria-hidden />{t('Visit classroom', '우리 반 교실 가기')}</Link>
-              {confirmed && <>
-                <button type="button" className={styles.ghost} disabled={!enterable} data-enter-lesson="" onClick={() => onEnter(lesson)}>
-                  <DoorOpen size={15} aria-hidden />{t('Join lesson', '수업 참여')}</button>
-                {!enterable && <small>{t('Lesson entry opens ' + ENTRY_LEAD_MINUTES + ' minutes before class.', '수업 참여는 시작 ' + ENTRY_LEAD_MINUTES + '분 전부터 가능해요.')}</small>}
-              </>}
+              {!confirmed && <small>{t('Awaiting payment', '결제 대기')}</small>}
+              <div className={styles.lessonActions}>
+                <Link className={styles.roomLink} href={lessonRoomHref(lesson.sessionId)} prefetch={false} data-class-room="">
+                  <ClassroomLinkLabel /></Link>
+                {confirmed && <button type="button" aria-haspopup="dialog" data-enter-lesson="" onClick={() => onEnter(lesson)}>
+                  <Video size={16} aria-hidden />{t('Join lesson', '수업 참여')}</button>}
+              </div>
             </article>;
           }))}
 

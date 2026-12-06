@@ -1,5 +1,6 @@
 import { campusPlazaBackend } from '@/lib/school-flags';
 import { readSchoolIdentity } from '@/lib/school-identity';
+import { isPlazaArrivalEntrance } from '@/lib/campus/plaza-map';
 import { isPlazaToken, type PlazaEvent } from '@/lib/campus/plaza-protocol';
 import { createClient } from '@/lib/supabase/server';
 import { accountAvatar, persistStudentLook } from '@/lib/server/student-avatar';
@@ -20,7 +21,10 @@ export async function GET(request: Request) {
   if (student instanceof Response) return student;
   if (campusPlazaBackend() === 'supabase') return new Response(null, { status: 405, headers: { ...headers, Allow: 'POST' } });
   const studentId = student.id;
-  const client = new URL(request.url).searchParams.get('client');
+  const { searchParams } = new URL(request.url);
+  const client = searchParams.get('client');
+  const from = searchParams.get('entrance');
+  const entrance = isPlazaArrivalEntrance(from) ? from : undefined;
   if (!isPlazaToken(client)) return new Response(null, { status: 400, headers });
   const { plazaRoom } = await import('@/lib/campus/plaza-server');
   const room = await plazaRoom();
@@ -49,7 +53,7 @@ export async function GET(request: Request) {
       send('retry: 1500\n\n');
       try {
         const equipped = await accountAvatar(student.id);
-        session = await room.join(student, client, (event: PlazaEvent) => send('data: ' + JSON.stringify(event) + '\n\n'), finish, equipped);
+        session = await room.join(student, client, (event: PlazaEvent) => send('data: ' + JSON.stringify(event) + '\n\n'), finish, equipped, entrance);
         if (!session) return;
         if (finished) { room.leave(student.id, client, session); return; }
         pulse = setInterval(() => {

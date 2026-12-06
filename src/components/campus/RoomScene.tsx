@@ -147,7 +147,7 @@ export function RoomScene({ room, student, look, initialCharacter, full = false,
       <button type="button" className={world.back} onClick={() => controller.current?.walkTo(exit)} data-room-exit=""><DoorOpen size={17} aria-hidden />{t(exit.en, exit.ko)}</button>
     </header>
     {calling && <LessonCallout lesson={calling} onEnter={() => { controller.current?.suspend(); setEntry(calling); }} onDismiss={() => setDismissed(calling.enrollmentId)} />}
-    {entry && <SheetDialog title="교실 입장" onClose={() => setEntry(null)}><ClassroomEntry lesson={entry} /></SheetDialog>}
+    {entry && <SheetDialog centered title={t('Join lesson', '수업 참여')} onClose={() => setEntry(null)}><ClassroomEntry lesson={entry} onClose={() => setEntry(null)} /></SheetDialog>}
     {choosingClassroom && <SheetDialog title={t('Choose a classroom', '들어갈 수업 교실')} onClose={() => setChoosingClassroom(false)}>
       <div className={hud.list}>{mine.lessons.length ? mine.lessons.map(lesson =>
         <Link key={lesson.sessionId} href={lessonRoomHref(lesson.sessionId)} prefetch={false} className={hud.card}>

@@ -160,7 +160,7 @@ function drawLive(actor: Live, now: number) {
   actor.character.rotation.y = actor.yaw;
   // standing and walking run on one clock so breathing and steps never jump; a gesture starts from its beginning
   const looped = actor.motion === 'idle' || isMovingMotion(actor.motion);
-  actor.character.userData.pose(still ? (actor.motion === 'sit' ? 'sit' : 'idle') : actor.motion, still ? .5 : looped ? actor.clock : actor.clock - actor.since);
+  actor.character.userData.pose(still && isMovingMotion(actor.motion) ? 'idle' : actor.motion, still ? .65 : looped ? actor.clock : actor.clock - actor.since);
   stage.draw(actor.character, 'map');
   actor.paper.clearRect(0, 0, canvas.width, canvas.height);
   actor.paper.drawImage(canvas, 0, 0);

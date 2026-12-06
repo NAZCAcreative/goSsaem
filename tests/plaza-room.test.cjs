@@ -24,11 +24,11 @@ const { openPlazaDatabase } = roomModule('./plaza-database');
 const { openPlazaRoom } = roomModule('./plaza-server');
 const { modelLook, defaultLook, storedAvatarLook } = roomModule('./plaza-avatar');
 const { PLAZA_CAPACITY } = roomModule('./plaza-protocol');
-const { FOUNTAIN } = roomModule('./plaza-map');
+const { ENTRANCES, FOUNTAIN } = roomModule('./plaza-map');
 
-async function connect(room, id = randomUUID(), client = randomUUID()) {
+async function connect(room, id = randomUUID(), client = randomUUID(), entrance) {
   const events = [];
-  const session = await room.join({ id, name: 'Student ' + id.slice(-4), displayFlag: 'school', updatedAt: '2025-01-01' }, client, e => events.push(e), () => {});
+  const session = await room.join({ id, name: 'Student ' + id.slice(-4), displayFlag: 'school', updatedAt: '2025-01-01' }, client, e => events.push(e), () => {}, undefined, entrance);
   return { id, client, session, events, act: action => room.act(id, client, session, action) };
 }
 
@@ -50,6 +50,20 @@ test('광장 회원·채팅·착장의 동시성, 복구와 영속성', async t 
   let room = await openPlazaRoom(db);
   const hana = await connect(room), ken = await connect(room);
   const nonce = randomUUID(), look = { ...modelLook('miso'), face: 'merry', hat: 'bunny', top: 'jacket', accessory: 'glasses' };
+  await t.test('본관에서 나온 학생과 광장에 있던 친구가 첫 위치를 본관 문 앞에서 보고 재연결은 현재 위치를 유지한다', async () => {
+    const hall = ENTRANCES.classroom.arrow;
+    const visitor = await connect(room, randomUUID(), randomUUID(), 'classroom');
+    const self = visitor.events[0].members.find(member => member.id === visitor.id);
+    const peer = hana.events.find(event => event.kind === 'member' && event.member.id === visitor.id).member;
+    assert.deepEqual([self.x, self.y], [hall.x, hall.y]);
+    assert.deepEqual(peer, self);
+    const pose = { ...hall, y: hall.y + 12, facing: 'front', motion: 'walk' };
+    assert.equal((await visitor.act({ kind: 'pose', sequence: 1, pose })).status, 200);
+    const resumed = await connect(room, visitor.id, visitor.client, 'classroom');
+    const current = resumed.events[0].members.find(member => member.id === visitor.id);
+    assert.deepEqual([current.x, current.y], [pose.x, pose.y]);
+    room.leave(resumed.id, resumed.client, resumed.session);
+  });
   await t.test('공개 국기 변경을 상대에게 전송하고 이전 상태가 비공개 설정을 덮어쓰지 않는다', () => {
     const student = { id: hana.id, name: 'Hana', displayFlag: 'JP', updatedAt: '2026-01-01' };
     const latest = () => ken.events.filter(event => event.kind === 'member' && event.member.id === hana.id).at(-1).member;

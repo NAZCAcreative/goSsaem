@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { SchoolStudent } from '@/lib/school-identity';
 import { readAvatarLook, plazaFacings, plazaMotions, type AvatarLook, type EquippedAvatar, type PlazaPose } from './plaza-avatar';
 import { openPlazaDatabase } from './plaza-database';
-import { FITTING_SPOT, SPAWN, walkable } from './plaza-map';
+import { ENTRANCES, FITTING_SPOT, SPAWN, walkable, type PlazaArrivalEntrance } from './plaza-map';
 import { CHAT_HISTORY, CHAT_LENGTH, PLAZA_CAPACITY, isPlazaToken, type PlazaEvent, type PlazaMember } from './plaza-protocol';
 export { isPlazaToken } from './plaza-protocol';
 
@@ -38,7 +38,8 @@ export async function openPlazaRoom(db: Awaited<ReturnType<typeof openPlazaDatab
     }
     connection.close();
   }
-  function availableStart() {
+  function availableStart(entrance?: PlazaArrivalEntrance) {
+    if (entrance) return ENTRANCES[entrance].arrow;
     return entrySpots.find(spot => Array.from(members.values()).every(({ player }) => Math.hypot(player.x - spot.x, player.y - spot.y) > 126)) ?? SPAWN;
   }
   function syncProfile(student: SchoolStudent) {
@@ -59,7 +60,7 @@ export async function openPlazaRoom(db: Awaited<ReturnType<typeof openPlazaDatab
   return {
     syncProfile, syncLook,
     appearance: (id: string) => db.appearance(id),
-    async join(student: SchoolStudent, client: string, emit: Connection['emit'], close: Connection['close'], equipped?: EquippedAvatar | null) {
+    async join(student: SchoolStudent, client: string, emit: Connection['emit'], close: Connection['close'], equipped?: EquippedAvatar | null, entrance?: PlazaArrivalEntrance) {
       const look = equipped?.look ?? members.get(student.id)?.player.look ?? await db.appearance(student.id);
       let member = members.get(student.id);
       if (!member && members.size >= PLAZA_CAPACITY) {
@@ -67,7 +68,7 @@ export async function openPlazaRoom(db: Awaited<ReturnType<typeof openPlazaDatab
       }
       const fresh = !member;
       if (!member) {
-        const player: PlazaMember = { ...availableStart(), facing: 'front', motion: 'idle', id: student.id,
+        const player: PlazaMember = { ...availableStart(entrance), facing: 'front', motion: 'idle', id: student.id,
           name: student.name, displayFlag: student.displayFlag, look };
         member = { player, profileUpdatedAt: student.updatedAt, avatarUpdatedAt: equipped?.updatedAt ?? '', movedAt: Date.now(), connections: new Map() };
         members.set(student.id, member);

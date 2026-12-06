@@ -211,23 +211,29 @@ async function motionFrame(page, actor) {
 
 async function motions(desktop, mobile) {
   const frames = [], ids = [];
+  const self = own(desktop), other = peer(mobile, hana);
+  await desktop.locator('[data-plaza-stage]').focus();
+  await desktop.keyboard.down('ArrowUp');
+  try {
+    await self.and(desktop.locator('[data-facing="back"][data-motion="walk"]')).waitFor({ state: 'attached' });
+  } finally { await desktop.keyboard.up('ArrowUp'); }
+  await other.and(mobile.locator('[data-facing="back"][data-motion="idle"]')).waitFor({ state: 'attached' });
   for (const id of ['wave', 'bow', 'dance']) {
     const action = desktop.locator('[data-motion-action="' + id + '"]:visible').first();
     await action.click();
     await own(desktop).and(desktop.locator('[data-motion="' + id + '"]')).waitFor({ state: 'attached' });
     const active = peer(mobile, hana).and(mobile.locator('[data-motion="' + id + '"]'));
     await active.waitFor({ state: 'attached', timeout: 6000 });
-    if (id === 'wave') {
-      // Ken stands to Hana's left. Both clients render the same near-front glance towards Ken.
-      for (const actor of [own(desktop), active]) {
-        await actor.locator('[data-avatar-sprite][data-motion="wave"][data-angle="345"]').waitFor({state:'visible',timeout:2500});
-      }
+    for (const actor of [self, active]) {
+      assert.equal(await actor.getAttribute('data-facing'), 'back');
+      await actor.locator('[data-avatar-sprite][data-motion="' + id + '"]:is([data-direction="back"],[data-angle="180"])').waitFor({ state: 'visible', timeout: 2500 });
     }
     await mobile.waitForTimeout(190);
     const frame = await motionFrame(mobile, active);
     frames.push(frame);
     ids.push({ action: id, peerFrameHash: createHash('sha256').update(frame).digest('hex').slice(0, 16) });
     await active.waitFor({ state: 'detached', timeout: 8000 });
+    assert.equal(await self.getAttribute('data-facing'), 'back', 'Finishing a gesture preserves the heading');
   }
   assert.equal(new Set(ids.map(row => row.peerFrameHash)).size, 3, 'The three remote actions rendered the same pose');
   const file = 'social-motions.webp';

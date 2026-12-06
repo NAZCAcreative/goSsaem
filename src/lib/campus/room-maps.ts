@@ -19,7 +19,7 @@ type RoomPlan = {
   floor: Outline;
   /** Things standing on the floor that you walk around, such as benches. */
   blocks?: Outline[];
-  doors: { exit: RoomDoor } & Record<string, RoomDoor>;
+  doors: { exit: RoomDoor & { to: 'plaza' | RoomId } } & Record<string, RoomDoor>;
   spawn: Point; greeting: Point;
   scenery: SceneMap['scenery']; spots: Point[];
   /** Where the map's host stands, such as the barista in front of the counter. */
@@ -28,7 +28,7 @@ type RoomPlan = {
   arrivals?: Partial<Record<RoomId, string>>;
 };
 const toPlaza = { ko: '광장으로', en: 'To the plaza', to: 'plaza' } as const;
-const toHall = { ko: '복도로', en: 'To the hall', to: 'hall' } as const;
+const toHall = { ko: '본관으로', en: 'To the main hall', to: 'hall' } as const;
 
 const plans: Record<RoomId, RoomPlan> = {
   cafe: {
@@ -143,6 +143,8 @@ export function roomDoorStudentOnly(room: RoomId, door: string): boolean {
   return !!to && to !== 'plaza' && STUDENT_ONLY_ROOMS.includes(to);
 }
 /** The page a door leads to, or null while it has not opened. The next map learns where you came from. */
+export function roomDoorRoute(room: RoomId, door: 'exit'): string;
+export function roomDoorRoute(room: RoomId, door: string): string | null;
 export function roomDoorRoute(room: RoomId, door: string): string | null {
   const to = plans[room].doors[door]?.to;
   if (!to) return null;

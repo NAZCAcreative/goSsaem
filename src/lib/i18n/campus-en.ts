@@ -169,7 +169,7 @@ const messages: Record<string, string> = {
   "창 설정": "Window settings",
   "본관 복도": "Main hall",
   "교실 2": "Classroom 2",
-  "복도로": "To the hall",
+  "본관으로": "To the main hall",
   "본관": "Main hall",
   "교실이 어디예요?": "Where is the classroom?",
   "캠퍼스 메뉴": "Campus menu",

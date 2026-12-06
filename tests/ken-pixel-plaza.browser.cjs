@@ -413,7 +413,10 @@ async function liveReview(browser, report) {
   };
   assert.deepEqual(report.greeting.ownFrames, [0, 1, 2, 3, 4, 5]);
   assert.ok(report.greeting.peerFrames.includes(3));
-  assert.equal(report.greeting.heading, 'front-right');
+  const lastStep = samples.filter(s => s.action === 'walk').at(-1);
+  assert.equal(report.greeting.heading, lastStep.direction);
+  assert.ok(gestures.every(s => s.direction === lastStep.direction));
+  assert.ok(remote.filter(s => s.action === 'wave').every(s => s.direction === lastStep.direction));
   assert.equal(report.greeting.stationaryPositions.length, 1);
   assert.ok(report.greeting.peerHeadings.includes('back-left'));
   fs.writeFileSync(
@@ -602,7 +605,7 @@ async function liveReview(browser, report) {
     stationaryPositions:unique(mobileWave.map(s=>[s.x,s.y].join(',')))};
   assert.equal(report.touch.walkFrames.length,8);
   assert.deepEqual(report.touch.waveFrames,[0,1,2,3,4,5]);
-  assert.equal(report.touch.direction,'front-right');
+  assert.equal(report.touch.direction,touched.filter(s=>s.action==='walk').at(-1).direction);
   assert.equal(report.touch.stationaryPositions.length,1);
   await phone.context().close();
   const relog = await login(browser, student, false, report);

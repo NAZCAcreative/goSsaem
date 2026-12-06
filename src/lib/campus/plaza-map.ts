@@ -1,6 +1,7 @@
 /** Fixed camera plate, measured in projected ground pixels. Every position is a foot contact. */
 export type Point = { x: number; y: number };
 export type EntranceId = keyof typeof ENTRANCES;
+export type PlazaArrivalEntrance = Exclude<EntranceId, 'gate'>;
 export type Oval = Point & { rx: number; ry: number };
 export const WORLD = { width: 1536, height: 1024 };
 export const SPAWN: Point = { x: 770, y: 800 };
@@ -18,6 +19,10 @@ export const ENTRANCES = {
   // The way back out: the bottom edge of the courtyard leads to the school gate.
   gate: { id: 'gate', roomId: 'gate', ko: '교문', en: 'School gate', x: 770, y: 985, rx: 80, ry: 13, arrow: { x: 770, y: 905 } },
 } as const;
+
+export function isPlazaArrivalEntrance(value: unknown): value is PlazaArrivalEntrance {
+  return typeof value === 'string' && value !== 'gate' && Object.hasOwn(ENTRANCES, value);
+}
 
 // Traced on public/campus/maps/plaza: the paved courtyard, the steps of the main hall and the two open doorways.
 // Buildings, planters, café tables and the corner trees with their benches stay outside.

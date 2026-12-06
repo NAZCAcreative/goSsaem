@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { DoorOpen } from 'lucide-react';
 import { useSchoolLanguage } from '@/components/school/SchoolUI';
 import { lessonRoomHref } from '@/lib/campus/classroom';
+import { roomDoorRoute, roomPlan } from '@/lib/campus/room-maps';
 
 const plaza = '/student/campus/plaza';
 
@@ -23,7 +24,9 @@ function ClassroomNotice({ href, redirect, message, action }: { href: string; re
 
 export function ClosedClassRoom({ returnToPlaza = false }: { returnToPlaza?: boolean }) {
   const { t } = useSchoolLanguage();
-  return <ClassroomNotice href={plaza} redirect={returnToPlaza} action={t('To the plaza', '광장으로')}
+  const exit = roomPlan('classroom').doors.exit;
+  return <ClassroomNotice href={returnToPlaza ? plaza : roomDoorRoute('classroom', 'exit')} redirect={returnToPlaza}
+    action={returnToPlaza ? t('To the plaza', '광장으로') : t(exit.en, exit.ko)}
     message={returnToPlaza
       ? t('This classroom is open to students booked for this lesson.', '이 교실은 이 수업을 예약한 학생이 이용할 수 있어요.')
       : t('Your booking for this lesson is no longer active, so the classroom is closed to you.', '이 수업 예약이 더 이상 유효하지 않아 교실에 머물 수 없어요.')} />;

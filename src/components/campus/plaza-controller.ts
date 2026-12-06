@@ -37,7 +37,6 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
   const { clearSegment, routeTo } = map.nav;
   let position: Point = { ...SPAWN };
   let facing: Facing = 'front', action: Action = 'wave', actionStarted = -Infinity;
-  let greetingFacing: Facing = 'front';
   let seated = false;
   let waveOnArrival=false;
   let lastPose: PlazaPose | undefined, lastPublished = -Infinity;
@@ -101,13 +100,12 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
     player.dataset.y = position.y.toFixed(2);
     const performing = now - actionStarted < actionDuration[action] && !moving;
     const motion: Motion = moving ? (runningKey || runningPath ? 'run' : 'walk') : seated ? 'sit' : performing ? action : 'idle';
-    const heading = motion === 'wave' ? greetingFacing : facing;
     player.dataset.motion = motion;
-    player.dataset.facing = heading;
-    showFrame(heading, motion, performing ? now - actionStarted : walkingTime);
+    player.dataset.facing = facing;
+    showFrame(facing, motion, performing ? now - actionStarted : walkingTime);
     const moved = lastPose?.x !== position.x || lastPose?.y !== position.y;
-    if (lastPose?.facing !== heading || lastPose?.motion !== motion || (moved && now - lastPublished >= 72)) {
-      lastPose = { ...position, facing: heading, motion };
+    if (lastPose?.facing !== facing || lastPose?.motion !== motion || (moved && now - lastPublished >= 72)) {
+      lastPose = { ...position, facing, motion };
       lastPublished = now;
       onPose(lastPose);
     }
@@ -143,25 +141,10 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
     destination.hidden = false;
     return true;
   }
-  function nearbyGreetingFacing(): Facing {
-    let nearest = 200;
-    let heading: Facing = facing;
-    for (const peer of world.querySelectorAll<HTMLElement>('[data-plaza-peer]')) {
-      const dx = Number(peer.dataset.x) - position.x;
-      const dy = Number(peer.dataset.y) - position.y;
-      const distance = Math.hypot(dx, dy/.82);
-      if (distance >= nearest) continue;
-      nearest = distance;
-      heading = eightWay() ? direction(dx,dy) : Math.abs(dx)>Math.abs(dy/.82) ? (dx<0?'left':'right') : (dy<0?'back':'front');
-    }
-    return heading;
-  }
-  function perform(nextAction: Action, towards?: Facing) {
+  function perform(nextAction: Action) {
     stopPath();
     resetInput();
     seated = false;
-    if (nextAction === 'wave') greetingFacing = towards ?? nearbyGreetingFacing();
-    facing = nextAction === 'wave' ? greetingFacing : 'front';
     action = nextAction;
     actionStarted = performance.now();
     render(false, actionStarted);
@@ -172,7 +155,6 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
     resetInput();
     actionStarted = -Infinity;
     seated = !seated;
-    facing = 'front';
     render(false, performance.now());
   }
   function placeAt(point: Point & Partial<Pick<PlazaPose, 'motion' | 'facing'>>) {
@@ -242,7 +224,7 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
     const moving = (keys.size > 0 || path.length > 0) && navigate(dt);
     if (moving && !stage.hasAttribute('data-explored')) stage.dataset.explored = '';
     if (moving || player.dataset.motion !== (seated ? 'sit' : 'idle') || now - actionStarted < actionDuration[action]) render(moving, now);
-    if (waveOnArrival && !moving && !path.length) perform('wave', 'front');
+    if (waveOnArrival && !moving && !path.length) perform('wave');
     if (following && (moving || Math.abs(left - followLeft()) > 0.03 ||
       Math.abs(top - followTop()) > 0.03)) camera(1 - Math.exp(-dt / 85));
     raf = requestAnimationFrame(frame);

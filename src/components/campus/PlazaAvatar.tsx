@@ -32,9 +32,7 @@ const LegacySprite = forwardRef<SpriteHandle, SpriteProps>(function LegacySprite
     canvas = useRef<HTMLCanvasElement>(null);
   const view = useRef<View>({ angle: 0, motion: 'idle', elapsed: 0 });
   const drawn = useRef('');
-  const blink = useRef(0),
-    lastAngle = useRef(0),
-    waveFrom = useRef(0);
+  const blink = useRef(0);
   const paint = useRef<(next: View) => void>(() => {});
   const poster = isPicnicKen(look.model)
     ? appearanceKey(look) === appearanceKey(picnicKenLook(look.model)) && picnicAssetRoot(look.model) + '/portrait.webp'
@@ -42,13 +40,10 @@ const LegacySprite = forwardRef<SpriteHandle, SpriteProps>(function LegacySprite
   useImperativeHandle(
     ref,
     () => ({
-      show: (facing, motion, elapsed) => {
-        const angle = motion === 'wave' && !isPicnicKen(look.model) ? (facing === 'left' ? -15 : facing === 'right' ? 15 : 0) : facingAngle[facing];
-        paint.current({ angle, motion, elapsed, map: true });
-      },
+      show: (facing, motion, elapsed) => paint.current({ angle: facingAngle[facing], motion, elapsed, map: true }),
       turn: (angle, motion, elapsed) => paint.current({ angle, motion, elapsed }),
     }),
-    [look.model]
+    []
   );
   useLayoutEffect(() => {
     const element = outer.current!, target = canvas.current!;
@@ -58,23 +53,12 @@ const LegacySprite = forwardRef<SpriteHandle, SpriteProps>(function LegacySprite
     let width = resolution;
     let lastStep: number | undefined;
     function draw(next: View) {
-      let yaw = next.angle;
-      let turnDirection: number | undefined;
-      if (next.map && next.motion === 'wave' && !reduced.matches) {
-        if (view.current.motion !== 'wave') waveFrom.current = lastAngle.current;
-        const turnTime = isPicnicKen(look.model) ? Math.max(0, next.elapsed-130) : next.elapsed;
-        const remaining = Math.max(0, 1 - turnTime / 300);
-        const turnDelta = wrapAngle(waveFrom.current - next.angle + 180) - 180;
-        yaw += turnDelta * remaining * remaining;
-        if (look.model === 'ken-picnic-v2') turnDirection = -Math.sign(turnDelta);
-      }
       view.current = next;
       if (!context) return;
       const sheetMotion = next.motion === 'run' ? 'walk' : next.motion;
-      const angle = wrapAngle(Math.round(yaw / 3) * 3),
+      const angle = wrapAngle(Math.round(next.angle / 3) * 3),
         frame =
           next.motion === 'idle' && !reduced.matches ? blink.current : poseFrame(sheetMotion, next.elapsed, reduced.matches, look.model);
-      lastAngle.current = angle;
       if (next.map && look.model === 'ken-picnic-v2' && sheetMotion === 'walk') {
         lastStep = frame % 6 === 0 ? undefined : frame / 12;
       } else if (!next.map || (next.motion !== 'idle' && next.motion !== 'wave')) {
@@ -83,6 +67,7 @@ const LegacySprite = forwardRef<SpriteHandle, SpriteProps>(function LegacySprite
       // A released movement key can interrupt any step. Keep each shoe's
       // fore/aft position as the lifted foot returns to the lawn.
       const plantedPhase = next.motion === 'idle' || next.motion === 'wave' ? lastStep : undefined;
+      const turnDirection = next.map && look.model === 'ken-picnic-v2' && next.motion === 'wave' && !reduced.matches ? 0 : undefined;
       const key = [appearance, angle, next.motion, frame, width, plantedPhase, turnDirection].join(':');
       if (drawn.current === key) return;
       const source = studentFrame(look, angle, sheetMotion, frame, width, plantedPhase, turnDirection);

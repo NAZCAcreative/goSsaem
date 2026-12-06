@@ -275,11 +275,14 @@
 .app[data-window-size=s] { --dock-scale: .84; --dock-bottom: 46%; --sheet-height: 34dvh; }
 .app[data-window-size=m] { --sheet-height: 46dvh; }
 .app[data-window-size=l] { --dock-scale: 1.16; --dock-bottom: 210px; --sheet-height: 66dvh; }
-.leftDock > *, .rightDock, .actionBar, .mapTools, .mobileDock { opacity: var(--hud-alpha); transition: opacity .25s; }
-.app[data-glass] :is(.leftDock > *, .rightDock) { backdrop-filter: none; }
+.leftDock > *, .actionBar, .mapTools, .mobileDock { opacity: var(--hud-alpha); transition: opacity .25s; }
+.app .rightDock { bottom: auto; max-height: calc(100% - var(--hud-top) - var(--dock-bottom, 250px)); background: rgb(255 252 244 / var(--hud-alpha)); }
+.app .rightDock:focus-within { background: var(--paper); }
+.app[data-glass] .leftDock > * { backdrop-filter: none; }
 .app[data-autofade][data-walking] :is(.leftDock > *, .rightDock, .actionBar, .mapTools, .mobileDock) { opacity: calc(var(--hud-alpha) * .45); }
 .leftDock > *:focus-within, .rightDock:focus-within, .app[data-autofade][data-walking] :is(.leftDock > *, .rightDock):focus-within { opacity: 1; }
 @media (hover: hover) {
+  .app .rightDock:hover { background: var(--paper); }
   .leftDock > *:hover, .rightDock:hover, .actionBar:hover, .mapTools:hover,
   .app[data-autofade][data-walking] :is(.leftDock > *, .rightDock, .actionBar, .mapTools):hover { opacity: 1; }
 }
@@ -366,6 +369,7 @@
 .bubble { border: 2px solid #d9c9a0; box-shadow: 0 3px 0 #cdbb8c, 0 8px 14px #00000026; }
 .bubble::after { border: solid #d9c9a0; border-width: 0 2px 2px 0; bottom: -7px; }
 .dialog { border: 2px solid #cdb17a; box-shadow: inset 0 0 0 2px #fffdf3, 0 6px 0 #ab8f55, 0 24px 70px #182e2455; }
+.dialog[data-placement=center] { position: fixed; inset: 0; margin: auto; width: min(380px, calc(100% - 32px)); max-height: calc(100dvh - 32px); border: 1px solid #c9d2c1; border-radius: 18px; background: #fffef9; box-shadow: 0 16px 64px #17282045; }
 .sideTab { box-shadow: 0 3px 0 #123024, 0 6px 14px #182e2433; }
 .arrival, .hint { border: 2px solid #cdb17a; box-shadow: 0 3px 0 #ab8f55, 0 8px 16px #44342124; font-weight: 750; }
 

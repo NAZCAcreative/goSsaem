@@ -126,6 +126,27 @@ button.map:not(:disabled):hover { translate: 0 -2px; }
   .layerTabs button { padding: 0 10px; }
   .layerTabs button:not([aria-current]) span { display: none; }
 }
-.roomLink { display: flex; align-items: center; gap: 7px; margin-top: 9px; min-height: 40px; padding: 7px 11px; border: 2px dashed #e2a48f; border-radius: 11px; background: #fff7f1; color: #a23c26; font-size: .74rem; font-weight: 800; line-height: 1.3; }
-.roomLink:hover { background: #ffefe4; }
-.roomLink svg { flex: none; }
+.lessons .tabs { gap: 3px; margin: 9px 9px 0; padding: 3px; border-radius: 11px; background: #e7eadf; }
+.lessons .tabs button { min-width: 0; min-height: 36px; padding: 3px; border-radius: 8px; background: transparent; color: #4b5d50; }
+.lessons .tabs button[aria-selected=true] { background: #fffef9; color: #214b39; box-shadow: 0 1px 3px #20352733; }
+.lessons .list { background: transparent; }
+.lessonCard { flex: none; padding: 14px; border: 1px solid #d9ddcf; border-radius: 13px; background: #fffef9; box-shadow: 0 2px 5px #28341e12; }
+.lessonCard h4 { margin: 0; color: #213d30; font-size: 1rem; font-weight: 800; line-height: 1.35; overflow-wrap: anywhere; }
+.lessonDetails { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 9px; color: #4a5a50; font-size: .77rem; line-height: 1.45; }
+.lessonDetails > span { display: flex; align-items: baseline; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.lessonDetails svg { flex: none; align-self: flex-start; margin-top: 2px; color: #647965; }
+.lessonDate { width: 100%; word-break: keep-all; }
+.lessonCard > small { display: block; margin-top: 8px; color: #795718; }
+.lessonActions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr)); gap: 7px; margin-top: 13px; }
+.lessonActions > * { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 42px; padding: 6px; border: 1px solid #aabaad; border-radius: 9px; background: #fffef9; color: #264d39; font-size: .78rem; line-height: 1.25; font-weight: 750; text-align: center; }
+.lessonActions svg { flex: none; }
+.lessonActions .roomLink { border-color: #28583e; background: #28583e; color: white; }
+.lessonActions .roomLink:hover { background: #1e4833; }
+.lessonActions button:hover { background: #edf3e9; }
+.lessonActions > :focus-visible { outline: 3px solid #9a6a25; outline-offset: 2px; }
+.entryTiming { display: grid; gap: 12px; }
+.entryTiming > p { color: var(--ink); font-size: .93rem; line-height: 1.5; }
+.entryTiming > div { display: flex; align-items: center; gap: 10px; padding: 12px; background: #eef3e8; border-radius: 10px; color: #31553e; font-size: .75rem; }
+.entryTiming svg { flex: none; }
+.entryTiming time { display: block; margin-top: 2px; font-size: .88rem; font-weight: 750; }
+.entry[data-classroom-entry=upcoming] > button { min-height: 44px; }

@@ -6,6 +6,7 @@ const { createServerClient } = require('@supabase/ssr');
 const { chromium } = require('playwright');
 const { startLocalCampus } = require('../scripts/dev-campus-local.cjs');
 const { student, plazaStudents, password } = require('./helpers/campus-fixture.cjs');
+const { ENTRANCES } = require('../src/lib/campus/plaza-map.ts');
 
 const port = 34743, origin = 'http://127.0.0.1:' + port, api = 'http://127.0.0.1:' + (port + 1);
 const visitor = {
@@ -94,6 +95,43 @@ async function firstAppearance(context, routePath, expected, failRefresh = false
   }
 }
 
+async function returnFromHall(context) {
+  const page = await context.newPage();
+  let release;
+  const join = new Promise(resolve => { release = resolve; });
+  await page.route(url => url.pathname === '/api/campus/plaza' && url.searchParams.has('client'), async route => {
+    await join;
+    await route.continue();
+  });
+  const stage = page.locator('[data-plaza-stage]');
+  const player = page.locator('[data-plaza-world][data-map="plaza"] [data-plaza-player]');
+  const position = () => player.evaluate(el => ({ x: Number(el.dataset.x), y: Number(el.dataset.y) }));
+  try {
+    await page.goto(origin + '/student/campus/room/hall', { timeout: 90000 });
+    await page.locator('[data-room-exit]').click();
+    await page.waitForURL(origin + '/student/campus/plaza?from=hall');
+    await player.locator('[data-avatar-sprite]').waitFor();
+    const door = ENTRANCES.classroom.arrow;
+    assert.deepEqual(await position(), door, 'The player starts at the hall door before connecting to the plaza');
+
+    await stage.focus();
+    await page.keyboard.down('ArrowRight');
+    try {
+      await page.waitForFunction(x => Number(document.querySelector('[data-plaza-player]')?.dataset.x) > x + 12, door.x);
+    } finally { await page.keyboard.up('ArrowRight'); }
+    await page.locator('[data-plaza-player][data-motion="idle"]').waitFor({ state: 'attached' });
+    const walked = await position();
+    release();
+    await page.locator('[data-connection="online"]').first().waitFor({ state: 'attached', timeout: 120000 });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.deepEqual(await position(), walked, 'Joining the plaza preserves steps already taken outside the hall');
+  } finally {
+    release();
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await page.close();
+  }
+}
+
 async function run() {
   fs.mkdirSync('.tmp', { recursive: true });
   const dir = fs.mkdtempSync(path.resolve('.tmp/avatar-first-frame-'));
@@ -114,6 +152,7 @@ async function run() {
       if (saved) for (const route of ['/student', '/student/campus/plaza', '/api/campus/avatar?view=character', '/api/campus/plaza']) {
         await (await context.request.get(origin + route, { timeout: 120000 })).dispose();
       }
+      if (!saved) await returnFromHall(context);
       await firstAppearance(context, '/student', saved ? 'idol' : 'cute');
       await firstAppearance(context, '/student/campus/plaza', saved ? 'idol' : undefined, saved);
       await context.close();

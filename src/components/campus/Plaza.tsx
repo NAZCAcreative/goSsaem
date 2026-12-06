@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Armchair, ScrollText, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Compass, Smile, Crosshair, DoorOpen, Footprints, Hand, Heart, Keyboard, LogOut, Map as MapIcon, MapPin, Menu, MessageCircle, Minus, Music2, PanelBottomClose, PanelBottomOpen, Plus, Shirt, SlidersHorizontal, Tags, Users, X } from 'lucide-react';
 import type { SchoolStudent } from '@/lib/school-identity';
-import { ENTRANCES, type EntranceId } from '@/lib/campus/plaza-map';
+import { ENTRANCES, type EntranceId, type PlazaArrivalEntrance } from '@/lib/campus/plaza-map';
 import { defaultLook, isMovingMotion, type AvatarLook, type PlazaPose } from '@/lib/campus/plaza-avatar';
 import type { CharacterLook } from '@/lib/campus/character-look';
 import { CAMPUS_MENU } from '@/lib/campus/campus-menu';
@@ -40,7 +40,7 @@ import type { PlazaController } from './plaza-controller';
 import styles from './Plaza.module.css';
 import hud from './CampusHud.module.css';
 
-const sheetTitles = { maps: '지도 목록', lessons: '수업 목록', people: '접속 학생 목록', entry: '교실 입장', avatar: '내 아바타', emotes: '한국어 표현', quests: '오늘의 퀘스트', card: '학생증', servers: '서버 선택', help: '산책하는 법', chat: '광장 채팅', menu: '캠퍼스 메뉴', windows: '창 설정' } as const;
+const sheetTitles = { maps: '지도 목록', lessons: '수업 목록', people: '접속 학생 목록', avatar: '내 아바타', emotes: '한국어 표현', quests: '오늘의 퀘스트', card: '학생증', servers: '서버 선택', help: '산책하는 법', chat: '광장 채팅', menu: '캠퍼스 메뉴', windows: '창 설정' } as const;
 type Sheet = keyof typeof sheetTitles | null;
 // On a wide screen these three live in the floating docks instead of a sheet.
 const docked: Sheet[] = ['maps', 'lessons', 'chat'];
@@ -91,9 +91,10 @@ const ROOM_DOORS: Partial<Record<EntranceId, string>> = { cafe: '/student/campus
 
 export function Plaza({ student, initialCharacter, initialLook, hosted, home, fitting, wardrobe = false, greet = false, arrive }: {
   student: SchoolStudent; initialCharacter?: CharacterLook | null; initialLook?: AvatarLook;
-  hosted: boolean; home: string; fitting: boolean; wardrobe?: boolean; greet?: boolean; arrive?: EntranceId;
+  hosted: boolean; home: string; fitting: boolean; wardrobe?: boolean; greet?: boolean; arrive?: PlazaArrivalEntrance;
 }) {
   const router = useRouter();
+  const scene = useMemo(() => arrive ? { ...PLAZA_SCENE, spawn: ENTRANCES[arrive].arrow } : PLAZA_SCENE, [arrive]);
   const [travel, setTravel] = useState<EntranceId | null>(null);
   const app = useRef<HTMLDivElement>(null);
   const [narrow, setNarrow] = useState(false);
@@ -168,7 +169,7 @@ export function Plaza({ student, initialCharacter, initialLook, hosted, home, fi
   const sound = usePlazaChatSound();
   const menuLayer = useMenuLayer();
   const [cardOf, setCardOf] = useState<{ id: string; name: string; flag: string } | null>(null);
-  const room = usePlazaRoom(student.id, placeAt, sound.play, hosted);
+  const room = usePlazaRoom(student.id, placeAt, sound.play, hosted, arrive);
   const serverRefused = room.refused;
   useEffect(() => { if (serverRefused) showToast(t('That server just filled up. You were seated where there is room.', '그 서버가 방금 가득 찼어요. 자리가 있는 서버로 들어왔어요.')); }, [serverRefused, t]);
   const mine = useCampusLessons(student.id);
@@ -259,14 +260,6 @@ export function Plaza({ student, initialCharacter, initialLook, hosted, home, fi
       window.setTimeout(() => router.push(destination), 420);
     }
   }, [router, finishQuest]);
-  // Coming back out of a room, you stand just outside the door you used.
-  const arrived = useRef(false);
-  useEffect(() => {
-    const spot = arrive && ENTRANCES[arrive].arrow;
-    if (!spot || arrived.current || room.status !== 'online' || !controller.current) return;
-    arrived.current = true;
-    controller.current.placeAt({ ...spot, facing: 'front', motion: 'idle' });
-  }, [arrive, room.status]);
   const showHint = useCallback((kind: 'blocked' | 'locked') => {
     setBlocked(kind === 'blocked');
     setLockedHint(kind === 'locked');
@@ -288,8 +281,8 @@ export function Plaza({ student, initialCharacter, initialLook, hosted, home, fi
     if (narrow) openSheet('lessons');
   }
   function enter(lesson: TimedLesson) {
+    controller.current?.suspend();
     setEntry(lesson);
-    openSheet('entry');
   }
   async function signOut() {
     if (leaving) return;
@@ -351,11 +344,11 @@ export function Plaza({ student, initialCharacter, initialLook, hosted, home, fi
   return <UiCopy><div ref={app} className={'school-v2 ' + styles.app} data-campus-plaza="" data-names={showNames ? 'shown' : 'hidden'} data-hud={hudFolded ? 'folded' : 'open'} data-menu={menuClipped ? 'clipped' : undefined}
     data-tuck-left={tucked.left || undefined} data-tuck-right={tucked.right || undefined} data-window-size={windows.size} data-autofade={windows.autoFade || undefined} data-glass={windows.alpha < 100 || undefined} style={{ '--hud-alpha': windows.alpha / 100 } as CSSProperties}>
     <section className={styles.mapCard} aria-label="광장 지도">
-      <PlazaStage controller={controller} look={look} character={character} characterPending={characterPending} name={name} displayFlag={displayFlag} fitting={fitting} peers={peers} onPose={onPose}
+      <PlazaStage controller={controller} map={scene} look={look} character={character} characterPending={characterPending} name={name} displayFlag={displayFlag} fitting={fitting} peers={peers} onPose={onPose}
         speech={room.bubbles[student.id]?.text || greeting} speechId={room.bubbles[student.id]?.id} onEntrance={onEntrance} onBlocked={onBlocked} lockedDoors={lockedDoors}>
         <StageCrowd scene={PLAZA_SCENE} cast={crowd} />
       </PlazaStage>
-      <CampusMinimap map={PLAZA_SCENE} controller={controller} lockedDoors={lockedDoors} raised title={t('Campus Plaza', '캠퍼스 광장')} here="plaza" full={classroomOpen} />
+      <CampusMinimap map={scene} controller={controller} lockedDoors={lockedDoors} raised title={t('Campus Plaza', '캠퍼스 광장')} here="plaza" full={classroomOpen} />
       <div className={styles.walkHint}><Footprints size={15} />{t('Tap to walk · Double-tap to run', '바닥을 한 번 누르면 걷기 · 두 번 누르면 달리기')}</div>
       <div className={styles.mapTools}>
         <MapTool label="축소 · Zoom out" disabled={zoom === 0} onActivate={() => changeZoom(-1)}><Minus size={17} /></MapTool>
@@ -478,7 +471,6 @@ export function Plaza({ student, initialCharacter, initialLook, hosted, home, fi
       {sheet === 'card' && cardOf && <StudentCardView studentId={cardOf.id} name={cardOf.name} flag={cardOf.flag}
         character={cardOf.id === student.id ? character : characters?.[cardOf.id]} />}
       {sheet === 'chat' && <div className={styles.chatSheet}>{roster}{chat}</div>}
-      {sheet === 'entry' && entry && <ClassroomEntry lesson={entry} />}
       {sheet === 'emotes' && <div className={styles.emotes}>
         <p>누르면 캐릭터가 광장에서 이 말을 해요.</p>
         <div>{plazaEmotes.map(emote => <button key={emote.text} type="button" data-emote={emote.say} onClick={() => express(emote)}>
@@ -495,6 +487,9 @@ export function Plaza({ student, initialCharacter, initialLook, hosted, home, fi
       {sheet === 'avatar' && <div className={styles.wardrobe}>
         <CharacterMaker student={student} onBusy={setSaving} onClose={() => setSheet(null)} />
       </div>}
+    </SheetDialog>}
+    {entry && <SheetDialog centered title={t('Join lesson', '수업 참여')} onClose={() => setEntry(null)}>
+      <ClassroomEntry lesson={entry} onClose={() => setEntry(null)} />
     </SheetDialog>}
     {travel ? <div className={world.travel} role="status" data-travel={travel}><span><DoorOpen size={20} aria-hidden />{t('Entering ' + ENTRANCES[travel].en + '…', ENTRANCES[travel].ko + '(으)로 들어가는 중…')}</span></div>
       : arrive && <div className={world.arriving} aria-hidden="true" />}

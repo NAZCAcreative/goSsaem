@@ -12,7 +12,7 @@ import { canEnterLesson, ENTRY_LEAD_MINUTES, lessonPhase, lessonRoomHref } from 
 import { classroomNoteColors } from '@/lib/campus/note-colors';
 import { eraseRoomNote, getChalkboard, partnerChart, partnersOf, ROOM_NOTE_LENGTH, writeRoomNote, type LessonRoom, type RoomMember, type RoomNote, type RoomNoteKind } from '@/lib/campus/lesson-room';
 import type { AvatarLook } from '@/lib/campus/plaza-avatar';
-import { roomScene, type RoomDoorId } from '@/lib/campus/room-maps';
+import { roomDoorRoute, roomScene, type RoomDoorId } from '@/lib/campus/room-maps';
 import { CARD_INTERESTS } from '@/lib/campus/student-card';
 import type { SchoolStudent } from '@/lib/school-identity';
 import { formatLessonTime } from '@/lib/time';
@@ -74,11 +74,8 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
   const router = useRouter();
   const zone = useTimeZone();
   const controller = useRef<PlazaController | null>(null);
-  // The same room as the school's classroom, but its door leads straight back to the plaza.
-  const scene = useMemo(() => {
-    const base = roomScene('classroom');
-    return { ...base, followHeight: .92, entrances: { ...base.entrances, exit: { ...base.entrances.exit, ko: '광장으로', en: 'To the plaza' } } };
-  }, []);
+  const scene = useMemo(() => ({ ...roomScene('classroom'), followHeight: .92 }), []);
+  const exit = scene.entrances.exit;
   const { data: character } = useStudentCharacter(student.id, initialCharacter);
   const live = useGateRoom(scene, { name: student.name, look: character, flag: student.displayFlag, key: student.id }, 'campus-class-' + sessionId);
   const playerCharacter = character ?? live.self?.look;
@@ -143,12 +140,12 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
   const [entering, setEntering] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [blocked, setBlocked] = useState(false);
-  const leave = useCallback(() => {
+  const onEntrance = useCallback((door: RoomDoorId | null) => {
+    if (door !== 'exit') return;
     controller.current?.suspend();
     setLeaving(true);
-    window.setTimeout(() => router.push('/student/campus/plaza'), 420);
+    window.setTimeout(() => router.push(roomDoorRoute('classroom', door)), 420);
   }, [router]);
-  const onEntrance = useCallback((door: RoomDoorId | null) => { if (door) leave(); }, [leave]);
   const onBlocked = useCallback(() => { setBlocked(true); window.setTimeout(() => setBlocked(false), 1800); }, []);
 
   // Writing: one draft per board. The wish starts from what the student wrote before.
@@ -212,7 +209,7 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
     <section className={plaza.mapCard} aria-label={title + ' · ' + session.title}>
       <PlazaStage<RoomDoorId> controller={controller} map={scene} look={look} character={playerCharacter} characterPending={!playerCharacter} name={student.name} displayFlag={student.displayFlag} fitting={false}
         speech={live.bubble?.text ?? ''} speechId={live.bubble?.id} peers={peers} onPose={live.publishPose} onEntrance={onEntrance} onBlocked={onBlocked}
-        label={t('Classroom. Click the ground to walk. Walk to the door to go back to the plaza.', '교실. 바닥을 눌러 이동하세요. 문으로 가면 광장으로 돌아가요.')}>
+        label={t('Classroom. Click the ground to walk. Walk to the door to return to the main hall.', '교실. 바닥을 눌러 이동하세요. 문으로 가면 본관으로 돌아가요.')}>
         {chalkboard && <button type="button" className={styles.chalkboard} data-class-chalkboard="" data-long={chalkboard.body.length > 45 || undefined}
           onPointerDownCapture={event => event.stopPropagation()} onClick={() => setReadingChalkboard(true)} aria-haspopup="dialog"
           aria-label={chalkboardTitle + ' · ' + chalkboard.body}>
@@ -239,7 +236,7 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
         <span className={world.roomName}><MapPin size={15} aria-hidden /><h1><span>{title}</span> · <span translate="no">{session.title}</span></h1></span></div>
       <span className={world.spacer} />
       {canJoinMeeting && <button type="button" className={world.back + ' ' + styles.enter} onClick={() => setEntering(true)} data-class-enter=""><Sparkles size={17} aria-hidden />{t('Join the lesson', '수업 입장')}</button>}
-      <button type="button" className={world.back} onClick={() => controller.current?.walkTo(scene.entrances.exit)} data-room-exit=""><DoorOpen size={17} aria-hidden />{t('To the plaza', '광장으로')}</button>
+      <button type="button" className={world.back} onClick={() => controller.current?.walkTo(exit)} data-room-exit=""><DoorOpen size={17} aria-hidden />{t(exit.en, exit.ko)}</button>
     </header>
 
     <aside className={hud.panel + ' ' + styles.board} data-class-board="" data-open={open} aria-label={t('Class board', '우리 반 게시판')}>
@@ -336,7 +333,7 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
           : <p>{t('The chalkboard is empty.', '칠판이 비었어요.')}</p>}
       </div>
     </SheetDialog>}
-    {entering && canJoinMeeting && <SheetDialog title="교실 입장" onClose={() => setEntering(false)}>
+    {entering && canJoinMeeting && <SheetDialog centered title={t('Join lesson', '수업 참여')} onClose={() => setEntering(false)}>
       <ClassroomEntry lesson={{ sessionId, title: session.title, teacherName: session.teacherName }} /></SheetDialog>}
     {cardOf && <SheetDialog title="학생증" onClose={() => setCardOf(null)}>
       <StudentCardView studentId={cardOf.id} name={cardOf.name} flag={cardOf.flag} character={cardOf.id === student.id ? character : undefined} /></SheetDialog>}

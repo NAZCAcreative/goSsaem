@@ -53,7 +53,7 @@ export function createCrowd(scene: Pick<SceneMap, 'walkable' | 'nav'>, homes: { 
     }
     if (!walker.path.length) {
       walker.rest = 2500 + random() * 5500;
-      if (random() < .3) { walker.wave = 1700; walker.facing = 'front'; }
+      if (random() < .3) walker.wave = 1700;
     }
   }
   return {

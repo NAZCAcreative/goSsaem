@@ -2,7 +2,41 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const { createTestDb, asUser } = require('./helpers/local-db.cjs');
-const { walkable } = require('../src/lib/campus/plaza-map.ts');
+const { ENTRANCES, walkable } = require('../src/lib/campus/plaza-map.ts');
+
+test('hosted plaza announces the doorway on entry and preserves movement on reconnect', async () => {
+  const db = await createTestDb();
+  const student = randomUUID(), peer = randomUUID(), peerClient = randomUUID();
+  const rpc = async (id, client, session, action) => {
+    await asUser(db, id);
+    return (await db.query('select public.campus_plaza($1,$2,$3) as room', [client, session, action])).rows[0].room;
+  };
+  function position(snapshot) {
+    const { x, y } = snapshot.members.find(member => member.id === student);
+    return { x, y };
+  }
+  try {
+    for (const id of [student, peer]) await db.query('insert into auth.users(id,email) values($1,$2)', [id, id+'@qa.invalid']);
+    await db.exec('set role authenticated');
+    const observer = await rpc(peer, peerClient, null, {kind:'join'});
+    for (const entrance of ['classroom', 'cafe', 'library', 'learning', 'living']) {
+      const client = randomUUID();
+      const joined = await rpc(student, client, null, {kind:'join', entrance});
+      const arrow = ENTRANCES[entrance].arrow;
+      assert.deepEqual(position(joined), arrow);
+      assert.deepEqual(position(await rpc(peer, peerClient, observer.session, {kind:'snapshot'})), arrow);
+      const pose = { ...arrow, x: arrow.x + 4, facing:'right', motion:'idle' };
+      assert.equal((await rpc(student, client, joined.session, {kind:'pose', sequence:1, pose})).status, 200);
+      const reconnect = await rpc(student, client, null, {kind:'join', entrance});
+      assert.deepEqual(position(reconnect), {x:pose.x, y:pose.y});
+      const otherTab = randomUUID();
+      const alreadyHere = await rpc(student, otherTab, null, {kind:'join', entrance:'classroom'});
+      assert.deepEqual(position(alreadyHere), position(reconnect));
+      await rpc(student, otherTab, alreadyHere.session, {kind:'leave'});
+      assert.equal((await rpc(student, client, reconnect.session, {kind:'leave'})).status, 200);
+    }
+  } finally { await db.close(); }
+});
 
 test('hosted plaza persists authenticated presence, ordered movement, chat and wardrobe across clients', async () => {
   const db = await createTestDb();

@@ -155,8 +155,9 @@ async function recordMotion(page, browser, stage, sprite, report) {
     assert.ok(frames.length>=12);
     const waves=trace.filter(s=>s.motion==='wave');
     assert.ok(trace.some(s=>s.motion==='walk'));
-    assert.ok(waves.length>=2 && new Set(waves.map(s=>s.a)).size>=2,
-      'Actual greeting must turn towards the waiting student: '+JSON.stringify({before:beforeWave.yaw,waves:waves.map(p=>p.a),after:afterWave.yaw}));
+    assert.ok(waves.length && waves.every(s=>s.a===Number(beforeWave.yaw)),
+      'The greeting must keep the last walking direction');
+    assert.equal(afterWave.yaw,beforeWave.yaw);
     assert.ok(waves.every(s=>Math.hypot(s.x-foot.x,s.y-foot.y)<.1),'Foot anchor moved during wave');
     const list=frames.map((f,i)=>"file '"+f.file+"'\noption framerate 1000\nduration "+Math.max(.001,(frames[i+1]?.time??f.time+.15)-f.time)).join('\n');
     const concat=path.join(dir,'frames.txt');

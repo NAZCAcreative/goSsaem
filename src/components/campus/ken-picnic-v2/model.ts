@@ -158,7 +158,7 @@ export function picnicModel(look: AvatarLook, motion: Motion, phase: number, pla
     beat = Math.sin(t * tau);
   const g = greetingAt(motion === 'wave' ? t : 0),
     seated = motion === 'sit';
-  // On the plaza, glance toward the friend while the body catches up with the eyes.
+  // A zero turn keeps the map greeting's gaze steady. Previews use the clip's authored glance.
   const glance = turnDirection === undefined ? g.gaze : turnDirection * g.gaze * clamp((0.3 - t) / 0.17);
   const height = seated
     ? 34

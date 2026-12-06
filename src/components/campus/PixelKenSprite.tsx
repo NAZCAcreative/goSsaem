@@ -65,7 +65,6 @@ export const PixelKenSprite = forwardRef<SpriteHandle, SpriteProps>(
       elapsed: 0,
       start: 0,
     });
-    const waveFrom = useRef<Facing>('front-right');
     const paint = useRef<() => void>(() => {});
     const appearance = appearanceKey(look);
     const equipped = useRef(look);
@@ -73,29 +72,10 @@ export const PixelKenSprite = forwardRef<SpriteHandle, SpriteProps>(
       equipped.current = look;
     }, [look]);
     useImperativeHandle(ref, () => {
-      function set(
-        direction: Facing,
-        motion: Motion,
-        elapsed: number,
-        map: boolean
-      ) {
+      function set(direction: Facing, motion: Motion, elapsed: number) {
         const old = view.current;
-        if (old.motion !== motion && motion === 'wave')
-          waveFrom.current = old.direction;
-        let facing = direction;
-        if (
-          map &&
-          motion === 'wave' &&
-          elapsed < 230 &&
-          !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        ) {
-          const target = facingAngle[direction];
-          const delta =
-            ((facingAngle[waveFrom.current] - target + 540) % 360) - 180;
-          facing = headingAt(target + delta * (1 - Math.min(1, elapsed / 230)));
-        }
         view.current = {
-          direction: facing,
+          direction,
           motion,
           elapsed,
           start: old.motion === motion ? old.start : performance.now(),
@@ -103,8 +83,8 @@ export const PixelKenSprite = forwardRef<SpriteHandle, SpriteProps>(
         paint.current();
       }
       return {
-        show: (f, m, t) => set(f, m, t, true),
-        turn: (a, m, t) => set(headingAt(a), m, t, false),
+        show: set,
+        turn: (angle, motion, elapsed) => set(headingAt(angle), motion, elapsed),
       };
     }, []);
     useLayoutEffect(() => {

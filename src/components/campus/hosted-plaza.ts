@@ -1,8 +1,9 @@
 import { createClient } from '@/lib/supabase/client';
+import type { PlazaArrivalEntrance } from '@/lib/campus/plaza-map';
 import { encodeTravelPose, type PlazaAction, type PlazaEvent } from '@/lib/campus/plaza-protocol';
 
 type Snapshot = Extract<PlazaEvent, { kind: 'snapshot' }>;
-type Action = PlazaAction | { kind: 'join'; channel?: number } | { kind: 'snapshot'; after?: string };
+type Action = PlazaAction | { kind: 'join'; channel?: number; entrance?: PlazaArrivalEntrance } | { kind: 'snapshot'; after?: string };
 type Reply = { status: number; kind?: undefined } | ({ status: number } & (Snapshot | { kind: 'full' }));
 
 export async function requestHostedPlaza(owner: string, client: string, session: string | null, action: Action, signal: AbortSignal): Promise<Reply> {
@@ -17,7 +18,7 @@ export async function requestHostedPlaza(owner: string, client: string, session:
 // Every request can reach a different worker. The DB owns the session and the
 // authoritative look, position and messages. Keep only a cursor and display diff here.
 /** `channel`: the server the student asked for; without one the database seats them on the first server with room. */
-export function subscribeHostedPlaza(owner: string, client: string, emit: (event: PlazaEvent) => void, retry: () => void, channel?: number) {
+export function subscribeHostedPlaza(owner: string, client: string, emit: (event: PlazaEvent) => void, retry: () => void, channel?: number, entrance?: PlazaArrivalEntrance) {
   const lifetime = new AbortController();
   let session: string | null = null, after: string | undefined;
   let known = new Map<string, string>(), servers = '';
@@ -29,7 +30,7 @@ export function subscribeHostedPlaza(owner: string, client: string, emit: (event
     clearTimeout(timer);
     reading = true;
     try {
-      const result = await requestHostedPlaza(owner, client, session, session ? { kind: 'snapshot', after } : channel ? { kind: 'join', channel } : { kind: 'join' },
+      const result = await requestHostedPlaza(owner, client, session, session ? { kind: 'snapshot', after } : { kind: 'join', channel, entrance },
         AbortSignal.any([lifetime.signal, AbortSignal.timeout(8000)]));
       if (lifetime.signal.aborted) return;
       if (result.kind === 'full') { emit({ kind: 'full' }); return; }

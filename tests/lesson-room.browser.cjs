@@ -165,14 +165,38 @@ async function book(page, session) {
   await page.waitForURL('**/student/confirmation?enrollment=*');
 }
 
-async function enterBookedRoom(page, session) {
+async function plazaBooking(page, session) {
   await page.goto(origin + '/student/campus/plaza');
-  const roomLink = page.locator('a[data-class-room][href$="' + session.id + '"]:visible');
-  if (!await roomLink.count()) {
-    const lessonsButton = page.locator('[data-open-lessons]:visible');
-    if (await lessonsButton.count()) await lessonsButton.click();
-  }
-  await roomLink.first().click();
+  const card = page.locator('[data-my-lesson]:visible').filter({ has: page.locator('a[data-class-room][href$="' + session.id + '"]') });
+  const lessonsButton = page.locator('[data-open-lessons]:visible');
+  await card.or(lessonsButton).first().waitFor();
+  if (!await card.isVisible()) await lessonsButton.click();
+  await card.waitFor();
+  return card;
+}
+
+async function verifyEarlyEntry(page, session) {
+  const card = await plazaBooking(page, session);
+  const openingRule = /10\s*(minutes|min|분)/i;
+  assert.doesNotMatch(await card.innerText(), openingRule);
+  await card.locator('[data-enter-lesson]').click();
+  const dialog = page.getByRole('dialog').filter({ hasText: openingRule });
+  await dialog.waitFor();
+  assert.ok(await dialog.getByRole('heading').first().innerText());
+  assert.equal(await dialog.locator('a[target="_blank"]').count(), 0);
+  assert.equal(Date.parse(await dialog.locator('time').getAttribute('datetime')), Date.parse(session.start) - 10 * 60000);
+  const rect = await dialog.boundingBox();
+  const { width, height } = page.viewportSize();
+  assert.ok(Math.abs(rect.x + rect.width / 2 - width / 2) < 3 && Math.abs(rect.y + rect.height / 2 - height / 2) < 3,
+    'The lesson entry notice is centered in the viewport');
+  await dialog.getByRole('button', { name: /^(OK|확인)$/i }).click();
+  await dialog.waitFor({ state: 'hidden' });
+  await card.locator('a[data-class-room]').waitFor();
+}
+
+async function enterBookedRoom(page, session) {
+  const card = await plazaBooking(page, session);
+  await card.locator('a[data-class-room]').click();
   await page.waitForURL('**/student/campus/class/' + session.id);
   const board = page.locator('[data-class-board][data-open=false]');
   await board.getByRole('button', { expanded: false }).click();
@@ -381,6 +405,12 @@ async function run() {
     console.log('Reserving two places through the lesson and free checkout pages');
     await book(first, reading);
     await book(second, reading);
+    const available = await plazaBooking(first, reading);
+    await available.locator('[data-enter-lesson]').click();
+    const meetingLink = first.getByRole('dialog').locator('[data-classroom-entry=teacher] a[target=_blank]').first();
+    await meetingLink.waitFor();
+    assert.equal(await meetingLink.getAttribute('href'), reading.meetingUrl);
+    await first.keyboard.press('Escape');
     await Promise.all([enterBookedRoom(first, reading), enterBookedRoom(second, reading)]);
     for (const [page, partner] of [[first, students[1]], [second, students[0]]]) {
       await page.locator('[data-class-tab=partner]').click();
@@ -463,6 +493,9 @@ async function run() {
     await second.setViewportSize({ width: 390, height: 844 });
     await second.reload();
     await openMeetingFromRoom(second, reading.id, CLASSROOM_LINK);
+    await second.locator('[data-room-exit]').click();
+    await second.waitForURL(origin + '/student/campus/room/hall?from=classroom');
+    await second.locator('[data-campus-room="hall"]').waitFor();
     await second.goto(origin + '/student/campus/class/' + writing.id);
     await second.waitForURL('**/student/campus/plaza');
     await second.locator('[data-campus-plaza]').waitFor();
@@ -475,7 +508,8 @@ async function run() {
     await second.locator('[data-class-meeting-state=denied]').waitFor();
     const seat = await store.rpc(students[1].id, 'reserve_lesson', { p_lesson: writing.lessonId, p_start: writing.start });
     await store.rpc(students[1].id, 'checkout_free_booking', { p_enrollment: seat.enrollmentId });
-    await second.goto(origin + futureRoom);
+    await verifyEarlyEntry(second, writing);
+    await enterBookedRoom(second, writing);
     await second.locator('[data-class-link-countdown]').waitFor();
     assert.equal(await second.locator('[data-class-lesson-link]').count(), 0);
     await second.goto(origin + futureRoom + '/join');
@@ -486,6 +520,9 @@ async function run() {
     await first.getByText(/your booking for this lesson is no longer active|수업 예약이 더 이상 유효하지 않아/i).waitFor();
     assert.equal(await first.locator('[data-class-board]').count(), 0);
     assert.equal(await first.locator('[data-class-lesson-link]').count(), 0);
+    await first.getByRole('link', { name: 'To the main hall' }).click();
+    await first.waitForURL(origin + '/student/campus/room/hall?from=classroom');
+    await first.locator('[data-campus-room="hall"]').waitFor();
 
     // A new reservation is enough to visit and play, even three days before class and before checkout.
     await applyForLesson(first, writing);
