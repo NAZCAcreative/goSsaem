@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { dressGpt } from './wardrobe-base.js';
+import { dressGpt, schoolShoes } from './wardrobe-base.js';
 
 const TAU = 2 * Math.PI;
 const porcelain = 0xfff2df, jade = 0x9bd3b9, wine = 0xa34463, gold = 0xd6aa69;
@@ -316,12 +316,76 @@ function blouson(rig, h, c, moto) {
   trousers(rig, h, c, moto ? .205 : .224, !moto);
 }
 
+function snowflowerDress(rig, h, c) {
+  const ivory = mix(c.trim, porcelain, .32);
+  // The lining peeks through each scallop. Both layers flare around the moving legs.
+  function skirt(a, t, lining = false, lift = 0) {
+    const flare = Math.max(0,1-t) ** .82, fold = Math.cos(10*a + .45*t);
+    const radius = .468 + .057*t**3 + flare*(.220 + .042*fold + (lining ? -.031 : 0)) + lift;
+    const scallop = .055*(1-Math.cos(8*a))*.5;
+    return [Math.sin(a)*radius, blend((lining ? .327 : .385) + scallop*flare, .94, t), Math.cos(a)*radius*.94];
+  }
+  for (const lining of [true,false]) {
+    place(rig.lower, panel(12,96,(u,v)=>skirt(u*TAU,v,lining),
+      (u,v)=>-.10*(1-v)*(1-Math.cos(u*TAU*10+.45*v))), lining ? c.accent : c.top);
+  }
+  place(rig.lower, panel(2,96,(u,v)=>skirt(u*TAU,.032+.034*v,false,.005)), ivory);
+  const apron = (u,v,lift=0) => {
+    const side=2*u-1, hem=.14+.075*side*side-.025*Math.cos(side*Math.PI*3);
+    const t=blend(hem,1,v);
+    return skirt(side*blend(.48,.29,t),t,false,.012+lift);
+  };
+  place(rig.lower,panel(10,32,apron),ivory);
+  place(rig.lower,panel(2,32,(u,v)=>apron(u,.038+.021*v,.004)),c.bottom);
+  for (const a of [-.85,.85,Math.PI-.85,Math.PI+.85]) {
+    const petal = (x, y) => skirt(a+x,.29+y,false,.010);
+    for (let i=0; i<6; i++) {
+      const theta=i*TAU/6;
+      const point=(radius,turn=0)=>petal(radius*Math.sin(theta+turn),radius*Math.cos(theta+turn));
+      place(rig.lower,h.tube([point(0),point(.068),point(.125)],.0065,6),ivory);
+      place(rig.lower,h.tube([point(.096,-.32),point(.068),point(.096,.32)],.005,6),ivory);
+    }
+  }
+  const front = coatSurface(wrapBody), back = coatSurface(wrapBody,true);
+  place(rig.upper,h.lathe(wrapBody,48),c.top);
+  strip(rig.upper,front,[[0,.816,.105],[0,1.05,.127],[0,1.26,.125],[0,1.37,.087]],ivory,.018);
+  for (const side of [-1,1]) {
+    strip(rig.upper,front,[[side*.028,.95,.028],[side*.093,1.18,.034],[side*.192,1.34,.039]],c.accent,.035);
+    strip(rig.upper,back,[[side*.026,.94,.034],[side*.12,1.18,.038],[side*.19,1.33,.041]],ivory,.031);
+  }
+  for (const arm of rig.arms) {
+    place(arm.sculpt,h.lathe([[.134,-.18],[.182,-.17],[.187,-.142]],28),ivory);
+    place(arm.sculpt,h.lathe([[.187,-.142],[.211,-.123],[.214,-.049],[.197,.035],[.139,.105],[0,.145]],32),c.top);
+  }
+  // Fit the sash and its tails to the skirt so they continue across the waist seam.
+  place(rig.lower,panel(4,80,(u,v)=>skirt(u*TAU,.83+.13*v,false,.022)),c.accent);
+  for (const backBow of [false,true]) {
+    const map = (x,t,lift) => skirt((backBow ? Math.PI : 0)+x,t,false,lift);
+    for (const side of [-1,1]) {
+      const reach = backBow ? .75 : .52;
+      place(rig.lower,panel(7,28,(u,v)=>{
+        const turn = TAU*u, spread=(1-Math.cos(turn))*.5;
+        return map(side*(.022+reach*spread),.85+.06*spread+(v-.5)*(.095+.19*spread),.097+.060*Math.sin(turn));
+      },u=>-.34*(.5-.5*Math.sin(u*TAU))),c.accent);
+      place(rig.lower,panel(16,8,(u,v)=>{
+        const w=2*u-1, end=backBow ? .36 : .47;
+        return map(side*(.037+.205*v)+w*(.031+.068*v),
+          .85-(.85-end)*v+.054*(1-Math.abs(w))*v**6, .052+.018*(1-w*w));
+      }),c.accent);
+    }
+    rig.lower.add(h.ball(14,8),mix(c.accent,ivory,.17),map(0,.85,.143),[.055,.048,.036]);
+  }
+  blossom(rig.upper,h,front(0,1.255,.055),.065,ivory);
+  schoolShoes(rig,h,c,ivory,true);
+}
+
 export function dressFinal(rig, look, colors, helpers) {
   switch (look.outfit) {
     case 'hanbokSkirt': hanbok(rig, helpers, colors, false); return true;
     case 'modernHanbok': hanbok(rig, helpers, colors, true); return true;
     case 'varsity': blouson(rig, helpers, colors, false); return true;
     case 'leather': blouson(rig, helpers, colors, true); return true;
+    case 'dress': snowflowerDress(rig, helpers, colors); return true;
     default: return dressGpt(rig, look, colors, helpers);
   }
 }

@@ -280,6 +280,16 @@ export const CHARACTER_OPTIONS = {
       "#1b1a20",
       "#2c2c35",
       "#8a8f9c"
+    ],
+    [
+      "#b3bf82",
+      "#566552",
+      "#4e4044"
+    ],
+    [
+      "#83b5e3",
+      "#d0e4f5",
+      "#e7a3bd"
     ]
   ],
   "signature": {
@@ -290,6 +300,8 @@ export const CHARACTER_OPTIONS = {
     "joseonWarrior": 18,
     "gumiho": 19,
     "reaper": 20,
-    "leather": 10
+    "leather": 10,
+    "cardigan": 21,
+    "dress": 22
   }
 } as const;

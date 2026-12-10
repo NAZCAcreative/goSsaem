@@ -128,7 +128,7 @@ function createStudio(THREE) {
   const panes = new Map(versions.map(id => [id, document.querySelector('[data-pane=' + id + ']')]));
   const viewports = new Map(Array.from(panes, ([id, pane]) => [id, pane.querySelector('.viewport')]));
   const cache = new Map();
-  let current, preset, mode, selection = 0, checkedLook = false;
+  let current, preset, mode, selection = 0, checkedLook = false, customOptions;
   let yaw = 0, motion = 'idle', frame = 'full', paused = reducedMotion.matches;
   let clock = 0, previous = 0, request = 0, dirty = true, contextLost = false;
   const rects = new Map();
@@ -136,7 +136,7 @@ function createStudio(THREE) {
   function actorFor(version, model, id) {
     const old = cache.get(version);
     if (old?.preset === id) return old;
-    const actor = model.makeCharacter(modelLook(looks[id], model.CHOICES));
+    const actor = model.makeCharacter(modelLook(looks[id], id === 'custom' ? customOptions : model.CHOICES));
     actor.userData.lookAt = { x: 0, y: 0 };
     actor.userData.pose('idle', 0);
     const entry = { actor, version, preset: id, bounds: new THREE.Box3().setFromObject(actor, true), resources: new Set() };
@@ -259,8 +259,12 @@ function createStudio(THREE) {
       const models = await Promise.all(visible.map(id => editions[id]()));
       if (ticket !== selection) return;
       if (!checkedLook) {
-        const custom = readLookParam(query.get('look'), models.map(model => model.CHOICES));
-        if (custom) showCustom(custom, models[0].CHOICES);
+        if (query.has('look')) {
+          customOptions = (await editions.best()).CHOICES;
+          if (ticket !== selection) return;
+          const custom = readLookParam(query.get('look'), [customOptions]);
+          if (custom) showCustom(custom, customOptions);
+        }
         checkedLook = true;
       }
       if (!Object.hasOwn(looks, preset)) preset = 'hanbok';

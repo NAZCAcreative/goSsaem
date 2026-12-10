@@ -18,11 +18,12 @@ export function modelLook(kit: Kit, look: CharacterLook): ModelLook {
 }
 
 /** Where the camera looks, how much it shows and from how high. `map` is one fixed frame for every character, so sizes compare on the campus. */
-function framing(tall: boolean, head: number, view: CharacterView) {
+function framing(tall: boolean, head: number, view: CharacterView, crown = head + 1) {
   if (view === 'map') return { y: 1.92, half: 1.98, pitch: 22 };
   if (view === 'face') return { y: head - .02, half: tall ? .6 : .78, pitch: 4 };
   if (view === 'bust') return { y: head + .12, half: tall ? .98 : 1.2, pitch: 6 };
-  return { ...(tall ? { y: 1.98, half: 2.35 } : { y: 1.6, half: 1.95 }), pitch: 12 };
+  // Fit the hat as well as the body. A little space above the crown accommodates a wave.
+  return { y: crown / 2, half: crown * .58 + .05, pitch: 7 };
 }
 
 export type CharacterStage = {
@@ -57,6 +58,11 @@ export function createCharacterStage(kit: Kit, canvas: HTMLCanvasElement, ground
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
   }
   let character: CharacterObject | undefined, frame = { y: 1.6, half: 1.95, pitch: 12 }, size = { width: 1, height: 1 };
+  const crowns = new WeakMap<CharacterObject, number>();
+  function frameFor(actor: CharacterObject, tall: boolean, view: CharacterView) {
+    if (view === 'full' && !crowns.has(actor)) crowns.set(actor, new THREE.Box3().setFromObject(actor, true).max.y);
+    return framing(tall, actor.userData.head, view, crowns.get(actor));
+  }
   // Materials are shared between characters, so only a character's own shapes are released.
   const release = () => { if (character) { scene.remove(character); character.traverse(part => { if (part.isMesh) part.geometry?.dispose(); }); character = undefined; } };
   function aim() {
@@ -68,7 +74,7 @@ export function createCharacterStage(kit: Kit, canvas: HTMLCanvasElement, ground
     show(look, view) {
       release();
       character = kit.makeCharacter(modelLook(kit, look));
-      scene.add(character); frame = framing(look.body === 'idol', character.userData.head, view); aim();
+      scene.add(character); frame = frameFor(character, look.body === 'idol', view); aim();
       return character;
     },
     resize(width, height) { size = { width, height }; renderer.setSize(width, height, false); aim(); },
@@ -77,7 +83,7 @@ export function createCharacterStage(kit: Kit, canvas: HTMLCanvasElement, ground
     make(look) { const made = kit.makeCharacter(modelLook(kit, look)); (made.userData as { tall?: boolean }).tall = look.body === 'idol'; return made; },
     draw(made, view) {
       release();
-      const next = framing(Boolean((made.userData as { tall?: boolean }).tall), made.userData.head, view);
+      const next = frameFor(made, Boolean((made.userData as { tall?: boolean }).tall), view);
       if (next.y !== frame.y || next.half !== frame.half || next.pitch !== frame.pitch) { frame = next; aim(); }
       scene.add(made); renderer.render(scene, camera); scene.remove(made);
     },

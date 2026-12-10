@@ -228,6 +228,43 @@ function courtShoes(rig, h, c) {
   }
 }
 
+// A low-cut shoe with a continuous heel, toe box and throat. The upper narrows
+// around the ankle, so the stocking shows through the opening even at full stride.
+export function schoolShoes(rig, h, c, stocking, maryJane) {
+  const profile = [
+    [.191,.291,.082,-.509], [.210,.308,.084,-.502], [.213,.311,.084,-.466],
+    [.209,.305,.085,-.456], [.211,.315,.086,-.421], [.205,.298,.080,-.374],
+    [.193,.268,.058,-.333], [.178,.203,.033,-.311], [.166,.154,.001,-.297],
+  ];
+  const at = (row, a) => {
+    const [width,length,center,height] = profile[row];
+    const toe = Math.cos(a);
+    return [width*Math.sin(a)*(1+.05*toe), height, center + length*toe];
+  };
+  const section = (first,last) => surface(last-first,48,(u,v)=>at(first+Math.round(v*(last-first)),u*TAU));
+  const sole = section(0,2), welt = section(2,3), upper = section(3,8);
+  const strap = surface(6,20,(u,v)=>{
+    const a = (u-.5)*Math.PI;
+    return [.160*Math.sin(a), -.326+.055*Math.cos(a), .096+.065*Math.cos(a)+(v-.5)*.062];
+  });
+  for (const leg of rig.legs) {
+    // The stocking follows the foot into the shoe. The curved instep fills the
+    // throat beneath the strap, including when the foot points at the camera.
+    leg.sculpt.add(h.lathe([[.150,-.385],[.166,-.350],[.172,-.27],[.173,-.211],[.173,-.182],
+      [.174,-.157],[.171,-.145],[.163,-.144]],32),stocking);
+    leg.sculpt.add(h.ball(24,14),stocking,[0,-.410,.075],[.184,.121,.275]);
+    leg.sculpt.add(sole,c.sole).add(welt,mix(c.shoes,c.trim,.22))
+      .add(upper,c.shoes,undefined,undefined,undefined,'leather');
+    leg.sculpt.add(h.ball(20,8),c.sole,[0,-.505,.081],[.193,.014,.295]);
+    leg.sculpt.add(strap,mix(c.shoes,c.sole,.18),undefined,undefined,undefined,'leather');
+    if (maryJane) {
+      leg.sculpt.add(h.ball(10,8),brass,[leg.side*.154,-.308,.118],[.019,.018,.018],undefined,'metal');
+    } else {
+      leg.sculpt.add(h.tube([[-.066,-.288,.163],[0,-.274,.166],[.066,-.288,.163]],.009,8),brass,undefined,undefined,undefined,'metal');
+    }
+  }
+}
+
 function wrappedOutfit(rig, look, h, c, modern) {
   const textile = chima(rig, h, c, modern);
   wrapJacket(rig, h, c, modern);
@@ -374,42 +411,60 @@ function motoJacket(rig, h, c) {
 function campusCardigan(rig, h, c) {
   const rib = mix(c.top, c.bottom, .27), ivory = mix(c.trim, cream, .42);
   function skirt(t, a, offset = 0) {
-    const r = .49 + (1 - t) * (.295 + .032 * Math.cos(10 * a + .3 * t)) + offset;
-    return [r * Math.sin(a), .25 + .63 * t, r * Math.cos(a)];
+    const pleat = Math.cos(12 * a + .30 * t);
+    const r = .46 + (1 - t) * (.208 + .041 * pleat) + offset;
+    return [r * Math.sin(a), .37 + .51 * t + .012 * pleat * (1-t), r * Math.cos(a) * .87];
   }
-  rig.lower.add(surface(8, 100, (u, v) => skirt(v, u * TAU)), c.bottom);
-  const twill = mix(c.top, c.bottom, .5);
-  for (const t of [.12, .32]) {
-    rig.lower.add(surface(2, 100, (u, v) => skirt(t + v * .025, u * TAU, .007)), twill);
-  }
-  for (let i = 0; i < 10; i++) {
-    rig.lower.add(surface(8, 2, (u, v) => skirt(v, i * TAU / 10 + u * .032, .007)), twill);
-  }
+  rig.lower.add(surface(12, 96, (u, v) => skirt(v, u * TAU)), c.bottom, undefined, undefined, undefined, 'tartan');
+  rig.lower.add(surface(2, 96,(u,v)=>skirt(v*.031,u*TAU,.003)),mix(c.bottom,c.sole,.24));
   const profile = [[.553, .675], [.568, .706], [.569, .786], [.557, .965], [.485, 1.153],
     [.399, 1.257], [.29, 1.35], [.204, 1.393], [0, 1.40]];
   rig.upper.add(h.lathe(profile.slice(0, 3), 36), rib);
-  rig.upper.add(h.lathe(profile.slice(2), 36), c.top);
+  function radiusAt(y) {
+    let i=1;
+    while (i<profile.length-1 && y>profile[i][1]) i++;
+    const [r0,y0] = profile[i-1], [r1,y1] = profile[i];
+    return THREE.MathUtils.lerp(r0,r1,(y-y0)/(y1-y0));
+  }
+  // Match the stitch rows when the waist is shaped, so the yarn sits on the surface all the way down.
+  rig.upper.add(surface(32,48,(u,v)=>{
+    const y=.786+v*(1.40-.786), r=radiusAt(y);
+    return [r*Math.sin(u*TAU), y, r*Math.cos(u*TAU)];
+  }),c.top,undefined,undefined,undefined,'knit');
   function front(x, y, loft = .015) {
-    const i = Math.max(1, profile.findIndex(([, height]) => height >= y));
-    const [r0,y0] = profile[i - 1], [r1,y1] = profile[i];
-    const r = THREE.MathUtils.lerp(r0, r1, (y - y0) / (y1 - y0));
+    const r = radiusAt(y);
     return [x, y, Math.sqrt(Math.max(.001, r * r - x * x)) + loft];
   }
-  rig.upper.add(surface(16, 12, (u, v) => front((u - .5) * v * .42, .956 + v * .402)), ivory);
+  rig.upper.add(surface(16, 12, (u, v) => front((u - .5) * v * .43, 1.068 + v * .297,.024)), ivory);
   for (const s of [-1, 1]) {
-    rig.upper.add(h.tube([front(s * .210, 1.358), front(s * .132, 1.21), front(s * .069, 1.093),
-      front(0, .956), front(0, .803)], .025, 19), rib);
-    // Short interlocked stitches along each edge of the V-neck.
-    for (let row = 0; row < 3; row++) {
-      const y = .832 + row * .083;
-      rig.upper.add(h.tube([front(s * .16, y), front(s * .177, y + .022), front(s * .204, y + .044),
-        front(s * .207, y + .069)], .013, 8), mix(c.top, ivory, .30));
+    rig.upper.add(h.tube([front(s * .211, 1.358,.029), front(s * .125, 1.235,.029),
+      front(s * .058, 1.132,.029), front(0, 1.068,.029)], .023, 19), rib);
+    // Two continuous strands turn over one another, following the rounded chest.
+    for (const phase of [0, Math.PI]) {
+      const stitches = Array.from({length: 35}, (_, i) => {
+        const t = i / 34, turn = t * 7 * Math.PI + phase;
+        return front(s * (.254 + .031 * Math.sin(turn)), .792 + .425 * t, .022 + .010 * Math.cos(turn));
+      });
+      rig.upper.add(h.tube(stitches, .016, 42), mix(c.top, ivory, .13));
     }
+    const collar = (u,v,under) => {
+      const x = s * THREE.MathUtils.lerp(.177,.012+.212*u,v);
+      const y = THREE.MathUtils.lerp(1.174,1.383-.052*u,v);
+      return front(x,y-(under ? .012 : 0), (under ? .049 : .061)+.012*Math.sin(u*Math.PI)*v);
+    };
+    rig.upper.add(surface(8,10,(u,v)=>collar(u,v,true)), mix(ivory,rib,.25));
+    rig.upper.add(surface(8,10,(u,v)=>collar(u,v,false)),ivory);
   }
-  for (const y of [.79, .89, .98]) rig.upper.add(h.ball(12, 8), brass, front(0, y, .037), [.028, .028, .014], undefined, 'metal');
-  h.sleeves(rig, c.top, rib, .30, .182);
-  h.socks(rig, ivory, .20);
-  courtShoes(rig, h, c);
+  rig.upper.add(h.ball(12,8),mix(rib,brass,.36),front(0,1.205,.038),[.023,.023,.012]);
+  rig.upper.add(surface(16,4,(u,v)=>front((u-.5)*.049,.785+v*.285,.023)),rib);
+  for (const y of [.818,.929,1.041]) rig.upper.add(h.ball(12,8),brass,front(0,y,.043),[.022,.022,.013],undefined,'metal');
+  for (const arm of rig.arms) {
+    // The cuff and balloon sleeve share the elbow deformation.
+    arm.sculpt.add(h.lathe([[.134,-.398],[.157,-.394],[.165,-.375],[.168,-.310]],32), rib);
+    arm.sculpt.add(h.lathe([[.168,-.310],[.202,-.291],[.214,-.25],[.205,-.17],
+      [.197,-.06],[.185,.034],[.149,.097],[.079,.132],[0,.14]],32), c.top,undefined,undefined,undefined,'knit');
+  }
+  schoolShoes(rig, h, c, ivory, false);
 }
 
 export function dressGpt(rig, look, colors, helpers) {

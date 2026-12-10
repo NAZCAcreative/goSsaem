@@ -4,10 +4,11 @@ import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, Flag, Shirt } from 'lucide-react';
 import { readAvatarLook } from '@/lib/campus/plaza-avatar';
 import { readCharacterLook, type CharacterLook } from '@/lib/campus/character-look';
+import { watchCharacterChanges } from '@/lib/campus/character-signal';
 import { CharacterPortrait } from './CharacterView';
 import { ProfileFlag } from '@/components/shared/ProfileFlag';
 import type { Profile } from '@/types';
@@ -27,6 +28,9 @@ export function useStudentAvatar(id?: string) {
 
 /** The student's own code-built character, once they have made one. */
 export function useStudentCharacter(id?: string, initialCharacter?: CharacterLook | null) {
+  const queries = useQueryClient();
+  // Saved in another tab or on another device: this page shows it, and passes it on to the people around.
+  useEffect(() => id ? watchCharacterChanges(changed => { if (changed === id) void queries.invalidateQueries({ queryKey: ['campus-character', id] }); }) : undefined, [id, queries]);
   return useQuery({
     queryKey: ['campus-character', id], enabled: Boolean(id), staleTime: 0,
     initialData: initialCharacter,
@@ -38,9 +42,11 @@ export function useStudentCharacter(id?: string, initialCharacter?: CharacterLoo
   });
 }
 
-/** The characters of other students on the same map, by student id. Looked up again now and then, so a new outfit shows up. */
+/** The characters of other students on the same map, by student id. Looked up as soon as one of them saves a new character, and again now and then in case that signal was missed. */
 export function usePeerCharacters(ids: string[]) {
   const list = [...ids].sort().join(',');
+  const queries = useQueryClient();
+  useEffect(() => list ? watchCharacterChanges(changed => { if (list.split(',').includes(changed)) void queries.invalidateQueries({ queryKey: ['campus-characters'] }); }) : undefined, [list, queries]);
   const lastBatch = useRef<Record<string, CharacterLook | null>>({});
   const { data } = useQuery({
     queryKey: ['campus-characters', list], enabled: list.length > 0, staleTime: 10_000, gcTime: 0, refetchInterval: 20_000,

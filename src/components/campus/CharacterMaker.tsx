@@ -8,6 +8,7 @@ import { saveCharacter } from '@/app/(main)/student/profile/avatar/actions';
 import { ProfileFlag } from '@/components/shared/ProfileFlag';
 import { characterBodies, defaultCharacterLook, randomCharacterLook, readCharacterLook, signaturePalette, withGender, type CharacterLook } from '@/lib/campus/character-look';
 import { CHARACTER_OPTIONS } from '@/lib/campus/character3d/options';
+import { announceCharacterChange } from '@/lib/campus/character-signal';
 import { useUiLanguage } from '@/lib/i18n/language';
 import type { SchoolStudent } from '@/lib/school-identity';
 import { characterLabels } from './character-labels';
@@ -54,6 +55,10 @@ export function CharacterMaker({ student, onClose, onBusy }: { student: SchoolSt
     { part: 'bag', title: t('Bag', '가방'), names: o.bag, none: true, view: 'full' },
   ];
   const tabs = groups.map(group => ({ title: group.title, groups: [group] }));
+  const styles = [
+    { name: t('Garden knit', '정원 니트'), parts: { outfit: 'cardigan', hat: 'beret', hair: 'bob', hairColor: 1 } },
+    { name: t('Snowflower dress', '눈꽃 드레스'), parts: { outfit: 'dress', hat: 'ribbon', hair: 'bob', hairColor: 4 } },
+  ];
   const motions: [string, string][] = [['idle', t('Stand', '서기')], ['wave', t('Wave', '인사')], ['walk', t('Walk', '걷기')], ['dance', t('Dance', '춤')], ['groove', t('Groove', '그루브')], ['bow', t('Bow', '절')]];
 
   const Frame = onClose ? 'div' : 'main', frame = onClose ? css.embedded : css.page;
@@ -73,7 +78,7 @@ export function CharacterMaker({ student, onClose, onBusy }: { student: SchoolSt
   // Each choice shows the character as it would look with it. A bag is on the back, so that picture is not of the front.
   const choice = (group: Extract<Group, { names: unknown }>, value: string | null, name: string) =>
     <button key={value ?? ''} type="button" aria-pressed={chosen(group.part) === value} data-part={group.part} data-value={value ?? ''} onClick={() => change(group.part, value)}>
-      <span className={css.thumb} data-view={group.view}><CharacterPortrait look={group.part === 'outfit' ? { ...look, outfit: value as string } : applied(group.part, value)} view={group.view} /></span>
+      <span className={css.thumb} data-view={group.view}><CharacterPortrait look={applied(group.part, value)} view={group.view} /></span>
       <span>{name}</span>
     </button>;
   async function save() {
@@ -84,6 +89,8 @@ export function CharacterMaker({ student, onClose, onBusy }: { student: SchoolSt
       const queryKey = ['campus-character', student.id];
       await queries.cancelQueries({ queryKey, exact: true });
       queries.setQueryData(queryKey, look);
+      // Everyone nearby redraws this student now instead of at their next lookup.
+      void announceCharacterChange(student.id);
       if (onClose) onClose(); else router.push('/account');
     } catch { setState('failed'); } finally { lock.current = false; onBusy?.(false); }
   }
@@ -103,18 +110,30 @@ export function CharacterMaker({ student, onClose, onBusy }: { student: SchoolSt
         <div className={css.motions} role="group" aria-label={t('Motion', '동작')}>
           {motions.map(([id, name]) => <button key={id} type="button" aria-pressed={motion === id} onClick={() => setMotion(id)}>{name}</button>)}
         </div>
-        <a className={css.compare} href={'/dev/avatar-gpt/index.html?look=' + encodeURIComponent(JSON.stringify(look))}
+        <a className={css.compare} href={'/dev/avatar-gpt/index.html?mode=merged&look=' + encodeURIComponent(JSON.stringify(look))}
           target="_blank" rel="noopener noreferrer">
-          {t('Compare Claude and GPT', 'Claude · GPT 아바타 비교')}<ExternalLink size={14} aria-hidden="true" />
+          {t('Compare avatar versions', '캐릭터 버전 비교')}<ExternalLink size={14} aria-hidden="true" />
         </a>
       </section>
       <section className={css.parts} aria-label={t('Parts', '꾸미기')}>
         <div className={css.tabs} role="tablist">
-          {tabs.map((item, index) => <button key={item.title} type="button" role="tab" aria-selected={tab === index} onClick={() => setTab(index)}>{item.title}</button>)}
+          <button type="button" role="tab" aria-selected={tab === 0} onClick={() => setTab(0)}>{t('Looks', '코디')}</button>
+          {tabs.map((item, index) => <button key={item.title} type="button" role="tab" aria-selected={tab === index + 1} onClick={() => setTab(index + 1)}>{item.title}</button>)}
           <button type="button" className={css.random} onClick={() => setLook(randomCharacterLook({ body: look.body, gender: look.gender }))}><Dices size={16} />{t('Surprise me', '랜덤')}</button>
         </div>
         <div className={css.groups} role="tabpanel">
-          {tabs[tab].groups.map(group => <fieldset key={group.part} className={css.group}>
+          {tab === 0 && <div className={css.names + ' ' + css.styles}>{styles.map(({ name, parts }) => {
+            const styled = { ...applied('outfit', parts.outfit), ...parts };
+            const selected = look.outfit === parts.outfit && look.hat === parts.hat && look.hair === parts.hair &&
+              look.hairColor === parts.hairColor && look.palette === styled.palette;
+            return <button type="button" key={parts.outfit} aria-pressed={selected} onClick={() => {
+              setLook(styled);
+              if (state === 'failed') setState('idle');
+            }}>
+              <span className={css.thumb} data-view="full"><CharacterPortrait look={styled} view="full" /></span><span>{name}</span>
+            </button>;
+          })}</div>}
+          {tabs[tab - 1]?.groups.map(group => <fieldset key={group.part} className={css.group}>
             <legend>{group.title}</legend>
             {'tones' in group
               ? <div className={css.tones}>{group.tones.map((tone, index) => <button key={index} type="button" aria-pressed={look[group.part] === index}

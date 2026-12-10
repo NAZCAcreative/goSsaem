@@ -1,6 +1,7 @@
 // The sculpted head, the open mouth and the idle and wave poses.
 import * as THREE from 'three';
 import { facePoint } from './hair-base.js';
+import { paintSurface } from './illustration.js';
 
 const cheeks = new WeakMap();
 /** `taper` is how much the face narrows toward the chin: less gives a squarer jaw. */
@@ -31,13 +32,14 @@ export function sculptHead(face, skin, rosy = 1) {
       const meridian = Math.atan2(points.getX(i), points.getZ(i));
       const a = meridian * (.56 + .44 * Math.abs(meridian) / Math.PI);
       const [x, y, z] = facePoint(face, a, h);
-      const cheek = falloff((Math.abs(a)-.66)/.30, (h+.37)/.155);
+      const cheek = falloff((Math.abs(a)-.68)/.33, (h+.48)/.17);
       const bridge = falloff(a/.077, (h+.181)/.166);
       const tip = falloff(a/.080, (h+.284)/.068);
       const wing = falloff((Math.abs(a)-.075)/.042, (h+.301)/.040);
-      points.setXYZ(i, x, y, z + .035*bridge + .049*tip + .012*wing + .011*cheek);
-      const blush = (.77*cheek + .24*tip) * rosy;
-      colors.set([1 + .045*blush, 1 - .50*blush, 1 - .37*blush], i*3);
+      points.setXYZ(i, x, y, z + .017*bridge + .029*tip + .007*wing + .009*cheek);
+      const blush = (.44*cheek + .19*tip) * rosy;
+      const noseShadow = .075 * falloff(a/.075, (h+.335)/.038);
+      colors.set([1 + .045*blush - noseShadow*.44, 1 - .50*blush - noseShadow, 1 - .37*blush - noseShadow*.86], i*3);
     }
     mesh.deleteAttribute('uv');
     mesh.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -45,10 +47,10 @@ export function sculptHead(face, skin, rosy = 1) {
     tinted.set(rosy, mesh);
   }
   if (!complexions.has(skin)) {
-    complexions.set(skin, new THREE.MeshPhysicalMaterial({
+    complexions.set(skin, paintSurface(new THREE.MeshPhysicalMaterial({
       color: skin, vertexColors: true, roughness: .72, sheen: .18, sheenColor: 0xffcbb7,
       emissive: new THREE.Color(skin).multiplyScalar(.070),
-    }));
+    }), 'skin'));
   }
   const head = new THREE.Mesh(tinted.get(rosy), complexions.get(skin));
   head.name = 'Face';
@@ -70,7 +72,7 @@ export function openMouth(rig) {
       for (let col = 0; col <= columns; col++) {
         const u = 2 * col / columns - 1;
         const opening = (1 - u*u) ** .82;
-        const height = -.413 + .022 * u*u + (.012 - .092*v) * opening;
+        const height = -.526 + .018 * u*u + (.012 - .090*v) * opening;
         positions.push(...facePoint(face, .138*u, height, 1.010));
         const pink = THREE.MathUtils.smoothstep(v - .45*u*u, .55, .79);
         colors.push(...paint.copy(inside).lerp(tongue, pink).toArray());
@@ -94,9 +96,11 @@ export function pose(motion, time, target) {
     target.lean += .023;
     target.headZ -= .057;
     target.headX -= .022;
-    target.armRx -= .085;
+    target.armLz -= .23;
+    target.armRz += .29;
+    target.armRx -= .18;
     target.elbLx -= .20;
-    target.elbRz -= .08;
+    target.elbRx -= .22;
   } else if (motion === 'wave') {
     // The eyes meet the viewer while the elbow lifts and the wrist catches up.
     const swing = Math.sin(time * 9);

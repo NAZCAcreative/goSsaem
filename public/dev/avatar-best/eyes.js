@@ -9,8 +9,8 @@ function paintedLens(kind, side) {
   if (pair.has(side)) return pair.get(side);
   const positions = [], uv = [], indices = [];
   const point = (x, y, radius) => {
-    const arch = y > 0 ? 1 - (kind.lid || 0) : .87;
-    return [x * kind.w * 1.28, kind.h * (y * arch * (1 - x*x*.26) + side*x*.078),
+    const arch = y > 0 ? 1 - (kind.lid || 0) : .94;
+    return [x * kind.w * 1.29, kind.h * (y * arch * (1 - x*x*.14) + side*x*.095),
       .026 + .060 * (1 - radius*radius) - .021*x*x];
   };
   const steps = 48, rings = 7;
@@ -35,10 +35,10 @@ function paintedLens(kind, side) {
   if (count) {
     const ends = [];
     for (let i = 0; i < count; i++) {
-      const a = .30 + i * .22;
+      const a = .36 + i * .22;
       const start = point(side*Math.cos(a), Math.sin(a), 1);
       const root = point(.95*side*Math.cos(a + .16), .95*Math.sin(a + .16), .95);
-      ends.push(...start, start[0] + side*(.030 - i*.004), start[1] + .017 + i*.002, start[2], ...root);
+      ends.push(...start, start[0] + side*(.035 - i*.004), start[1] + .022 + i*.002, start[2], ...root);
     }
     lashes = new THREE.BufferGeometry();
     lashes.setAttribute('position', new THREE.Float32BufferAttribute(ends, 3));
@@ -62,23 +62,22 @@ varying vec2 eye;
 float filled(float d) { return 1. - smoothstep(1. - fwidth(d), 1. + fwidth(d), d); }
 void main() {
   vec2 local = (eye - gaze - vec2(0., .065)) / radius;
-  float r = length(local), a = atan(local.y, local.x);
-  float rim = smoothstep(.76, .99, r);
-  float sun = smoothstep(.05, .89, -local.y);
-  float striae = .82 + .18 * sin(17. * a + r * 3.) * sin(7. * a - r * 2.);
+  float r = length(local);
+  float rim = smoothstep(.86, .99, r);
+  float sun = smoothstep(-.23, .77, -local.y);
   vec3 dark = tone * .19 + vec3(.009, .005, .007);
-  vec3 iris = mix(tone * .69, honey, sun * striae);
+  vec3 iris = mix(tone * .53, honey, sun);
+  float crescent = filled(length((local - vec2(-.05,-.80))/vec2(.64,.31)));
+  iris = mix(iris, honey + vec3(.11,.085,.10), crescent * .56);
   iris = mix(iris, dark, rim * .9);
-  iris = mix(iris, dark * .63, filled(r / pupil));
+  iris = mix(iris, dark * .63, filled(length((local - vec2(0.,.12)) / vec2(pupil,pupil*1.14))));
   vec3 sclera = white * (1. - .16 * smoothstep(.15, .95, eye.y));
   vec3 paint = mix(sclera, iris, filled(r));
-  // One window-shaped reflection with rounded corners and a low reflected glimmer.
-  vec2 light = eye - vec2(-.224, .376) - .31*gaze;
-  vec2 glint = abs(mat2(.94, -.34, .34, .94)*light) - vec2(.036, .053);
-  float key = filled(length(max(glint, 0.)) / .096);
-  float bounce = filled(length((local - vec2(.32, -.54)) / vec2(.082, .057)));
-  paint = mix(paint, vec3(1., .965, .877), max(key * .98, bounce * (.46 + sparkle * .32)));
-  float upper = smoothstep(-.02, .6, eye.y) * (lash + .018 * side * eye.x);
+  vec2 light = eye - vec2(-.115, .16) - .45*gaze;
+  float key = filled(length(light / vec2(.224,.252)));
+  float bounce = filled(length((local - vec2(.48, -.39)) / vec2(.096, .105)));
+  paint = mix(paint, vec3(1., .985, 1.), max(key, bounce * (.83 + sparkle * .16)));
+  float upper = smoothstep(-.16, .57, eye.y) * (lash + .045 * side * eye.x);
   float edge = length(eye);
   float outline = smoothstep(1. - upper - fwidth(edge), 1. - upper + fwidth(edge), edge);
   paint = mix(paint, vec3(.037, .019, .023), outline * smoothstep(-.02, .22, eye.y));
@@ -93,12 +92,12 @@ export function makeFinalEye(kind, color, side) {
     vertexShader, fragmentShader,
     uniforms: {
       tone: { value: tone },
-      honey: { value: tone.clone().lerp(new THREE.Color(0xffc885), .55) },
+      honey: { value: tone.clone().multiplyScalar(2.6).lerp(new THREE.Color(0xe9d6d9), .23) },
       white: { value: new THREE.Color(kind.dark ? 0x4a3841 : 0xfff5ed) },
       gaze: { value: new THREE.Vector2() },
-      radius: { value: new THREE.Vector2(Math.min(.93, size * 1.12), Math.min(1.12, size * 1.34)) },
+      radius: { value: new THREE.Vector2(Math.min(.87, size * 1.015), Math.min(1.08, size * 1.27)) },
       pupil: { value: Math.min(.78, kind.pupil / size * 1.04) },
-      lash: { value: kind.line || kind.lashes ? .108 : .073 },
+      lash: { value: kind.line || kind.lashes ? .17 : .115 },
       sparkle: { value: kind.sparkle ? 1 : 0 }, side: { value: side },
     },
   });
@@ -146,8 +145,9 @@ export function makeBrow(shape, side, tone) {
 
 const lashInk = new THREE.MeshBasicMaterial({ color: 0x462e31, side: THREE.DoubleSide });
 export function makeLid(side, happy) {
-  const arch = happy ? .056 : -.023;
-  const line = stroke('lid/' + side + '/' + happy, side, .136, happy ? .018 : .012,
+  // Sized for the large eyes: a smiling eye is a full, bold arc.
+  const arch = happy ? .072 : -.026;
+  const line = stroke('lid/' + side + '/' + happy, side, happy ? .168 : .16, happy ? .022 : .014,
     u => arch * Math.sin(u*Math.PI) + .007*u, false);
   const lid = new THREE.Mesh(line, lashInk);
   lid.position.set(0, happy ? -.008 : .012, .032);
