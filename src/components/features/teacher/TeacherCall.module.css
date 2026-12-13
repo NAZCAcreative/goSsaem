@@ -1,30 +1,70 @@
-/* The call floats over the top of the room and leaves the floor, where the teachers walk, free. */
-.panel {
-  position: absolute; z-index: 5; top: 10px; left: 50%; transform: translateX(-50%);
-  display: grid; justify-items: center; gap: 8px; max-width: calc(100% - 20px); padding: 10px;
-  border-radius: 16px; background: #14261ce6; color: #fff; box-shadow: 0 6px 24px #0006;
-}
-.tiles { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; max-width: 100%; }
-.tile { position: relative; flex: 0 1 200px; min-width: 0; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 12px; background: #264c38; }
-.tile video { display: block; width: 100%; height: 100%; object-fit: cover; }
-.tile[data-own] video { transform: scaleX(-1); }
+/* Beside the room: faces down the right edge, buttons along the bottom. The floor in the middle stays free for walking. */
+.dock { position: absolute; inset: 0; z-index: 5; pointer-events: none; color: #fff; }
+.dock > * { pointer-events: auto; }
+.side { position: absolute; top: 10px; right: 10px; bottom: 76px; display: flex; align-items: flex-start; gap: 4px; }
+.fold { display: grid; place-items: center; width: 28px; height: 44px; border-radius: 10px; background: #14261ce6; color: #fff; cursor: pointer; }
+.column { display: flex; flex-direction: column; gap: 8px; width: 190px; max-height: 100%; margin: 0; padding: 0; overflow-y: auto; list-style: none; scrollbar-width: thin; }
+.column[hidden] { display: none; }
+.bar { position: absolute; left: 8px; right: 8px; bottom: 10px; display: grid; justify-items: center; gap: 6px; pointer-events: none; }
+.bar > * { pointer-events: auto; }
+
+.tile { position: relative; flex: none; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 12px; background: #264c38; box-shadow: 0 3px 12px #0005; outline: 3px solid transparent; outline-offset: -3px; transition: outline-color .15s; }
+/* Whoever is speaking gets a bright edge. */
+.tile[data-speaking] { outline-color: #7be08f; }
+.tile video { display: block; width: 100%; height: 100%; object-fit: cover; background: #14261c; }
+.tile video[data-whole] { object-fit: contain; }
+.tile video[data-mirror] { transform: scaleX(-1); }
+.pick { display: block; width: 100%; height: 100%; padding: 0; color: inherit; cursor: zoom-in; }
 .face { position: absolute; inset: 0; display: grid; place-items: center; font-size: 34px; font-weight: 700; color: #e2eddb; }
 .label {
-  position: absolute; left: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 5px; max-width: calc(100% - 12px);
+  position: absolute; left: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 5px; max-width: calc(100% - 12px); overflow: hidden;
   padding: 3px 8px; border-radius: 999px; background: #0009; font-size: 12px; font-weight: 650; white-space: nowrap;
 }
 .label small { font-weight: 500; opacity: .85; }
-.alone { margin: 0; max-width: 420px; font-size: 13px; text-align: center; color: #dfe9da; }
-.controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.hand { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #ffd75e; font-size: 16px; }
+.reaction { position: absolute; left: 50%; top: 50%; font-size: 44px; animation: react 3.5s ease-out both; pointer-events: none; }
+@keyframes react { 0% { transform: translate(-50%, 20%) scale(.4); opacity: 0; } 12% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; } 80% { transform: translate(-50%, -60%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -110%) scale(.9); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .reaction { animation: none; transform: translate(-50%, -50%); } }
+
+.note { margin: 0; max-width: 440px; padding: 6px 12px; border-radius: 10px; background: #14261ce6; font-size: 13px; text-align: center; color: #dfe9da; }
+.controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 6px; border-radius: 999px; background: #14261cf2; box-shadow: 0 6px 24px #0006; }
 .controls button {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px;
-  background: #ffffff24; color: #fff; font-size: 13px; font-weight: 650; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 13px; border-radius: 999px;
+  background: #ffffff1f; color: #fff; font-size: 13px; font-weight: 650; white-space: nowrap; cursor: pointer;
 }
-.controls button[aria-pressed=false] { background: #fff; color: #203c31; }
+.controls button:hover:not(:disabled) { background: #ffffff38; }
+/* Microphone and camera: white means it is off. The extras: green means it is on. */
+.controls button[aria-pressed=false]:not([data-quiet]) { background: #fff; color: #203c31; }
+.controls button[data-quiet][aria-pressed=true] { background: #7be08f; color: #12301d; }
 .controls button:disabled { opacity: .45; cursor: default; }
 .controls .leave { background: #c8402f; }
-@media (max-width: 640px) {
-  .panel { top: 6px; padding: 7px; gap: 6px; }
-  .tile { flex-basis: 112px; }
-  .controls button { min-height: 36px; padding: 0 11px; font-size: 12px; }
+.controls .leave:hover { background: #b23526; }
+.reactions { position: relative; display: inline-flex; }
+.emojis { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); display: flex; gap: 2px; padding: 5px; border-radius: 999px; background: #14261cf2; box-shadow: 0 6px 24px #0006; }
+.emojis button { min-height: 40px; width: 40px; padding: 0; justify-content: center; background: none; font-size: 20px; }
+
+/* In the layer popup: one face or a shared screen large, the others down the side. */
+.stage { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px; background: #14261c; color: #fff; }
+.view { flex: 1; min-height: 0; display: flex; gap: 10px; }
+.main { flex: 1; min-width: 0; display: flex; margin: 0; padding: 0; list-style: none; }
+.main .tile { flex: 1; aspect-ratio: auto; border-radius: 14px; box-shadow: none; }
+.main .face { font-size: 88px; }
+.main .label { left: 12px; bottom: 12px; padding: 5px 12px; font-size: 14px; }
+.main .hand { top: 12px; right: 12px; width: 40px; height: 40px; font-size: 22px; }
+.main .reaction { font-size: 88px; }
+.stage .column { width: 210px; }
+.stage .bar { position: static; }
+
+/* On a narrow screen the labels go and the icons stay; faces sit in a row across the top. */
+@media (max-width: 760px) {
+  .side { top: 6px; left: 6px; right: 6px; bottom: auto; flex-direction: row-reverse; }
+  .dock .column { flex-direction: row; width: auto; max-width: calc(100% - 32px); overflow-x: auto; overflow-y: hidden; }
+  .dock .tile { width: 104px; }
+  .fold { transform: rotate(-90deg); }
+  .controls button { min-height: 40px; padding: 0 11px; }
+  .controls button > span { display: none; }
+  .view { flex-direction: column; }
+  .stage .column { flex-direction: row; width: auto; overflow-x: auto; overflow-y: hidden; }
+  .stage .column .tile { width: 120px; }
+  .stage { padding: 8px; gap: 8px; }
 }

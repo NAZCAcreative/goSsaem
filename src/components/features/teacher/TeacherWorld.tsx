@@ -18,7 +18,7 @@ import { useUiLanguage } from '@/lib/i18n/language';
 import { translateUi } from '@/lib/i18n/messages';
 import { teacherNickname } from '@/lib/i18n/teacher-format';
 import { startingTeacherLook, TeacherAvatarDialog, useTeacherAvatar } from './TeacherAvatar';
-import { callNotice, TeacherCallPanel } from './TeacherCall';
+import { callNotice, TeacherCallDock, TeacherCallStage } from './TeacherCall';
 import { useRoomCall } from './useRoomCall';
 import css from './TeacherWorld.module.css';
 
@@ -270,6 +270,11 @@ function RoomView({ place, from, name, owner, look, visit, openPage, openAvatar,
   const leaveCall = call.leave;
   useEffect(() => leaveCall, [place.id, leaveCall]);
   const callProblem = callNotice(call, t);
+  // The call sits beside the room: faces down the right edge. A pressed face, or a screen someone starts sharing, opens large in a layer popup.
+  const [callWide, setCallWide] = useState(false), [featured, setFeatured] = useState<string>();
+  const sharing = call.parties.find(party => party.screen)?.id;
+  useEffect(() => { if (sharing) { setFeatured(sharing); setCallWide(true); } }, [sharing]);
+  const me = t('Me', '나');
   return <section className={css.room} aria-label={translateUi(place.name, lang)}>
       <div className={css.roomHeading}>
         <nav aria-label={t('Travel to a place', '장소 이동')} className={css.places}>{teacherPlaces.map(item => {
@@ -278,7 +283,7 @@ function RoomView({ place, from, name, owner, look, visit, openPage, openAvatar,
             aria-current={place.id === item.id ? 'location' : undefined}><Icon size={17} />{translateUi(item.name, lang)}</button>;
         })}</nav>
         <div className={css.tools}>
-          {place.call && call.phase !== 'on' && <button type="button" className={css.action} onClick={() => void call.join()} disabled={call.phase === 'joining'}>
+          {place.call && call.phase !== 'on' && <button type="button" className={css.action} onClick={() => { setCallWide(false); setFeatured(undefined); void call.join(); }} disabled={call.phase === 'joining'}>
             <Video size={17} aria-hidden />{call.phase === 'joining' ? t('Joining…', '참여하는 중…') : t('Video call', '화상 대화')}</button>}
           {action ? <button type="button" className={css.action} aria-haspopup="dialog"
             onClick={() => openPage(action)}>{translateUi(action.name, lang)}<ArrowUpRight size={16} /></button> :
@@ -291,7 +296,10 @@ function RoomView({ place, from, name, owner, look, visit, openPage, openAvatar,
       <div className={css.stage} style={{ backgroundImage: 'linear-gradient(#1d3327d9, #1d3327d9), url(/img/teacher/world-' + place.id + '.webp)' }}>
         <WalkableRoom key={place.id + (from ?? '')} place={place} from={from} name={name} owner={owner} look={look} hintId={hintId} onBoard={openBoard} controller={controller}
           onOpen={link => link.to ? visit(link.to, place.id) : openPage({ href: link.href, name: link.name })} />
-        {place.call && <TeacherCallPanel call={call} />}
+        {place.call && !callWide && <TeacherCallDock call={call} me={me} onWiden={() => { setFeatured(undefined); setCallWide(true); }} onPick={id => { setFeatured(id); setCallWide(true); }} />}
+        {place.call && callWide && call.phase === 'on' && <WorldDialog title={t('Video call', '화상 대화')} onClose={() => setCallWide(false)}>
+          <TeacherCallStage call={call} me={me} featured={featured} onPick={setFeatured} />
+        </WorldDialog>}
         {callProblem && <p className={css.callProblem} role="alert">{callProblem}</p>}
         <p id={hintId} className={css.unseen}>{t('Walk with the arrow keys or by tapping the floor. Tap a door to go in or a cushion to sit. The row below the map lists the keys, with buttons to wave, bow and dance.', '방향키나 바닥 누르기로 걸어요. 문을 누르면 들어가고, 방석을 누르면 앉아요. 맵 아래 줄에 조작 키와 인사·목례·춤 버튼이 있어요.')}</p>
       </div>
