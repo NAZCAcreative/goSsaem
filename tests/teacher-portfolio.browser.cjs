@@ -65,6 +65,7 @@ async function mount(page, mode) {
       '@/lib/queries/settlement': { getBalanceSummary: async () => { if (window.failBalance) throw Error('offline'); return { thisMonthSettled: 120000, availableBalance: 80000, totalSettled: 360000, totalWithdrawn: 280000 }; } },
       './TeacherWorkspaceDashboard.module.css': { default: new Proxy({}, { get: (_, key) => key }) },
       '@/components/features/teacher/TeacherLanguages': { TeacherLanguages:()=>null },
+      '@/components/features/teacher/TeacherAvatar': { TeacherAvatar:()=>null },
       '@/components/features/teacher/TeacherAccountDates': { TeacherAccountDates:()=>null },
       './SettingsDialog': { SettingsDialog: () => R.createElement('button', { 'aria-label': '설정', className: 'h-11 w-11' }, '설정') },
       '@/lib/queries/teacherTools': {

@@ -90,6 +90,7 @@ test('student landing never sends a teacher session to teacher workspace', () =>
     './LessonDiscovery': { LessonCard: () => null },
     '@/components/shared/StudentNavigation':studentNavigation,
     '@/components/shared/DiscoveryGateway':{DiscoveryGateway:()=>null},
+    '@/components/features/teacher/SsaemAwards': { SsaemAwards: () => null },
     './TeacherSpotlight':{TeacherSpotlight:()=>null},
     '@/lib/queries/lessonCatalog': {},
     '@/stores/auth-store': { useAuthStore: selector => selector(state) },

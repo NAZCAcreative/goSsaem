@@ -574,3 +574,5 @@ html[data-design="classic"] {
 /* A page shown inside the campus menu layer has no navigation of its own: the layer carries it. */
 html[data-embedded] .global-bottom-nav { display: none !important; }
 html[data-embedded] body { padding-bottom: 0 !important; }
+html[data-embedded] .teacher-workspace-frame { padding-left: 0; }
+html[data-embedded]:has(.teacher-workspace-frame) :is([data-teacher-nav], .global-top-nav, [data-chat-fab]) { display: none !important; }

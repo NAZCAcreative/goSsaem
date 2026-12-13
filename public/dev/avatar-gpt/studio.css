@@ -51,6 +51,7 @@ figcaption button:hover { border-color: var(--forest); color: var(--forest); }
 [data-pane=gpt] .version-dot { background: #3e745a; }
 .viewport { height: clamp(300px, 49vh, 540px); min-width: 0; cursor: grab; touch-action: pan-y; }
 .viewport:active { cursor: grabbing; }
+.viewport:not(:empty) { display: grid; place-items: center; padding: 16px; color: var(--muted); text-align: center; }
 #stage[data-frame=map] .viewport { position: relative; overflow: hidden; }
 /* The painted map is displayed in campus world pixels. The feet stand at (770, 800). */
 #stage[data-frame=map] .viewport::before {

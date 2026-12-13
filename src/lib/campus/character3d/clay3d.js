@@ -7,11 +7,12 @@
 // Every part is separate, so skin, hair, clothes and accessories change freely.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { facePoint } from './hair-base.js';
+import { facePoint, hatFit, tuckUnderHat } from './hair-base.js';
+import { addTeacherEffect } from './teacher-effects.js';
 import { shapeFace, sculptHead, openMouth, pose as easePose } from './face.js';
 import { makeFinalEye, makeBrow, makeLid } from './eyes.js';
-import { sculptFinalHair } from './hair.js';
-import { dressFinal } from './wardrobe.js';
+import { sculptedCuts, sculptFinalHair } from './hair.js';
+import { courtOutfits, dressFinal, koreanOutfits, roleHanbok } from './wardrobe.js';
 import { paintSurface } from './illustration.js';
 
 const HEAD = { y: 1.9, rx: 0.84, ry: 0.74, rz: 0.78 };
@@ -23,6 +24,7 @@ const FINISH = {
   skin: { roughness: .58, sheen: .5, sheenRoughness: .45, sheenColor: 0xffb7a2, rim: [1, .8, .68, .26] },
   hair: { roughness: .4, clearcoat: .2, clearcoatRoughness: .45, sheen: .3, sheenRoughness: .5, sheenColor: 0xfff0dc, rim: [1, .93, .82, .2] },
   cloth: { roughness: .92, sheen: .55, sheenRoughness: .6, sheenColor: 0xfff4e6, rim: [1, .96, .9, .14] },
+  silk: { roughness: .61, sheen: .80, sheenRoughness: .43, sheenColor: 0xffeadb },
   leather: { roughness: .38, clearcoat: .35, clearcoatRoughness: .3, rim: [1, 1, 1, .1] },
   gloss: { roughness: .28, clearcoat: .6, clearcoatRoughness: .18, rim: [1, 1, 1, .12] },
   enamel: { roughness: .28, clearcoat: .6, clearcoatRoughness: .18, rim: [1, 1, 1, .12] },
@@ -44,7 +46,7 @@ function material(finish = 'cloth') {
   const woven = finish === 'knit' || finish === 'tartan';
   const { rim, grain: bump, ...look } = FINISH[woven ? 'cloth' : finish];
   const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, side: THREE.DoubleSide, ...look });
-  if (finish === 'skin' || finish === 'hair' || finish === 'cloth' || woven) {
+  if (finish === 'skin' || finish === 'hair' || finish === 'cloth' || finish === 'silk' || woven) {
     surfaces.set(finish, paintSurface(m, finish));
     return m;
   }
@@ -77,6 +79,19 @@ function renormal(g) {
 const cache = new Map();
 const memo = (key, make) => { if (!cache.has(key)) cache.set(key, make()); return cache.get(key); };
 const ball = (w = 14, h = 10) => memo('ball' + w + '/' + h, () => new THREE.SphereGeometry(1, w, h));
+// The comparison model's soft rectangular leather panels, with broad faces and rounded seams.
+const bagPanel = () => memo('bag-panel', () => {
+  const g = new THREE.SphereGeometry(1, 36, 20), p = g.attributes.position, n = g.attributes.normal;
+  const power = (v, e) => Math.sign(v) * Math.abs(v) ** e;
+  const normal = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    p.setXYZ(i, power(x,.58), power(y,.58), power(z,.58));
+    normal.set(power(x,1.42), power(y,1.42), power(z,1.42)).normalize();
+    n.setXYZ(i, normal.x, normal.y, normal.z);
+  }
+  return g;
+});
 const capsule = (r, l) => memo('cap' + r + '/' + l, () => new THREE.CapsuleGeometry(r, l, 4, 12));
 const ring = (r, t, arc = Math.PI * 2) => memo('ring' + r + '/' + t + '/' + arc, () => new THREE.TorusGeometry(r, t, 6, 20, arc));
 const lathe = (profile, segments = 24) => new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), segments);
@@ -244,7 +259,9 @@ function fitHand(arm, skin, stretch) {
   const bendAt = -.21 * stretch;
   elbow.position.y = bendAt;
   wrist.position.set(0, -.38 - .36 * (stretch - 1) - bendAt, .014);
-  wrist.add(fingers.build()); elbow.add(wrist); arm.group.add(elbow);
+  wrist.add(fingers.build());
+  if (arm.handProp) wrist.add(arm.handProp);
+  elbow.add(wrist); arm.group.add(elbow);
   return (bendX, bendZ, wave, time) => {
     elbow.rotation.set(bendX, 0, bendZ, 'ZXY');
     wrist.rotation.set(.15 - .22 * wave, side * (.81 - .68 * wave), side * wave * (.18 + .24 * Math.sin(time * 12 - .46)));
@@ -389,7 +406,10 @@ function hairShell(o) {
     let y, h;
     if (v <= .5) { const theta = v / .5 * Math.PI / 2; y = Math.cos(theta); h = Math.sin(theta); }
     else {
-      const t = (v - .5) / .5; y = -t * o.drop - (o.hang ? smooth(.72, 1, t) * w * .03 : 0);
+      const t = (v - .5) / .5;
+      // Close-cropped hair clears the ear but follows the skull farther down at the nape.
+      const nape = !o.hang && o.drop >= .3 && o.drop <= .4 ? .31 * smooth(1.47,2.43,Math.abs(a)) : 0;
+      y = -t * (o.drop+nape) - (o.hang ? smooth(.72, 1, t) * w * .03 : 0);
       h = o.hang ? 1 + (o.flare ?? 0) * Math.sin(t * Math.PI / 2) + (o.wave ?? 0) * Math.sin(t * 9 + a * 3) * t - (o.curl ?? 0) * smooth(.62, 1, t) + (o.layers && t < .97 ? .05 * ((t * o.layers) % 1) : 0) : Math.sqrt(Math.max(0, 1 - y * y));
     }
     const fade = smooth(.06, .3, v);
@@ -450,9 +470,11 @@ const ahoge = (s, c) => s.add(tube([[0, HEAD.ry + .04, -.02], [.04, HEAD.ry + .2
 /** Fine strands in front of the ears. */
 const wisps = (s, c) => { for (const k of [-1, 1]) s.lock(c, onHead(k * 1.16, -.22, 1.06), [.085, .3, .12], [0, k * 1.16, k * -.06]); };
 const cone = () => memo('tuft', () => new THREE.ConeGeometry(1, 1, 12));
+/** The first hairstyles, re-cut for the larger, lower eyes: a fuller fringe that comes down to the brows in thick locks. */
+const fringed = o => hairShell(o.part !== undefined || o.fringe === 0 ? o : { ...o, brow: o.brow - .2, jag: o.jag ?? .11, fringe: o.fringe ?? .09, locks: o.locks ?? 6 });
 const HAIR = {
   bob(s, c, accent, hat) {
-    s.add(hairShell({ brow: .34, arch: .1, drop: .9, hang: true, flare: .08, curl: .24, grooves: 8, depth: .02, jag: .07, fringe: .06, locks: 7 }), c);
+    s.add(fringed({ brow: .34, arch: .1, drop: .9, hang: true, flare: .08, curl: .24, grooves: 8, depth: .02, jag: .07, fringe: .06, locks: 7 }), c);
     for (const k of [-1, 1]) {                                            // a lock down each cheek that turns in at the jaw
       s.add(strap([onHead(k * 1.0, .5, 1.0), onHead(k * 1.0, .2, 1.07), [k * .775, -.1, .485], [k * .765, -.4, .49], [k * .7, -.6, .5], [k * .6, -.66, .51]], .22, .05, { ends: .25, tail: true, segments: 28 }), c);
     }
@@ -463,22 +485,22 @@ const HAIR = {
       s.add(ball(8, 6), tone(accent, 0xffffff, .35), at, [.03, .03, .03], turn, 'gloss');
     }
   },
-  wave(s, c) { const o = { brow: .44, arch: .1, tilt: .24, drop: 1.3, hang: true, flare: .16, wave: .06, curl: .1, grooves: 6, depth: .03, twist: 3, layers: 2 }; s.add(hairShell(o), c); },
+  wave(s, c) { const o = { brow: .44, arch: .1, tilt: .24, drop: 1.3, hang: true, flare: .16, wave: .06, curl: .1, grooves: 6, depth: .03, twist: 3, layers: 2 }; s.add(fringed(o), c); },
   long(s, c) {
-    s.add(hairShell({ brow: .78, arch: .5, drop: 2.05, hang: true, flare: .04, curl: .12, grooves: 8, depth: .02, part: 0, fringe: .02 }), c);
+    s.add(fringed({ brow: .78, arch: .5, drop: 2.05, hang: true, flare: .04, curl: .12, grooves: 8, depth: .02, part: 0, fringe: .02 }), c);
     for (const k of [-1, 1]) {
       s.add(strap([onHead(k * -.04, .95, 1.07), onHead(k * .3, .76, 1.115), onHead(k * .68, .5, 1.125), onHead(k * .98, .2, 1.115), onHead(k * 1.14, -.12, 1.09)], .34, .05, { ends: .22, segments: 28 }), c)
         .add(strap([onHead(k * 1.0, .16, 1.09), [k * .86, -.32, .36], [k * .8, -.72, .4], [k * .74, -1.05, .43]], .2, .07, { ends: .2, segments: 24 }), c);
     }
   },
-  bowl(s, c) { s.add(hairShell({ brow: .3, arch: -.02, drop: .34, grooves: 10, depth: .012, open: 1.3 }), c); },
+  bowl(s, c) { s.add(fringed({ brow: .3, arch: -.02, drop: .34, grooves: 10, depth: .012, open: 1.3 }), c); },
   short(s, c, accent, hat) {
-    s.add(hairShell({ brow: .5, arch: .16, tilt: -.16, drop: .36, grooves: 8, depth: .024, twist: 4 }), c);
+    s.add(fringed({ brow: .5, arch: .16, tilt: -.16, drop: .36, grooves: 8, depth: .024, twist: 4 }), c);
     sideLocks(s, c, -.2, [.1, .2, .13]);
     if (!hat) s.add(cone(), c, [.1, HEAD.ry + .12, -.08], [.12, .34, .12], [0, 0, -.5]).add(cone(), c, [-.06, HEAD.ry + .1, -.12], [.09, .26, .09], [.1, 0, .35]);
   },
   curls(s, c, accent, hat) {
-    s.add(hairShell({ brow: .58, arch: .2, drop: .38, grooves: 0, depth: 0 }), c);
+    s.add(fringed({ brow: .58, arch: .2, drop: .38, grooves: 0, depth: 0 }), c);
     let seed = 11; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647, golden = Math.PI * (3 - Math.sqrt(5)), total = 70;
     for (let i = 0; i < total; i++) {
       const y = 1 - (i / (total - 1)) * 1.4, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * golden, x = Math.cos(a) * r, z = Math.sin(a) * r;
@@ -491,25 +513,25 @@ const HAIR = {
     }
   },
   pigtails(s, c, accent) {
-    s.add(hairShell({ brow: .34, arch: .1, drop: .36, grooves: 7, depth: .018 }), c); sideLocks(s, c);
+    s.add(fringed({ brow: .34, arch: .1, drop: .36, grooves: 7, depth: .018 }), c); sideLocks(s, c);
     for (const k of [-1, 1]) {
       s.lock(c, [k * (HEAD.rx + .3), .14, -.1], [.33, .36, .33]).lock(c, [k * (HEAD.rx + .42), -.18, -.12], [.25, .3, .25]).lock(c, [k * (HEAD.rx + .44), -.46, -.12], [.14, .2, .14]);
       tie(s, accent, [k * (HEAD.rx + .06), .16, -.08], [0, Math.PI / 2, 0]);
     }
   },
   bun(s, c, accent, hat) {
-    s.add(hairShell({ brow: .62, arch: .2, drop: .36, grooves: 9, depth: .02, twist: 5 }), c); sideLocks(s, c, -.34, [.07, .26, .1]);
+    s.add(fringed({ brow: .62, arch: .2, drop: .36, grooves: 9, depth: .02, twist: 5 }), c); sideLocks(s, c, -.34, [.07, .26, .1]);
     if (hat) { s.lock(c, [0, -.2, -HEAD.rz - .16], [.3, .28, .26]); tie(s, accent, [0, -.14, -HEAD.rz - .02], [.2, 0, 0], .16); return; }   // a low bun under a hat
     s.lock(c, [0, HEAD.ry + .26, -.12], [.36, .32, .36]).add(ring(.26, .05, Math.PI * 1.6), c, [0, HEAD.ry + .3, -.12], [1, 1, 1], [Math.PI / 2, 0, .6]);
     tie(s, accent, [0, HEAD.ry + .06, -.1], [Math.PI / 2, 0, 0], .2);
   },
   ponytail(s, c, accent, hat) {
-    s.add(hairShell({ brow: .42, arch: .1, tilt: -.2, drop: .36, grooves: 7, depth: .02, twist: -3 }), c); sideLocks(s, c); if (!hat) ahoge(s, c);
+    s.add(fringed({ brow: .42, arch: .1, tilt: -.2, drop: .36, grooves: 7, depth: .02, twist: -3 }), c); sideLocks(s, c); if (!hat) ahoge(s, c);
     tie(s, accent, [0, .3, -HEAD.rz - .02], [.5, 0, 0]);
     s.lock(c, [0, .12, -HEAD.rz - .22], [.26, .34, .26]).lock(c, [0, -.3, -HEAD.rz - .3], [.22, .34, .22]).lock(c, [0, -.66, -HEAD.rz - .26], [.15, .22, .15]);
   },
   twinBuns(s, c, accent, hat) {
-    s.add(hairShell({ brow: .4, arch: .04, drop: .36, grooves: 7, depth: .018 }), c); sideLocks(s, c, -.3, [.09, .26, .12]);
+    s.add(fringed({ brow: .4, arch: .04, drop: .36, grooves: 7, depth: .018 }), c); sideLocks(s, c, -.3, [.09, .26, .12]);
     for (const k of [-1, 1]) {
       const at = hat ? [k * (HEAD.rx + .08), -.12, -.22] : [k * .5, HEAD.ry + .12, -.06];
       s.lock(c, at, [.27, .26, .27], [0, 0, k * -.4]).add(ring(.2, .04, Math.PI * 1.5), c, [at[0], at[1] + .03, at[2]], [1, 1, 1], [Math.PI / 2, 0, k]);
@@ -517,11 +539,11 @@ const HAIR = {
     }
   },
   sidePart(s, c) {
-    s.add(hairShell({ brow: .52, arch: .08, tilt: .3, drop: .4, grooves: 8, depth: .024, twist: 6, part: .34 }), c);
+    s.add(fringed({ brow: .52, arch: .08, tilt: .3, drop: .4, grooves: 8, depth: .024, twist: 6, part: .34 }), c);
     sideLocks(s, c, -.2, [.09, .2, .12]);
   },
   spiky(s, c, accent, hat) {
-    s.add(hairShell({ brow: .56, arch: .2, drop: .36, grooves: 7, depth: .03, twist: 2 }), c); sideLocks(s, c, -.2, [.09, .18, .12]);
+    s.add(fringed({ brow: .56, arch: .2, drop: .36, grooves: 7, depth: .03, twist: 2 }), c); sideLocks(s, c, -.2, [.09, .18, .12]);
     if (hat) return;
     for (let i = 0; i < 9; i++) {
       const a = i / 9 * Math.PI * 2 + .3, out = i % 3 === 0 ? .2 : .5, h = .34 + (i % 2) * .12;
@@ -529,25 +551,25 @@ const HAIR = {
     }
   },
   comma(s, c) {                                                          // a parted, swept fringe: three locks lie across the brow and one curls onto the forehead
-    s.add(hairShell({ brow: .56, arch: .1, tilt: .26, drop: .36, grooves: 8, depth: .024, twist: 5, part: -.3, fringe: .05, jag: 0 }), c);
+    s.add(fringed({ brow: .56, arch: .1, tilt: .26, drop: .36, grooves: 8, depth: .024, twist: 5, part: -.3, fringe: .05, jag: 0 }), c);
     s.add(strap([onHead(-.42, .86, 1.09), onHead(-.02, .7, 1.14), onHead(.42, .5, 1.14), onHead(.8, .3, 1.12), onHead(1.02, .1, 1.09)], .3, .055, { ends: .2, segments: 26 }), c)
       .add(strap([onHead(-.5, .78, 1.09), onHead(-.2, .58, 1.15), onHead(.14, .42, 1.16), onHead(.46, .32, 1.14)], .22, .05, { ends: .22, segments: 22 }), c)
       .add(strap([onHead(-.5, .8, 1.08), onHead(-.78, .56, 1.12), onHead(-1.0, .3, 1.11), onHead(-1.1, .04, 1.08)], .24, .05, { ends: .22, segments: 22 }), c)
       .add(strap([onHead(-.4, .66, 1.12), onHead(-.2, .46, 1.17), onHead(-.02, .3, 1.16), onHead(.04, .2, 1.1)], .1, .04, { ends: .25, segments: 20 }), c);
   },
   twoBlock(s, c) {                                                       // short darker sides under a fuller top
-    s.add(hairShell({ radius: 1.03, brow: .66, arch: .1, drop: .34, grooves: 0, depth: 0, fringe: 0 }), new THREE.Color(c).multiplyScalar(.6));
-    s.add(hairShell({ radius: 1.12, brow: .46, arch: .2, tilt: -.22, drop: .03, grooves: 8, depth: .028, twist: 4, fringe: .1 }), c);
+    s.add(fringed({ radius: 1.03, brow: .66, arch: .1, drop: .34, grooves: 0, depth: 0, fringe: 0 }), new THREE.Color(c).multiplyScalar(.6));
+    s.add(fringed({ radius: 1.12, brow: .46, arch: .2, tilt: -.22, drop: .03, grooves: 8, depth: .028, twist: 4, fringe: .1 }), c);
   },
-  wolf(s, c) { s.add(hairShell({ brow: .4, arch: .14, drop: 1.15, hang: true, flare: .16, wave: .05, grooves: 9, depth: .035, layers: 3, twist: 2 }), c); },
+  wolf(s, c) { s.add(fringed({ brow: .4, arch: .14, drop: 1.15, hang: true, flare: .16, wave: .05, grooves: 9, depth: .035, layers: 3, twist: 2 }), c); },
   highPony(s, c, accent, hat) {
-    s.add(hairShell({ brow: .6, arch: .3, drop: .36, grooves: 9, depth: .02, twist: -4 }), c); sideLocks(s, c, -.4, [.06, .36, .09]);
-    const top = hat ? .1 : .6;
+    s.add(fringed({ brow: .6, arch: .3, drop: .36, grooves: 9, depth: .02, twist: -4 }), c); sideLocks(s, c, -.4, [.06, .36, .09]);
+    const top = hat ? -.07 : .6;
     s.add(tube([[0, top, -.62], [0, top + .2, -.98], [0, top - .3, -1.22], [0, top - 1.0, -1.18], [0, top - 1.5, -1.06]], .15, 20), c).lock(c, [0, top - 1.56, -1.05], [.16, .2, .16]);
     tie(s, accent, [0, top + .06, -.74], [.9, 0, 0], .17);
   },
   braids(s, c, accent) {
-    s.add(hairShell({ brow: .6, arch: .44, drop: .36, grooves: 7, depth: .018, part: 0 }), c);
+    s.add(fringed({ brow: .6, arch: .44, drop: .36, grooves: 7, depth: .018, part: 0 }), c);
     for (const k of [-1, 1]) {
       // each plait: two strands that wind around each other on the way down, a tie, and a brush of loose hair
       const x = k * HEAD.rx * .93, top = -.26, length = 1.2, turns = 5.5;
@@ -558,6 +580,37 @@ const HAIR = {
       }
       s.add(strap([onHead(k * 1.0, .2, 1.08), [x, -.1, .12], [x, top, .09]], .26, .07, { ends: .15 }), c);
       tie(s, accent, [x, top - length - .03, .08], [Math.PI / 2, 0, 0], .085); s.lock(c, [x, top - length - .18, .08], [.09, .13, .09]);
+    }
+  },
+};
+
+// Teacher cuts use the same skull and hat fitting as the campus wardrobe.
+const wearableHair = {
+  ...HAIR,
+  teacherChignon(s, color) {
+    s.add(fringed({ brow: .68, arch: .32, drop: .36, part: 0, grooves: 11, twist: -4 }), color);
+    wisps(s, color);
+    s.lock(color, [.09, -.28, -.77], [.41, .28, .27], [0, 0, -.18]);
+    s.add(ring(.215, .056), color, [.10, -.27, -.96], [1.34, .88, .82], [0, .1, -.23]);
+    s.add(tube([[-.39, -.42, -.86], [.1, -.26, -.89], [.58, -.10, -.87]], .026, 12), 0xb98b51, undefined, undefined, undefined, 'metal');
+    s.add(ball(16, 12), 0x78b8aa, [.60, -.09, -.87], [.085, .062, .062], [0, 0, .32], 'enamel');
+  },
+  teacherPompadour(s, color, accent, hat) {
+    s.add(fringed({ brow: .67, arch: .18, drop: .32, radius: 1.045, part: .36, twist: 6, grooves: 10 }), color);
+    sideLocks(s, color, -.07, [.065, .17, .09]);
+    for (const a of [-.62, -.28, .06, .40]) {
+      const crest = hat ? 1.06 : 1.28;
+      s.add(strap([onHead(a, .52, 1.04), onHead(a - .09, .73, crest), onHead(a - .28, .88, crest),
+        onHead(a - .66, .95, 1.13), onHead(a - 1.35, .95, 1.03)], .25, .092, { ends: .18, segments: 28 }), color);
+    }
+  },
+  teacherStudioLob(s, color) {
+    s.add(fringed({ brow: .61, arch: .26, part: -.24, tilt: .12, drop: 1.08, hang: true,
+      grooves: 8, depth: .035, wave: .083, flare: .11, curl: .16, layers: 2, twist: 4 }), color);
+    for (const side of [-1, 1]) {
+      s.add(strap([onHead(side * .38, .78, 1.08), onHead(side * .76, .49, 1.13),
+        onHead(side * 1.05, .12, 1.13), [side * .72, -.23, .49], [side * .82, -.48, .39],
+        [side * .73, -.71, .42], [side * .60, -.74, .46]], .24, .075, { ends: .20, tail: true, segments: 32 }), color);
     }
   },
 };
@@ -573,10 +626,25 @@ function sleeves(rig, color, cuff, length = .3, radius = .175, finish) {
   }
 }
 // the hem turns under, so the garment has an edge with thickness; soft folds are painted down it
-const torso = (rig, color, hem = .74, girth = 1, finish) => rig.upper.add(folds(lathe([[.47 * girth, hem + .035], [.495 * girth, hem + .008], [.515 * girth, hem + .02], [.53 * girth, hem + .07], [.525 * girth, .9], [.51 * girth, .98], [.48 * girth, 1.09], [.44 * girth, 1.18], [.38, 1.27], [.31, 1.33], [.2, 1.39], [0, 1.4]], 40), 6, .03), color, undefined, undefined, undefined, finish);
+function torso(rig, color, hem = .74, girth = 1, finish) {
+  const turnedHem = [[.47*girth,hem+.035],[.495*girth,hem+.008],[.515*girth,hem+.02],[.53*girth,hem+.07]];
+  const bodice = [[.525*girth,.9],[.51*girth,.98],[.48*girth,1.09],[.44*girth,1.18],[.38,1.27],[.31,1.33],[.2,1.39],[0,1.4]];
+  return rig.upper.add(folds(lathe([...turnedHem, ...bodice.filter(([,y])=>y>hem+.07)],40),6,.03),color,undefined,undefined,undefined,finish);
+}
 function trousers(rig, color, length = .3, radius = .2) {
-  rig.lower.add(lathe([[0, .38], [.34, .4], [.49, .52], [.5, .76]]), color);
-  for (const leg of rig.legs) leg.sculpt.add(memo('trouser' + radius + '/' + length, () => folds(new THREE.CapsuleGeometry(radius, length, 6, 20), 2, .035, 6)), color, [0, -.02 - length / 2, 0]);
+  // The closed seat replaces the pelvis. Hidden skin can otherwise come through
+  // the bent fabric between its more widely spaced rings.
+  for (const piece of rig.lower.parts.get('skin') ?? []) piece.dispose();
+  rig.lower.parts.delete('skin');
+  rig.lower.add(lathe([[0,.38],[.34,.4],[.49,.52],[.50,.76],[.47,.791],[.36,.81],[0,.81]],36),color);
+  for (const leg of rig.legs) {
+    if (length >= .22) {
+      // The foot is a separate piece and can still show below the cuff.
+      const thigh=leg.sculpt.parts.get('skin')?.shift();
+      thigh?.dispose();
+    }
+    leg.sculpt.add(memo('trouser' + radius + '/' + length, () => folds(new THREE.CapsuleGeometry(radius, length, 6, 20), 2, .035, 6)), color, [0, -.02 - length / 2, 0]);
+  }
 }
 /** Chunky trainers with a thick sole and a toe cap. */
 function kicks(rig, c) { for (const leg of rig.legs) leg.sculpt.add(ball(8, 6), c.sole, [0, -.3, .25], [.1, .016, .03]).add(ball(8, 6), c.sole, [0, -.275, .19], [.105, .016, .03]).add(ball(18, 12), c.shoes, [0, -.38, .1], [.26, .18, .36], undefined, 'gloss').add(ball(14, 8), c.sole, [0, -.475, .1], [.275, .07, .375]).add(ball(12, 8), c.sole, [0, -.41, .37], [.17, .09, .11]).add(ball(10, 6), c.trim, [0, -.29, .17], [.12, .05, .14]); }
@@ -637,7 +705,18 @@ const OUTFITS = {
     const red = c.top, gold = 0xd9a93a, dark = 0xa9781f;
     rig.lower.add(pleated([[.7, .4], [.66, .5], [.54, .78], [.5, .9]], 8, .03), red).add(pleated([[.64, .56], [.6, .64], [.52, .86], [.5, .92]], 8, .07), gold).add(ring(.52, .05), dark, [0, .9, 0], [1, 1, 1], flat);
     torso(rig, red, .78, 1.04);
-    rig.upper.add(lathe([[.56, .8], [.58, .94], [.52, 1.18], [.4, 1.33], [.26, 1.36]]), gold).add(ball(14, 10), red, [0, .98, -.52], [.44, .62, .07]).add(ball(10, 8), dark, [0, 1.16, .5], [.09, .09, .04]);
+    rig.upper.add(lathe([[.56, .8], [.58, .94], [.52, 1.18], [.4, 1.33], [.26, 1.36]]), gold).add(ball(10, 8), dark, [0, 1.16, .5], [.09, .09, .04]);
+    const cape = new THREE.PlaneGeometry(1,1,26,18), positions = cape.attributes.position;
+    for(let i=0;i<positions.count;i++) {
+      const side=positions.getX(i)*2, fall=.5-positions.getY(i);
+      const x=side*(.32+.17*fall), y=1.30-.79*fall-.045*(1-side*side);
+      // Follow the cuirass at the shoulders and clear the flared armour at the hem.
+      const radius=.413+.23*smooth(1.37,.94,y)+.135*smooth(.93,.49,y);
+      const folds=.029*Math.cos(3*Math.PI*side)*fall;
+      positions.setXYZ(i,x,y,-Math.sqrt(radius*radius-x*x)-.034-folds);
+    }
+    cape.computeVertexNormals();
+    rig.upper.add(cape,red);
     for (const y of [.9, 1.04, 1.18]) rig.upper.add(ring(y > 1.1 ? .5 : .575, .022), dark, [0, y, 0], [1, 1, 1], flat);
     for (const s of [-1, 1]) rig.upper.add(ball(14, 10), gold, [s * .42, 1.28, 0], [.21, .12, .21]).add(ring(.2, .02), dark, [s * .42, 1.25, 0], [1, 1, 1], flat);
     sleeves(rig, red, undefined, .2, .18);
@@ -661,7 +740,13 @@ const OUTFITS = {
   seonnyeo(rig, c) {                                                     // a heavenly maiden: pale hanbok and a floating scarf
     rig.lower.add(pleated([[.88, .07], [.87, .14], [.74, .46], [.56, .8], [.48, .92]], 12, .035), c.bottom).add(ring(.5, .04), c.accent, [0, .9, 0], [1, 1, 1], flat);
     jeogori(rig, c);
-    rig.upper.add(tube([[-.78, .7, .2], [-.72, 1.2, -.1], [-.5, 1.6, -.4], [0, 1.78, -.5], [.5, 1.6, -.4], [.72, 1.2, -.1], [.78, .7, .2]], .05, 28), c.accent, [0, 0, 0], [1, 1, .9]);
+    // A silk stole rests on the shoulders and dips across the back below the nape.
+    const stole = [[-.48,.61,.51],[-.36,.83,.51],[-.32,1.09,.42],[-.34,1.25,.23],
+      [-.38,1.30,.01],[-.39,1.23,-.23],[-.30,1.09,-.44],[0,.99,-.54],
+      [.30,1.09,-.44],[.39,1.23,-.23],[.38,1.30,.01],[.34,1.25,.23],
+      [.32,1.09,.42],[.40,.88,.49],[.50,.72,.43]];
+    rig.upper.add(strap(stole,.178,.015,{segments:48}),tone(c.accent,c.trim,.23),undefined,undefined,undefined,'silk');
+    rig.upper.add(strap(stole,.017,.006,{shift:.067,lift:.014,segments:48}),c.accent,undefined,undefined,undefined,'silk');
     shoes(rig, c);
   },
   king(rig, c) { courtRobe(rig, c.top, c); },                         // the red dragon robe of a Joseon king
@@ -689,7 +774,7 @@ const OUTFITS = {
     sleeves(rig, c.top, c.trim, .08, .17); socks(rig, WHITE, .22); kicks(rig, c);
   },
   modelTee(rig, c) {                                                     // a plain fitted tee tucked into slim trousers
-    torso(rig, c.top, .8, .97);
+    torso(rig, c.top, .725, 1.025);
     rig.upper.add(ring(.22, .03), c.top, [0, 1.38, .02], [1, 1, 1], flat);
     sleeves(rig, c.top, undefined, .1, .165); trousers(rig, c.bottom, .3, .19); belt(rig, INK, .8, .5); shoes(rig, c);
   },
@@ -848,12 +933,12 @@ const OUTFITS = {
 };
 
 // ---- accessories ----
-function frames(rig, color, lens) {
+function frames(rig, color, lens, offset = 0, wire = .02) {
   // Glasses sit where this edition puts the eyes: just under their centre, as they did on the first face.
-  const drop = (edition.eyeHeight ?? -.186) + .186;
+  const drop = (edition.eyeHeight ?? -.186) + .186 + offset;
   [-1, 1].map(s => { const at = onHead(s * .4, -.2 + drop, 1.0); return { at: [at[0], at[1], at[2] + .075], turn: s * .36, side: s }; }).forEach(lens);
-  rig.skull.add(tube([[-.14, -.13 + drop, HEAD.rz + .04], [0, -.1 + drop, HEAD.rz + .07], [.14, -.13 + drop, HEAD.rz + .04]], .02, 6), color);
-  for (const s of [-1, 1]) rig.skull.add(tube([[s * .5, -.13 + drop, HEAD.rz * .86], [s * HEAD.rx * 1.0, -.1 + drop * .5, .3], [s * HEAD.rx * 1.04, -.12, -.06]], .018, 8), color);
+  rig.skull.add(tube([[-.14, -.13 + drop, HEAD.rz + .04], [0, -.1 + drop, HEAD.rz + .07], [.14, -.13 + drop, HEAD.rz + .04]], wire, 6), color);
+  for (const s of [-1, 1]) rig.skull.add(tube([[s * .5, -.13 + drop, HEAD.rz * .86], [s * HEAD.rx * 1.0, -.1 + drop * .5, .3], [s * HEAD.rx * 1.04, -.12, -.06]], wire*.9, 8), color);
 }
 const lensMaterial = color => memo('lens' + color, () => new THREE.MeshStandardMaterial({ color, roughness: .12, metalness: .35 }));
 const glint = () => memo('glint', () => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .55 }));
@@ -870,9 +955,96 @@ const dome = () => memo('dome', () => new THREE.SphereGeometry(1, 24, 10, 0, Mat
 /** A hairband over the top of the head, for ears and muffs. */
 const band = (rig, color) => rig.skull.add(ring(1, .035, Math.PI), color, [0, 0, -.03], [HEAD.rx * 1.12, HEAD.ry * 1.17, 1.5]);
 /** Headwear that sits on the hair without covering it, so the hairstyle keeps its top. */
-const SMALL_HATS = new Set(['headphones', 'foxEars', 'catEars', 'bunnyEars', 'bearEars', 'ribbon', 'flowerCrown', 'crown', 'partyHat', 'jokduri', 'sprout', 'halo', 'earmuffs']);
+const SMALL_HATS = new Set(['headphones', 'foxEars', 'catEars', 'bunnyEars', 'bearEars', 'ribbon', 'flowerCrown', 'crown', 'partyHat', 'jokduri', 'sprout', 'halo', 'earmuffs','hwagwan']);
 const ACCESSORIES = {
   hat: {
+    yugeon(rig) {
+      const ink=0x25282b, fold=0x363a3a;
+      rig.skull.add(lathe([[.78,.39],[.79,.45],[.74,.65],[.66,.77],[.50,.87],[0,.92]],48),ink,[0,0,-.02],[1,1,.96]);
+      // Two folded cloth panels form the peaked crown above the close-fitting band.
+      for(const side of [-1,1]) {
+        const flap=new THREE.Shape();
+        flap.moveTo(-.56,.50); flap.lineTo(.54,.52); flap.lineTo(.38,.94);
+        flap.lineTo(-.10,1.32); flap.lineTo(-.43,1.09); flap.closePath();
+        rig.skull.add(new THREE.ExtrudeGeometry(flap,{depth:.045,bevelEnabled:true,bevelSize:.024,bevelThickness:.016,bevelSegments:2}),
+          side>0 ? ink : fold,[side*.025,0,side*.23-.12],undefined,[side*.12,side*.12,side*.065]);
+      }
+      rig.skull.add(lathe([[.783,.395],[.797,.414],[.797,.484],[.779,.498]],48),fold,[0,0,-.02],[1,1,.96]);
+    },
+    sangmo(rig) {
+      rig.skull.add(lathe([[.79,.35],[.83,.38],[.83,.45],[.76,.54],[.66,.72],[.48,.85],[.21,.92],[0,.93]],44),INK);
+      rig.skull.add(lathe([[.834,.40],[.832,.444]],44),0xb3463c);
+      rig.skull.add(ball(16,10),GOLD,[0,.94,0],[.092,.073,.092]);
+      const streamer=new Sculpt('cloth');
+      const curve=new THREE.CatmullRomCurve3([[0,0,0],[.18,.20,0],[.56,.32,-.05],[.94,.24,-.10],
+        [1.12,.028,-.11],[1.02,-.17,-.08],[.83,-.31,-.01]].map(p=>new THREE.Vector3(...p)));
+      const ribbon=new THREE.PlaneGeometry(1,1,36,1), p=ribbon.attributes.position;
+      for(let i=0;i<p.count;i++) {
+        const t=p.getX(i)+.5, side=p.getY(i), at=curve.getPoint(t), along=curve.getTangent(t);
+        const width=.040+.061*t;
+        p.setXYZ(i,at.x-side*along.y*width,at.y+side*along.x*width,at.z+side*.021);
+      }
+      ribbon.computeVertexNormals();
+      streamer.add(ribbon,WHITE);
+      rig.streamer=streamer.build();
+      rig.streamer.position.y=.95;
+      rig.head.add(rig.streamer);
+    },
+    mulsugeon(rig) {
+      const linen=0xe6dfcd;
+      rig.skull.add(lathe([[.917,.193],[.928,.225],[.898,.37],[.812,.51],[.66,.69],[.45,.82],[.19,.88],[0,.885]],48),
+        linen,[0,.014,-.022],[1,1,.97]);
+      rig.skull.add(lathe([[.93,.224],[.931,.231],[.922,.270]],48),0x576d79,[0,.014,-.022],[1,1,.97]);
+      for(const s of [-1,1]) rig.skull.add(ball(18,10),linen,[s*.143,.18,-.811],[.108,.232,.059],[.23,0,s*-.48]);
+      rig.skull.add(ball(16,10),linen,[0,.282,-.813],[.109,.078,.076]);
+    },
+    chorip(rig) {
+      const straw=0xd4ae69;
+      rig.skull.add(lathe([[0,.43],[.78,.42],[1.058,.396],[1.074,.419],[1.04,.45],[.708,.54],
+        [.676,.57],[.509,.87],[.416,1.015],[.334,1.037],[0,1.04]],56),straw);
+      rig.skull.add(lathe([[.689,.563],[.657,.617]],56),0x66533c);
+      for(const s of [-1,1]) rig.skull.add(tube([[s*.76,.43,.09],[s*.79,-.09,.17],[s*.49,-.57,.31],[0,-.76,.36]],.014,16),0x735646);
+    },
+    gokkal(rig) {
+      const cloth=0xfff6e7;
+      rig.skull.add(lathe([[.785,.37],[.807,.394],[.766,.51],[.644,.69],[.38,.94],[.045,1.24],[0,1.27]],4),
+        cloth,[0,.05,-.035],[1.32,1,1.32],[0,Math.PI/4,0]);
+      rig.skull.add(tube([[-.69,.47,.32],[-.44,.72,.29],[-.18,1.05,.12],[0,1.31,-.036]],.012,16),0xd1c7b6);
+    },
+    bokdu(rig) {
+      const black=0x302d38;
+      rig.skull.add(lathe([[.741,.43],[.766,.46],[.728,.65],[.63,.75],[.48,.78],[0,.78]],40),black);
+      rig.skull.add(lathe([[.51,.70],[.52,.74],[.47,.95],[.40,.99],[0,1.0]],32),black,[0,0,-.23],[1,1,.83]);
+      for (const s of [-1,1]) {
+        rig.skull.add(strap([[s*.45,.61,-.33],[s*.73,.61,-.36],[s*.87,.65,-.38],[s*.90,.80,-.40],[s*.91,.92,-.41]],.095,.022),black);
+      }
+    },
+    hwagwan(rig) {
+      rig.skull.add(lathe([[.239,0],[.270,.039],[.241,.16],[.157,.230],[0,.241]],32),INK,[0,.76,.13]);
+      rig.skull.add(ring(.255,.014),GOLD,[0,.809,.13],undefined,flat);
+      for (const [cx,cy,cz,size,petals] of [[0,1.075,.21,.097,0xc94960],[-.189,.993,.24,.071,0xedc9a5],[.188,.994,.24,.071,0xe39599]]) {
+        for(let i=0;i<5;i++){
+          const a=i*2*Math.PI/5;
+          rig.skull.add(ball(10,8),petals,[cx+.54*size*Math.sin(a),cy+.54*size*Math.cos(a),cz],[size*.37,size*.50,size*.19],[0,0,-a]);
+        }
+        rig.skull.add(ball(10,8),GOLD,[cx,cy,cz+.018],[size*.24,size*.24,size*.22]);
+      }
+      for(const s of [-1,1]){
+        rig.skull.add(tube([[s*.15,.89,.29],[s*.223,.843,.33],[s*.239,.79,.38]],.010,10),GOLD);
+        rig.skull.add(ball(12,8),0x94bca4,[s*.239,.777,.382],[.026,.042,.026]);
+      }
+    },
+    samo(rig) {
+      const silk = 0x302f39, binding = 0x22232c;
+      rig.skull.add(lathe([[.714,.40],[.754,.42],[.754,.48],[.733,.50]],48), binding);
+      rig.skull.add(lathe([[.738,.48],[.714,.60],[.642,.76],[.523,.843],[.32,.897],[0,.911]],48),
+        silk, [0,0,-.018], [1,1,.97]);
+      rig.skull.add(ball(32,18),silk,[0,.73,-.31],[.536,.313,.392]);
+      for (const side of [-1,1]) {
+        rig.skull.add(ball(24,12),binding,[side*.774,.594,-.39],[.338,.080,.029],[0,side*-.23,side*.12]);
+        rig.skull.add(tube([[side*.52,.555,-.36],[side*.75,.59,-.36],[side*1.04,.633,-.312]],.009,12),silk);
+      }
+    },
     beret(rig, c) {
       const base = [.012, .387, -.069], tilt = [-.29, 0, -.11];
       const band = tone(c.accent, 0x332630, .32);
@@ -921,7 +1093,10 @@ const ACCESSORIES = {
     jeonrip(rig) {                                                       // the officer's black felt hat with a red tassel and a feather
       rig.skull.add(lathe([[0, .68], [1.12, .6], [1.16, .58], [1.12, .56], [0, .62]]), INK, [0, 0, -.03]).add(ball(20, 12), INK, [0, .66, -.03], [.52, .46, .52]).add(ring(.5, .03), 0xc21f2b, [0, .7, -.03], [1, 1, 1], [Math.PI / 2, 0, 0])
         .add(ball(8, 6), 0xd9a93a, [0, 1.13, -.03], [.07, .07, .07]).add(ball(10, 8), 0xc21f2b, [.2, 1.02, -.2], [.1, .2, .1], [0, 0, -.6]).add(ball(10, 8), 0x2c7a58, [-.3, 1.2, -.3], [.07, .4, .03], [.3, 0, .5]);
-      for (let i = 0; i < 7; i++) { const t = i / 6, a = (t - .5) * 2.2; rig.skull.add(ball(6, 5), i % 2 ? 0xd9a93a : 0xc21f2b, [Math.sin(a) * .82, .1 - Math.cos(a) * .86 + .1, .28 + Math.cos(a) * .2], [.035, .035, .035]); }
+      const cord=new THREE.CatmullRomCurve3([[-.87,.58,.14],[-.91,-.04,.17],[-.70,-.47,.29],
+        [0,-.80,.37],[.70,-.47,.29],[.91,-.04,.17],[.87,.58,.14]].map(p=>new THREE.Vector3(...p)));
+      rig.skull.add(new THREE.TubeGeometry(cord,40,.015,8,false),0x594239);
+      for(let i=0;i<9;i++) rig.skull.add(ball(10,7),i%2 ? GOLD : 0xbb4840,cord.getPointAt(.18+.64*i/8).toArray(),[.036,.036,.036]);
     },
     foxEars(rig, c, look) {
       for (const s of [-1, 1]) rig.skull.add(cone(), look.hairColor, [s * .46, HEAD.ry + .16, -.02], [.24, .5, .16], [0, 0, s * -.32]).add(cone(), 0xf7b6b0, [s * .46, HEAD.ry + .13, .05], [.13, .34, .08], [0, 0, s * -.32]);
@@ -948,7 +1123,7 @@ const ACCESSORIES = {
       for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, x = Math.sin(a) * HEAD.rx * 1.04, z = Math.cos(a) * HEAD.rz * 1.05 - .03; rig.skull.add(ball(10, 8), [0xf7a8c0, 0xfdfaf3, 0xf7d56b][i % 3], [x, .46, z], [.11, .09, .11]).add(ball(6, 5), 0xf0a93c, [x * 1.07, .47, z * 1.07], [.04, .04, .04]); }
     },
     strawHat(rig, c) {
-      rig.skull.add(dome(), 0xe8cf8a, [0, .3, -.03], [HEAD.rx * 1.1, .5, HEAD.rz * 1.11]).add(lathe([[.9, .36], [1.34, .31], [1.38, .29], [1.34, .27], [.9, .31]]), 0xe8cf8a, [0, 0, -.03])
+      rig.skull.add(dome(), 0xe8cf8a, [0, .3, -.03], [HEAD.rx * 1.1, .60, HEAD.rz * 1.11]).add(lathe([[.9, .36], [1.34, .31], [1.38, .29], [1.34, .27], [.9, .31]]), 0xe8cf8a, [0, 0, -.03])
         .add(ring(1, .05), c.accent, [0, .38, -.03], [HEAD.rx * 1.1, HEAD.rz * 1.11, 1], flat);
     },
     pompom(rig, c) {
@@ -984,8 +1159,12 @@ const ACCESSORIES = {
     halo(rig) { rig.skull.add(ring(.42, .045), 0xf7d56b, [0, HEAD.ry + .46, -.03], [1, 1, 1], [Math.PI / 2 - .12, 0, 0]); },
     witch(rig) {
       const purple = 0x57437f;
-      rig.skull.add(lathe([[0, .66], [1.22, .56], [1.25, .54], [1.22, .52], [0, .6]]), purple, [0, 0, -.03]).add(cone(), purple, [0, 1.06, -.03], [.52, .96, .52]).add(cone(), purple, [.16, 1.56, -.03], [.2, .44, .2], [0, 0, -.9])
-        .add(ring(.46, .05), GOLD, [0, .7, -.03], [1, 1, 1], flat).add(ball(8, 6), GOLD, [0, .7, .44], [.09, .08, .04]);
+      const crown=lathe([[.68,.58],[.556,.74],[.38,1.02],[.23,1.27],[.12,1.43],[.049,1.50],[0,1.53]],36);
+      const p=crown.attributes.position;
+      for(let i=0;i<p.count;i++) p.setX(i,p.getX(i)+.32*smooth(1.05,1.54,p.getY(i))**2);
+      crown.computeVertexNormals();
+      rig.skull.add(lathe([[0,.66],[1.22,.56],[1.25,.54],[1.22,.52],[0,.6]]),purple,[0,0,-.03]).add(crown,purple,[0,0,-.03])
+        .add(lathe([[.626,.663],[.581,.728]],36),GOLD,[0,0,-.03]).add(ball(10,8),GOLD,[0,.7,.575],[.09,.08,.04]);
     },
     santa(rig) {
       const red = 0xd63a3a;
@@ -1029,7 +1208,11 @@ const ACCESSORIES = {
     },
   },
   glasses: {
-    round(rig) { frames(rig, 0x3a2a24, lens => rig.skull.add(ring(.185, .022), 0x3a2a24, lens.at, [1, 1, 1], [0, lens.turn, 0])); },
+    round(rig, c, look) {
+      const reading = look.outfit === 'teacherBrushTutor' || look.outfit === 'teacherIntellectual', metal = reading ? 0x816547 : 0x3a2a24;
+      frames(rig,metal,lens=>rig.skull.add(ring(.185,reading ? .013 : .022),metal,lens.at,[1,reading ? .87 : 1,1],[0,lens.turn,0]),
+        reading ? -.11 : 0,reading ? .012 : .02);
+    },
     sunglasses(rig) { shades(rig, 0x15171f, 0x15171f, [.21, .16], [1.2, .92]); },
     aviator(rig) {
       shades(rig, 0xd9a93a, 0x6a4420, [.19, .185], [1.12, 1.06]);
@@ -1037,28 +1220,61 @@ const ACCESSORIES = {
     },
   },
   bag: {
-    backpack(rig, c) {
-      rig.upper.lump(c.accent, [0, 1.0, -.5], [.4, .42, .22]).lump(c.trim, [0, .88, -.7], [.26, .18, .08]);
-      for (const s of [-1, 1]) rig.upper.add(tube([[s * .26, 1.34, -.3], [s * .34, 1.3, .12], [s * .36, 1.02, .34], [s * .34, .82, .1], [s * .3, .8, -.34]], .04, 14), c.trim);
+    backpack(rig, c, body) {
+      const pack = new Sculpt('leather'), leather = tone(0x794832,c.shoes,.16);
+      const flap = tone(c.accent,0xffe0a4,.40);
+      pack.add(bagPanel(), c.accent, [0,0,0], [.387,.325,.180]);
+      pack.add(bagPanel(), leather, [0,-.282,-.014], [.369,.051,.181]);
+      pack.add(bagPanel(), c.accent, [0,-.105,-.163], [.316,.144,.078]);
+      pack.add(bagPanel(), leather, [0,.089,-.178], [.360,.151,.072], [-.10,0,0]);
+      pack.add(bagPanel(), flap, [0,.103,-.184], [.360,.152,.077], [-.10,0,0]);
+      pack.add(tube([[-.115,.285,0],[-.086,.374,0],[0,.395,0],[.086,.374,0],[.115,.285,0]],.024,16), leather);
+      for (const s of [-1,1]) {
+        const x = s*.187;
+        pack.add(bagPanel(), leather, [x,-.051,-.251], [.032,.112,.015]);
+        pack.add(bagPanel(), 0xe1b770, [x,-.051,-.269], [.044,.030,.011], undefined,'metal');
+        pack.add(bagPanel(), leather, [x,-.051,-.281], [.024,.012,.005]);
+        rig.upper.add(strap([[s*.23,1.24,-.46],[s*.28,1.34,-.20],[s*.30,1.34,.10],
+          [s*.32,1.19,.34],[s*.36,1.03,.42],[s*.417,.87,.28],[s*.46,.82,-.02],[s*.32,.85,-.42]],
+          .097,.016),leather,undefined,undefined,undefined,'leather');
+      }
+      const mesh=pack.build();
+      // Attach at the back, keeping the bag's proportions when the torso is lengthened.
+      mesh.position.set(0,.963,-.541);
+      mesh.scale.y=body.slim/body.torso;
+      rig.chest.add(mesh);
     },
     sword(rig) {                                                         // a sheathed sword slung across the back
       rig.upper.add(bar(), 0x3a2a24, [.06, 1.0, -.56], [.05, 1.0, .05], [0, 0, .7]).add(bar(), 0xd9a93a, [-.36, 1.36, -.56], [.045, .26, .045], [0, 0, .7]).add(ball(8, 6), 0xd9a93a, [-.25, 1.26, -.56], [.12, .04, .08], [0, 0, .7])
         .add(tube([[-.3, 1.3, -.5], [-.26, 1.36, .1], [.1, 1.06, .5], [.4, .84, .2], [.36, .8, -.44]], .028, 20), 0x3a2a24);
     },
-    crossbag(rig, c) {
-      rig.upper.add(tube([[-.3, 1.34, -.2], [-.24, 1.32, .26], [.1, 1.02, .5], [.44, .78, .3], [.42, .8, -.3], [0, 1.1, -.5], [-.3, 1.34, -.2]], .035, 28), c.trim);
-      rig.lower.lump(c.accent, [.52, .68, .16], [.2, .19, .12]).add(ball(8, 6), c.trim, [.6, .7, .26], [.03, .03, .03]);
+    crossbag(rig, c, body) {
+      const bag = new Sculpt('leather'), leather=tone(0x694433,c.shoes,.20);
+      rig.upper.add(strap([[.38,.84,.43],[.29,.90,.55],[.04,1.06,.596],[-.19,1.23,.46],[-.28,1.35,.21],
+        [-.28,1.35,-.18],[-.12,1.17,-.50],[.16,.97,-.57],[.46,.84,-.34],[.64,.84,.10]],.082,.014,{segments:32}),
+        leather,undefined,undefined,undefined,'leather');
+      bag.add(bagPanel(), leather, [0,0,0], [.244,.169,.105]);
+      bag.add(bagPanel(), c.accent, [0,-.012,.034], [.237,.155,.090]);
+      bag.add(bagPanel(), tone(c.accent,c.trim,.40), [0,.047,.099], [.229,.103,.049]);
+      bag.add(bagPanel(), leather, [0,-.041,.145], [.042,.055,.014]);
+      bag.add(ball(14,10),0xe1b770,[0,-.044,.162],[.026,.026,.009],undefined,'metal');
+      for (const s of [-1,1]) bag.add(ring(.032,.009),0xe1b770,[s*.212,.134,0],undefined,undefined,'metal');
+      const mesh=bag.build();
+      mesh.position.set(.49,.733,.265);
+      mesh.rotation.set(0,.79,-.10);
+      mesh.scale.y=body.slim/body.torso;
+      rig.chest.add(mesh);
     },
   },
 };
 
 export const CHOICES = {
   skin: [0xffe4cf, 0xfad3b0, 0xf6c6a0, 0xeab584, 0xdba678, 0xc48a5e, 0xb07a52, 0x8f5a3c, 0x74452c, 0x55301f],   // light to dark
-  hair: Object.keys(HAIR), face: Object.keys(FACES),
+  hair: [...new Set([...Object.keys(HAIR), ...sculptedCuts])], face: Object.keys(FACES),
   eyes: ['dot', 'bean', 'twinkle', 'smile', ...Object.keys(EYES)], brows: [...Object.keys(BROWS), 'none'], eyeColor: [0x4a3526, 0x2f2a2a, 0x3d6b8c, 0x4f7a4a, 0x8a5a2b],
   hairColor: [0x5a3a2c, 0x2a2529, 0xe6b45a, 0xb95a3c, 0xef9fb0, 0x8e93cf, 0x6fb7a4, 0xd9d2c8],
-  outfit: Object.keys(OUTFITS),
-  hat: [null, null, null, null, 'beret', 'cap', 'beanie', 'bucket', 'headphones', 'gat', 'ikseongwan', 'gache', 'sillaHelm', 'jeonrip', 'foxEars', 'catEars', 'bunnyEars', 'bearEars', 'ribbon', 'flowerCrown', 'strawHat', 'pompom', 'frog', 'crown', 'partyHat', 'tigerCap', 'jokduri', 'sprout', 'halo', 'witch', 'santa', 'earmuffs', 'sailorCap', 'strawberry', 'duck'], glasses: [null, null, null, 'round', 'sunglasses', 'aviator'], bag: [null, null, 'backpack', 'crossbag', 'sword'],
+  outfit: [...Object.keys(OUTFITS), ...courtOutfits, ...Object.keys(roleHanbok), ...koreanOutfits],
+hat: [null, null, null, null, 'beret', 'cap', 'beanie', 'bucket', 'headphones', 'gat', 'ikseongwan', 'gache', 'sillaHelm', 'jeonrip', 'foxEars', 'catEars', 'bunnyEars', 'bearEars', 'ribbon', 'flowerCrown', 'strawHat', 'pompom', 'frog', 'crown', 'partyHat', 'tigerCap', 'jokduri', 'sprout', 'halo', 'witch', 'santa', 'earmuffs', 'sailorCap', 'strawberry', 'duck', 'samo', 'bokdu', 'hwagwan', 'sangmo', 'mulsugeon', 'chorip', 'gokkal'], glasses: [null, null, null, 'round', 'sunglasses', 'aviator'], bag: [null, null, 'backpack', 'crossbag', 'sword'],
   palette: [
     { top: 0xf2dfc0, trim: 0xfbf1df, bottom: 0x3f5a3c, accent: 0x5f8048, shoes: 0x7a4a31, sole: 0x4a2c1d },
     { top: 0xf6b98f, trim: 0xfdecd8, bottom: 0x2f5560, accent: 0x2f5560, shoes: 0xf6ecdb, sole: 0xd8c8ae },
@@ -1084,16 +1300,39 @@ export const CHOICES = {
     { top: 0x1b1a20, trim: 0x2a2a33, bottom: 0x2c2c35, accent: 0x8a8f9c, shoes: 0x1b1a20, sole: 0x1b1a20 },   // 20 all black
     { top: 0xb3bf82, trim: 0xfff8ed, bottom: 0x566552, accent: 0x4e4044, shoes: 0x544340, sole: 0x39313a },
     { top: 0x83b5e3, trim: 0xfff7ee, bottom: 0xd0e4f5, accent: 0xe7a3bd, shoes: 0x7197c2, sole: 0x495771 },
+    { top: 0xb63e4a, trim: 0xffecd6, bottom: 0x36556c, accent: 0xe3ad51, shoes: 0x943744, sole: 0x533d43 },
+    { top: 0x87b69a, trim: 0xfff1dd, bottom: 0xe8bac2, accent: 0x773956, shoes: 0xb77d89, sole: 0x5b4655 },
+    { top: 0x325b79, trim: 0xe4e2c8, bottom: 0x869ba5, accent: 0x393443, shoes: 0x302e38, sole: 0x22232a },
+    { top: 0x9bbca5, trim: 0xfff1d5, bottom: 0x374e51, accent: 0x986c4d, shoes: 0x574a41, sole: 0x363b39 },
+    { top: 0xf2c465, trim: 0xffe4ca, bottom: 0xc84f64, accent: 0x773955, shoes: 0x557864, sole: 0x434453 },
+    { top: 0x36715a, trim: 0xeadfc1, bottom: 0x44374d, accent: 0x72384e, shoes: 0x373443, sole: 0x292732 },
+    { top: 0x62a085, trim: 0xffe5bc, bottom: 0xc85d58, accent: 0x344f82, shoes: 0x843d44, sole: 0x45373b },
+    { top: 0xeee4ca, trim: 0xfff6e1, bottom: 0x869da1, accent: 0x454955, shoes: 0x5d5049, sole: 0x3d3938 },
+    { top: 0xbe955e, trim: 0xe8d7b6, bottom: 0x575245, accent: 0x6b718a, shoes: 0xab885b, sole: 0x594d41 },
+    { top: 0xc5929b, trim: 0xffecd9, bottom: 0x677b8b, accent: 0xae5d73, shoes: 0x8e625c, sole: 0x4c4046 },
+    { top: 0x799cb3, trim: 0xf4ebd8, bottom: 0x4a5868, accent: 0x395369, shoes: 0x41454d, sole: 0x30343b },
+    { top: 0xd99466, trim: 0xf7e4c3, bottom: 0x3c6d71, accent: 0x824c49, shoes: 0x70534a, sole: 0x48403d },
+    { top: 0xd5c8a5, trim: 0xeee3c9, bottom: 0x566862, accent: 0x996247, shoes: 0x705540, sole: 0x443b35 },
+    { top: 0xf9f7ed, trim: 0x30313b, bottom: 0xeeede5, accent: 0x26252c, shoes: 0xf4eee3, sole: 0x746e69 },
+    { top: 0xf1cf78, trim: 0xfff0db, bottom: 0xc25971, accent: 0x558d82, shoes: 0x994953, sole: 0x563e42 },
+    { top: 0xafceb4, trim: 0xffefcf, bottom: 0x526d88, accent: 0xbb5b5c, shoes: 0x566071, sole: 0x453d3f },
+    { top: 0xfff2dc, trim: 0xf2deba, bottom: 0xeee4cf, accent: 0xcf4543, shoes: 0xa37552, sole: 0x56483d },
+    { top: 0xe0d5bc, trim: 0xf4eedf, bottom: 0x354651, accent: 0x665b4e, shoes: 0x383c3d, sole: 0x37383a },
+    { top: 0xe6af42, trim: 0xffead1, bottom: 0xf2e7cc, accent: 0x304c71, shoes: 0x473c3d, sole: 0x382f31 },
+    { top: 0xfff6e6, trim: 0xded8cc, bottom: 0x435472, accent: 0xbd4547, shoes: 0xe5dccd, sole: 0xa79d94 },
   ],
 };
 /** The colours a costume is known for, as a position in CHOICES.palette. Choosing the costume starts from these; any colours can follow. */
-export const SIGNATURE = { king: 14, prince: 15, queen: 16, sillaWarrior: 17, joseonWarrior: 18, gumiho: 19, reaper: 20, leather: 10, cardigan: 21, dress: 22 };
+export const SIGNATURE = { king: 14, prince: 15, queen: 16, sillaWarrior: 17, joseonWarrior: 18, gumiho: 19, reaper: 20, leather: 10, cardigan: 21, dress: 22, lotusHwarot: 23, jadeDangui: 24, craneDallyeong: 25,
+  apothecary: 26, banquetGisaeng: 27, courtConductor: 28, courtMudong: 29, villageTutor: 30,
+  packMerchant: 31, needleworker: 32, courtPainter: 33, tavernKeeper: 34, porcelainPotter: 35,
+  dobok:36, saekdongChima:37, saekdongBaji:38, pungmul:39, haenyeo:40, chwita:41, seungmu:42 };
 
 /** Body builds. chibi is the round two-heads-tall doll; idol has long legs, a small head and a slim jaw. */
 // rise is how far the hips go up for the longer legs: .3 for each whole leg length added.
-const SLENDER = { cute: { leg: 1.90, arm: 1.35, rise: .27, torso: 1.16, slim: .92, head: .93 }, idol: { leg: 2.6, arm: 1.56, rise: .48, slim: .88, head: .72 } };
+const SLENDER = { cute: { leg: 1.90, arm: 1.35, rise: .27, torso: 1.16, slim: .85, head: 1.0 }, idol: { leg: 2.6, arm: 1.56, rise: .48, slim: .88, head: .72 } };
 const BODIES = {
-  cute: { leg: 1.68, arm: 1.25, rise: .204, torso: 1.12, slim: .98, head: .97 },
+  cute: { leg: 1.68, arm: 1.25, rise: .204, torso: 1.12, slim: .9, head: 1.03 },
   idol: { leg: 2.4, arm: 1.5, rise: .42, torso: 1.28, slim: .92, head: .74 },
 };
 /** Lengthens a limb above `pivot` (ankle or wrist) and carries what is below it (shoe or hand) along unchanged. */
@@ -1112,10 +1351,14 @@ function cinch(mesh, amount, hip) {
  * Gives a limb a soft joint (a knee or an elbow) at height `at`: everything below it turns, and the clay around it bends
  * gradually so no seam opens. Returns a function that sets the bend: `x` swings forward/back, `z` swings sideways.
  */
-function joint(mesh, at, reach) {
+function joint(mesh, at, reach, above = false) {
   const P = mesh.geometry.attributes.position, N = mesh.geometry.attributes.normal, p0 = P.array.slice(), n0 = N.array.slice();
   const moved = [], weight = [];
-  for (let i = 0; i < P.count; i++) { const w = 1 - smooth(at - reach, at + reach, p0[i * 3 + 1]); if (w > 0) { moved.push(i); weight.push(w); } }
+  for (let i = 0; i < P.count; i++) {
+    const height = p0[i * 3 + 1];
+    const w = above ? smooth(at-reach,at,height) : 1-smooth(at-reach,at+reach,height);
+    if (w > 0) { moved.push(i); weight.push(w); }
+  }
   let ax = 0, az = 0;
   return (x, z = 0) => {
     if (Math.abs(x - ax) < .003 && Math.abs(z - az) < .003) return;
@@ -1152,6 +1395,7 @@ const edition = {
 };
 
 export function makeCharacter(look) {
+  if (look.outfit === 'teacherGreyMaster') look = { ...look, hairColor: tone(look.hairColor,0xd3cdc2,.77) };
   // m: broader shoulders, a squarer jaw, a little taller. f: narrower shoulders, a waist, a finer jaw.
   // jaw: how much the face narrows to the chin; lash: +1 adds lashes, -1 leaves them off; brow: weight; lip and rosy: colour on the mouth and cheeks.
   const kind = look.gender === 'm' ? { shoulders: 1.2, size: 1.04, leg: 1.02, arm: 1.07, jaw: .09, lash: -1, brow: 1.3, lip: .3, rosy: .55 }
@@ -1168,11 +1412,15 @@ export function makeCharacter(look) {
   for (const sculpt of [rig.upper, rig.lower, ...rig.arms.map(a => a.sculpt), ...rig.legs.map(l => l.sculpt)]) sculpt.finish = 'cloth';
   if (!edition.outfit(rig, look, c)) OUTFITS[look.outfit](rig, c);
   rig.skull.finish = 'hair';
-  if (!edition.hair(rig.skull, look)) HAIR[look.hair](rig.skull, look.hairColor, c.accent, Boolean(look.hat) && !SMALL_HATS.has(look.hat));
+  if (!edition.hair(rig.skull, look)) {
+    wearableHair[look.hair](rig.skull, look.hairColor, c.accent, Boolean(look.hat) && !SMALL_HATS.has(look.hat));
+    const fit=hatFit(look.hat);
+    if(fit) tuckUnderHat(rig.skull,fit);
+  }
   rig.skull.finish = 'cloth';
   if (look.hat) ACCESSORIES.hat[look.hat](rig, c, look);
-  if (look.glasses) ACCESSORIES.glasses[look.glasses](rig, c);
-  if (look.bag) ACCESSORIES.bag[look.bag](rig, c);
+  if (look.glasses) ACCESSORIES.glasses[look.glasses](rig, c, look);
+  if (look.bag) ACCESSORIES.bag[look.bag](rig, c, body);
   const express = buildFace(rig, edition);
   const hips = rig.lower.build();
   const chestMesh = rig.upper.build();
@@ -1192,6 +1440,8 @@ export function makeCharacter(look) {
     rig.head.position.y = frame === 'cute' ? 2.01 : 1.9; rig.head.scale.set(body.head / body.slim, body.head / body.torso, body.head / body.slim);
   }
   rig.attachOrnament?.(hips);
+  // The waistband follows the chest through a bow while the hem stays on the hips.
+  const bendWaist=joint(hips,.72,.52,true);
   // knees and elbows, placed where the limb's length puts them
   for (const leg of rig.legs) { const long = body ? body.leg : 1; leg.bend = joint(leg.mesh, -.19 * long, .07 * Math.sqrt(long)); }
   for (const arm of rig.arms) { const long = body ? body.arm : 1; arm.bend = joint(arm.mesh, -.21 * long, .07 * Math.sqrt(long)); arm.poseHand = fitHand(arm, rig.skin, long); arm.group.scale.set(kind.arm, 1, kind.arm); }
@@ -1200,11 +1450,18 @@ export function makeCharacter(look) {
   const { root, waist, head, arms, legs } = rig, offset = Math.random() * 5;
   // joints ease toward their targets, so changing motion never snaps
   const now = { legL: 0, legR: 0, armLx: 0, armRx: 0, armLz: -.3, armRz: .3, waist: 0, y: 0, lean: 0, headX: 0, headY: 0, headZ: 0, squash: 0, legSpread: 0, gx: 0, gy: 0, kneeL: 0, kneeR: 0, elbLx: 0, elbRx: 0, elbLz: 0, elbRz: 0 };
+  const holdingBook = look.outfit === 'teacherPracticum';
+  const inward = kind.shoulders > 1 ? .88 : .56;
+  const bookGrip = { armLx: -.91, armLz: 0, elbLx: -.76, elbLz: inward };
+  const bookRightGrip = { armRx: -.91, armRz: 0, elbRx: -.76, elbRz: -inward };
+  if (holdingBook) Object.assign(now, bookGrip, bookRightGrip);
   let last = 0, was = null, started = 0, foot = 0, airborne = false, beat = -1, clapped = false, glance = { x: 0, y: 0, until: 0 }, blinkAt = 1 + Math.random() * 3;
   /** Set to { x, y } (-1..1, in the character's own left/up) to make the eyes and head follow something; null lets them wander. */
   root.userData.lookAt = null;
   /** How high the middle of the head is when standing, for aiming a camera at the face. */
   root.userData.head = (rig.waist.position.y + (rig.head.position.y - .72) * (body ? body.torso : 1)) * kind.size;
+  const animateEffect = look.effect && look.outfit.startsWith('teacher')
+    ? addTeacherEffect(root,look.effect,root.userData.head/kind.size) : undefined;
   /** Moves the character and returns what just happened this frame (step, jump, land, beat, clap, wave, sit, bow, shock) for sounds and effects. */
   root.userData.pose = (motion, time) => {
     const events = [], dt = Math.min(.1, Math.max(0, time - last)) || .016; last = time;
@@ -1266,14 +1523,20 @@ export function makeCharacter(look) {
     if (motion === 'shock') Object.assign(j, { elbLz: -.7, elbRz: .7, kneeL: .2, kneeR: .2 });
     Object.assign(t, j);
     edition.pose(motion, time, t);
-    const k = 1 - Math.exp(-dt * 18), quick = 1 - Math.exp(-dt * 34), slow = 1 - Math.exp(-dt * 7);
-    for (const key of Object.keys(now)) now[key] += (t[key] - now[key]) * (key === 'y' || key === 'squash' ? Math.max(k, .6) : key === 'gx' || key === 'gy' ? quick : key === 'headY' ? slow : k);
+    if (holdingBook) {
+      Object.assign(t, bookGrip);
+      if (motion !== 'wave') Object.assign(t, bookRightGrip);
+    }
+    // Sitting down is slow and soft: the body lowers over about half a second instead of dropping.
+    const settling = motion === 'sit' && local < 1;
+    const k = 1 - Math.exp(-dt * (settling ? 6 : 18)), quick = 1 - Math.exp(-dt * 34), slow = 1 - Math.exp(-dt * 7);
+    for (const key of Object.keys(now)) now[key] += (t[key] - now[key]) * (key === 'y' || key === 'squash' ? (settling ? k : Math.max(k, .6)) : key === 'gx' || key === 'gy' ? quick : key === 'headY' ? slow : k);
     legs[0].group.rotation.set(now.legL, 0, -now.legSpread); legs[1].group.rotation.set(now.legR, 0, now.legSpread);
     arms[0].group.rotation.set(now.armLx, 0, now.armLz); arms[1].group.rotation.set(now.armRx, 0, now.armRz);
     legs[0].bend(now.kneeL); legs[1].bend(now.kneeR); arms[0].bend(now.elbLx, now.elbLz); arms[1].bend(now.elbRx, now.elbRz);
     arms[0].poseHand(now.elbLx, now.elbLz, 0, time);
     arms[1].poseHand(now.elbRx, now.elbRz, smooth(.45, 1.6, now.armRz), time);
-    waist.rotation.x = now.waist; root.position.y = now.y; root.rotation.z = now.lean;
+    waist.rotation.x = now.waist; bendWaist(now.waist); root.position.y = now.y; root.rotation.z = now.lean;
     root.scale.set((1 - now.squash * .7) * kind.size, (1 + now.squash) * kind.size, (1 - now.squash * .7) * kind.size);
     head.rotation.set(now.headX, now.headY, now.headZ);
     // blinks come at uneven intervals, sometimes twice in a row
@@ -1283,6 +1546,8 @@ export function makeCharacter(look) {
     if (time >= blinkAt + .18) blinkAt = time + (Math.random() < .2 ? .16 : 1.6 + Math.random() * 3.6);
     express(face, blink, now.gx, now.gy);
     rig.poseOrnament?.(motion, time);
+    animateEffect?.(time);
+    if(rig.streamer) rig.streamer.rotation.y = motion==='dance' || motion==='groove' ? time*6 : .28*Math.sin(time*2);
     return events;
   };
   root.userData.triangles = () => { let n = 0; root.traverse(o => { if (o.isMesh) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return Math.round(n); };

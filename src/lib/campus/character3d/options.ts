@@ -31,7 +31,13 @@ export const CHARACTER_OPTIONS = {
     "twoBlock",
     "wolf",
     "highPony",
-    "braids"
+    "braids",
+    "leafCut",
+    "ivyLeague",
+    "frenchCrop",
+    "sheerDandy",
+    "stageSweep",
+    "layeredMullet"
   ],
   "eyes": [
     "dot",
@@ -101,7 +107,27 @@ export const CHARACTER_OPTIONS = {
     "dress",
     "uniform",
     "tracksuit",
-    "padding"
+    "padding",
+    "lotusHwarot",
+    "jadeDangui",
+    "craneDallyeong",
+    "apothecary",
+    "banquetGisaeng",
+    "courtConductor",
+    "courtMudong",
+    "villageTutor",
+    "packMerchant",
+    "needleworker",
+    "courtPainter",
+    "tavernKeeper",
+    "porcelainPotter",
+    "dobok",
+    "saekdongChima",
+    "saekdongBaji",
+    "pungmul",
+    "haenyeo",
+    "chwita",
+    "seungmu"
   ],
   "hat": [
     "beret",
@@ -134,7 +160,14 @@ export const CHARACTER_OPTIONS = {
     "earmuffs",
     "sailorCap",
     "strawberry",
-    "duck"
+    "duck",
+    "samo",
+    "bokdu",
+    "hwagwan",
+    "sangmo",
+    "mulsugeon",
+    "chorip",
+    "gokkal"
   ],
   "glasses": [
     "round",
@@ -290,6 +323,106 @@ export const CHARACTER_OPTIONS = {
       "#83b5e3",
       "#d0e4f5",
       "#e7a3bd"
+    ],
+    [
+      "#b63e4a",
+      "#36556c",
+      "#e3ad51"
+    ],
+    [
+      "#87b69a",
+      "#e8bac2",
+      "#773956"
+    ],
+    [
+      "#325b79",
+      "#869ba5",
+      "#393443"
+    ],
+    [
+      "#9bbca5",
+      "#374e51",
+      "#986c4d"
+    ],
+    [
+      "#f2c465",
+      "#c84f64",
+      "#773955"
+    ],
+    [
+      "#36715a",
+      "#44374d",
+      "#72384e"
+    ],
+    [
+      "#62a085",
+      "#c85d58",
+      "#344f82"
+    ],
+    [
+      "#eee4ca",
+      "#869da1",
+      "#454955"
+    ],
+    [
+      "#be955e",
+      "#575245",
+      "#6b718a"
+    ],
+    [
+      "#c5929b",
+      "#677b8b",
+      "#ae5d73"
+    ],
+    [
+      "#799cb3",
+      "#4a5868",
+      "#395369"
+    ],
+    [
+      "#d99466",
+      "#3c6d71",
+      "#824c49"
+    ],
+    [
+      "#d5c8a5",
+      "#566862",
+      "#996247"
+    ],
+    [
+      "#f9f7ed",
+      "#eeede5",
+      "#26252c"
+    ],
+    [
+      "#f1cf78",
+      "#c25971",
+      "#558d82"
+    ],
+    [
+      "#afceb4",
+      "#526d88",
+      "#bb5b5c"
+    ],
+    [
+      "#fff2dc",
+      "#eee4cf",
+      "#cf4543"
+    ],
+    [
+      "#e0d5bc",
+      "#354651",
+      "#665b4e"
+    ],
+    [
+      "#e6af42",
+      "#f2e7cc",
+      "#304c71"
+    ],
+    [
+      "#fff6e6",
+      "#435472",
+      "#bd4547"
     ]
   ],
   "signature": {
@@ -302,6 +435,26 @@ export const CHARACTER_OPTIONS = {
     "reaper": 20,
     "leather": 10,
     "cardigan": 21,
-    "dress": 22
+    "dress": 22,
+    "lotusHwarot": 23,
+    "jadeDangui": 24,
+    "craneDallyeong": 25,
+    "apothecary": 26,
+    "banquetGisaeng": 27,
+    "courtConductor": 28,
+    "courtMudong": 29,
+    "villageTutor": 30,
+    "packMerchant": 31,
+    "needleworker": 32,
+    "courtPainter": 33,
+    "tavernKeeper": 34,
+    "porcelainPotter": 35,
+    "dobok": 36,
+    "saekdongChima": 37,
+    "saekdongBaji": 38,
+    "pungmul": 39,
+    "haenyeo": 40,
+    "chwita": 41,
+    "seungmu": 42
   }
 } as const;

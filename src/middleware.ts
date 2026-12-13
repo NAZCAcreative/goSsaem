@@ -4,7 +4,7 @@ import { roleAuthNext, studentCountryHref, teacherLoginNext } from '@/lib/auth-r
 import { allowCampusPreviewOnServer, campusPlazaBackend, schoolEnabled, isSchoolWorkspacePath } from '@/lib/school-flags';
 
 // 로그인 없이 접근 가능한 라우트. 그 외 /student/*, /teacher/*, 알림 등은 전부 로그인이 필요하다.
-const PUBLIC_EXACT_PATHS = new Set(['/', '/student', '/student/home', '/teacher', '/login', '/onboarding', '/register', '/signup', '/support', '/student/search', '/student/teachers', '/forgot-password', '/reset-password', '/verify-email', '/guide', '/faq', '/teach', '/robots.txt', '/sitemap.xml']);
+const PUBLIC_EXACT_PATHS = new Set(['/', '/awards', '/student', '/student/home', '/teacher', '/login', '/onboarding', '/register', '/signup', '/support', '/student/search', '/student/teachers', '/forgot-password', '/reset-password', '/verify-email', '/guide', '/faq', '/teach', '/robots.txt', '/sitemap.xml']);
 const PUBLIC_PREFIXES = ['/auth/callback', '/teachers/', '/lessons/', '/signup/', '/policies/', '/api/'];
 
 function isPublicPath(pathname: string): boolean {

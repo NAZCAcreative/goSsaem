@@ -54,7 +54,7 @@ export default function TeacherProfilePage() {
     finally { setSharing(false); }
   };
   if (loading) return <PageLoading />;
-  if (error || !teacher) return <UiCopy><main className="mx-auto max-w-5xl px-container-margin py-8 pb-32"><p role="alert">내 페이지를 불러오지 못했습니다.</p><button className="min-h-11 text-primary" onClick={() => setRetry(value => value + 1)}>다시 시도</button></main></UiCopy>;
+  if (error || !teacher) return <UiCopy><main className="mx-auto max-w-5xl space-y-6 px-container-margin py-8 pb-32"><div><p role="alert">내 페이지를 불러오지 못했습니다.</p><button className="min-h-11 text-primary" onClick={() => setRetry(value => value + 1)}>다시 시도</button></div></main></UiCopy>;
   const publicEntries = entries.filter(entry => entry.is_public);
   const steps = [
     { title: '기본 소개', detail: '한 줄 소개와 전문분야를 정리하세요.', done: !!teacher.headline && !!teacher.bio, href: '/teacher/profile/edit' },

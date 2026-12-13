@@ -1,4 +1,5 @@
 'use client';
+import { SsaemAwards } from './SsaemAwards';
 import { useUiLanguage } from '@/lib/i18n/language';
 import { translateUi } from '@/lib/i18n/messages';
 import { UiCopy } from '@/lib/i18n/UiCopy';
@@ -72,6 +73,7 @@ export function TeacherWorkspaceDashboard() {
     <div className={styles.content}>
       <div className={styles.greeting}><div className={styles.identity}>{profile?.avatarUrl ? <img src={profile.avatarUrl} alt="" className={styles.avatar} /> : <span className={styles.avatar}>{(profile?.name || user.name).slice(0, 1)}</span>}<div><h2>{t('Welcome, ', '')}<span translate="no">{profile?.name || user.name}</span>{t('!', ' 쌤, 반가워요!')}</h2><p>오늘의 수업부터 내일의 성장까지, 차근차근 함께해요.</p></div></div><div className={styles.date}><span>{date}</span><button onClick={() => setRefresh(value => value + 1)} aria-label="대시보드 새로고침"><RefreshCw size={18} /></button></div></div>
       {errors.length > 0 && <div role="alert" className={styles.error}><p>{errors.map(error => translateUi(error, lang)).join(', ')} 정보를 불러오지 못했습니다.</p><button onClick={() => setRefresh(value => value + 1)}>다시 시도</button></div>}
+      <SsaemAwards />
       <nav aria-label="빠른 시작" className={styles.shortcuts}>{quick.map(item => <Link key={item.href} href={item.href}><span className={styles.shortcutIcon}><item.icon size={27} /></span><span><strong>{item.label}</strong><small>{item.description}</small></span></Link>)}</nav>
       <TeacherEarningsSummary refreshKey={refresh} />
       <TeacherPreparation refreshKey={refresh} />

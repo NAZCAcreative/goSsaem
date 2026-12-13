@@ -1,6 +1,6 @@
 const workspaceSections = new Set([
   'teacher', 'teachers', 'lessons', 'sessions', 'account',
-  'notifications', 'notification-settings', 'support', 'admin',
+  'notifications', 'notification-settings', 'support',
 ]);
 
 export function isTeacherWorkspace(pathname: string) {

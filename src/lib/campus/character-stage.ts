@@ -8,18 +8,29 @@ type Kit = typeof import('./character3d/clay3d');
 let loading: Promise<Kit> | undefined;
 export const loadCharacterKit = () => (loading ??= import('./character3d/clay3d'));
 
-export type CharacterView = 'full' | 'bust' | 'face' | 'map';
+export type PortraitView = 'full' | 'bust' | 'face' | 'bag' | 'build' | 'hair';
+export type CharacterView = PortraitView | 'map';
+
+export function bagPreviewYaw(bag: CharacterLook['bag']) {
+  return bag === 'crossbag' ? -.48 : Math.PI - .18;
+}
 
 export function modelLook(kit: Kit, look: CharacterLook): ModelLook {
   const c = kit.CHOICES;
   return { skin: c.skin[look.skin], hair: look.hair, hairColor: c.hairColor[look.hairColor], outfit: look.outfit, palette: c.palette[look.palette],
     eyes: look.eyes, eyeColor: c.eyeColor[look.eyeColor], brows: look.brows, face: look.face, gender: look.gender,
-    body: look.body === 'idol' ? 'idol' : undefined, hat: look.hat, glasses: look.glasses, bag: look.bag };
+    body: look.body === 'idol' ? 'idol' : undefined, hat: look.hat, glasses: look.glasses, bag: look.bag, effect: look.effect };
 }
 
 /** Where the camera looks, how much it shows and from how high. `map` is one fixed frame for every character, so sizes compare on the campus. */
 function framing(tall: boolean, head: number, view: CharacterView, crown = head + 1) {
   if (view === 'map') return { y: 1.92, half: 1.98, pitch: 22 };
+  if (view === 'build') return { y: 1.72, half: 1.9, pitch: 7 };
+  if (view === 'hair') {
+    const chin = head - (tall ? .72 : .90), top = crown + .15;
+    return { y: (top + chin) / 2, half: (top - chin) / 2 + .07, pitch: 6 };
+  }
+  if (view === 'bag') return { y: head - 1.16, half: .85, pitch: 8 };
   if (view === 'face') return { y: head - .02, half: tall ? .6 : .78, pitch: 4 };
   if (view === 'bust') return { y: head + .12, half: tall ? .98 : 1.2, pitch: 6 };
   // Fit the hat as well as the body. A little space above the crown accommodates a wave.
@@ -50,17 +61,18 @@ export function createCharacterStage(kit: Kit, canvas: HTMLCanvasElement, ground
   const key = new THREE.DirectionalLight(0xfff1dc, 2.0); key.position.set(-3.5, 16, 7); scene.add(key);
   const fill = new THREE.DirectionalLight(0xdfe9ff, .5); fill.position.set(6, 3, 5); scene.add(fill);
   const rim = new THREE.DirectionalLight(0xffe2c4, .8); rim.position.set(2, 5, -8); scene.add(rim);
+  // The character always shades itself: a fringe, a hat brim and a chin throw their shadow on the skin below.
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 8; key.shadow.bias = -.0006; key.shadow.normalBias = .03;
+  Object.assign(key.shadow.camera, { left: -5, right: 5, top: 6, bottom: -4 });
   if (ground) {
-    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 8; key.shadow.bias = -.0006; key.shadow.normalBias = .03;
-    Object.assign(key.shadow.camera, { left: -5, right: 5, top: 6, bottom: -4 });
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.ShadowMaterial({ opacity: .16 }));
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
   }
   let character: CharacterObject | undefined, frame = { y: 1.6, half: 1.95, pitch: 12 }, size = { width: 1, height: 1 };
   const crowns = new WeakMap<CharacterObject, number>();
   function frameFor(actor: CharacterObject, tall: boolean, view: CharacterView) {
-    if (view === 'full' && !crowns.has(actor)) crowns.set(actor, new THREE.Box3().setFromObject(actor, true).max.y);
+    if ((view === 'full' || view === 'hair') && !crowns.has(actor)) crowns.set(actor, new THREE.Box3().setFromObject(actor, true).max.y);
     return framing(tall, actor.userData.head, view, crowns.get(actor));
   }
   // Materials are shared between characters, so only a character's own shapes are released.
@@ -112,7 +124,7 @@ const pictures = new Map<string, Promise<string>>(), wanted = new Map<string, nu
  * A still picture of the character as an image URL. Pass a signal when the picture may stop being needed
  * (a list of choices that changes): one that nobody is waiting for any more is not drawn.
  */
-export function characterPicture(look: CharacterLook, view: 'full' | 'bust' | 'face', signal?: AbortSignal): Promise<string> {
+export function characterPicture(look: CharacterLook, view: PortraitView, signal?: AbortSignal): Promise<string> {
   const id = view + JSON.stringify(look);
   let picture = pictures.get(id);
   wanted.set(id, (wanted.get(id) ?? 0) + 1);
@@ -121,8 +133,10 @@ export function characterPicture(look: CharacterLook, view: 'full' | 'bust' | 'f
     picture = onBoard(async (canvas, stage) => {
       if ((wanted.get(id) ?? 0) <= 0) throw new Error('No longer wanted.');
       await pause();                           // a long list of pictures must not freeze the page
-      const [width, height] = view === 'full' ? [240, 300] : [224, 224];
+      const [width, height] = view === 'full' || view === 'build' ? [240, 300] : [224, 224];
       const character = stage.show(look, view);
+      if (view === 'bag') character.rotation.y = bagPreviewYaw(look.bag);
+      if (view === 'hair') character.rotation.y = look.hair === 'teacherChignon' ? -1.15 : look.hair === 'bun' ? -.88 : -.40;
       stage.resize(width, height);
       character.userData.lookAt = { x: 0, y: 0 };
       settle(character, 'idle', .8, .8);      // stopping before one second keeps the eyes open

@@ -2,13 +2,13 @@
 /* eslint-disable @next/next/no-img-element -- The portrait is a picture drawn in the browser, not a file to optimise. */
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import type { CharacterLook } from '@/lib/campus/character-look';
-import { characterPicture, createCharacterStage, liveCharacter, loadCharacterKit, type LiveCharacter, type CharacterStage as Stage } from '@/lib/campus/character-stage';
+import { characterPicture, createCharacterStage, liveCharacter, loadCharacterKit, type LiveCharacter, type PortraitView, type CharacterStage as Stage } from '@/lib/campus/character-stage';
 import { headingAt, type Facing, type Motion } from '@/lib/campus/plaza-avatar';
 import type { SpriteHandle } from './PlazaAvatar';
 import css from './CharacterView.module.css';
 
 /** A still picture of a student's character. Cheap enough to use in lists. While a changed look is being drawn, the previous picture stays. */
-export function CharacterPortrait({ look, view = 'bust', className }: { look: CharacterLook; view?: 'full' | 'bust' | 'face'; className?: string }) {
+export function CharacterPortrait({ look, view = 'bust', className }: { look: CharacterLook; view?: PortraitView; className?: string }) {
   const [picture, setPicture] = useState<string>(), id = view + JSON.stringify(look);
   useEffect(() => {
     const stop = new AbortController();
@@ -22,10 +22,16 @@ export function CharacterPortrait({ look, view = 'bust', className }: { look: Ch
 }
 
 /** The living character: it breathes, blinks, looks around and can be turned by dragging. */
-export function CharacterStage({ look, motion = 'idle', className }: { look: CharacterLook; motion?: string; className?: string }) {
+export function CharacterStage({ look, motion = 'idle', previewYaw, className }: { look: CharacterLook; motion?: string; previewYaw?: number; className?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null), pose = useRef(motion), id = JSON.stringify(look);
   const turn = useRef(0), stage = useRef<Stage>(), actor = useRef<ReturnType<Stage['show']>>(), wanted = useRef(look);
   useEffect(() => { pose.current = motion; }, [motion]);
+  useEffect(() => {
+    if (previewYaw === undefined) return;
+    const previous = turn.current;
+    turn.current = previewYaw;
+    return () => { turn.current = previous; };
+  }, [previewYaw]);
   useEffect(() => {
     const target = canvas.current!;
     let frame = 0, stopped = false, observer: ResizeObserver | undefined;
@@ -42,7 +48,7 @@ export function CharacterStage({ look, motion = 'idle', className }: { look: Cha
         if (!document.hidden && actor.current) {
           actor.current.rotation.y = turn.current;
           // With reduced motion the character holds its pose instead of moving.
-          actor.current.userData.pose(still.matches ? 'idle' : pose.current, still.matches ? .5 : (now - started) / 1000);
+          actor.current.userData.pose(pose.current, still.matches ? .5 : (now - started) / 1000);
           made.render();
         }
         frame = requestAnimationFrame(draw);

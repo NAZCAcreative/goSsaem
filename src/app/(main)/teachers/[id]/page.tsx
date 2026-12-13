@@ -10,6 +10,7 @@ import { showWarning, showError } from '@/components/shared/AlertDialog';
 import { PageLoading } from '@/components/shared/PageLoading';
 import { PublicPortfolio } from '@/components/features/teacher/PublicPortfolio';
 import { PublicTeacherReviews } from '@/components/features/PublicTeacherReviews';
+import { StudentTeacherVote } from '@/components/features/teacher/StudentTeacherVote';
 import Link from 'next/link';
 import {createClient} from '@/lib/supabase/client';
 import { TeacherImage } from '@/components/shared/LearningImage';
@@ -293,6 +294,7 @@ function TeacherDetailContent({ params }: { params: { id: string } }) {
 
         <div className="mt-section-gap px-container-margin"><TeacherLanguages teacherId={params.id} /></div>
         <div className="mt-section-gap px-container-margin"><PublicPortfolio teacherId={params.id} /></div>
+        {user?.role === 'student' && userId && <StudentTeacherVote student={userId} teacher={params.id} />}
         <div className="mt-section-gap px-container-margin"><PublicTeacherReviews teacherId={params.id} /></div>
         {<section className="mt-section-gap px-container-margin space-y-4">
           <h2 className="font-headline-md text-headline-md">등록된 수업</h2>

@@ -1,18 +1,31 @@
 /* eslint-disable */
 // Generated from public/dev/avatar-best/hair.js by scripts/sync-character3d.cjs. Edit that file, then run the script.
 import * as THREE from 'three';
-import { sculptGptHair } from './hair-base.js';
+import { addPlaits, hatFit, sculptGptHair, tuckedHairScale } from './hair-base.js';
 
 const { PI, sin, cos, abs, exp } = Math;
 const { smoothstep, lerp } = THREE.MathUtils;
 const shapes = new Map();
-const brimmed = new Set(['beret', 'beanie', 'bucket', 'cap', 'ikseongwan', 'sillaHelm',
-  'jeonrip', 'pompom', 'frog', 'duck', 'strawberry', 'tigerCap', 'strawHat', 'witch', 'santa']);
-const lowCuff = new Set(['beanie', 'pompom', 'frog', 'duck', 'strawberry', 'tigerCap', 'santa']);
 
 // The cutting line goes from the nape, across the brow, and back to the nape.
 // Heights are in head radii. The bob tucks behind one ear, and the wolf has a longer nape.
 const cuts = {
+  braids: [[-PI,-.64],[-2.87,-.625],[-2.56,-.53],[-2.27,-.47],[-2.01,-.56],[-1.82,-.45],
+    [-1.67,-.22],[-1.53,.015],[-1.39,.04],[-1.22,-.015],[-1.09,.09],[-.86,.27],
+    [-.59,.43],[-.27,.55],[.025,.61],[.31,.54],[.65,.39],[.90,.24],[1.10,.075],
+    [1.23,-.025],[1.40,.035],[1.53,.012],[1.68,-.23],[1.84,-.46],
+    [2.03,-.56],[2.29,-.47],[2.59,-.54],[2.87,-.625],[PI,-.64]],
+  leafCut: [[-PI,-.69],[-2.64,-.76],[-2.30,-.58],[-2.03,-.65],[-1.67,-.34],[-1.48,-.41],
+    [-1.27,-.17],[-1.10,-.27],[-.94,-.02],[-.76,.08],[-.56,.22],[-.34,.44],[-.10,.64],
+    [.035,.68],[.25,.35],[.51,.12],[.77,-.02],[.96,-.21],[1.16,-.10],[1.36,-.36],
+    [1.54,-.29],[1.82,-.48],[2.04,-.64],[2.36,-.57],[2.70,-.75],[PI,-.69]],
+  ivyLeague: [[-PI,-.28],[-2.4,-.25],[-1.85,-.065],[-1.60,.10],[-1.38,.07],[-1.26,-.08],
+    [-1.17,.20],[-.94,.39],[-.72,.49],[-.42,.60],[-.08,.70],[.27,.76],[.53,.66],
+    [.81,.52],[1.07,.32],[1.23,-.06],[1.38,.08],[1.58,.12],[1.86,-.045],[2.45,-.25],[PI,-.28]],
+  frenchCrop: [[-PI,-.36],[-2.45,-.31],[-1.91,-.18],[-1.60,.08],[-1.37,.045],[-1.22,-.12],
+    [-1.10,.14],[-.93,.24],[-.74,.26],[-.56,.19],[-.41,.27],[-.23,.205],[-.06,.28],
+    [.13,.205],[.33,.24],[.51,.18],[.69,.25],[.85,.22],[1.05,.16],[1.21,-.10],
+    [1.39,.06],[1.60,.10],[1.90,-.16],[2.45,-.32],[PI,-.36]],
   bob: [[-PI,-.82],[-2.70,-.91],[-2.49,-.78],[-2.17,-.94],[-1.83,-.80],[-1.44,-.86],
     [-1.13,-.67],[-.93,-.48],[-.77,-.16],[-.62,.03],[-.44,.18],[-.30,.34],
     [-.22,.27],[-.11,.12],[.005,.025],[.13,.04],[.28,.22],[.40,.27],
@@ -25,7 +38,19 @@ const cuts = {
     [-1.29,-.35],[-1.13,-.49],[-.94,.04],[-.77,.18],[-.65,.15],[-.40,.38],[-.28,.31],
     [-.08,.48],[.09,.63],[.28,.44],[.45,.35],[.55,.40],[.82,.14],[1.02,-.34],
     [1.17,-.20],[1.42,-.71],[1.59,-.54],[1.87,-.98],[2.08,-.77],[2.44,-1.12],[2.78,-.98],[PI,-1.12]],
+  sheerDandy: [[-PI,-.46],[-2.40,-.46],[-1.90,-.31],[-1.57,-.18],[-1.29,-.31],[-1.10,-.11],
+    [-.86,.14],[-.65,.31],[-.36,.44],[-.12,.48],[.15,.46],[.41,.39],[.73,.22],[.96,.03],
+    [1.16,-.24],[1.32,-.31],[1.57,-.16],[1.91,-.32],[2.45,-.47],[PI,-.46]],
+  stageSweep: [[-PI,-.39],[-2.41,-.37],[-1.79,-.16],[-1.53,.04],[-1.31,-.15],[-1.12,-.25],
+    [-.92,-.08],[-.66,.01],[-.40,.15],[-.14,.31],[.12,.51],[.32,.67],[.51,.71],
+    [.73,.57],[1.00,.36],[1.20,.11],[1.34,-.11],[1.58,.04],[1.86,-.17],[2.42,-.36],[PI,-.39]],
+  layeredMullet: [[-PI,-1.27],[-2.92,-1.17],[-2.73,-1.32],[-2.49,-1.05],[-2.32,-1.21],
+    [-2.12,-.89],[-1.94,-.99],[-1.70,-.53],[-1.54,-.12],[-1.32,-.27],[-1.12,.03],
+    [-.88,.29],[-.58,.39],[-.31,.35],[-.09,.23],[.13,.31],[.39,.46],[.68,.33],
+    [.98,.14],[1.27,-.24],[1.52,-.11],[1.73,-.52],[1.97,-.99],[2.12,-.87],
+    [2.34,-1.22],[2.53,-1.04],[2.78,-1.32],[2.96,-1.17],[PI,-1.27]],
 };
+export const sculptedCuts = Object.keys(cuts);
 
 function rimHeight(cut, angle) {
   const knots = cuts[cut];
@@ -54,7 +79,7 @@ function hairSurface(cut, a, latitude, tucked) {
     * smoothstep(h, .36, .70) * (1 - smoothstep(h, .91, .997));
   let radius = h > 0 ? sin(latitude) : 1;
   if (cut === 'comma') radius *= 1 - .35 * drop ** 1.65;
-  else if (cut === 'wolf') radius *= 1 - .27 * Math.min(drop, 1) ** 1.65 + .13 * smoothstep(drop, .49, 1.12);
+  else if (cut === 'wolf' || cut === 'layeredMullet') radius *= 1 - .27 * Math.min(drop, 1) ** 1.65 + .13 * smoothstep(drop, .49, 1.12);
   else radius *= 1 + .015 * sin(Math.min(drop / .88, 1) * PI) ** 2 - .45 * drop ** 2.15;
   if (cut === 'wolf') radius += .092 * exp(-((abs(a) - 1.61) ** 2) / .13 - ((h + .21) ** 2) / .039);
   if (cut === 'bob' && a < 0) radius += .075 * exp(-((a + 1.64) ** 2) / .14 - ((h + .21) ** 2) / .035);
@@ -64,11 +89,21 @@ function hairSurface(cut, a, latitude, tucked) {
   let x = .84 * radius * volume * sin(angle);
   let z = .78 * radius * volume * cos(angle) - .014;
   let y = .74 * h * (h > 0 ? 1.103 + wave : 1) + .012;
+  // The quiff lifts off the forehead and rolls towards the longer side of the part.
+  if (cut === 'ivyLeague') {
+    const roll = smoothstep(h, .4, .83) * front;
+    y += .13 * roll * (1 - .4 * sin(a)) * sin(latitude);
+    z += .075 * roll * sin(latitude);
+  }
+  if (cut === 'stageSweep') {
+    // Lift the longer section at the root and draw its weight across the part.
+    const roll = exp(-((a + .28) ** 2) / .69 - ((h - .83) ** 2) / .09) * sin(latitude);
+    y += .17 * roll;
+    x -= .09 * roll;
+  }
   if (tucked) {
-    const fold = tucked === 'low' ? smoothstep(y, .09, .32) : smoothstep(y, .42, .78);
-    x *= 1 - .14 * fold;
-    z = (z + .03) * (1 - .14 * fold) - .03;
-    y -= .057 * fold;
+    const scale = tuckedHairScale(x, y, z, tucked);
+    x *= scale; y *= scale; z *= scale;
   }
   const shade = lift * (.024 * (1 - groove) ** 2 - .145 * groove ** 4)
     + .027 * exp(-((h - .61 + .08 * sin(a + .25)) ** 2) / .023) - .045 * drop - .10 * notch;
@@ -130,6 +165,56 @@ function cutGeometry(cut, tucked) {
 // The roots begin inside the shell. The strand follows the head in angle and height,
 // then leaves the cutting line so a wisp can curl back over the cheek in profile.
 const strands = {
+  braids: [-1,1].flatMap(side=>[
+    // Follow the temple around to the roots rather than ending the fringe at the cheek.
+    { width: .118, depth: .040, path: [[side*.028,.96,-.040],[side*.27,.80,.004],
+      [side*.56,.57,.022],[side*.88,.34,.034],[side*1.17,.18,.043],
+      [side*1.45,.11,.039],[side*1.69,-.025,.028],[side*1.86,-.27,-.008]] },
+    { width: .122, depth: .030, path: [[side*3.06,.81,-.050],[side*2.85,.60,-.023],
+      [side*2.56,.32,-.011],[side*2.34,.10,-.004],[side*2.12,-.09,.003],
+      [side*1.99,-.24,.011],[side*1.91,-.40,.006],[side*1.90,-.50,-.018]] },
+  ]),
+  sheerDandy: [-.84,-.49,-.18,.14,.43,.71].map((a,i) => ({
+    width: [.100,.068,.046,.039,.067,.104][i], depth: .036,
+    path: [[a+.17,.91,-.047],[a+.07,.72,-.022],[a-.06,.52,.006],[a-.10,.34,.028],
+      [a-.055,.18,.039],[a+.015,[.014,.08,.02,.105,.046,-.015][i],.022]],
+  })),
+  stageSweep: [
+    { width: .157, depth: .064, path: [[.56,.88,-.041],[.32,.89,.012],[.12,.76,.047],
+      [-.11,.56,.065],[-.38,.32,.062],[-.66,.10,.051],[-.88,-.075,.050],[-1.01,-.17,.032]] },
+    { width: .140, depth: .058, path: [[.41,.96,-.039],[.10,.88,.005],[-.17,.74,.035],
+      [-.43,.52,.062],[-.69,.32,.064],[-.96,.13,.057],[-1.18,-.09,.029]] },
+    { width: .087, depth: .040, path: [[.37,.76,-.042],[.22,.61,.008],[.04,.42,.045],
+      [-.20,.215,.052],[-.47,.045,.060],[-.61,-.092,.043],[-.60,-.155,.012]] },
+    { width: .108, depth: .048, path: [[.57,.89,-.023],[.69,.76,.015],[.86,.62,.042],
+      [1.05,.46,.039],[1.22,.31,.024],[1.40,.18,-.012]] },
+  ],
+  layeredMullet: [
+    ...[-1,1].flatMap(side => [1.89,2.38,2.87].map((a,i) => ({
+      width: .110+i*.015, depth: .057,
+      path: [[(a-.20)*side,.56,-.045],[(a-.17)*side,.13,-.012],[a*side,-.26,.029],
+        [(a+.09)*side,-.58,.063],[(a+.07)*side,-.82,.081],[(a-.04)*side,-.97-i*.10,.108],
+        [(a-.23)*side,-1.00-i*.13,.136]],
+    }))),
+    ...[-.60,-.23,.13,.57].map((a,i) => ({
+      width: .107, depth: .046, path: [[a-.29,.89,-.045],[a-.21,.69,.012],[a-.02,.49,.044],
+        [a+.11,.33,.048],[a+.14,.18+.045*i,.046],[a+.08,.085+.041*i,.022]],
+    })),
+  ],
+  leafCut: [-1, 1].flatMap(side => [
+    { width: .168, depth: .064, path: [[.02,.965,-.052],[.19*side,.85,-.012],[.32*side,.65,.024],
+      [.46*side,.41,.047],[.63*side,.20,.061],[.85*side,.016,.062],[1.04*side,-.045,.046],[1.19*side,.012,.015]] },
+    { width: .119, depth: .053, path: [[.28*side,.90,-.040],[.54*side,.68,-.015],[.80*side,.40,.019],
+      [1.02*side,.12,.044],[1.17*side,-.15,.052],[1.33*side,-.24,.046],[1.49*side,-.18,.024]] },
+  ]),
+  ivyLeague: [-.62,-.26,.12,.47].map((a,i) => ({
+    width: .113, depth: .055, path: [[a,.98,-.045],[a-.13,.91,.015],[a-.13,.82,.043],
+      [a-.06,.75,.058],[a+.11,.69+i*.014,.045],[a+.26,.635+i*.021,.008]],
+  })),
+  frenchCrop: [-.76,-.47,-.15,.16,.49,.77].map((a,i) => ({
+    width: .124, depth: .047, path: [[a-.12,.84,-.055],[a-.14,.65,-.004],[a-.08,.47,.028],
+      [a+.018,.33,.045],[a+.034,.235,.044],[a+.007,.15+.043*(i%2),.024]],
+  })),
   bob: [
     { width: .191, depth: .052, path: [[-.26,.95,-.052],[-.24,.76,-.025],[-.17,.52,-.010],
       [-.06,.29,.016],[.04,.09,.035],[.055,-.05,.036],[-.005,-.155,.033],[-.14,-.207,.018]] },
@@ -173,7 +258,7 @@ function strandGeometry(cut, number, tucked) {
   function point(t) {
     const v = curve.getPoint(t);
     const latitude = Math.acos(Math.max(0, v.y)) + Math.max(0, -v.y);
-    const p = hairSurface(cut, v.x, latitude, tucked);
+    const p = hairSurface(cut, v.x, latitude, false);
     const normal = new THREE.Vector3(sin(v.x), Math.max(-.19, v.y), cos(v.x)).normalize();
     return new THREE.Vector3(p.x, p.y, p.z).addScaledVector(normal, v.z);
   }
@@ -188,6 +273,8 @@ function strandGeometry(cut, number, tucked) {
       const phi = 2 * PI * j / sides;
       const v = p.clone().addScaledVector(side, width * taper * cos(phi))
         .addScaledVector(outward, depth * taper * sin(phi));
+      // Fit the finished lock, including its raised edge, inside the hat.
+      if (tucked) v.multiplyScalar(tuckedHairScale(v.x, v.y, v.z, tucked));
       positions.push(v.x,v.y,v.z);
       shades.push((.023 * Math.max(0,sin(phi)) - .089 * abs(cos(phi)) ** 3) * taper);
       if (i < rows) {
@@ -258,17 +345,17 @@ function ribbonTail(side, outside) {
 }
 
 export function sculptFinalHair(s, look, helpers) {
-  if (cuts[look.hair]) {
-    const tucked = lowCuff.has(look.hat) ? 'low' : brimmed.has(look.hat) ? 'high' : '';
-    s.add(cutGeometry(look.hair, tucked), look.hairColor, undefined, undefined, undefined, 'hair');
-    for (let i = 0; i < strands[look.hair].length; i++) {
-      s.add(strandGeometry(look.hair, i, tucked), look.hairColor, undefined, undefined, undefined, 'hair');
-    }
-    if (look.hair === 'bob' && !look.hat) plumBarrette(s, helpers);
-    return true;
+  if (!cuts[look.hair]) return sculptGptHair(s, look, helpers);
+  const fit = hatFit(look.hat);
+  // Compress the swept fringe from its roots so the crest stays under a narrow crown.
+  const tucked = fit && look.hair === 'stageSweep' ? 'crest' : fit;
+  s.add(cutGeometry(look.hair, tucked), look.hairColor, undefined, undefined, undefined, 'hair');
+  for (let i = 0; i < strands[look.hair].length; i++) {
+    s.add(strandGeometry(look.hair, i, tucked), look.hairColor, undefined, undefined, undefined, 'hair');
   }
-  const built = sculptGptHair(s, look, helpers);
+  if (look.hair === 'bob' && !look.hat) plumBarrette(s, helpers);
   if (look.hair === 'braids') {
+    addPlaits(s, look, helpers);
     const color = new THREE.Color(look.palette.accent);
     const lining = color.clone().lerp(new THREE.Color(0xffd9bb), .24);
     for (const side of [-1, 1]) {
@@ -277,5 +364,5 @@ export function sculptFinalHair(s, look, helpers) {
       s.add(helpers.ball(12, 8), color, [.695 * side,-1.33,.321], [.052,.043,.036], [0,0,-.24 * side], 'cloth');
     }
   }
-  return built;
+  return true;
 }

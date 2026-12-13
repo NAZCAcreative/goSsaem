@@ -32,6 +32,9 @@ function LoginContent() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [interactive, setInteractive] = useState(false);
+  useEffect(() => { setInteractive(true); }, []);
+  const formDisabled = !interactive || isLoading;
   const [, setErrorMessage] = useAlertState<string | null>(null);
   const [schoolError, setSchoolError] = useState<string | null>(null);
   const reportError = school ? setSchoolError : setErrorMessage;
@@ -168,10 +171,11 @@ function LoginContent() {
         </div>
 
         <form
+          method="post"
           className="flex flex-col gap-stack-md rounded-xl border border-surface-variant/30 bg-surface-container-lowest p-5 sm:p-8 shadow-[0px_4px_20px_rgba(0,0,0,0.04)]"
           onSubmit={(event) => {
             event.preventDefault();
-            void handleSubmit();
+            if (!formDisabled) void handleSubmit();
           }}
         >
           <div role="group" aria-label="로그인 유형" className="grid grid-cols-2 gap-1 rounded-xl bg-surface-container-low p-1">
@@ -192,6 +196,7 @@ function LoginContent() {
             </label>
             <input
               id="login-email"
+              disabled={formDisabled}
               name="email"
               type="email"
               autoComplete="email"
@@ -207,6 +212,7 @@ function LoginContent() {
             </label>
             <input
               id="login-password"
+              disabled={formDisabled}
               name="password"
               type="password"
               autoComplete="current-password"
@@ -219,7 +225,7 @@ function LoginContent() {
 
           <button
             type="submit"
-            disabled={isLoading}
+            disabled={formDisabled}
             className="primary-gradient-btn mt-2 w-full rounded-lg py-4 text-center font-label-lg text-label-lg font-bold text-white shadow-md transition-all active:scale-[0.98] disabled:opacity-60"
           >
             {isLoading ? '로그인 중...' : isTeacherEntry ? '쌤으로 로그인' : '학생으로 로그인'}

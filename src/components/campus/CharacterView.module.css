@@ -1,6 +1,6 @@
 .portrait { display: block; position: relative; width: 100%; height: 100%; border-radius: inherit; overflow: hidden; }
 .portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
-.portrait[data-character-portrait=full] img { object-fit: contain; object-position: 50% 100%; }
+.portrait[data-character-portrait=full] img, .portrait[data-character-portrait=build] img { object-fit: contain; object-position: 50% 100%; }
 .stage { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; opacity: 0; transition: opacity .2s; }
 .stage[data-ready] { opacity: 1; }
 .stage:active { cursor: grabbing; }

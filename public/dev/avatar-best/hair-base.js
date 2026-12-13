@@ -274,15 +274,10 @@ function commaFringe(s, look, h) {
     [1.55,.18,1.09]], .153, .044, true);
 }
 
-function braidedHair(s, look, h) {
+export function addPlaits(s, look, h) {
   const c = look.hairColor;
-  shell(s, 'braid-base', c, { brow: .64, arch: .34, drop: .93, grooves: 10, depth: .018,
-    twist: .6, part: 0, open: 1.12, fringe: .025 }, h);
   for (const side of [-1, 1]) {
     const key = side < 0 ? 'left' : 'right';
-    const sidePath = [[.01, .95, 1.08], [.34 * side, .79, 1.12], [.72 * side, .58, 1.12],
-      [1.02 * side, .36, 1.105], [1.23 * side, .02, 1.074]];
-    lock(s, 'braid-fringe-' + key, c, sidePath, .151, .055, true);
     // A plait alternates over and under at each crossing. A figure-eight path and three
     // offset phases give both sides a herringbone pattern instead of a stack of beads.
     for (let strand = 0; strand < 3; strand++) {
@@ -291,12 +286,14 @@ function braidedHair(s, look, h) {
       if (!shape) {
         const curve = {
           getPoint(t) {
-            const phase = t * Math.PI * 3.6 + strand * 2 * Math.PI / 3;
-            const taper = 1 - .4 * t;
+            const phase = t * Math.PI * 4.3 + strand * 2 * Math.PI / 3;
+            // All three roots start together beneath the hair behind the ear.
+            // Let the first crossing open gradually as it clears the nape.
+            const taper = (1 - .4 * t) * THREE.MathUtils.smoothstep(t, 0, .26);
             return new THREE.Vector3(
-              side * (.77 + .059 * Math.sin(Math.PI * t) - .075 * t + .114 * taper * Math.sin(phase)),
-              -.20 - 1.15 * t,
-              .075 + .22 * Math.sin(t * Math.PI * .65) + .062 * taper * Math.sin(2 * phase));
+              side * (.79 + .082 * Math.sin(Math.PI * t) - .095 * t + .092 * taper * Math.sin(phase)),
+              -.055 - 1.295 * t,
+              -.25 + .526 * THREE.MathUtils.smoothstep(t, .05, .92) + .053 * taper * Math.sin(2 * phase));
           },
           getTangent(t) {
             return this.getPoint(Math.min(1, t + .001)).sub(this.getPoint(Math.max(0, t - .001)));
@@ -314,20 +311,34 @@ function braidedHair(s, look, h) {
   }
 }
 
-const closeFittingHats = new Set(['beanie', 'bucket', 'cap', 'sailorCap', 'ikseongwan', 'sillaHelm',
-  'jeonrip', 'pompom', 'frog', 'duck', 'strawberry', 'tigerCap', 'strawHat', 'witch', 'santa']);
+const lowHats = new Set(['beanie', 'pompom', 'frog', 'duck', 'strawberry', 'tigerCap', 'santa', 'mulsugeon','strawHat']);
+const highHats = new Set(['beret', 'bucket', 'cap', 'sailorCap', 'ikseongwan', 'sillaHelm',
+  'gat', 'jeonrip', 'samo', 'bokdu', 'yugeon', 'witch', 'sangmo', 'chorip', 'gokkal']);
 
-function tuckUnderHat(sculpt) {
+export function hatFit(hat) {
+  return lowHats.has(hat) ? 'low' : highHats.has(hat) ? 'high' : '';
+}
+
+// Compress only the volume outside the scalp ellipsoid. The radial mapping stays
+// increasing, so bangs remain above their base and the cutout around the face stays open.
+export function tuckedHairScale(x, y, z, fit) {
+  const fold = fit === 'high' ? THREE.MathUtils.smoothstep(y, .42, .68) :
+    fit === 'low' ? THREE.MathUtils.smoothstep(y,-.035,.14) : THREE.MathUtils.smoothstep(y,.09,.32);
+  if (!fold) return 1;
+  const distance = Math.hypot(x / radius.x, y / radius.y, z / radius.z);
+  if (fit === 'crest' || fit === 'low') return 1 - .97 * fold * Math.max(0, 1 - 1.027 / distance);
+  return 1 - .76 * fold * Math.max(0, 1 - 1.035 / distance);
+}
+
+export function tuckUnderHat(sculpt, fit) {
   // Sculpt owns a transformed clone of each piece. Tuck only the volume above the
   // brim, leaving loose side locks, plaits and the reusable sculpt templates intact.
   for (const piece of sculpt.parts.get('hair') ?? []) {
     const p = piece.attributes.position;
     for (let i = 0; i < p.count; i++) {
-      const y = p.getY(i);
-      const fold = THREE.MathUtils.smoothstep(y, .12, .49);
-      if (!fold) continue;
-      const width = 1 - .15 * fold;
-      p.setXYZ(i, p.getX(i) * width, y - .105 * fold, (p.getZ(i) + .03) * width - .03);
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const scale = tuckedHairScale(x, y, z, fit);
+      if (scale !== 1) p.setXYZ(i, x * scale, y * scale, z * scale);
     }
     piece.computeVertexNormals();
   }
@@ -337,8 +348,8 @@ export function sculptGptHair(s, look, helpers) {
   if (look.hair === 'bob') sweptBob(s, look, helpers);
   else if (look.hair === 'long') partedLong(s, look, helpers);
   else if (look.hair === 'comma') commaFringe(s, look, helpers);
-  else if (look.hair === 'braids') braidedHair(s, look, helpers);
   else return false;
-  if (closeFittingHats.has(look.hat)) tuckUnderHat(s);
+  const fit = hatFit(look.hat);
+  if (fit) tuckUnderHat(s, fit);
   return true;
 }

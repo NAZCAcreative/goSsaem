@@ -68,7 +68,7 @@ void main() {
   float rim = smoothstep(.86, .99, r);
   float sun = smoothstep(-.23, .77, -local.y);
   vec3 dark = tone * .19 + vec3(.009, .005, .007);
-  vec3 iris = mix(tone * .53, honey, sun);
+  vec3 iris = mix(tone * .66, honey, sun);
   float crescent = filled(length((local - vec2(-.05,-.80))/vec2(.64,.31)));
   iris = mix(iris, honey + vec3(.11,.085,.10), crescent * .56);
   iris = mix(iris, dark, rim * .9);
@@ -94,7 +94,7 @@ export function makeFinalEye(kind, color, side) {
     vertexShader, fragmentShader,
     uniforms: {
       tone: { value: tone },
-      honey: { value: tone.clone().multiplyScalar(2.6).lerp(new THREE.Color(0xe9d6d9), .23) },
+      honey: { value: tone.clone().multiplyScalar(2.7).lerp(new THREE.Color(0xffdcae), .15) },
       white: { value: new THREE.Color(kind.dark ? 0x4a3841 : 0xfff5ed) },
       gaze: { value: new THREE.Vector2() },
       radius: { value: new THREE.Vector2(Math.min(.87, size * 1.015), Math.min(1.08, size * 1.27)) },

@@ -1,6 +1,7 @@
 'use client';
 import { UiCopy } from '@/lib/i18n/UiCopy';
 import { CampusMusic } from './CampusMusic';
+import { GateAwards } from '@/components/features/teacher/SsaemAwards';
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -143,7 +144,7 @@ export function GateScene({ next, season, auth: initialAuth = null, student = nu
 
     <header className={plaza.top}>
       <div className={plaza.brandGroup}><SchoolBrand href="/student" />
-        <span className={styles.where}><UsersRound size={14} aria-hidden />{t('Outside the gate', '교문 앞')}</span>
+        <GateAwards />
       </div>
       {student ? <>
         <nav className={plaza.menuBar + ' ' + styles.menu} aria-label={t('School menu', '학교 메뉴')}>{CAMPUS_MENU.map(item => <Link key={item.href} prefetch={false} {...menuLayer.link(item.href)}>{t(item.en, item.ko)}</Link>)}</nav>

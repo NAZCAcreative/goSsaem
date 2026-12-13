@@ -37,8 +37,8 @@ export async function uploadMaterial(teacherId: string, file: File, folder: stri
   const supabase = createClient();
   const allowed = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'text/plain', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.openxmlformats-officedocument.presentationml.presentation']);
   if (file.size <= 0 || file.size > 10 * 1024 * 1024 || !allowed.has(file.type)) throw new Error('PDF·이미지·텍스트·DOCX·PPTX 파일을 10MB 이하로 올려주세요.');
-  const safeName = file.name.replace(/[^\p{L}\p{N}._-]/gu, '_').slice(-120);
-  const storagePath = `${teacherId}/${crypto.randomUUID()}-${safeName}`;
+  const extension = file.name.match(/\.[a-z0-9]{1,8}$/i)?.[0] ?? '';
+  const storagePath = `${teacherId}/${crypto.randomUUID()}${extension}`;
 
   const { error: uploadError } = await supabase.storage.from('materials').upload(storagePath, file);
   if (uploadError) throw new Error(uploadError.message);
@@ -69,9 +69,12 @@ export async function deleteMaterial(materialId: string, storagePath: string): P
   if (error) throw new Error(error.message);
 }
 
-export async function getMaterialDownloadUrl(storagePath: string): Promise<string> {
+export async function getMaterialDownloadUrl(storagePath: string, fileName?: string): Promise<string> {
   const supabase = createClient();
   const { data, error } = await supabase.storage.from('materials').createSignedUrl(storagePath, 60);
   if (error) throw new Error(error.message);
-  return data.signedUrl;
+  if (!fileName) return data.signedUrl;
+  const url = new URL(data.signedUrl);
+  url.searchParams.set('download', fileName);
+  return url.toString();
 }

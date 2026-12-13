@@ -17,6 +17,7 @@ import { formatLessonTime } from '@/lib/time';
 import { useTimeZone } from '@/lib/use-time-zone';
 import { ClassroomEntry, LessonCallout, SheetDialog } from './CampusLessonCall';
 import { useCampusLessons, type TimedLesson } from './CampusLessonPanel';
+import { CampusMenuLayer, useMenuLayer } from './CampusMenuLayer';
 import { CampusMinimap } from './CampusMinimap';
 import { CampusMusic } from './CampusMusic';
 import { useStudentCharacter } from './AvatarSettingsCard';
@@ -123,6 +124,8 @@ export function RoomScene({ room, student, look, initialCharacter, full = false,
 
   // The same fold switch and campus menu as the plaza, so every map is played the same way.
   const [folded, setFolded] = useState(false), [menuOpen, setMenuOpen] = useState(false);
+  // A school menu opens in a layer over this map, as it does on the plaza.
+  const menuLayer = useMenuLayer();
   useEffect(() => { try { setFolded(localStorage.getItem('gossaem-campus-hud') === 'folded'); } catch {} }, []);
   function toggleFold() {
     setFolded(value => { try { localStorage.setItem('gossaem-campus-hud', value ? 'open' : 'folded'); } catch {} return !value; });
@@ -164,8 +167,9 @@ export function RoomScene({ room, student, look, initialCharacter, full = false,
         </Link>) : <p>{t('You have no booked lessons yet.', '아직 예약한 수업이 없어요.')}</p>}</div>
     </SheetDialog>}
     {menuOpen && <nav className={hud.panel + ' ' + world.roomMenu} data-room-menu="" aria-label={t('Campus menu', '캠퍼스 메뉴')}>
-      {CAMPUS_MENU.map(item => <Link key={item.key} href={item.href} prefetch={false}>{t(item.en, item.ko)}</Link>)}
+      {CAMPUS_MENU.map(item => <Link key={item.key} prefetch={false} {...menuLayer.link(item.href, () => { controller.current?.suspend(); setMenuOpen(false); })}>{t(item.en, item.ko)}</Link>)}
     </nav>}
+    <CampusMenuLayer layer={menuLayer} />
     <div className={world.roomChatDock}>
       <GateChat room={live} roomTitle={title} startOpen={false} member sound={sound} />
       <CampusMinimap map={scene} controller={controller} title={title} here={room === 'classroom' ? 'hall' : room} full={full} lockedDoors={lockedDoors} left={minimapLeft} />

@@ -27,7 +27,7 @@
   display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 6px 13px;
   border: 1px solid #bfcdba; border-radius: 11px; background: #fffdf6; color: #28543e; font-size: .86rem; font-weight: 700; touch-action: manipulation; }
 .motions button { min-height: 40px; }
-.motions button[aria-pressed=true], .tabs button[aria-selected=true] { background: #28543e; border-color: #28543e; color: #fff; }
+.motions button[aria-pressed=true], .tabs button[aria-selected=true], .tabs button[aria-pressed=true] { background: #28543e; border-color: #28543e; color: #fff; }
 /* A choice is a picture with its name under it. */
 .names button { flex-direction: column; gap: 4px; padding: 5px 4px 6px; font-size: .78rem; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
 .names button[aria-pressed=true] { border-color: #28543e; box-shadow: 0 0 0 2px #28543e; background: #e8f1e2; }

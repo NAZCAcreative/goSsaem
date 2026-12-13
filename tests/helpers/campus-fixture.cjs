@@ -92,7 +92,7 @@ function startCampusFixture({ port, appPort, appPorts = [appPort], testMode = fa
         discard(stored);
         return reply(issue(stored.account));
       }
-      const allowed = testMode ? [student, teacher, operator, ...plazaStudents] : [student, ...plazaStudents];
+      const allowed = testMode ? [student, teacher, operator, ...plazaStudents] : [student, teacher, ...plazaStudents];
       const login = allowed.find(person => person.email === body.email && body.password === password);
       if (grant !== 'password' || !login) return reply({ code: 'invalid_credentials', message: 'Invalid login credentials' }, 400);
       return reply(issue(login));
@@ -164,6 +164,10 @@ function startCampusFixture({ port, appPort, appPorts = [appPort], testMode = fa
     };
     if (name === 'profiles' && account && match('id', account.id)) rows = [{ id: account.id, role: account.role, email: account.email,
       ...await (await avatarStore).profile(account.id) }];
+    if (name === 'teacher_profiles' && account?.id === teacher.id && url.searchParams.get('profile_id') === 'eq.' + teacher.id) {
+      rows = [{ profile_id: teacher.id, headline: null, bio: null, specialties: [], is_verified: true,
+        rating_count: 0, rating_avg: 0, profiles: { name: teacher.name, avatar_url: null }, teacher_lessons: [] }];
+    }
     if (name === 'account_preferences' && account && match('user_id', account.id)) {
       rows = [{ time_zone: 'Asia/Seoul', flag_country: null,
         ...await (await avatarStore).appearance(account.id) }];

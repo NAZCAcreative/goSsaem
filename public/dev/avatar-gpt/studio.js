@@ -270,7 +270,17 @@ function createStudio(THREE) {
       if (!Object.hasOwn(looks, preset)) preset = 'hanbok';
       stage.dataset.preset = preset;
       markChoice('preset', preset);
-      const figures = visible.map((version, i) => actorFor(version, models[i], preset));
+      const figures = visible.flatMap((version, i) => {
+        const model = models[i];
+        const supported = parts.every(part => model.CHOICES[part].includes(looks[preset][part]));
+        viewports.get(version).textContent = supported ? '' : '이 코디는 합본에서 볼 수 있어요.';
+        return supported ? [actorFor(version, model, preset)] : [];
+      });
+      if (!figures.length) {
+        stage.setAttribute('aria-busy','false');
+        renderStatus.hidden = true;
+        return;
+      }
       const bounds = new THREE.Box3();
       for (const figure of figures) bounds.union(figure.bounds);
       current = { figures, center: bounds.getCenter(new THREE.Vector3()), size: bounds.getSize(new THREE.Vector3()) };

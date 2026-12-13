@@ -40,6 +40,7 @@ export function ChatFab() {
   return (
     <UiCopy><>
       <button
+        data-chat-fab=""
         type="button"
         onClick={() => setOpen(true)}
         aria-label="채팅 미리보기 열기"

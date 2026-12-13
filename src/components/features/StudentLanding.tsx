@@ -1,4 +1,5 @@
 'use client';
+import { SsaemAwards } from '@/components/features/teacher/SsaemAwards';
 import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { useUiLanguage } from '@/lib/i18n/language';
@@ -91,6 +92,7 @@ export function StudentLanding() {
         </section>
       </div>
       <DiscoveryGateway />
+      <SsaemAwards />
       <section className={styles.teachers} id="classes" aria-labelledby="classes-title">
         <div className={styles.teacherIntro}><h2 id="classes-title">좋아하는 주제로<br />함께 배우는 한국어</h2><p>쌤이 직접 만든 수업을 살펴보고, 나의 관심사와 일정에 맞게 선택하세요.</p><Link href="/student/search" className={styles.pillLink}>그룹수업 둘러보기 <ArrowRight size={17} /></Link></div>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{lessons.map(lesson=><LessonCard key={lesson.id} lesson={lesson} />)}</div>

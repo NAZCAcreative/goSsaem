@@ -34,6 +34,11 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
   let position: Point = { ...SPAWN };
   let facing: Facing = 'front', action: Action = 'wave', actionStarted = -Infinity;
   let seated = false;
+  /** Where the student stood before sitting on furniture, which is not floor. They stand up there again. */
+  let perch: Point | null = null;
+  /** The seat being walked onto; they sit down on reaching it. */
+  let sitting: Facing | null = null;
+  function leaveSeat() { if (perch) { position = perch; perch = null; } }
   let waveOnArrival=false;
   let lastPose: PlazaPose | undefined, lastPublished = -Infinity;
   let path: Point[] = [], nearby: Id | null = null;
@@ -112,15 +117,19 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
   }
   function stopPath() {
     path = [];
+    sitting = null;
     runningPath = false;
     waveOnArrival=false;
     destination.hidden = true;
   }
   function walkTo(target: Point, run = false) {
     waveOnArrival=false;
-    const route = routeTo(position, target);
+    const route = routeTo(perch ?? position, target);
     if (!route) { onBlocked(); return false; }
-    path = route;
+    // Getting up, they step off the seat to where they stood before, then walk on.
+    path = perch ? [perch, ...route] : route;
+    perch = null;
+    sitting = null;
     resetInput();
     runningPath = run;
     seated = false;
@@ -134,6 +143,7 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
   function perform(nextAction: Action) {
     stopPath();
     resetInput();
+    leaveSeat();
     seated = false;
     action = nextAction;
     actionStarted = performance.now();
@@ -144,12 +154,26 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
     stopPath();
     resetInput();
     actionStarted = -Infinity;
+    leaveSeat();
     seated = !seated;
     render(false, performance.now());
+  }
+  /** Sit on a cushion or a bench, which the walking floor does not cover. */
+  function sitAt(seat: Point, toward: Facing) {
+    stopPath();
+    resetInput();
+    actionStarted = -Infinity;
+    seated = false;
+    perch ??= position;
+    // The last step goes onto the seat itself, at walking pace, and only then do they sit.
+    path = [{ x: seat.x, y: seat.y }];
+    sitting = toward;
+    following = true;
   }
   function placeAt(point: Point & Partial<Pick<PlazaPose, 'motion' | 'facing'>>) {
     if (!walkable(point)) return;
     resetInput(); stopPath();
+    perch = null;
     position = { x: point.x, y: point.y };
     seated = point.motion === 'sit';
     facing = point.facing ?? 'front';
@@ -214,6 +238,7 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
     const moving = (keys.size > 0 || path.length > 0) && navigate(dt);
     if (moving && !stage.hasAttribute('data-explored')) stage.dataset.explored = '';
     if (moving || player.dataset.motion !== (seated ? 'sit' : 'idle') || now - actionStarted < actionDuration[action]) render(moving, now);
+    if (sitting && !path.length) { facing = sitting; sitting = null; seated = true; render(false, now); }
     if (waveOnArrival && !moving && !path.length) perform('wave');
     if (following && (moving || Math.abs(left - followLeft()) > 0.03 ||
       Math.abs(top - followTop()) > 0.03)) camera(1 - Math.exp(-dt / 85));
@@ -297,13 +322,17 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
   stage.addEventListener('lostpointercapture', cancelPointer, { signal });
 
   window.addEventListener('keydown', event => {
-    const target = event.target;
+    const target = event.target, ownDialog = stage.closest('dialog, [role="dialog"]');
     lastMapTap = null;
     if (!DIRECTIONS[event.code] || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) lastDirectionTap = null;
     if (!(target instanceof HTMLElement) || (target !== document.body && !target.closest('[data-campus-plaza]'))) return;
     if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.metaKey || event.ctrlKey || event.altKey || target.isContentEditable ||
-      target.closest('input, textarea, select, [role="textbox"], dialog, [role="dialog"]') ||
-      document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]:not([hidden])')) return;
+      target.closest('input, textarea, select, [role="textbox"]') || (target.closest('dialog, [role="dialog"]') ?? ownDialog) !== ownDialog) return;
+    // A map shown inside a dialog is played there; any dialog opened over the map takes the keys.
+    // A closed slide-over panel stays in the page, hidden from everyone.
+    const dialogs = Array.from(document.querySelectorAll('dialog[open], [role="dialog"][aria-modal="true"]:not([hidden])'))
+      .filter(dialog => !dialog.closest('[aria-hidden="true"]'));
+    if (dialogs.length && dialogs[dialogs.length - 1] !== ownDialog) return;
     // Enter opens the chat, C sits down or stands up, Space hops. A focused button keeps its own Enter and Space.
     const onControl = !!target.closest('button, a, summary, [role="button"], [role="link"]');
     if (event.key === 'Enter' && !event.shiftKey && !onControl) {
@@ -326,6 +355,13 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
       }
       return;
     }
+    // 1, 2 and 3 ask for a wave, a bow and a dance. The map's own screen decides what goes with the motion.
+    const emote = ({ Digit1: 'wave', Digit2: 'bow', Digit3: 'dance', Numpad1: 'wave', Numpad2: 'bow', Numpad3: 'dance' } as Record<string, Action>)[event.code];
+    if (emote && !event.shiftKey && !onControl) {
+      event.preventDefault();
+      if (!event.repeat) window.dispatchEvent(new CustomEvent('campus-action', { detail: emote }));
+      return;
+    }
     if (!DIRECTIONS[event.code]) return;
     event.preventDefault();
     if (event.repeat || keys.has(event.code)) return;
@@ -336,6 +372,7 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
       lastDirectionTap = event.shiftKey ? null : { code: event.code, at: event.timeStamp };
     }
     stopPath(); keys.add(event.code); following = true; actionStarted = -Infinity;
+    leaveSeat();
     seated = false;
   }, { signal });
   window.addEventListener('keyup', event => {
@@ -360,7 +397,7 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
   render(false, 0);
   raf = requestAnimationFrame(frame);
   return {
-    walkTo, wave, perform, toggleSit, placeAt,
+    walkTo, wave, perform, toggleSit, sitAt, placeAt,
     greetAtFountain() {
       walkTo(FOUNTAIN_GREETING);
       waveOnArrival=path.length>0 || Math.hypot(position.x-FOUNTAIN_GREETING.x,position.y-FOUNTAIN_GREETING.y)<1;

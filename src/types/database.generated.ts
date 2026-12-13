@@ -1687,6 +1687,48 @@ Update: {
 };
 Relationships: [{foreignKeyName:"settlements_teacher_id_fkey";columns:["teacher_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]}];
 };
+"staffroom_recommendations": {
+Row: {
+"id": number;
+"material_id": string | null;
+"teacher_id": string;
+"voter_id": string | null;
+"award_month": string;
+};
+Insert: {
+"id"?: number;
+"material_id"?: string | null;
+"teacher_id": string;
+"voter_id"?: string | null;
+"award_month"?: string;
+};
+Update: {
+"id"?: number;
+"material_id"?: string | null;
+"teacher_id"?: string;
+"voter_id"?: string | null;
+"award_month"?: string;
+};
+Relationships: [{foreignKeyName:"staffroom_recommendations_material_id_fkey";columns:["material_id"];isOneToOne:false;referencedRelation:"materials";referencedColumns:["id"]},{foreignKeyName:"staffroom_recommendations_teacher_id_fkey";columns:["teacher_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]},{foreignKeyName:"staffroom_recommendations_voter_id_fkey";columns:["voter_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]}];
+};
+"staffroom_shares": {
+Row: {
+"material_id": string;
+"note": string;
+"shared_at": string;
+};
+Insert: {
+"material_id": string;
+"note": string;
+"shared_at"?: string;
+};
+Update: {
+"material_id"?: string;
+"note"?: string;
+"shared_at"?: string;
+};
+Relationships: [{foreignKeyName:"staffroom_shares_material_id_fkey";columns:["material_id"];isOneToOne:false;referencedRelation:"materials";referencedColumns:["id"]}];
+};
 "student_cards": {
 Row: {
 "student_id": string;
@@ -1719,6 +1761,27 @@ Update: {
 "updated_at"?: string;
 };
 Relationships: [{foreignKeyName:"student_cards_student_id_fkey";columns:["student_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]}];
+};
+"student_teacher_votes": {
+Row: {
+"id": number;
+"award_month": string;
+"student_id": string | null;
+"teacher_id": string;
+};
+Insert: {
+"id"?: number;
+"award_month"?: string;
+"student_id"?: string | null;
+"teacher_id": string;
+};
+Update: {
+"id"?: number;
+"award_month"?: string;
+"student_id"?: string | null;
+"teacher_id"?: string;
+};
+Relationships: [{foreignKeyName:"student_teacher_votes_student_id_fkey";columns:["student_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]},{foreignKeyName:"student_teacher_votes_teacher_id_fkey";columns:["teacher_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]}];
 };
 "support_tickets": {
 Row: {
@@ -2248,6 +2311,7 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "campus_plaza_snapshot": {Args: {"token": string | null;"cutoff": string | null;"after_id": number | null}; Returns: Json};
 "campus_plaza_walkable": {Args: {"x": number | null;"y": number | null}; Returns: boolean};
 "can_download_material": {Args: {"p_path": string | null}; Returns: boolean};
+"can_read_staffroom_file": {Args: {"p_path": string | null}; Returns: boolean};
 "chat_message_page": {Args: {"p_room": string | null;"p_before"?: string | null;"p_before_id"?: string | null}; Returns: Json};
 "checkout_free_booking": {Args: {"p_enrollment": string | null;"p_coupon"?: string | null}; Returns: undefined};
 "claim_mobile_push": {Args: {"p_limit"?: number | null;"p_notification"?: string | null}; Returns: Json};
@@ -2274,6 +2338,7 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "maintain_reservations": {Args: {}; Returns: undefined};
 "maintain_reservations_base": {Args: {}; Returns: undefined};
 "marketplace_teacher_visible": {Args: {"p_teacher": string | null}; Returns: boolean};
+"monthly_ssaem_awards": {Args: {"p_month"?: string | null}; Returns: Json};
 "my_account_restriction": {Args: {}; Returns: Json};
 "my_balance": {Args: {}; Returns: Json};
 "my_chat_block": {Args: {"p_user": string | null}; Returns: boolean};
@@ -2290,6 +2355,7 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "my_pending_reviews": {Args: {"p_page"?: number | null}; Returns: Json};
 "my_profile_activity": {Args: {}; Returns: Json};
 "my_review_summary": {Args: {}; Returns: Json};
+"my_student_teacher_vote": {Args: {}; Returns: string};
 "my_support_tickets": {Args: {"p_page"?: number | null;"p_status"?: string | null}; Returns: Json};
 "my_teacher_application": {Args: {}; Returns: Json};
 "my_teacher_metrics": {Args: {}; Returns: Json};
@@ -2309,6 +2375,7 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "public_profile_lessons": {Args: {"p_teachers": (string)[] | null}; Returns: Json};
 "public_teacher_languages": {Args: {"p_teacher": string | null}; Returns: Json};
 "public_teacher_reviews": {Args: {"p_teacher": string | null;"p_page"?: number | null;"p_sort"?: string | null}; Returns: Json};
+"recommend_staffroom_material": {Args: {"p_material": string | null}; Returns: undefined};
 "record_profile_activity": {Args: {"p_teacher": string | null;"p_token"?: string | null;"p_lesson"?: string | null}; Returns: undefined};
 "record_provider_payment": {Args: {"p_order": string | null;"p_payment": Json | null}; Returns: Json};
 "register_coupon": {Args: {"p_code": string | null}; Returns: string};
@@ -2339,6 +2406,11 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "set_practice_done": {Args: {"p_enrollment": string | null;"p_done": boolean | null}; Returns: undefined};
 "set_session_meeting": {Args: {"p_session": string | null;"p_url": string | null}; Returns: undefined};
 "share_session_material": {Args: {"p_session": string | null;"p_material": string | null;"p_share": boolean | null}; Returns: undefined};
+"share_staffroom_material": {Args: {"p_material": string | null;"p_note": string | null}; Returns: undefined};
+"ssaem_award_month": {Args: {}; Returns: string};
+"staffroom_materials": {Args: {"p_page"?: number | null}; Returns: Json};
+"ssaem_mvp_board": {Args: {}; Returns: Json};
+"staffroom_member": {Args: {}; Returns: boolean};
 "student_card_facts": {Args: {"p_student": string | null}; Returns: string};
 "student_wardrobe": {Args: {}; Returns: Json};
 "submit_teacher_application": {Args: {"p_expected": string | null}; Returns: Json};
@@ -2349,6 +2421,7 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "update_teacher_meeting_link": {Args: {"p_session_id": string | null;"p_url": string | null}; Returns: undefined};
 "valid_avatar_look": {Args: {"p_look": Json | null}; Returns: boolean};
 "valid_matching_languages": {Args: {"value": Json | null}; Returns: boolean};
+"vote_student_teacher": {Args: {"p_teacher": string | null}; Returns: undefined};
 }; Enums: {
 "attendance_status": "present" | "late" | "absent";
 "coupon_status": "available" | "used" | "expired";

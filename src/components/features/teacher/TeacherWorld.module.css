@@ -1,0 +1,153 @@
+.world {
+  width: 100%;
+  padding-bottom: var(--bottom-nav-height);
+  color: #203c31;
+}
+.roomHeading, .tools { display: flex; align-items: center; gap: 8px; }
+.roomHeading { justify-content: space-between; flex-wrap: wrap; padding: 8px 10px; }
+.tools { margin-left: auto; }
+.action, .avatar {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; flex-shrink: 0;
+  min-height: 44px; padding: 0 14px; border-radius: 12px; font-size: 14px; font-weight: 650;
+}
+.avatar { background: #264c38; color: #fff; }
+.action { background: #edf3eb; color: #31553e; }
+.note { color: #506454; font-size: 13px; }
+.room {
+  display: flex; flex-direction: column;
+  height: calc(100dvh - 4rem - var(--bottom-nav-height)); min-height: 260px;
+  background: #fff;
+}
+@media (max-width: 1023px) {
+  .room { height: calc(100dvh - 4rem - 45px - var(--bottom-nav-height)); }
+}
+.places { display: flex; gap: 4px; min-width: 0; overflow-x: auto; }
+.places button {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  min-height: 44px; padding: 0 14px; border-radius: 12px; color: #506454; font-size: 14px; font-weight: 600;
+}
+.places button:hover { background: #f3f6ef; }
+.places button[aria-current] { background: #e2eddb; color: #294f34; font-weight: 700; }
+/* The room's own painting, dimmed, fills whatever the map leaves free. */
+.stage { position: relative; flex: 1; min-height: 0; container-type: size; background: #1d3327 center / cover; }
+.viewport {
+  position: absolute; inset: 0; margin: auto; overflow: hidden; isolation: isolate; touch-action: none; cursor: crosshair;
+  user-select: none; -webkit-user-select: none; background: #e9c79a; outline-offset: -4px;
+}
+/* The controls: one centred row under the map. Key hints are plain chips; actions are buttons. They wrap; nothing scrolls. The sides stay clear of the chat button. */
+.guide { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px; padding: 8px 76px; border-top: 1px solid #dce5da; background: #f7faf4; }
+.guide li { display: inline-flex; }
+.guide li[data-on=touch] { display: none; }
+.hint, .guide button {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px 0 10px; border-radius: 999px;
+  font-size: 13px; font-weight: 650; white-space: nowrap;
+}
+.hint { border: 1px solid #e1e9dd; background: #fff; color: #294f34; }
+.guide button { background: #264c38; color: #fff; }
+.guide button:hover { background: #1d3d2c; }
+.guide button kbd {
+  display: grid; place-items: center; min-width: 20px; height: 20px; border-radius: 6px; background: #ffffff2e; color: #fff;
+  font: 700 11px/1 ui-sans-serif, system-ui, sans-serif;
+}
+.mark { display: inline-flex; align-items: center; gap: 3px; color: #437648; }
+.mark kbd {
+  display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border: 1px solid #c3d1bd; border-bottom-width: 3px;
+  border-radius: 6px; background: #f7faf4; color: #294f34; font: 700 11px/1 ui-sans-serif, system-ui, sans-serif;
+}
+/* A touch screen has no keys: it gets the tapping and dragging moves instead. */
+@media (hover: none), (pointer: coarse) {
+  .guide li[data-on=keys], .guide button kbd { display: none; }
+  .guide li[data-on=touch] { display: inline-flex; }
+}
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* On a screen wider than it is tall the whole room is shown, every door in view. A tall phone keeps the map large and the view follows the teacher. */
+@container (min-aspect-ratio: 11 / 10) {
+  .viewport { width: min(100cqw, 150cqh); height: min(100cqh, 66.667cqw); }
+}
+/* The walking engine moves and scales the plate. `--ui` is one screen pixel in plate units, so labels keep their size. */
+.scene { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; --ui: calc(var(--animal-hit-size, 44px) / 44); }
+.art { position: absolute; inset: 0; pointer-events: none; background-size: 100% 100%; }
+.link {
+  position: absolute; z-index: 1; display: flex; align-items: flex-start; justify-content: center;
+  min-width: var(--animal-hit-size, 44px); min-height: var(--animal-hit-size, 44px); padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer;
+}
+.link[data-side=left] { justify-content: flex-start; }
+.link[data-side=right] { justify-content: flex-end; }
+.link[data-low] { align-items: flex-end; }
+.link span {
+  margin-top: -1em; padding: .25em .8em; border-radius: 2em; white-space: nowrap;
+  background: #fffffff0; color: #24442e; font-size: calc(13 * var(--ui)); font-weight: 650; box-shadow: 0 1px 4px #0003;
+}
+.link[data-low] span { margin: 0 0 .3em; }
+.link[data-door] span { background: #264c38; color: #fff; }
+.link:hover, .link:focus-visible { background: #ffffff38; }
+/* The MVP board hangs under the hall's sign, drawn in plate pixels like the rest of the painting. */
+.board {
+  position: absolute; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 10px 12px 14px;
+  overflow: hidden; cursor: pointer; border: 9px solid #a8672f; border-radius: 12px; background: #2c5a45; color: #f6f2e2; text-align: center;
+  box-shadow: inset 0 0 0 2px #1d4332, 0 3px 0 #7b4a20, 0 6px 10px #5a35162e; font-size: 15px; line-height: 1.25;
+}
+.board:hover, .board:focus-visible { background: #33684f; }
+.board strong { display: flex; align-items: center; gap: 7px; font-size: 21px; font-weight: 800; color: #ffe39a; }
+.board small { color: #bfe6c9; font-size: 14px; font-weight: 700; }
+/* The name fills the board. A long name shrinks with its length instead of being cut. */
+.board em {
+  max-width: 100%; overflow: hidden; white-space: nowrap; font-style: normal; font-size: 104px; line-height: 1.05; color: #fffdf2;
+  text-shadow: 0 2px 0 #17382a, 0 0 14px #ffffff2e;
+}
+.board em[data-empty] { font-size: 64px; color: #ffffffb0; }
+.boardPage { flex: 1; overflow: auto; padding: 16px 18px 24px; }
+.boardPage > p { margin-bottom: 14px; color: #506454; font-size: 14px; }
+.ranksFull { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.ranksFull > div { padding: 14px 16px; border: 1px solid #dce5da; border-radius: 12px; background: #f7faf4; }
+.ranksFull b { display: block; margin-bottom: 8px; font-size: 16px; }
+.ranksFull li { display: flex; align-items: baseline; gap: 8px; min-height: 32px; }
+.ranksFull i { flex: none; width: 1.4em; color: #966829; font-style: normal; font-weight: 800; }
+.ranksFull span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
+.ranksFull small, .ranksFull p { color: #506454; font-size: 13px; }
+.seat {
+  position: absolute; z-index: 1; width: 104px; height: 64px; margin: -40px 0 0 -52px; padding: 0; border: 0;
+  border-radius: 50%; background: none; cursor: pointer;
+}
+.seat:hover, .seat:focus-visible { background: #ffffff47; }
+.actor { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform; }
+.figure { position: absolute; left: -85px; bottom: 0; width: 170px; aspect-ratio: 4 / 5; }
+.name { position: absolute; top: calc(4 * var(--ui)); width: max-content; max-width: calc(180 * var(--ui)); overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; transform: translateX(-50%); border-radius: 2em; padding: .15em .85em; background: #fffffff0; color: #24442e;
+  font-size: calc(12 * var(--ui)); font-weight: 650; }
+/* Seated, the figure rests lower, so the name moves clear of the lap. */
+.actor[data-motion=sit] .name { top: calc(24px + 4 * var(--ui)); }
+.actor[data-jump] .figure { transform-origin: 50% 100%; animation: hop .6s linear; }
+@keyframes hop {
+  0%, 100% { translate: 0 0; scale: 1 1; animation-timing-function: ease-out; }
+  14% { translate: 0 0; scale: 1.12 .84; animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
+  48% { translate: 0 -62px; scale: .92 1.1; animation-timing-function: cubic-bezier(.6, 0, .9, .5); }
+  80% { translate: 0 0; scale: 1.14 .86; animation-timing-function: ease-out; }
+  90% { translate: 0 -5px; scale: .98 1.03; }
+}
+@media (prefers-reduced-motion: reduce) { .actor[data-jump] .figure { animation: none; } }
+.destination {
+  position: absolute; z-index: 2; width: 32px; height: 16px; transform: translate(-50%, -50%); pointer-events: none;
+  border: 3px solid #fff9dc; border-radius: 50%; box-shadow: 0 0 0 2px #537a44;
+}
+.world :is(a, .viewport, button):focus-visible { outline: 3px solid #437648; }
+.dialog {
+  position: fixed; inset: 0; margin: auto; padding: 0; width: min(1120px, 96vw); height: min(900px, 94dvh);
+  max-width: none; max-height: none; overflow: hidden; border: 1px solid #d2dfce; border-radius: 18px;
+  background: #fff; color: #203c31; box-shadow: 0 16px 64px #142c2952;
+}
+.dialog[open] { display: flex; flex-direction: column; }
+.dialog::backdrop { background: #12271e66; }
+.dialogHead { display: flex; flex: none; align-items: center; justify-content: space-between; padding: 4px 8px 4px 18px; border-bottom: 1px solid #dce5da; }
+.dialogHead h2 { font-size: 17px; font-weight: 700; }
+.dialogHead button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+.dialogHead button:hover { background: #edf3eb; }
+.page { flex: 1; width: 100%; height: auto; min-height: 0; border: 0; }
+@media (max-width: 700px) {
+  .roomHeading { padding: 6px; }
+  .places { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; width: 100%; overflow: visible; }
+  .places button { flex-direction: column; justify-content: center; gap: 3px; min-height: 52px; padding: 4px 2px; font-size: 12px; text-align: center; }
+  .action, .avatar { min-height: 40px; padding: 0 11px; font-size: 12px; }
+  .guide { gap: 5px; padding: 7px 8px; }
+  .hint, .guide button { min-height: 34px; padding: 0 11px 0 8px; font-size: 12px; }
+}

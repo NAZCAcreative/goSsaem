@@ -4,6 +4,7 @@ export type ModelLook = {
   skin: number; hair: string; hairColor: number; outfit: string; palette: ModelPalette;
   eyes?: string; eyeColor?: number; brows?: string; face?: string; body?: string; gender?: string;
   hat?: string | null; glasses?: string | null; bag?: string | null; waist?: boolean;
+  effect?: import('../teacher-wardrobe').TeacherEffect;
 };
 export type CharacterObject = {
   rotation: { y: number };

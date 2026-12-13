@@ -9,6 +9,7 @@ import { ProfileFlag } from '@/components/shared/ProfileFlag';
 import { characterBodies, defaultCharacterLook, randomCharacterLook, readCharacterLook, signaturePalette, withGender, type CharacterLook } from '@/lib/campus/character-look';
 import { CHARACTER_OPTIONS } from '@/lib/campus/character3d/options';
 import { announceCharacterChange } from '@/lib/campus/character-signal';
+import { bagPreviewYaw, type PortraitView } from '@/lib/campus/character-stage';
 import { useUiLanguage } from '@/lib/i18n/language';
 import type { SchoolStudent } from '@/lib/school-identity';
 import { characterLabels } from './character-labels';
@@ -18,7 +19,20 @@ import css from './CharacterMaker.module.css';
 type Part = keyof Omit<CharacterLook, 'v'>;
 /** The builds on offer: each height in the standard frame and in the slim one. */
 const builds = characterBodies.flatMap(body => [body + '/m', body + '/f']);
-type Group = { part: Part; title: string } & ({ names: readonly string[]; none?: boolean; view: 'full' | 'bust' | 'face' } | { tones: readonly (string | readonly string[])[] });
+const koreanStyles = [
+  { outfit: 'dobok', hat: null, hair: 'short' }, { outfit: 'saekdongChima', hat: null, hair: 'braids' },
+  { outfit: 'saekdongBaji', hat: null, hair: 'sidePart' }, { outfit: 'pungmul', hat: 'sangmo', hair: 'short' },
+  { outfit: 'haenyeo', hat: 'mulsugeon', hair: 'bob' }, { outfit: 'chwita', hat: 'chorip', hair: 'short' },
+  { outfit: 'seungmu', hat: 'gokkal', hair: 'bob' },
+] as const;
+const roleStyles = [
+  { outfit: 'apothecary', hat: null, hair: 'braids' }, { outfit: 'banquetGisaeng', hat: 'hwagwan', hair: 'braids' },
+  { outfit: 'courtConductor', hat: 'bokdu', hair: 'short' }, { outfit: 'courtMudong', hat: null, hair: 'bun' },
+  { outfit: 'villageTutor', hat: 'gat', hair: 'bun' }, { outfit: 'packMerchant', hat: 'strawHat', hair: 'short' },
+  { outfit: 'needleworker', hat: null, hair: 'bun' }, { outfit: 'courtPainter', hat: 'gat', hair: 'sidePart' },
+  { outfit: 'tavernKeeper', hat: null, hair: 'braids' }, { outfit: 'porcelainPotter', hat: null, hair: 'short' },
+] as const;
+type Group = { part: Part; title: string } & ({ names: readonly string[]; none?: boolean; view: PortraitView } | { tones: readonly (string | readonly string[])[] });
 
 /**
  * Where a student builds their own character: body, hair, face, clothes and extras, with a live preview.
@@ -52,10 +66,14 @@ export function CharacterMaker({ student, onClose, onBusy }: { student: SchoolSt
     { part: 'hair', title: t('Hairstyle', '머리 모양'), names: o.hair, view: 'bust' }, { part: 'hairColor', title: t('Hair colour', '머리색'), tones: o.hairColor },
     { part: 'outfit', title: t('Outfit', '옷'), names: o.outfit, view: 'full' }, { part: 'palette', title: t('Outfit colours', '옷 색'), tones: o.palette },
     { part: 'hat', title: t('Hat', '모자'), names: o.hat, none: true, view: 'bust' }, { part: 'glasses', title: t('Glasses', '안경'), names: o.glasses, none: true, view: 'face' },
-    { part: 'bag', title: t('Bag', '가방'), names: o.bag, none: true, view: 'full' },
+    { part: 'bag', title: t('Bag', '가방'), names: o.bag, none: true, view: 'bag' },
   ];
   const tabs = groups.map(group => ({ title: group.title, groups: [group] }));
-  const styles = [
+  const collection = tab === -2 ? koreanStyles : roleStyles;
+  const styles = tab < 0 ? collection.map(role => ({ name: labels.outfit[role.outfit], parts: { ...role, hairColor: 1, bag: null } })) : [
+    { name: labels.outfit.lotusHwarot, parts: { outfit: 'lotusHwarot', hat: 'jokduri', hair: 'braids', hairColor: 1 } },
+    { name: labels.outfit.jadeDangui, parts: { outfit: 'jadeDangui', hat: null, hair: 'bun', hairColor: 0 } },
+    { name: labels.outfit.craneDallyeong, parts: { outfit: 'craneDallyeong', hat: 'samo', hair: 'comma', hairColor: 1 } },
     { name: t('Garden knit', '정원 니트'), parts: { outfit: 'cardigan', hat: 'beret', hair: 'bob', hairColor: 1 } },
     { name: t('Snowflower dress', '눈꽃 드레스'), parts: { outfit: 'dress', hat: 'ribbon', hair: 'bob', hairColor: 4 } },
   ];
@@ -106,7 +124,7 @@ export function CharacterMaker({ student, onClose, onBusy }: { student: SchoolSt
     </div>}
     <div className={css.maker}>
       <section className={css.preview} aria-label={t('Preview', '미리보기')}>
-        <div className={css.studio}><CharacterStage look={look} motion={motion} /></div>
+        <div className={css.studio}><CharacterStage look={look} motion={motion} previewYaw={groups[tab - 1]?.part === 'bag' ? bagPreviewYaw(look.bag) : undefined} /></div>
         <div className={css.motions} role="group" aria-label={t('Motion', '동작')}>
           {motions.map(([id, name]) => <button key={id} type="button" aria-pressed={motion === id} onClick={() => setMotion(id)}>{name}</button>)}
         </div>
@@ -118,14 +136,16 @@ export function CharacterMaker({ student, onClose, onBusy }: { student: SchoolSt
       <section className={css.parts} aria-label={t('Parts', '꾸미기')}>
         <div className={css.tabs} role="tablist">
           <button type="button" role="tab" aria-selected={tab === 0} onClick={() => setTab(0)}>{t('Looks', '코디')}</button>
+          <button type="button" role="tab" aria-selected={tab === -2} onClick={() => setTab(-2)}>{t('Korean attire', '한국 대표 의상')}</button>
+          <button type="button" role="tab" aria-selected={tab === -1} onClick={() => setTab(-1)}>{t('Hanbok by role', '역할 한복')}</button>
           {tabs.map((item, index) => <button key={item.title} type="button" role="tab" aria-selected={tab === index + 1} onClick={() => setTab(index + 1)}>{item.title}</button>)}
           <button type="button" className={css.random} onClick={() => setLook(randomCharacterLook({ body: look.body, gender: look.gender }))}><Dices size={16} />{t('Surprise me', '랜덤')}</button>
         </div>
         <div className={css.groups} role="tabpanel">
-          {tab === 0 && <div className={css.names + ' ' + css.styles}>{styles.map(({ name, parts }) => {
+          {tab <= 0 && <div className={css.names + ' ' + css.styles}>{styles.map(({ name, parts }) => {
             const styled = { ...applied('outfit', parts.outfit), ...parts };
             const selected = look.outfit === parts.outfit && look.hat === parts.hat && look.hair === parts.hair &&
-              look.hairColor === parts.hairColor && look.palette === styled.palette;
+              look.hairColor === parts.hairColor && look.palette === styled.palette && look.bag === styled.bag;
             return <button type="button" key={parts.outfit} aria-pressed={selected} onClick={() => {
               setLook(styled);
               if (state === 'failed') setState('idle');
