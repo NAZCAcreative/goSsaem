@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Armchair, ArrowUpRight, Footprints, Hand, Heart, HeartHandshake, Landmark, Music2, Shirt, Sprout, Trophy, Users, X, Zap } from 'lucide-react';
+import { Armchair, ArrowUpRight, Footprints, Video, Hand, Heart, HeartHandshake, Landmark, Music2, Shirt, Sprout, Trophy, Users, X, Zap } from 'lucide-react';
 import { Nanum_Brush_Script } from 'next/font/google';
 import { useSearchParams } from 'next/navigation';
 import { CharacterSprite } from '@/components/campus/CharacterView';
@@ -18,6 +18,8 @@ import { useUiLanguage } from '@/lib/i18n/language';
 import { translateUi } from '@/lib/i18n/messages';
 import { teacherNickname } from '@/lib/i18n/teacher-format';
 import { startingTeacherLook, TeacherAvatarDialog, useTeacherAvatar } from './TeacherAvatar';
+import { callNotice, TeacherCallPanel } from './TeacherCall';
+import { useRoomCall } from './useRoomCall';
 import css from './TeacherWorld.module.css';
 
 const icons = { maru: Landmark, meeting: Users, staffroom: Armchair, counsel: HeartHandshake, garden: Sprout };
@@ -263,6 +265,11 @@ function RoomView({ place, from, name, owner, look, visit, openPage, openAvatar,
   const hintId = useId();
   const controller = useRef<PlazaController>();
   const action = place.href && place.action ? { href: place.href, name: place.action } : null;
+  // The counselling room has a face-to-face call. It belongs to the room: walking out of the room leaves it.
+  const call = useRoomCall('teacher-room-' + place.id + '-call', name);
+  const leaveCall = call.leave;
+  useEffect(() => leaveCall, [place.id, leaveCall]);
+  const callProblem = callNotice(call, t);
   return <section className={css.room} aria-label={translateUi(place.name, lang)}>
       <div className={css.roomHeading}>
         <nav aria-label={t('Travel to a place', '장소 이동')} className={css.places}>{teacherPlaces.map(item => {
@@ -271,6 +278,8 @@ function RoomView({ place, from, name, owner, look, visit, openPage, openAvatar,
             aria-current={place.id === item.id ? 'location' : undefined}><Icon size={17} />{translateUi(item.name, lang)}</button>;
         })}</nav>
         <div className={css.tools}>
+          {place.call && call.phase !== 'on' && <button type="button" className={css.action} onClick={() => void call.join()} disabled={call.phase === 'joining'}>
+            <Video size={17} aria-hidden />{call.phase === 'joining' ? t('Joining…', '참여하는 중…') : t('Video call', '화상 대화')}</button>}
           {action ? <button type="button" className={css.action} aria-haspopup="dialog"
             onClick={() => openPage(action)}>{translateUi(action.name, lang)}<ArrowUpRight size={16} /></button> :
             place.note && <span className={css.note}>{translateUi(place.note, lang)}</span>}
@@ -282,6 +291,8 @@ function RoomView({ place, from, name, owner, look, visit, openPage, openAvatar,
       <div className={css.stage} style={{ backgroundImage: 'linear-gradient(#1d3327d9, #1d3327d9), url(/img/teacher/world-' + place.id + '.webp)' }}>
         <WalkableRoom key={place.id + (from ?? '')} place={place} from={from} name={name} owner={owner} look={look} hintId={hintId} onBoard={openBoard} controller={controller}
           onOpen={link => link.to ? visit(link.to, place.id) : openPage({ href: link.href, name: link.name })} />
+        {place.call && <TeacherCallPanel call={call} />}
+        {callProblem && <p className={css.callProblem} role="alert">{callProblem}</p>}
         <p id={hintId} className={css.unseen}>{t('Walk with the arrow keys or by tapping the floor. Tap a door to go in or a cushion to sit. The row below the map lists the keys, with buttons to wave, bow and dance.', '방향키나 바닥 누르기로 걸어요. 문을 누르면 들어가고, 방석을 누르면 앉아요. 맵 아래 줄에 조작 키와 인사·목례·춤 버튼이 있어요.')}</p>
       </div>
       <ControlGuide controller={controller} />

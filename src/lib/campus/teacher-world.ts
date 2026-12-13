@@ -25,6 +25,8 @@ export type TeacherPlace = {
   spawn: Point; links: TeacherLink[];
   /** The MVP board painted over the wall: its left, top, right and bottom, and where you stand to read it. */
   board?: { box: [number, number, number, number]; at: Point };
+  /** Teachers in this room can talk face to face (camera and microphone). */
+  call?: boolean;
   /** The teacher screen this room stands for. */
   href?: string; action?: string;
   /** Shown instead of the action while the room has nothing to open yet. */
@@ -92,7 +94,7 @@ export const teacherPlaces: TeacherPlace[] = [
       { id: 'students', name: '학생 상담', href: '/teacher/students', box: [630,480,900,700], at: { x: 765, y: 760 } },
       { id: 'reviews', name: '후기 편지함', href: '/teacher/profile/reviews', box: [1010,375,1105,490], at: { x: 1055, y: 515 } },
     ],
-    href: '/teacher/students', action: '학생 보기',
+    href: '/teacher/students', action: '학생 보기', call: true,
   },
   {
     id: 'garden', name: '옥상 정원',

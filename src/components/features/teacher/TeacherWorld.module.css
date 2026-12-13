@@ -13,6 +13,8 @@
 .avatar { background: #264c38; color: #fff; }
 .action { background: #edf3eb; color: #31553e; }
 .note { color: #506454; font-size: 13px; }
+.action:disabled { opacity: .6; }
+.callProblem { position: absolute; z-index: 5; top: 10px; left: 50%; transform: translateX(-50%); margin: 0; padding: 9px 14px; border-radius: 12px; background: #14261ce6; color: #fff; font-size: 13px; font-weight: 600; }
 .room {
   display: flex; flex-direction: column;
   height: calc(100dvh - 4rem - var(--bottom-nav-height)); min-height: 260px;
