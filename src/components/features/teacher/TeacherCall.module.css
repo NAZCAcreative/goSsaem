@@ -1,7 +1,9 @@
-/* Beside the room: faces down the right edge, buttons along the bottom. The floor in the middle stays free for walking. */
+/* Beside the room: faces down the left edge (the way out of the room is on the right), buttons along the bottom.
+   Only the faces and buttons themselves take presses: everywhere between them the floor and the doors stay usable. */
 .dock { position: absolute; inset: 0; z-index: 5; pointer-events: none; color: #fff; }
-.dock > * { pointer-events: auto; }
-.side { position: absolute; top: 10px; right: 10px; bottom: 76px; display: flex; align-items: flex-start; gap: 4px; }
+.side { position: absolute; top: 10px; left: 10px; bottom: 76px; display: flex; flex-direction: row-reverse; align-items: flex-start; gap: 4px; pointer-events: none; }
+.side > *, .dock .tile { pointer-events: auto; }
+.dock .column { pointer-events: none; }
 .fold { display: grid; place-items: center; width: 28px; height: 44px; border-radius: 10px; background: #14261ce6; color: #fff; cursor: pointer; }
 .column { display: flex; flex-direction: column; gap: 8px; width: 190px; max-height: 100%; margin: 0; padding: 0; overflow-y: auto; list-style: none; scrollbar-width: thin; }
 .column[hidden] { display: none; }
@@ -57,7 +59,7 @@
 
 /* On a narrow screen the labels go and the icons stay; faces sit in a row across the top. */
 @media (max-width: 760px) {
-  .side { top: 6px; left: 6px; right: 6px; bottom: auto; flex-direction: row-reverse; }
+  .side { top: 6px; left: 6px; right: 6px; bottom: auto; flex-direction: row; }
   .dock .column { flex-direction: row; width: auto; max-width: calc(100% - 32px); overflow-x: auto; overflow-y: hidden; }
   .dock .tile { width: 104px; }
   .fold { transform: rotate(-90deg); }

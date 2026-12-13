@@ -270,7 +270,7 @@ function RoomView({ place, from, name, owner, look, visit, openPage, openAvatar,
   const leaveCall = call.leave;
   useEffect(() => leaveCall, [place.id, leaveCall]);
   const callProblem = callNotice(call, t);
-  // The call sits beside the room: faces down the right edge. A pressed face, or a screen someone starts sharing, opens large in a layer popup.
+  // The call sits beside the room: faces down the left edge. A pressed face, or a screen someone starts sharing, opens large in a layer popup.
   const [callWide, setCallWide] = useState(false), [featured, setFeatured] = useState<string>();
   const sharing = call.parties.find(party => party.screen)?.id;
   useEffect(() => { if (sharing) { setFeatured(sharing); setCallWide(true); } }, [sharing]);
@@ -296,7 +296,7 @@ function RoomView({ place, from, name, owner, look, visit, openPage, openAvatar,
       <div className={css.stage} style={{ backgroundImage: 'linear-gradient(#1d3327d9, #1d3327d9), url(/img/teacher/world-' + place.id + '.webp)' }}>
         <WalkableRoom key={place.id + (from ?? '')} place={place} from={from} name={name} owner={owner} look={look} hintId={hintId} onBoard={openBoard} controller={controller}
           onOpen={link => link.to ? visit(link.to, place.id) : openPage({ href: link.href, name: link.name })} />
-        {place.call && !callWide && <TeacherCallDock call={call} me={me} onWiden={() => { setFeatured(undefined); setCallWide(true); }} onPick={id => { setFeatured(id); setCallWide(true); }} />}
+        {place.call && !callWide && <TeacherCallDock call={call} me={me} onUsed={() => controller.current?.recenter()} onWiden={() => { setFeatured(undefined); setCallWide(true); }} onPick={id => { setFeatured(id); setCallWide(true); }} />}
         {place.call && callWide && call.phase === 'on' && <WorldDialog title={t('Video call', '화상 대화')} onClose={() => setCallWide(false)}>
           <TeacherCallStage call={call} me={me} featured={featured} onPick={setFeatured} />
         </WorldDialog>}

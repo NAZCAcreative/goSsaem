@@ -80,17 +80,18 @@ function Notes({ call }: { call: RoomCall }) {
 }
 
 /**
- * The call beside the room: faces stacked down the right edge and the buttons along the bottom, so the floor stays free
+ * The call beside the room: faces stacked down the left edge and the buttons along the bottom, so the floor stays free
  * for walking. The column folds away; pressing a face opens it large.
  */
-export function TeacherCallDock({ call, me, onWiden, onPick }: { call: RoomCall; me: string; onWiden: () => void; onPick: (id: string) => void }) {
+export function TeacherCallDock({ call, me, onWiden, onPick, onUsed }: { call: RoomCall; me: string; onWiden: () => void; onPick: (id: string) => void;
+  /** After a button here was pressed with the mouse: the room takes the keys back, so the arrows keep walking. */ onUsed?: () => void }) {
   const { t } = useUiLanguage();
   const [folded, setFolded] = useState(false);
   if (call.phase !== 'on') return null;
-  return <section className={css.dock} aria-label={t('Video call', '화상 대화')}>
+  return <section className={css.dock} aria-label={t('Video call', '화상 대화')} onClick={event => { if (event.detail) onUsed?.(); }}>
     <div className={css.side} data-folded={folded ? '' : undefined}>
       <button type="button" className={css.fold} onClick={() => setFolded(value => !value)} aria-expanded={!folded}
-        aria-label={folded ? t('Show faces', '얼굴 보기') : t('Hide faces', '얼굴 숨기기')}>{folded ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}</button>
+        aria-label={folded ? t('Show faces', '얼굴 보기') : t('Hide faces', '얼굴 숨기기')}>{folded ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}</button>
       {/* Folded, the faces are hidden but stay in the page, so their sound keeps playing. */}
       <ul className={css.column} hidden={folded}>{facesOf(call, me).map(face => <Tile key={face.id} face={face} call={call} onPick={onPick} />)}</ul>
     </div>
