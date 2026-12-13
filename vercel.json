@@ -1,6 +1,14 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "crons": [
-    { "path": "/api/jobs/maintenance", "schedule": "0 18 * * *" }
-  ]
+    {
+      "path": "/api/jobs/maintenance",
+      "schedule": "0 18 * * *"
+    }
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "feat/campus-plaza-playable": false
+    }
+  }
 }
