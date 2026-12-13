@@ -151,6 +151,9 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
   }
   function wave() { perform('wave'); }
   function toggleSit() {
+    // Next to a cushion, sitting down means sitting on it.
+    const seat = seated || perch ? undefined : map.seats?.find(spot => Math.hypot(spot.x - position.x, (spot.y - position.y) / .82) < 90);
+    if (seat) { sitAt(seat, seat.facing); return; }
     stopPath();
     resetInput();
     actionStarted = -Infinity;
@@ -292,7 +295,8 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
       const tap: MapTap = { x: event.clientX, y: event.clientY, at: event.timeStamp, quick: event.timeStamp - drag.started <= DOUBLE_TAP_MS,
         pointerType: event.pointerType, target, door: drag.door ?? entranceAt(target) };
       // Mouse click carries the system double-click count; touch can act immediately on release.
-      if (event.pointerType === 'mouse') pendingMouseTap = tap;
+      if (map.arrowsOnly && event.pointerType !== 'touch') lastMapTap = null;
+      else if (event.pointerType === 'mouse') pendingMouseTap = tap;
       else moveOnTap(tap, event);
     } else {
       lastMapTap = null;
@@ -362,7 +366,7 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
       if (!event.repeat) window.dispatchEvent(new CustomEvent('campus-action', { detail: emote }));
       return;
     }
-    if (!DIRECTIONS[event.code]) return;
+    if (!DIRECTIONS[event.code] || (map.arrowsOnly && !event.code.startsWith('Arrow'))) return;
     event.preventDefault();
     if (event.repeat || keys.has(event.code)) return;
     if (lastDirectionTap?.code === event.code && event.timeStamp - lastDirectionTap.at <= DOUBLE_TAP_MS) {

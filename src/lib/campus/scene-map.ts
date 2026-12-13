@@ -1,5 +1,6 @@
 import { ENTRANCES, FOUNTAIN_GREETING, SCENERY, SPAWN, WORLD, entranceAt, walkable, type EntranceId, type Point } from './plaza-map';
 import { plazaNavigation, type Navigation } from './plaza-navigation';
+import type { Facing } from './plaza-avatar';
 
 /** `arrow` is where the guide arrows on the floor begin; they run from there to the door. */
 export type SceneDoor<Id extends string = string> = { id: Id; x: number; y: number; ko: string; en: string; arrow?: Point };
@@ -21,6 +22,10 @@ export type SceneMap<Id extends string = string> = {
   walkable: (point: Point) => boolean;
   entranceAt: (point: Point) => Id | null;
   nav: Navigation;
+  /** Walk with the arrow keys only: no W A S D, and a mouse click on the floor does not walk. A touch screen still walks by tapping. */
+  arrowsOnly?: boolean;
+  /** Cushions and chairs: sitting down (C) next to one sits on it, facing the way it faces. */
+  seats?: (Point & { facing: Facing })[];
 };
 
 export const PLAZA_SCENE: SceneMap<EntranceId> = {

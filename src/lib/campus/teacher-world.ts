@@ -144,7 +144,9 @@ export function teacherScene(place: TeacherPlace, spawn: Point): SceneMap {
       ...teacherSeats(place).map(seat => [seat.id, { id: seat.id, ...seat.at, ko: '방석', en: 'Cushion' }]),
       ...(place.board ? [['mvp', { id: 'mvp', ...place.board.at, ko: 'MVP 선생님', en: 'MVP teachers' }]] : []),
     ]),
-    scenery: [], walkable: open, entranceAt: () => null,
+    scenery: [], walkable: open, arrowsOnly: true, seats: teacherSeats(place),
+    // Walking up to a door to another room goes through it. Objects that open a teacher page are pressed instead.
+    entranceAt: point => place.links.find(link => link.to && Math.hypot(link.at.x - point.x, link.at.y - point.y) < 30)?.id ?? null,
     nav: {
       clearSegment: nav.clearSegment,
       // A tap on furniture or a wall walks towards it and stops at the last free spot.

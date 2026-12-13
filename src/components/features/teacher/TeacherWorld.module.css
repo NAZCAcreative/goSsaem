@@ -60,6 +60,9 @@
   .guide li[data-on=touch] { display: inline-flex; }
 }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* A room arrives softly when the teacher walks into it. */
+@media (prefers-reduced-motion: no-preference) { .viewport { animation: arrive .28s ease-out both; } }
+@keyframes arrive { from { opacity: 0; } }
 /* On a screen wider than it is tall the whole room is shown, every door in view. A tall phone keeps the map large and the view follows the teacher. */
 @container (min-aspect-ratio: 11 / 10) {
   .viewport { width: min(100cqw, 150cqh); height: min(100cqh, 66.667cqw); }
@@ -110,6 +113,8 @@
   border-radius: 50%; background: none; cursor: pointer;
 }
 .seat:hover, .seat:focus-visible { background: #ffffff47; }
+/* With a mouse only the arrow keys walk: sit on a cushion by walking onto it and pressing C. Tapping one is for touch screens. */
+@media (hover: hover) and (pointer: fine) { .seat { display: none; } }
 .actor { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform; }
 .figure { position: absolute; left: -85px; bottom: 0; width: 170px; aspect-ratio: 4 / 5; }
 .name { position: absolute; top: calc(4 * var(--ui)); width: max-content; max-width: calc(180 * var(--ui)); overflow: hidden; text-overflow: ellipsis;

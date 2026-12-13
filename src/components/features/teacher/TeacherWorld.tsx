@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Armchair, ArrowUpRight, DoorOpen, Footprints, Hand, Heart, HeartHandshake, Landmark, Music2, Shirt, Sprout, Trophy, Users, X, Zap } from 'lucide-react';
+import { Armchair, ArrowUpRight, Footprints, Hand, Heart, HeartHandshake, Landmark, Music2, Shirt, Sprout, Trophy, Users, X, Zap } from 'lucide-react';
 import { Nanum_Brush_Script } from 'next/font/google';
-import { useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { CharacterSprite } from '@/components/campus/CharacterView';
 import type { SpriteHandle } from '@/components/campus/PlazaAvatar';
 import type { CharacterLook } from '@/lib/campus/character-look';
@@ -91,7 +91,11 @@ function WalkableRoom({ place, from, look, name, hintId, onOpen, onBoard, contro
   const spot = useRef<Point>(start);
   const seats = teacherSeats(place);
   /** The door, object or cushion the teacher asked for; it is used once they stand in front of it. */
-  const wanted = useRef<{ at: Point; use: () => void }>();
+  const wanted = useRef<{ at: Point; use: () => void; direct: boolean }>();
+  /** The last press: what kind of pointer, and where, so a drag of the view is not taken for a press. */
+  const press = useRef({ pointer: '', x: 0, y: 0 });
+  // Starting in a doorway, the door stays shut until the teacher has stepped away from it.
+  const armed = useRef(scene.entranceAt(start) === null);
   const open = useRef(onOpen), readBoard = useRef(onBoard);
   useLayoutEffect(() => { open.current = onOpen; readBoard.current = onBoard; });
   const mvp = useMvpBoard();
@@ -103,28 +107,37 @@ function WalkableRoom({ place, from, look, name, hintId, onOpen, onBoard, contro
   }, []);
   useLayoutEffect(() => {
     const made = mountPlaza({ stage: stage.current!, world: world.current!, player: player.current!, destination: destination.current! },
-      (...frame) => sprite.current?.show(...frame), idle, idle,
+      (...frame) => sprite.current?.show(...frame), door => {
+        const link = door && armed.current ? place.links.find(item => item.id === door) : undefined;
+        if (!door) armed.current = true;
+        if (link) { made.suspend(); open.current(link); }
+      }, idle,
       pose => { spot.current = pose; if (pose.motion === 'idle') arrive(); }, idle, () => false, scene);
     controller.current = made;
     return () => { controller.current = undefined; made.destroy(); };
-  }, [scene, arrive, controller]);
+  }, [scene, arrive, controller, place]);
   const goalOf = (target: EventTarget) => {
     const id = (target as Element).closest<HTMLElement>('[data-entrance]')?.dataset.entrance;
     const link = place.links.find(item => item.id === id), seat = seats.find(item => item.id === id);
-    if (link) return { at: link.at, use() { controller.current?.suspend(); open.current(link); } };
-    if (seat) return { at: seat.at, use() { controller.current?.sitAt(seat, seat.facing); } };
-    if (id === 'mvp' && place.board) return { at: place.board.at, use() { controller.current?.suspend(); readBoard.current(); } };
+    if (link) return { at: link.at, direct: true, use() { controller.current?.suspend(); open.current(link); } };
+    if (seat) return { at: seat.at, direct: false, use() { controller.current?.sitAt(seat, seat.facing); } };
+    if (id === 'mvp' && place.board) return { at: place.board.at, direct: true, use() { controller.current?.suspend(); readBoard.current(); } };
   };
 
   return <div ref={stage} className={css.viewport} tabIndex={0} role="group"
     aria-label={translateUi(place.name, lang)} aria-describedby={hintId}
-    onPointerDownCapture={event => { wanted.current = goalOf(event.target); }}
+    onPointerDownCapture={event => { wanted.current = goalOf(event.target); press.current = { pointer: event.pointerType, x: event.clientX, y: event.clientY }; }}
     onKeyDown={event => { if (event.target === event.currentTarget) wanted.current = undefined; }}
     onClick={event => {
-      // A pressed door is walked to by the engine. One chosen with the keyboard is walked to here.
-      const goal = event.detail === 0 ? goalOf(event.target) : undefined;
-      if (goal) { wanted.current = goal; controller.current?.walkTo(goal.at); }
-      arrive();
+      // On a touch screen the engine walks to what was pressed and it is used on arrival.
+      // With a mouse or the keyboard only the arrow keys walk, so a door, an object or the board opens at once.
+      const touch = event.detail !== 0 && press.current.pointer === 'touch';
+      const goal = event.detail === 0 ? goalOf(event.target) : wanted.current;
+      const dragged = event.detail !== 0 && Math.hypot(event.clientX - press.current.x, event.clientY - press.current.y) >= 7;
+      if (touch || !goal || dragged) { arrive(); return; }
+      wanted.current = undefined;
+      if (goal.direct) goal.use();
+      else { wanted.current = goal; controller.current?.walkTo(goal.at); }
     }}>
     <div ref={world} className={css.scene} style={TEACHER_WORLD}>
       <div className={css.art} style={{ backgroundImage: 'url(' + scene.image + ')' }} />
@@ -247,13 +260,16 @@ function RoomView({ place, from, name, look, visit, openPage, openAvatar, openBo
     </section>;
 }
 
-export function TeacherWorld({ owner, name, place, from }: RoomLocation & { owner: string; name: string }) {
+export function TeacherWorld({ owner, name, place: first, from: door }: RoomLocation & { owner: string; name: string }) {
   const { t, lang } = useUiLanguage();
   const saved = useTeacherAvatar(owner);
-  const router = useRouter();
-  // Going to another place changes the screen to that place; only teacher pages open over the map.
-  const [leaving, setLeaving] = useState(false);
-  useEffect(() => setLeaving(false), [place, from]);
+  // The address says which room is shown. Going to another place only changes the address, so the room
+  // changes at once without asking the server again; Back and a reload still land in the right room.
+  const address = useSearchParams();
+  const place = teacherPlaces.find(item => item.id === address.get('place')) ?? (address.has('place') ? first : teacherPlaces[0]);
+  const from = address.has('place') || address.has('from') ? teacherPlaces.find(item => item.id === address.get('from'))?.id : door;
+  // Every room's painting is fetched ahead, so the first visit to a room does not wait for it.
+  useEffect(() => { for (const item of teacherPlaces) new Image().src = '/img/teacher/world-' + item.id + '.webp'; }, []);
   const [page, setPage] = useState<WorldPage | null>(null);
   const [avatarOpen, setAvatarOpen] = useState(false), [boardOpen, setBoardOpen] = useState(false);
   const mvp = useMvpBoard();
@@ -270,9 +286,7 @@ export function TeacherWorld({ owner, name, place, from }: RoomLocation & { owne
     return () => window.removeEventListener('message', returnToRoom);
   }, [page]);
   function visit(id: TeacherPlaceId, origin?: TeacherPlaceId) {
-    if (id === place.id) return;
-    setLeaving(true);
-    router.push('/teacher/world?place=' + id + (origin ? '&from=' + origin : ''));
+    if (id !== place.id) window.history.pushState(null, '', '/teacher/world?place=' + id + (origin ? '&from=' + origin : ''));
   }
   const controls = {
     name, look: saved.data ?? startingTeacherLook, openPage: setPage, openAvatar: () => setAvatarOpen(true),
@@ -281,7 +295,6 @@ export function TeacherWorld({ owner, name, place, from }: RoomLocation & { owne
   return <main className={css.world} data-campus-plaza="">
     <h1 className={css.unseen}>{t('GoSsaem World', '고쌤월드')}</h1>
     <RoomView place={place} from={from} {...controls} />
-    {leaving && <div className={css.travel} role="status"><span><DoorOpen size={20} aria-hidden />{t('On the way…', '이동하는 중…')}</span></div>}
     {page && <WorldDialog title={translateUi(page.name, lang)} onClose={() => setPage(null)}>
       <iframe ref={frame} name="teacher-world-page" title={translateUi(page.name, lang)} src={page.href} className={css.page} />
     </WorldDialog>}
