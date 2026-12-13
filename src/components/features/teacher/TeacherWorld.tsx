@@ -7,6 +7,8 @@ import { Nanum_Brush_Script } from 'next/font/google';
 import { useSearchParams } from 'next/navigation';
 import { CharacterSprite } from '@/components/campus/CharacterView';
 import type { SpriteHandle } from '@/components/campus/PlazaAvatar';
+import { useRemoteActor, type PlazaPeer } from '@/components/campus/PlazaStage';
+import { useGateRoom } from '@/components/campus/useGateRoom';
 import type { CharacterLook } from '@/lib/campus/character-look';
 import { mountPlaza, type PlazaController } from '@/components/campus/plaza-controller';
 import type { Point } from '@/lib/campus/plaza-map';
@@ -76,9 +78,19 @@ function MvpRanks({ board }: { board?: MvpBoard }) {
   })}</div>;
 }
 
+/** Another teacher in the same room, drawn where they stand and moving as they move. */
+function Colleague({ peer }: { peer: PlazaPeer }) {
+  const { anchor, sprite } = useRemoteActor(peer, idle);
+  const start = useRef(peer).current;
+  return <div ref={anchor} className={css.actor} data-plaza-peer={peer.id} style={{ transform: 'translate(' + start.x + 'px,' + start.y + 'px)', zIndex: Math.round(start.y * 10) }}>
+    {peer.character && <div className={css.figure}><CharacterSprite ref={sprite} look={peer.character} /></div>}
+    <div className={css.name} translate="no">{teacherNickname(peer.name)}</div>
+  </div>;
+}
+
 /** One room, walked with the same engine as the student campus: held keys, running, dragging the view and all. */
-function WalkableRoom({ place, from, look, name, hintId, onOpen, onBoard, controller }: {
-  controller: MutableRefObject<PlazaController | undefined>;
+function WalkableRoom({ place, from, look, name, owner, hintId, onOpen, onBoard, controller }: {
+  controller: MutableRefObject<PlazaController | undefined>; owner: string;
   place: TeacherPlace; from?: TeacherPlaceId; look: CharacterLook; name: string; hintId: string; onOpen: (link: TeacherLink) => void; onBoard: () => void;
 }) {
   const { t, lang } = useUiLanguage();
@@ -99,6 +111,12 @@ function WalkableRoom({ place, from, look, name, hintId, onOpen, onBoard, contro
   const open = useRef(onOpen), readBoard = useRef(onBoard);
   useLayoutEffect(() => { open.current = onOpen; readBoard.current = onBoard; });
   const mvp = useMvpBoard();
+  // Teachers in the same room see each other. A cushion is not floor, so a colleague's place on or beside one is accepted too.
+  const shared = useMemo(() => ({ world: scene.world, spawn: scene.spawn,
+    walkable: (point: Point) => scene.walkable(point) || teacherSeats(place).some(seat => Math.hypot(seat.x - point.x, seat.y - point.y) < 90) }), [scene, place]);
+  const live = useGateRoom(shared, { key: owner, name, look }, 'teacher-room-' + place.id, true);
+  const publish = useRef(live.publishPose);
+  useLayoutEffect(() => { publish.current = live.publishPose; });
   const arrive = useCallback(() => {
     const goal = wanted.current;
     if (!goal || Math.hypot(spot.current.x - goal.at.x, spot.current.y - goal.at.y) > 2) return;
@@ -112,7 +130,7 @@ function WalkableRoom({ place, from, look, name, hintId, onOpen, onBoard, contro
         if (!door) armed.current = true;
         if (link) { made.suspend(); open.current(link); }
       }, idle,
-      pose => { spot.current = pose; if (pose.motion === 'idle') arrive(); }, idle, () => false, scene);
+      pose => { spot.current = pose; publish.current(pose); if (pose.motion === 'idle') arrive(); }, idle, () => false, scene);
     controller.current = made;
     return () => { controller.current = undefined; made.destroy(); };
   }, [scene, arrive, controller, place]);
@@ -160,6 +178,7 @@ function WalkableRoom({ place, from, look, name, hintId, onOpen, onBoard, contro
       {seats.map(seat => <button key={seat.id} type="button" className={css.seat} data-entrance={seat.id}
         style={{ left: seat.x, top: seat.y }} aria-label={t('Sit on the cushion', '방석에 앉기')} />)}
       <span ref={destination} hidden className={css.destination} aria-hidden="true" />
+      {live.peers.map(peer => <Colleague key={peer.id} peer={peer} />)}
       <div ref={player} className={css.actor} data-plaza-player="">
         <div className={css.figure}><CharacterSprite ref={sprite} look={look} lead /></div>
         <div className={css.name} translate="no">{teacherNickname(name)}</div>
@@ -226,8 +245,8 @@ function WorldDialog({ title, onClose, children }: { title: string; onClose: () 
 type RoomLocation = { place: TeacherPlace; from?: TeacherPlaceId };
 type WorldPage = { href: string; name: string };
 
-function RoomView({ place, from, name, look, visit, openPage, openAvatar, openBoard }: RoomLocation & {
-  openBoard: () => void;
+function RoomView({ place, from, name, owner, look, visit, openPage, openAvatar, openBoard }: RoomLocation & {
+  openBoard: () => void; owner: string;
   name: string; look: CharacterLook; visit: (id: TeacherPlaceId, from?: TeacherPlaceId) => void;
   openPage: (page: WorldPage) => void; openAvatar: () => void;
 }) {
@@ -252,7 +271,7 @@ function RoomView({ place, from, name, look, visit, openPage, openAvatar, openBo
         </div>
       </div>
       <div className={css.stage} style={{ backgroundImage: 'linear-gradient(#1d3327d9, #1d3327d9), url(/img/teacher/world-' + place.id + '.webp)' }}>
-        <WalkableRoom key={place.id + (from ?? '')} place={place} from={from} name={name} look={look} hintId={hintId} onBoard={openBoard} controller={controller}
+        <WalkableRoom key={place.id + (from ?? '')} place={place} from={from} name={name} owner={owner} look={look} hintId={hintId} onBoard={openBoard} controller={controller}
           onOpen={link => link.to ? visit(link.to, place.id) : openPage({ href: link.href, name: link.name })} />
         <p id={hintId} className={css.unseen}>{t('Walk with the arrow keys or by tapping the floor. Tap a door to go in or a cushion to sit. The row below the map lists the keys, with buttons to wave, bow and dance.', '방향키나 바닥 누르기로 걸어요. 문을 누르면 들어가고, 방석을 누르면 앉아요. 맵 아래 줄에 조작 키와 인사·목례·춤 버튼이 있어요.')}</p>
       </div>
@@ -289,7 +308,7 @@ export function TeacherWorld({ owner, name, place: first, from: door }: RoomLoca
     if (id !== place.id) window.history.pushState(null, '', '/teacher/world?place=' + id + (origin ? '&from=' + origin : ''));
   }
   const controls = {
-    name, look: saved.data ?? startingTeacherLook, openPage: setPage, openAvatar: () => setAvatarOpen(true),
+    name, owner, look: saved.data ?? startingTeacherLook, openPage: setPage, openAvatar: () => setAvatarOpen(true),
     visit, openBoard: () => setBoardOpen(true),
   };
   return <main className={css.world} data-campus-plaza="">

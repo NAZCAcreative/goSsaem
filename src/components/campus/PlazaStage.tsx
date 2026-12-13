@@ -78,7 +78,8 @@ function DoorGuide({ door, locked, name }: { door: SceneDoor; locked: boolean; n
   </>;
 }
 
-function RemoteActor({ peer, onMove }: { peer: PlazaPeer; onMove: () => void }) {
+/** Moves another person's figure smoothly between the positions that arrive. Returns the refs for its anchor and its sprite. */
+export function useRemoteActor(peer: PlazaPeer, onMove: () => void) {
   const anchor = useRef<HTMLDivElement>(null), sprite = useRef<SpriteHandle>(null);
   const shown = useRef({ x: peer.x, y: peer.y });
   const strideCycles = useRef(0);
@@ -116,6 +117,10 @@ function RemoteActor({ peer, onMove }: { peer: PlazaPeer; onMove: () => void }) 
     tick(received);
     return () => cancelAnimationFrame(raf);
   }, [x, y, facing, motion, onMove, pixel, peer.characterPending, peer.character]);
+  return { anchor, sprite };
+}
+function RemoteActor({ peer, onMove }: { peer: PlazaPeer; onMove: () => void }) {
+  const { anchor, sprite } = useRemoteActor(peer, onMove);
   return <Actor look={peer.look} character={peer.character} characterPending={peer.characterPending} name={peer.name} displayFlag={peer.displayFlag} speech={peer.speech} speechId={peer.speechId} peer={peer} anchorRef={anchor} spriteRef={sprite} />;
 }
 

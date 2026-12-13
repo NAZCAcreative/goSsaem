@@ -40,8 +40,11 @@ export async function gateId(key: string) {
   return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20, 32)].join('-');
 }
 
-/** Live movement and chat. The gate has numbered servers, and each campus map or lesson uses its own topic. */
-export function useGateRoom(scene: Pick<SceneMap, 'walkable' | 'world' | 'spawn'>, member?: GateMember, topic?: string) {
+/**
+ * Live movement and chat. The gate has numbered servers, and each campus map or lesson uses its own topic.
+ * A `staff` topic is a teachers' room: it is private (the database decides who may join it) and teachers' costumes are accepted.
+ */
+export function useGateRoom(scene: Pick<SceneMap, 'walkable' | 'world' | 'spawn'>, member?: GateMember, topic?: string, staff = false) {
   const memberKey = member?.key;
   const [identity, setSelf] = useState<(GateGuest & { memberKey?: string }) | null>(null);
   const guest = identity?.memberKey === memberKey ? identity : null;
@@ -89,7 +92,7 @@ export function useGateRoom(scene: Pick<SceneMap, 'walkable' | 'world' | 'spawn'
   useEffect(() => {
     if (!id || !process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return;
     const supabase = createClient();
-    const room = supabase.channel(topic ?? gateChannel(server), { config: { broadcast: { self: false }, presence: { key: id } } });
+    const room = supabase.channel(topic ?? gateChannel(server), { config: { broadcast: { self: false }, presence: { key: id }, private: staff } });
     const heard = new Map<string, number>(), timers = new Map<string, ReturnType<typeof setTimeout>>();
     const sendPose = () => {
       if (pose.current && room.state === 'joined') void room.send({ type: 'broadcast', event: 'pose', payload: { id, pose: encodeTravelPose(pose.current) } });
@@ -102,7 +105,7 @@ export function useGateRoom(scene: Pick<SceneMap, 'walkable' | 'world' | 'spawn'
         const next: Record<string, Remote> = {};
         for (const [key, metas] of Object.entries(state)) {
           if (key === id || !UUID.test(key) || Object.keys(next).length >= GATE_PEERS) continue;
-          const before = previous[key], look = readCharacterLook(metas[0]?.look);
+          const before = previous[key], look = readCharacterLook(metas[0]?.look, staff ? 'teacher' : 'student');
           next[key] = {
             id: key, name: cleanGateName(metas[0]?.name) || 'Guest', flag: readFlag(metas[0]?.flag),
             avatar: readAvatarLook(metas[0]?.avatar) ?? undefined,
@@ -151,7 +154,7 @@ export function useGateRoom(scene: Pick<SceneMap, 'walkable' | 'world' | 'spawn'
       setOnline(false);
       void supabase.removeChannel(room);
     };
-  }, [id, scene, server, topic]);
+  }, [id, scene, server, topic, staff]);
 
   const bubbleTimer = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(bubbleTimer.current), []);
