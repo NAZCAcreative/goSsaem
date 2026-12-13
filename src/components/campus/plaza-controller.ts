@@ -148,6 +148,8 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
     action = nextAction;
     actionStarted = performance.now();
     render(false, actionStarted);
+    // Others in a shared room see the motion start, also when it is the same one again.
+    window.dispatchEvent(new CustomEvent('campus-perform', { detail: nextAction }));
   }
   function wave() { perform('wave'); }
   function toggleSit() {

@@ -23,7 +23,9 @@ import styles from './Plaza.module.css';
 
 export type PlazaPeer = PlazaPose & { id: string; name: string; displayFlag: string; look: AvatarLook; speech: string; speechId?: string;
   /** The student's own code-built character, when they have made one. It replaces the earlier avatar. */
-  character?: CharacterLook | null; characterPending?: boolean };
+  character?: CharacterLook | null; characterPending?: boolean;
+  /** Goes up each time they wave, bow or dance, so the same motion done again starts from its beginning. */
+  acted?: number };
 type Props<Id extends string> = {
   controller: MutableRefObject<PlazaController | null>; look: AvatarLook; character?: CharacterLook | null; name: string; displayFlag: string; fitting: boolean; speech: string; speechId?: string;
   characterPending?: boolean;
@@ -84,8 +86,8 @@ export function useRemoteActor(peer: PlazaPeer, onMove: () => void) {
   const shown = useRef({ x: peer.x, y: peer.y });
   const strideCycles = useRef(0);
   const pixel=!peer.character && peer.look.model==='ken-picnic-v3';
-  const clock = useRef({ received: 0, motion: peer.motion, motionSince: 0 });
-  const { x, y, facing, motion } = peer;
+  const clock = useRef({ received: 0, motion: peer.motion, motionSince: 0, acted: peer.acted });
+  const { x, y, facing, motion, acted } = peer;
   useLayoutEffect(() => {
     const el = anchor.current!, start = { ...shown.current }, received = performance.now();
     const previous = clock.current;
@@ -93,13 +95,16 @@ export function useRemoteActor(peer: PlazaPeer, onMove: () => void) {
     const moving = isMovingMotion(motion);
     const maxInterval = moving && isMovingMotion(previous.motion) ? 500 : 180;
     const duration = previous.received && travel < 250 ? Math.min(maxInterval, Math.max(65, received - previous.received)) : 0;
-    const motionSince = previous.motion === motion && previous.motionSince ? previous.motionSince : received;
-    clock.current = { received, motion, motionSince };
+    const motionSince = previous.motion === motion && previous.acted === acted && previous.motionSince ? previous.motionSince : received;
+    clock.current = { received, motion, motionSince, acted };
     let raf = 0;
     function tick(now: number) {
       const t = duration ? Math.min(1, (now - received) / duration) : 1;
       const current = { x: start.x + (x - start.x) * t, y: start.y + (y - start.y) * t };
-      if (moving) {
+      // Word that they stopped comes at once, a few steps ahead of the figure: it walks those steps instead of sliding.
+      const arriving = t < 1 && travel > 2 && motion === 'idle' && isMovingMotion(previous.motion);
+      const shownMotion = arriving ? previous.motion : motion;
+      if (moving || arriving) {
         const distance = Math.hypot(current.x - shown.current.x, (current.y - shown.current.y) / .82);
         strideCycles.current += distance / (pixel ? pixelStride(facing) : WALK_STRIDE);
       }
@@ -108,15 +113,15 @@ export function useRemoteActor(peer: PlazaPeer, onMove: () => void) {
       el.style.zIndex = String(Math.round(current.y * 10));
       el.dataset.x = current.x.toFixed(2);
       el.dataset.y = current.y.toFixed(2);
-      el.dataset.motion = motion;
+      el.dataset.motion = shownMotion;
       el.dataset.facing = facing;
-      sprite.current?.show(facing, motion, moving ? strideCycles.current * 620 : now - motionSince);
+      sprite.current?.show(facing, shownMotion, moving || arriving ? strideCycles.current * 620 : now - motionSince);
       if (travel > .01 || (now === received && previous.motion !== motion)) onMove();
       if ((t < 1 && travel > .01) || motion === 'dance' || motion === 'bow' || motion === 'wave') raf = requestAnimationFrame(tick);
     }
     tick(received);
     return () => cancelAnimationFrame(raf);
-  }, [x, y, facing, motion, onMove, pixel, peer.characterPending, peer.character]);
+  }, [x, y, facing, motion, acted, onMove, pixel, peer.characterPending, peer.character]);
   return { anchor, sprite };
 }
 function RemoteActor({ peer, onMove }: { peer: PlazaPeer; onMove: () => void }) {

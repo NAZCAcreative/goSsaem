@@ -14,7 +14,9 @@ export type GateGuest = { id: string; name: string; look: CharacterLook; flag?: 
 /** A signed-in student with a custom character or the campus avatar from their wardrobe. */
 export type GateMember = { name: string; look?: CharacterLook | null; avatar?: AvatarLook; flag?: string; /** The student's id: one student is one figure, however many tabs or devices are open. */ key?: string };
 export type GateLine = { id: string; who: string; name: string; text: string; own: boolean };
-type Remote = GateGuest & { pose: PlazaPose; speech: string; speechId?: string };
+type Remote = GateGuest & { pose: PlazaPose; speech: string; speechId?: string; /** Counts their waves, bows and dances, so one done twice in a row starts again. */ acted?: number };
+const ACTS = ['jump', 'wave', 'bow', 'dance'] as const;
+type Act = typeof ACTS[number];
 
 const STORE = 'gossaem-gate-guest', SERVER_STORE = 'gossaem-gate-server';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -71,6 +73,8 @@ export function useGateRoom(scene: Pick<SceneMap, 'walkable' | 'world' | 'spawn'
   const channel = useRef<RealtimeChannel | null>(null);
   const pose = useRef<PlazaPose | null>(null), sentPose = useRef(''), lastSaid = useRef(0);
   const selfRef = useRef<GateGuest | null>(null);
+  /** Sends the pose now instead of at the next beat: set while the room is joined. */
+  const flush = useRef<() => void>();
 
   useEffect(() => {
     let live = true;
@@ -94,9 +98,21 @@ export function useGateRoom(scene: Pick<SceneMap, 'walkable' | 'world' | 'spawn'
     const supabase = createClient();
     const room = supabase.channel(topic ?? gateChannel(server), { config: { broadcast: { self: false }, presence: { key: id }, private: staff } });
     const heard = new Map<string, number>(), timers = new Map<string, ReturnType<typeof setTimeout>>();
+    const poseKey = (now: PlazaPose | null) => now ? Math.round(now.x) + '|' + Math.round(now.y) + '|' + now.facing + '|' + now.motion : '';
+    let sentAt = 0;
     const sendPose = () => {
-      if (pose.current && room.state === 'joined') void room.send({ type: 'broadcast', event: 'pose', payload: { id, pose: encodeTravelPose(pose.current) } });
+      if (!pose.current || room.state !== 'joined') return;
+      sentPose.current = poseKey(pose.current); sentAt = Date.now();
+      void room.send({ type: 'broadcast', event: 'pose', payload: { id, pose: encodeTravelPose(pose.current) } });
     };
+    flush.current = sendPose;
+    // A pose can arrive before the list of who is here does: it is kept and used when that person appears.
+    const known = new Map<string, PlazaPose>();
+    const act = (kind: Act) => { if (room.state === 'joined') void room.send({ type: 'broadcast', event: 'act', payload: { id, act: kind } }); };
+    const jumped = () => act('jump'), performed = (event: Event) => { const kind = (event as CustomEvent<unknown>).detail; if (kind === 'wave' || kind === 'bow' || kind === 'dance') act(kind); };
+    window.addEventListener('campus-jump', jumped);
+    window.addEventListener('campus-perform', performed);
+    let greet: ReturnType<typeof setTimeout> | undefined;
     room.on('presence', { event: 'sync' }, () => {
       const state = room.presenceState<{ name?: unknown; look?: unknown; flag?: unknown; avatar?: unknown }>();
       // Arrived at a full server without choosing it: step on to the next one.
@@ -111,17 +127,33 @@ export function useGateRoom(scene: Pick<SceneMap, 'walkable' | 'world' | 'spawn'
             avatar: readAvatarLook(metas[0]?.avatar) ?? undefined,
             // The same look keeps its object, so a figure is not redrawn every time someone else arrives.
             look: before && (!look || JSON.stringify(look) === JSON.stringify(before.look)) ? before.look : look ?? randomLook(),
-            pose: before?.pose ?? { x: scene.spawn.x, y: scene.spawn.y, facing: 'front', motion: 'idle' },
+            pose: before?.pose ?? known.get(key) ?? { x: scene.spawn.x, y: scene.spawn.y, facing: 'front', motion: 'idle' },
             speech: before?.speech ?? '', speechId: before?.speechId,
           };
         }
+        for (const key of Array.from(known.keys())) if (!state[key] && known.size > GATE_PEERS) known.delete(key);
         return next;
       });
-    }).on('presence', { event: 'join' }, sendPose)
+    // A newcomer is told where everyone stands, and once more shortly after in case they were not listening yet.
+    }).on('presence', { event: 'join' }, () => { sendPose(); clearTimeout(greet); greet = setTimeout(sendPose, 700); })
       .on('broadcast', { event: 'pose' }, ({ payload }) => {
         const who = payload?.id, next = readGatePose(payload?.pose, scene);
-        if (typeof who !== 'string' || !next) return;
+        if (typeof who !== 'string' || who === id || !UUID.test(who) || !next) return;
+        if (known.size < GATE_PEERS * 2 || known.has(who)) known.set(who, next);
         setRemotes(previous => previous[who] ? { ...previous, [who]: { ...previous[who], pose: next } } : previous);
+      })
+      .on('broadcast', { event: 'act' }, ({ payload }) => {
+        const who = payload?.id, kind = ACTS.find(item => item === payload?.act);
+        if (typeof who !== 'string' || who === id || !UUID.test(who) || !kind) return;
+        if (kind === 'jump') {
+          // The same short hop the jumper sees, on their figure here.
+          const figure = document.querySelector<HTMLElement>('[data-plaza-peer="guest-' + who + '"]');
+          if (!figure || figure.hasAttribute('data-jump') || figure.dataset.motion === 'sit') return;
+          figure.setAttribute('data-jump', '');
+          setTimeout(() => figure.removeAttribute('data-jump'), 600);
+          return;
+        }
+        setRemotes(previous => previous[who] ? { ...previous, [who]: { ...previous[who], pose: { ...previous[who].pose, motion: kind }, acted: (previous[who].acted ?? 0) + 1 } } : previous);
       })
       .on('broadcast', { event: 'say' }, ({ payload }) => {
         const who = payload?.id, text = cleanGateText(payload?.text), mid = typeof payload?.mid === 'string' && UUID.test(payload.mid) ? payload.mid : '';
@@ -143,12 +175,15 @@ export function useGateRoom(scene: Pick<SceneMap, 'walkable' | 'world' | 'spawn'
       });
     channel.current = room;
     const beat = setInterval(() => {
-      const now = pose.current;
-      const key = now ? Math.round(now.x) + '|' + Math.round(now.y) + '|' + now.facing + '|' + now.motion : '';
-      if (key && key !== sentPose.current) { sentPose.current = key; sendPose(); }
+      // Movement is sent as it changes. Standing still, the place is repeated now and then, so a missed message heals itself.
+      const key = poseKey(pose.current);
+      if (key && (key !== sentPose.current || Date.now() - sentAt > 4000)) sendPose();
     }, 220);
     return () => {
-      clearInterval(beat);
+      clearInterval(beat); clearTimeout(greet);
+      flush.current = undefined;
+      window.removeEventListener('campus-jump', jumped);
+      window.removeEventListener('campus-perform', performed);
       timers.forEach(clearTimeout);
       channel.current = null;
       setOnline(false);
@@ -177,7 +212,12 @@ export function useGateRoom(scene: Pick<SceneMap, 'walkable' | 'world' | 'spawn'
     return !!name;
   }, []);
   const reroll = useCallback(() => setSelf(current => current && { ...current, look: randomLook() }), []);
-  const publishPose = useCallback((next: PlazaPose) => { pose.current = next; }, []);
+  // Starting or stopping, sitting down, a wave: a change of motion is sent at once. Steps in between go out on the beat.
+  const publishPose = useCallback((next: PlazaPose) => {
+    const changed = pose.current?.motion !== next.motion;
+    pose.current = next;
+    if (changed) flush.current?.();
+  }, []);
   const setServer = useCallback((next: number) => {
     if (!Number.isInteger(next) || next < 1 || next > GATE_SERVERS) return;
     picked.current = true;
@@ -201,7 +241,7 @@ export function useGateRoom(scene: Pick<SceneMap, 'walkable' | 'world' | 'spawn'
 
   const peers = useMemo<PlazaPeer[]>(() => Object.values(remotes).map(remote => ({
     ...remote.pose, id: 'guest-' + remote.id, name: remote.name, displayFlag: remote.flag ?? '', look: remote.avatar ?? baseLook, character: remote.avatar ? undefined : remote.look,
-    speech: remote.speech, speechId: remote.speechId,
+    speech: remote.speech, speechId: remote.speechId, acted: remote.acted,
   })), [remotes]);
 
   return { self, peers, lines, online, bubble, count: peers.length + (self ? 1 : 0), say, rename, reroll, publishPose, server, setServer, countServers };
