@@ -130,7 +130,7 @@ function WalkableRoom({ place, from, look, name, hintId, onOpen, onBoard, contro
     onKeyDown={event => { if (event.target === event.currentTarget) wanted.current = undefined; }}
     onClick={event => {
       // On a touch screen the engine walks to what was pressed and it is used on arrival.
-      // With a mouse or the keyboard only the arrow keys walk, so a door, an object or the board opens at once.
+      // With a mouse or the keyboard a door, an object or the board opens at once; a cushion is walked to and sat on.
       const touch = event.detail !== 0 && press.current.pointer === 'touch';
       const goal = event.detail === 0 ? goalOf(event.target) : wanted.current;
       const dragged = event.detail !== 0 && Math.hypot(event.clientX - press.current.x, event.clientY - press.current.y) >= 7;

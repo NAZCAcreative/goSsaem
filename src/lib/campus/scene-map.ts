@@ -22,7 +22,7 @@ export type SceneMap<Id extends string = string> = {
   walkable: (point: Point) => boolean;
   entranceAt: (point: Point) => Id | null;
   nav: Navigation;
-  /** Walk with the arrow keys only: no W A S D, and a mouse click on the floor does not walk. A touch screen still walks by tapping. */
+  /** Of the keys, only the arrows walk: no W A S D. Clicking or tapping the floor still walks there. */
   arrowsOnly?: boolean;
   /** Cushions and chairs: sitting down (C) next to one sits on it, facing the way it faces. */
   seats?: (Point & { facing: Facing })[];

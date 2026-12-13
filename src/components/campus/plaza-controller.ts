@@ -295,8 +295,7 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
       const tap: MapTap = { x: event.clientX, y: event.clientY, at: event.timeStamp, quick: event.timeStamp - drag.started <= DOUBLE_TAP_MS,
         pointerType: event.pointerType, target, door: drag.door ?? entranceAt(target) };
       // Mouse click carries the system double-click count; touch can act immediately on release.
-      if (map.arrowsOnly && event.pointerType !== 'touch') lastMapTap = null;
-      else if (event.pointerType === 'mouse') pendingMouseTap = tap;
+      if (event.pointerType === 'mouse') pendingMouseTap = tap;
       else moveOnTap(tap, event);
     } else {
       lastMapTap = null;

@@ -31,7 +31,7 @@
 /* The room's own painting, dimmed, fills whatever the map leaves free. */
 .stage { position: relative; flex: 1; min-height: 0; container-type: size; background: #1d3327 center / cover; }
 .viewport {
-  position: absolute; inset: 0; margin: auto; overflow: hidden; isolation: isolate; touch-action: none; cursor: crosshair;
+  position: absolute; inset: 0; margin: auto; overflow: hidden; isolation: isolate; touch-action: none; cursor: url(/img/teacher/cursor-walk.svg) 10 4, crosshair;
   user-select: none; -webkit-user-select: none; background: #e9c79a; outline-offset: -4px;
 }
 /* The controls: one centred row under the map. Key hints are plain chips; actions are buttons. They wrap; nothing scrolls. The sides stay clear of the chat button. */
@@ -113,8 +113,6 @@
   border-radius: 50%; background: none; cursor: pointer;
 }
 .seat:hover, .seat:focus-visible { background: #ffffff47; }
-/* With a mouse only the arrow keys walk: sit on a cushion by walking onto it and pressing C. Tapping one is for touch screens. */
-@media (hover: hover) and (pointer: fine) { .seat { display: none; } }
 .actor { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform; }
 .figure { position: absolute; left: -85px; bottom: 0; width: 170px; aspect-ratio: 4 / 5; }
 .name { position: absolute; top: calc(4 * var(--ui)); width: max-content; max-width: calc(180 * var(--ui)); overflow: hidden; text-overflow: ellipsis;
