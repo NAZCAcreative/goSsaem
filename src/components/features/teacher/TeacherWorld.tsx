@@ -109,6 +109,14 @@ function WalkableRoom({ place, from, look, name, owner, hintId, onOpen, onBoard,
   // Starting in a doorway, the door stays shut until the teacher has stepped away from it.
   const armed = useRef(scene.entranceAt(start) === null);
   const open = useRef(onOpen), readBoard = useRef(onBoard);
+  /** Goes through a door once, however it was reached: walking into it and arriving at a pressed door can both report it. */
+  const left = useRef(false);
+  const enter = useCallback((link: TeacherLink) => {
+    if (left.current) return;
+    left.current = !!link.to;
+    controller.current?.suspend();
+    open.current(link);
+  }, [controller]);
   useLayoutEffect(() => { open.current = onOpen; readBoard.current = onBoard; });
   const mvp = useMvpBoard();
   // Teachers in the same room see each other. A cushion is not floor, so a colleague's place on or beside one is accepted too.
@@ -128,16 +136,17 @@ function WalkableRoom({ place, from, look, name, owner, hintId, onOpen, onBoard,
       (...frame) => sprite.current?.show(...frame), door => {
         const link = door && armed.current ? place.links.find(item => item.id === door) : undefined;
         if (!door) armed.current = true;
-        if (link) { made.suspend(); open.current(link); }
+        if (link) enter(link);
       }, idle,
       pose => { spot.current = pose; publish.current(pose); if (pose.motion === 'idle') arrive(); }, idle, () => false, scene);
     controller.current = made;
     return () => { controller.current = undefined; made.destroy(); };
-  }, [scene, arrive, controller, place]);
+  }, [scene, arrive, controller, place, enter]);
   const goalOf = (target: EventTarget) => {
     const id = (target as Element).closest<HTMLElement>('[data-entrance]')?.dataset.entrance;
     const link = place.links.find(item => item.id === id), seat = seats.find(item => item.id === id);
-    if (link) return { at: link.at, direct: true, use() { controller.current?.suspend(); open.current(link); } };
+    // A door to another room is walked to and then gone through. An object that opens a teacher page opens at once.
+    if (link) return { at: link.at, direct: !link.to, use() { enter(link); } };
     if (seat) return { at: seat.at, direct: false, use() { controller.current?.sitAt(seat, seat.facing); } };
     if (id === 'mvp' && place.board) return { at: place.board.at, direct: true, use() { controller.current?.suspend(); readBoard.current(); } };
   };
@@ -148,7 +157,7 @@ function WalkableRoom({ place, from, look, name, owner, hintId, onOpen, onBoard,
     onKeyDown={event => { if (event.target === event.currentTarget) wanted.current = undefined; }}
     onClick={event => {
       // On a touch screen the engine walks to what was pressed and it is used on arrival.
-      // With a mouse or the keyboard a door, an object or the board opens at once; a cushion is walked to and sat on.
+      // With a mouse or the keyboard an object or the board opens at once; a door or a cushion is walked to first.
       const touch = event.detail !== 0 && press.current.pointer === 'touch';
       const goal = event.detail === 0 ? goalOf(event.target) : wanted.current;
       const dragged = event.detail !== 0 && Math.hypot(event.clientX - press.current.x, event.clientY - press.current.y) >= 7;
