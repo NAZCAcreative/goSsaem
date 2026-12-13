@@ -1,24 +1,27 @@
 'use client';
 
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type MutableRefObject, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Armchair, ArrowUpRight, Footprints, Video, Hand, Heart, HeartHandshake, Landmark, Music2, Shirt, Sprout, Trophy, Users, X, Zap } from 'lucide-react';
+import { Armchair, ArrowUpRight, Footprints, Video, Hand, Heart, HeartHandshake, Landmark, MessageCircle, Music2, Send, Shirt, Sprout, Trophy, Users, X, Zap } from 'lucide-react';
 import { Nanum_Brush_Script } from 'next/font/google';
 import { useSearchParams } from 'next/navigation';
 import { CharacterSprite } from '@/components/campus/CharacterView';
 import type { SpriteHandle } from '@/components/campus/PlazaAvatar';
 import { useRemoteActor, type PlazaPeer } from '@/components/campus/PlazaStage';
-import { useGateRoom } from '@/components/campus/useGateRoom';
+import { useGateRoom, type GateRoom } from '@/components/campus/useGateRoom';
 import type { CharacterLook } from '@/lib/campus/character-look';
 import { mountPlaza, type PlazaController } from '@/components/campus/plaza-controller';
 import type { Point } from '@/lib/campus/plaza-map';
+import { GATE_TEXT } from '@/lib/campus/gate-room';
 import { TEACHER_WORLD, teacherPlaces, teacherScene, teacherSeats, type TeacherLink, type TeacherPlace, type TeacherPlaceId } from '@/lib/campus/teacher-world';
 import { createClient } from '@/lib/supabase/client';
 import { useUiLanguage } from '@/lib/i18n/language';
 import { translateUi } from '@/lib/i18n/messages';
 import { teacherNickname } from '@/lib/i18n/teacher-format';
 import { startingTeacherLook, TeacherAvatarDialog, useTeacherAvatar } from './TeacherAvatar';
-import { callNotice, TeacherCallDock, TeacherCallStage } from './TeacherCall';
+import { callNotice, TeacherCallBar, TeacherCallDock, TeacherCallStage, type CallExtras } from './TeacherCall';
+import { useCallBoard } from './useCallExtras';
 import { useRoomCall } from './useRoomCall';
 import css from './TeacherWorld.module.css';
 
@@ -86,13 +89,84 @@ function Colleague({ peer }: { peer: PlazaPeer }) {
   const start = useRef(peer).current;
   return <div ref={anchor} className={css.actor} data-plaza-peer={peer.id} style={{ transform: 'translate(' + start.x + 'px,' + start.y + 'px)', zIndex: Math.round(start.y * 10) }}>
     {peer.character && <div className={css.figure}><CharacterSprite ref={sprite} look={peer.character} /></div>}
+    {peer.speech && <span key={peer.speechId ?? peer.speech} className={css.bubble} translate="no" dir="auto">{peer.speech}</span>}
     <div className={css.name} translate="no">{teacherNickname(peer.name)}</div>
   </div>;
 }
 
+/**
+ * The room's chat, there whenever a teacher is in a room: Enter on the map starts writing, as on the student campus.
+ * What is said also shows over the speaker's head. Only the teachers in the room right now see it; nothing is saved.
+ */
+function RoomChat({ room, title, beside, toMap }: { room: GateRoom; title: string; /** Faces of a call stand down the left edge: the chat sits beside them. */ beside: boolean; toMap: () => void }) {
+  const { t } = useUiLanguage();
+  const [open, setOpen] = useState(false), [words, setWords] = useState(''), [unread, setUnread] = useState(0), [slow, setSlow] = useState(false);
+  const input = useRef<HTMLInputElement>(null), log = useRef<HTMLOListElement>(null), seen = useRef<string>();
+  const ready = room.online && !!room.self;
+  const write = useCallback(() => {
+    // Opened and focused within the same key press or tap, so a phone shows its keyboard.
+    flushSync(() => setOpen(true));
+    input.current?.focus({ preventScroll: true });
+  }, []);
+  useEffect(() => {
+    window.addEventListener('campus-chat', write);
+    return () => window.removeEventListener('campus-chat', write);
+  }, [write]);
+  useEffect(() => {
+    const last = room.lines.at(-1)?.id;
+    if (open || !last) {
+      setUnread(0);
+      if (log.current) log.current.scrollTop = log.current.scrollHeight;
+    } else if (last !== seen.current) {
+      const before = room.lines.findIndex(line => line.id === seen.current);
+      setUnread(count => count + room.lines.slice(before + 1).filter(line => !line.own).length);
+    }
+    seen.current = last;
+  }, [room.lines, open]);
+  useEffect(() => {
+    if (!slow) return;
+    const timer = setTimeout(() => setSlow(false), 1600);
+    return () => clearTimeout(timer);
+  }, [slow]);
+  function send(event: FormEvent) {
+    event.preventDefault();
+    if (!ready || !words.trim()) return;
+    if (room.say(words)) setWords(''); else setSlow(true);
+  }
+  return <section className={css.chat} data-open={open} data-beside={beside ? '' : undefined} aria-label={t(title + ' chat', title + ' 대화')}
+    onKeyDown={event => {
+      const typing = event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229;
+      if (event.key === 'Enter' && typing) { event.preventDefault(); event.stopPropagation(); }
+      // Enter on an empty line goes back to walking; the lines said so far stay in view.
+      else if (event.key === 'Enter' && event.target === input.current && !words.trim()) { event.preventDefault(); toMap(); }
+      else if (event.key === 'Escape' && !typing && open) { event.preventDefault(); event.stopPropagation(); setOpen(false); toMap(); }
+    }}>
+    <button type="button" className={css.chatHead} aria-expanded={open} onClick={() => { if (open) { setOpen(false); toMap(); } else write(); }}>
+      <MessageCircle size={16} aria-hidden /><span>{t(title + ' chat', title + ' 대화')}</span>
+      <small data-online={room.online}><Users size={12} aria-hidden />{room.count}</small>
+      {!open && unread > 0 && <b aria-label={t(unread + ' new messages', '새 메시지 ' + unread + '개')}>{Math.min(unread, 99)}</b>}
+      {!open && <kbd>Enter</kbd>}
+    </button>
+    {open && <>
+      <ol ref={log} aria-live="polite" aria-relevant="additions">
+        {!room.lines.length && <li className={css.chatEmpty}>{!ready ? t('Connecting…', '연결 중…') : t('Say hello to the teachers in this room.', '이 방에 있는 선생님에게 먼저 인사해 보세요.')}</li>}
+        {room.lines.map(line => <li key={line.id} data-own={line.own || undefined}>
+          <b translate="no">{line.own ? t('Me', '나') : teacherNickname(line.name)}</b><p translate="no" dir="auto">{line.text}</p></li>)}
+      </ol>
+      <form onSubmit={send}>
+        <input ref={input} value={words} onChange={event => setWords(event.target.value)} maxLength={GATE_TEXT} autoComplete="off" enterKeyHint="send" dir="auto"
+          aria-label={t('Message', '메시지')} placeholder={t('Say something…', '한마디 건네 보세요…')} />
+        <button type="submit" disabled={!ready || !words.trim()} aria-label={t('Send', '보내기')}><Send size={16} aria-hidden /></button>
+      </form>
+      <p role="status">{slow ? t('One moment — a line every couple of seconds.', '잠시만요. 메시지는 2초에 한 번 보낼 수 있어요.')
+        : t('Only the teachers in this room now see it. Nothing is saved.', '지금 이 방에 있는 선생님에게만 보이고, 저장되지 않아요.')}</p>
+    </>}
+  </section>;
+}
+
 /** One room, walked with the same engine as the student campus: held keys, running, dragging the view and all. */
-function WalkableRoom({ place, from, look, name, owner, hintId, onOpen, onBoard, controller }: {
-  controller: MutableRefObject<PlazaController | undefined>; owner: string;
+function WalkableRoom({ place, from, look, name, owner, hintId, onOpen, onBoard, controller, inCall }: {
+  controller: MutableRefObject<PlazaController | undefined>; owner: string; inCall: boolean;
   place: TeacherPlace; from?: TeacherPlaceId; look: CharacterLook; name: string; hintId: string; onOpen: (link: TeacherLink) => void; onBoard: () => void;
 }) {
   const { t, lang } = useUiLanguage();
@@ -153,7 +227,7 @@ function WalkableRoom({ place, from, look, name, owner, hintId, onOpen, onBoard,
     if (id === 'mvp' && place.board) return { at: place.board.at, direct: true, use() { controller.current?.suspend(); readBoard.current(); } };
   };
 
-  return <div ref={stage} className={css.viewport} tabIndex={0} role="group"
+  return <><div ref={stage} className={css.viewport} tabIndex={0} role="group"
     aria-label={translateUi(place.name, lang)} aria-describedby={hintId}
     onPointerDownCapture={event => { wanted.current = goalOf(event.target); press.current = { pointer: event.pointerType, x: event.clientX, y: event.clientY }; }}
     onKeyDown={event => { if (event.target === event.currentTarget) wanted.current = undefined; }}
@@ -192,10 +266,12 @@ function WalkableRoom({ place, from, look, name, owner, hintId, onOpen, onBoard,
       {live.peers.map(peer => <Colleague key={peer.id} peer={peer} />)}
       <div ref={player} className={css.actor} data-plaza-player="">
         <div className={css.figure}><CharacterSprite ref={sprite} look={look} lead /></div>
+        {live.bubble && <span key={live.bubble.id} className={css.bubble} translate="no" dir="auto">{live.bubble.text}</span>}
         <div className={css.name} translate="no">{teacherNickname(name)}</div>
       </div>
     </div>
-  </div>;
+  </div>
+  <RoomChat room={live} title={translateUi(place.name, lang)} beside={inCall} toMap={() => controller.current?.recenter()} /></>;
 }
 
 /**
@@ -265,15 +341,33 @@ function RoomView({ place, from, name, owner, look, visit, openPage, openAvatar,
   const hintId = useId();
   const controller = useRef<PlazaController>();
   const action = place.href && place.action ? { href: place.href, name: place.action } : null;
-  // The counselling room has a face-to-face call. It belongs to the room: walking out of the room leaves it.
-  const call = useRoomCall('teacher-room-' + place.id + '-call', name);
+  // The counselling room (two people) and the meeting room (eight) have a face-to-face call. It belongs to the room: walking out of the room leaves it.
+  const call = useRoomCall('teacher-room-' + place.id + '-call', name, owner, place.call);
   const leaveCall = call.leave;
   useEffect(() => leaveCall, [place.id, leaveCall]);
   const callProblem = callNotice(call, t);
   // The call sits beside the room: faces down the left edge. A pressed face, or a screen someone starts sharing, opens large in a layer popup.
   const [callWide, setCallWide] = useState(false), [featured, setFeatured] = useState<string>();
   const sharing = call.parties.find(party => party.screen)?.id;
-  useEffect(() => { if (sharing) { setFeatured(sharing); setCallWide(true); } }, [sharing]);
+  // The call also has a whiteboard everyone draws on and a chat. When someone opens the board it opens here too.
+  const board = useCallBoard(call);
+  const [boardOn, setBoardOn] = useState(false);
+  // On a wide screen the board opens in the middle of the room, between the faces. A narrow screen has no room for that: there it fills a layer popup.
+  const narrow = useRef(false);
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 760px)'), read = () => { narrow.current = query.matches; };
+    read(); query.addEventListener('change', read);
+    return () => query.removeEventListener('change', read);
+  }, []);
+  useEffect(() => { if (sharing) { setFeatured(sharing); setBoardOn(false); setCallWide(true); } }, [sharing]);
+  const boardCalled = board.called, callOn = call.phase === 'on';
+  useEffect(() => { if (boardCalled) { setBoardOn(true); setCallWide(narrow.current); } }, [boardCalled]);
+  useEffect(() => { if (!callOn) setBoardOn(false); }, [callOn]);
+  const openBoardForAll = board.open;
+  const extras: CallExtras = { board, boardOn,
+    showBoard(on) { setBoardOn(on); if (on) { setCallWide(narrow.current); openBoardForAll(); } } };
+  /** Faces large in the layer popup. On a wide screen the board steps aside for them. */
+  const widen = (id?: string) => { if (!narrow.current) setBoardOn(false); setFeatured(id); setCallWide(true); };
   const me = t('Me', '나');
   return <section className={css.room} aria-label={translateUi(place.name, lang)}>
       <div className={css.roomHeading}>
@@ -294,15 +388,17 @@ function RoomView({ place, from, name, owner, look, visit, openPage, openAvatar,
         </div>
       </div>
       <div className={css.stage} style={{ backgroundImage: 'linear-gradient(#1d3327d9, #1d3327d9), url(/img/teacher/world-' + place.id + '.webp)' }}>
-        <WalkableRoom key={place.id + (from ?? '')} place={place} from={from} name={name} owner={owner} look={look} hintId={hintId} onBoard={openBoard} controller={controller}
+        <WalkableRoom key={place.id + (from ?? '')} place={place} from={from} name={name} owner={owner} look={look} hintId={hintId} onBoard={openBoard} controller={controller} inCall={callOn}
           onOpen={link => link.to ? visit(link.to, place.id) : openPage({ href: link.href, name: link.name })} />
-        {place.call && !callWide && <TeacherCallDock call={call} me={me} onUsed={() => controller.current?.recenter()} onWiden={() => { setFeatured(undefined); setCallWide(true); }} onPick={id => { setFeatured(id); setCallWide(true); }} />}
+        {place.call && !callWide && <TeacherCallDock call={call} me={me} extras={extras} onUsed={() => controller.current?.recenter()} onPick={widen} />}
         {place.call && callWide && call.phase === 'on' && <WorldDialog title={t('Video call', '화상 대화')} onClose={() => setCallWide(false)}>
-          <TeacherCallStage call={call} me={me} featured={featured} onPick={setFeatured} />
+          <TeacherCallStage call={call} me={me} extras={extras} featured={featured} onPick={setFeatured} />
         </WorldDialog>}
         {callProblem && <p className={css.callProblem} role="alert">{callProblem}</p>}
         <p id={hintId} className={css.unseen}>{t('Walk with the arrow keys or by tapping the floor. Tap a door to go in or a cushion to sit. The row below the map lists the keys, with buttons to wave, bow and dance.', '방향키나 바닥 누르기로 걸어요. 문을 누르면 들어가고, 방석을 누르면 앉아요. 맵 아래 줄에 조작 키와 인사·목례·춤 버튼이 있어요.')}</p>
       </div>
+      {/* The call's buttons have a strip of their own; the character's controls stay in theirs below it. */}
+      {place.call && <TeacherCallBar call={call} extras={extras} onWiden={() => widen()} onUsed={() => controller.current?.recenter()} />}
       <ControlGuide controller={controller} />
     </section>;
 }

@@ -25,8 +25,8 @@ export type TeacherPlace = {
   spawn: Point; links: TeacherLink[];
   /** The MVP board painted over the wall: its left, top, right and bottom, and where you stand to read it. */
   board?: { box: [number, number, number, number]; at: Point };
-  /** Teachers in this room can talk face to face (camera and microphone). */
-  call?: boolean;
+  /** Teachers in this room can talk face to face (camera and microphone): how many at once, 2 for a one-to-one room. */
+  call?: number;
   /** The teacher screen this room stands for. */
   href?: string; action?: string;
   /** Shown instead of the action while the room has nothing to open yet. */
@@ -63,7 +63,7 @@ export const teacherPlaces: TeacherPlace[] = [
     boxes: [[[40,440],[270,440],[270,660],[40,660]]],
     seats: [{ toward: { x: 767, y: 540 }, spots: [[618,470],[915,465],[540,535],[995,535],[578,613],[957,613],[767,653]] }],
     spawn: { x: 765, y: 800 }, links: [southDoor],
-    note: '선생님 대화방은 준비 중이에요.',
+    call: 8,
   },
   {
     id: 'staffroom', name: '교무실',
@@ -94,7 +94,7 @@ export const teacherPlaces: TeacherPlace[] = [
       { id: 'students', name: '학생 상담', href: '/teacher/students', box: [630,480,900,700], at: { x: 765, y: 760 } },
       { id: 'reviews', name: '후기 편지함', href: '/teacher/profile/reviews', box: [1010,375,1105,490], at: { x: 1055, y: 515 } },
     ],
-    href: '/teacher/students', action: '학생 보기', call: true,
+    href: '/teacher/students', action: '학생 보기', call: 2,
   },
   {
     id: 'garden', name: '옥상 정원',

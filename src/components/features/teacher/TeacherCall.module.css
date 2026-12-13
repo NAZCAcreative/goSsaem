@@ -1,7 +1,9 @@
-/* Beside the room: faces down the left edge (the way out of the room is on the right), buttons along the bottom.
+/* Over the room: the first four faces down the left edge, the next four down the right.
+   (A room for two only ever uses the left, which keeps its door on the right clear.)
    Only the faces and buttons themselves take presses: everywhere between them the floor and the doors stay usable. */
 .dock { position: absolute; inset: 0; z-index: 5; pointer-events: none; color: #fff; }
-.side { position: absolute; top: 10px; left: 10px; bottom: 76px; display: flex; flex-direction: row-reverse; align-items: flex-start; gap: 4px; pointer-events: none; }
+.side { position: absolute; top: 10px; left: 10px; bottom: 60px; display: flex; flex-direction: row-reverse; align-items: flex-start; gap: 4px; pointer-events: none; }
+.side[data-side=right] { left: auto; right: 10px; flex-direction: row; }
 .side > *, .dock .tile { pointer-events: auto; }
 .dock .column { pointer-events: none; }
 .fold { display: grid; place-items: center; width: 28px; height: 44px; border-radius: 10px; background: #14261ce6; color: #fff; cursor: pointer; }
@@ -23,6 +25,14 @@
   padding: 3px 8px; border-radius: 999px; background: #0009; font-size: 12px; font-weight: 650; white-space: nowrap;
 }
 .label small { font-weight: 500; opacity: .85; }
+/* A person's sound, for this teacher only. It shows when the tile is pointed at, and stays while their sound is off. */
+.sound { position: absolute; top: 6px; left: 6px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #000a; color: #fff; cursor: pointer; opacity: 0; transition: opacity .15s; }
+.tile:hover .sound, .sound:focus-visible, .sound[aria-pressed=true] { opacity: 1; }
+.sound[aria-pressed=true] { background: #c8402f; }
+@media (hover: none) { .sound { opacity: 1; } }
+/* Three or four in a column: the faces are smaller so the column fits the height of the room. */
+.column[data-many] { width: 140px; gap: 6px; }
+.column[data-many] .face { font-size: 26px; }
 .hand { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #ffd75e; font-size: 16px; }
 .reaction { position: absolute; left: 50%; top: 50%; font-size: 44px; animation: react 3.5s ease-out both; pointer-events: none; }
 @keyframes react { 0% { transform: translate(-50%, 20%) scale(.4); opacity: 0; } 12% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; } 80% { transform: translate(-50%, -60%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -110%) scale(.9); opacity: 0; } }
@@ -45,6 +55,30 @@
 .emojis { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); display: flex; gap: 2px; padding: 5px; border-radius: 999px; background: #14261cf2; box-shadow: 0 6px 24px #0006; }
 .emojis button { min-height: 40px; width: 40px; padding: 0; justify-content: center; background: none; font-size: 20px; }
 
+/* A main button and the small arrow that chooses its device sit together as one. */
+.pair { display: inline-flex; gap: 2px; }
+.pair > button:first-child:not(:last-child) { border-radius: 999px 10px 10px 999px; padding-right: 9px; }
+.controls .chevron { min-width: 30px; padding: 0 6px; justify-content: center; border-radius: 10px 999px 999px 10px; }
+.menu {
+  position: absolute; left: 50%; bottom: calc(100% + 10px); z-index: 2; transform: translateX(-50%); display: grid; gap: 3px; width: max-content; min-width: 190px; max-width: min(340px, 80vw);
+  padding: 6px; border-radius: 14px; background: #14261cf7; box-shadow: 0 6px 24px #0006;
+}
+.controls .menu button { width: 100%; justify-content: flex-start; min-height: 40px; border-radius: 10px; background: none; }
+.controls .menu button:hover:not(:disabled) { background: #ffffff24; }
+.controls .menu button[data-quiet][aria-pressed=true] { background: #7be08f; color: #12301d; }
+.menu button > span { display: inline !important; flex: 1; min-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; }
+.menu button > i { width: 15px; flex: none; }
+.badge { display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #e5484d; color: #fff; font-size: 11px; font-weight: 700; }
+
+/* The whiteboard, large in the middle of the room between the two columns of faces. The band along the bottom stays
+   free for the room's chat. */
+.center { position: absolute; top: 10px; bottom: 60px; left: 244px; right: 10px; display: flex; pointer-events: auto; box-shadow: 0 8px 30px #0006; border-radius: 14px; }
+.center[data-right] { right: 244px; }
+.center[data-left=folded] { left: 48px; }
+/* The call's own strip under the room: its buttons live here, apart from the room and the character's controls. */
+.strip { flex: none; display: grid; justify-items: center; gap: 6px; padding: 8px; background: #1d3327; color: #fff; }
+.strip .controls { box-shadow: none; }
+
 /* In the layer popup: one face or a shared screen large, the others down the side. */
 .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px; background: #14261c; color: #fff; }
 .view { flex: 1; min-height: 0; display: flex; gap: 10px; }
@@ -59,7 +93,9 @@
 
 /* On a narrow screen the labels go and the icons stay; faces sit in a row across the top. */
 @media (max-width: 760px) {
-  .side { top: 6px; left: 6px; right: 6px; bottom: auto; flex-direction: row; }
+  .side, .side[data-side=right] { top: 6px; left: 6px; right: 6px; bottom: auto; flex-direction: row; }
+  .side[data-side=right] { top: 92px; }
+  .dock .column[data-many] { width: auto; }
   .dock .column { flex-direction: row; width: auto; max-width: calc(100% - 32px); overflow-x: auto; overflow-y: hidden; }
   .dock .tile { width: 104px; }
   .fold { transform: rotate(-90deg); }
@@ -69,4 +105,6 @@
   .stage .column { flex-direction: row; width: auto; overflow-x: auto; overflow-y: hidden; }
   .stage .column .tile { width: 120px; }
   .stage { padding: 8px; gap: 8px; }
+  .strip { padding: 6px 4px; }
+  .pair > button:first-child:not(:last-child) { padding-right: 7px; }
 }

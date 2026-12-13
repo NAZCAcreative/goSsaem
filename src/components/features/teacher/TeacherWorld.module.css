@@ -136,6 +136,37 @@
   border: 3px solid #fff9dc; border-radius: 50%; box-shadow: 0 0 0 2px #537a44;
 }
 .world :is(a, .viewport, button):focus-visible { outline: 3px solid #437648; }
+/* What a teacher says shows over their head for a few seconds. */
+.bubble {
+  position: absolute; left: 0; bottom: 218px; width: max-content; max-width: calc(230 * var(--ui)); transform: translateX(-50%); padding: .35em .9em; border: 2px solid #d9c9a0; border-radius: 1.1em;
+  background: #fffcf2; color: #24442e; font-size: calc(13 * var(--ui)); font-weight: 650; line-height: 1.35; text-align: center; overflow-wrap: anywhere; box-shadow: 0 4px 12px #0003;
+}
+/* The room's chat floats over the bottom left of the room, folded to one line until it is used. */
+.chat {
+  position: absolute; z-index: 6; left: 10px; bottom: 10px; display: flex; flex-direction: column; width: min(300px, calc(100% - 20px)); max-height: min(380px, calc(100% - 20px));
+  overflow: hidden; border-radius: 14px; background: #fffcf4eb; color: #203c31; box-shadow: 0 6px 22px #0005; backdrop-filter: blur(5px);
+}
+.chat[data-open=false] { width: auto; }
+.chatHead { display: flex; flex: none; align-items: center; gap: 7px; min-height: 40px; padding: 0 12px; background: #264c38; color: #fff; font-size: 13px; font-weight: 650; cursor: pointer; }
+.chatHead > span { flex: 1; text-align: left; white-space: nowrap; }
+.chatHead small { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 999px; background: #ffffff24; font-size: 11px; font-weight: 700; }
+.chatHead small[data-online=false] { opacity: .55; }
+.chatHead b { display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #e5484d; font-size: 11px; }
+.chatHead kbd { padding: 2px 6px; border-radius: 6px; background: #ffffff2e; font: 700 10px/1.3 ui-sans-serif, system-ui, sans-serif; }
+.chat ol { flex: 1; min-height: 90px; display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 9px; overflow-y: auto; list-style: none; scrollbar-width: thin; }
+.chat li { align-self: flex-start; max-width: 90%; padding: 5px 10px; border-radius: 4px 12px 12px 12px; background: #fff; box-shadow: 0 1px 2px #0001; font-size: 13px; line-height: 1.4; }
+.chat li b { display: block; font-size: 11px; color: #4d6a58; }
+.chat li p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat li[data-own] { align-self: flex-end; border-radius: 12px 4px 12px 12px; background: #e2f0dc; }
+.chat .chatEmpty { align-self: center; margin: auto 0; background: none; box-shadow: none; color: #5a6b60; text-align: center; }
+.chat form { display: flex; flex: none; gap: 6px; padding: 0 9px; }
+.chat input { flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 2px solid #d5ddd2; border-radius: 11px; background: #fff; font-size: 14px; }
+.chat form button { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 11px; background: #264c38; color: #fff; cursor: pointer; }
+.chat form button:disabled { opacity: .4; cursor: default; }
+.chat > p { flex: none; margin: 0; padding: 6px 11px 8px; font-size: 11px; color: #5a6b60; }
+@media (hover: none) { .chatHead kbd { display: none; } }
+/* During a call the faces stand down the left edge, so the chat sits beside them. */
+@media (min-width: 761px) { .chat[data-beside] { left: 244px; } }
 .dialog {
   position: fixed; inset: 0; margin: auto; padding: 0; width: min(1120px, 96vw); height: min(900px, 94dvh);
   max-width: none; max-height: none; overflow: hidden; border: 1px solid #d2dfce; border-radius: 18px;
