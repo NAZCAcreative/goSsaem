@@ -25,6 +25,6 @@ export function LessonRoomLink({ booking, className }: { booking: ClassroomBooki
   }, [visible, deadline]);
   if (!visible) return null;
   return <Link className={className} href={lessonRoomHref(booking.sessionId)} prefetch={false} data-class-room="">
-    {t('Visit classroom', '우리 반 교실 가기')}
+    {t('Go to classroom', '교실 가기')}
   </Link>;
 }

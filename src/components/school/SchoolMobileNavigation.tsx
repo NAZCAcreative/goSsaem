@@ -2,46 +2,23 @@
 import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import Link from 'next/link';
-import { Bell, BookOpen, CalendarDays, CircleHelp, CirclePlus, GraduationCap, Home, Link2, Megaphone, MessageCircle, Search, Star, UserRound } from 'lucide-react';
-import { DEFAULT_STUDENT_ITEMS, isNavItemActive, type NavItem } from '@/stores/navigation-store';
-import type { UserRole } from '@/types';
+import { usePathname } from 'next/navigation';
+import { MY_ROOM } from '@/lib/campus/campus-menu';
+import { openOverRoom, ROOM_PAGE_KEYS } from '@/components/campus/RoomPages';
+import { LogIn } from 'lucide-react';
+import { useStudentMenu } from '@/components/shared/StudentMenu';
 import { useSchoolLanguage } from './SchoolUI';
 import styles from './SchoolMobileNavigation.module.css';
 
-const englishLabels: Record<string, string> = {
-  's-home': 'Home',
-  's-search': 'Find classes',
-  's-bookings': 'My lessons',
-  's-chat': 'Chat',
-  's-profile': 'Profile',
-};
-const icons: Record<string, typeof Home> = {
-  home: Home, search: Search, school: GraduationCap, menu_book: BookOpen,
-  calendar_today: CalendarDays, chat_bubble: MessageCircle, person: UserRound,
-  add_circle: CirclePlus, star: Star, notifications: Bell, help: CircleHelp,
-  campaign: Megaphone, link: Link2,
-};
-
-export default function SchoolMobileNavigation({ items, pathname, role }: {
-  items: NavItem[];
-  pathname: string;
-  role?: UserRole;
-}) {
+/** The student menu on a narrow screen: the same five entries as everywhere else, as tabs along the bottom. */
+export default function SchoolMobileNavigation({ member }: { member: boolean }) {
   const { lang, t } = useSchoolLanguage();
-  return <UiCopy><nav aria-label={t('Mobile navigation', '모바일 하단 메뉴')} lang={lang} className={`global-bottom-nav ${styles.nav}`}>
-    {items.map(item => {
-      const original = DEFAULT_STUDENT_ITEMS.find(candidate => candidate.id === item.id);
-      const label = original?.label === item.label ? t(englishLabels[item.id], item.label) : item.label;
-      const Icon = icons[item.icon] || Link2;
-      const defaultHome = item.id === 's-home' && item.href === '/student';
-      const schoolHome = defaultHome && role === 'student';
-      const href = schoolHome ? '/student' : defaultHome && role ? '/student/home' : item.href;
-      const active = schoolHome ? pathname === '/student/dashboard' : isNavItemActive(item, pathname);
-      return <Link key={item.id} href={href}
-        aria-current={active ? 'page' : undefined} aria-label={label} title={label}>
-        <Icon aria-hidden="true" size={21} strokeWidth={1.8} />
-        <span>{label}</span>
-      </Link>;
-    })}
+  const menu = useStudentMenu(member), atHome = usePathname() === MY_ROOM;
+  return <UiCopy><nav aria-label={t('Student menu', '학생 메뉴')} lang={lang} className={`global-bottom-nav ${styles.nav}`} data-student-tabs="">
+    {/* In one's own room there is no tab for the room: one is already there. */}
+    {menu.filter(item => !(atHome && item.key === 'me')).map(({ key, href, label, Icon, active }) => <Link key={key} href={href} prefetch={false} aria-current={active ? 'page' : undefined} aria-label={label} title={label}
+      onClick={atHome && (ROOM_PAGE_KEYS as readonly string[]).includes(key) ? event => { event.preventDefault(); openOverRoom({ href, title: label }); } : undefined}>
+      <Icon aria-hidden="true" size={21} strokeWidth={1.8} /><span>{label}</span></Link>)}
+    {!member && <Link href="/login?role=student" aria-label={t('Log in', '로그인')} title={t('Log in', '로그인')}><LogIn aria-hidden="true" size={21} strokeWidth={1.8} /><span>{t('Log in', '로그인')}</span></Link>}
   </nav></UiCopy>;
 }

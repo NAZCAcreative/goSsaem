@@ -15,7 +15,8 @@ do $$ declare draft jsonb; submitted jsonb; begin
    perform public.submit_teacher_application((draft->>'updated_at')::timestamptz);
    raise exception 'Empty introduction accepted';
  exception when sqlstate '22023' then null; end;
- update public.teacher_profiles set headline='Music and Korean',bio='Learn Korean through music and conversation.',specialties=array['문화/K-Pop'] where profile_id=auth.uid();
+ update public.profiles set avatar_url='https://example.test/portrait.webp' where id=auth.uid();
+ perform public.save_teacher_application_form('{"country":"KR","languages":[{"language":"ko","level":"native"}],"teachingLevels":["초급"],"specialties":["문화/K-Pop"],"yearsExperience":1,"onlineExperience":true,"headline":"Music and Korean","bio":"Learn Korean through music and conversation.","termsAgreed":true,"mediaConsent":true}');
  submitted:=public.submit_teacher_application((draft->>'updated_at')::timestamptz);
  if submitted->>'status'<>'review_pending' then raise exception 'Completed introduction not submitted'; end if;
  if public.ensure_my_teacher_application()<>submitted then raise exception 'Recovery reset review state'; end if;

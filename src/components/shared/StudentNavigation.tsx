@@ -3,6 +3,9 @@ import { UiCopy } from '@/lib/i18n/UiCopy';
 import { SchoolBrand } from "./SchoolBrand";
 import { ProfileFlag } from "./ProfileFlag";
 import { SchoolLanguageSelect } from "@/components/school/SchoolUI";
+import { STUDENT_HOME } from "@/lib/campus/campus-menu";
+import { schoolEnabled } from "@/lib/school-flags";
+import { useStudentMenu } from "./StudentMenu";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
@@ -53,10 +56,16 @@ export function StudentNavigation({
     ready = useAuthStore((s) => s.isHydrated);
   const student = ready && user?.role === "student" ? user : null;
   const pathname = usePathname();
-  const items = useNavigationStore((s) => s.getItems)("student").filter(
+  const saved = useNavigationStore((s) => s.getItems)("student").filter(
     (item) =>
       item.isActive && !/^\/(teacher|signup\/teacher)([/?#]|$)/.test(item.href),
   );
+  // The school has one student menu, the same on every screen; only the old site still reads the saved one.
+  const school = useStudentMenu(Boolean(student));
+  const items = schoolEnabled
+    ? school.map((item) => ({ id: item.key === "find" ? "s-search" : item.key, label: item.label, href: item.href, active: item.active, Icon: item.Icon }))
+    : saved.map((item) => ({ id: item.id, label: item.label, href: student && item.href === "/student" && !schoolWorkspace ? "/student/home" : item.href,
+        active: isNavItemActive(item, pathname), Icon: icons[item.id] || Compass }));
   const [open, setOpen] = useState<"discover" | "account" | null>(null);
   const wrapper = useRef<HTMLElement>(null),
     discoverButton = useRef<HTMLButtonElement>(null),
@@ -97,13 +106,9 @@ export function StudentNavigation({
       data-landing-header={landing || undefined}
     >
       <div className={styles.inner}>
-        <SchoolBrand href="/student" label="고쌤 학생 홈" />
+        <SchoolBrand href={schoolEnabled && student ? STUDENT_HOME : "/student"} label="고쌤 학생 홈" />
         <nav aria-label="학생 상단 메뉴" className={styles.navigation}>
-          {items.map((item) => {
-            const active = isNavItemActive(item, pathname),
-              Icon = icons[item.id] || Compass;
-            const href =
-              student && item.href === "/student" && !schoolWorkspace ? "/student/home" : item.href;
+          {items.map(({ active, Icon, href, ...item }) => {
             return (
               <div key={item.id} className={styles.navItem}>
                 <div
@@ -257,7 +262,7 @@ export function StudentNavigation({
                 로그인
               </Link>
               <Link href="/signup/student" className={styles.join}>
-                시작하기 <ArrowUpRight size={16} />
+                입학하기 <ArrowUpRight size={16} />
               </Link>
             </>
           ) : (

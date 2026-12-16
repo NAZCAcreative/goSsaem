@@ -5,7 +5,7 @@
   position: relative; height: 100vh; height: 100dvh; min-height: 0;
   container: plaza / inline-size; overflow: hidden;
   color: var(--ink); background: #c1cd8a; line-height: 1.4;
-  font-family: 'Be Vietnam Pro', 'Malgun Gothic', system-ui, sans-serif;
+  font-family: 'Be Vietnam Pro', 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
 }
 .app[data-campus-plaza] { padding: 0; }
 :global(html):has(.app) { scrollbar-gutter: auto; }
@@ -63,7 +63,7 @@
 .calloutClose { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--muted); }
 .calloutClose:hover { background: var(--moss); }
 .sheetPanel { display: flex; flex-direction: column; height: min(560px, 66dvh); margin: 0 -9px; }
-.stage { background-size: cover; background-position: bottom; position: absolute; inset: 0; overflow: hidden; isolation: isolate; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; outline-offset: -4px !important; }
+.stage { background-size: cover; background-position: bottom; position: absolute; inset: 0; overflow: hidden; isolation: isolate; touch-action: none; cursor: url(/img/teacher/cursor-walk.svg) 10 4, crosshair; user-select: none; -webkit-user-select: none; outline-offset: -4px !important; }
 .world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .ground { position: absolute; max-width: none; pointer-events: none; user-select: none; }
 .ground { inset: 0; width: 100%; height: 100%; }
@@ -137,7 +137,8 @@
 .walkHint svg { color: #a58044; }
 .app[data-campus-class] .walkHint {
   top: auto;
-  bottom: calc(var(--hud-gap) + 54px + env(safe-area-inset-bottom, 0px));
+  /* Above the chat's button, which holds the bottom left corner. */
+  bottom: calc(var(--hud-gap) + 120px + env(safe-area-inset-bottom, 0px));
   left: var(--hud-gap);
   translate: none;
 }
@@ -161,7 +162,7 @@
 .mobileDock { position: absolute; z-index: 4; right: 10px; bottom: 132px; display: grid; gap: 8px; }
 .mobileDock button { position: relative; display: grid; justify-items: center; align-content: center; gap: 1px; width: 56px; height: 56px; border-radius: 17px; font-size: .64rem; font-weight: 800; }
 .mobileDock svg { color: #4f6a52; }
-.dialog { width: min(380px,calc(100% - 28px)); max-height: 86dvh; padding: 0; margin: auto; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 19px; box-shadow: 0 20px 70px #182e2440; overflow: auto; }
+.dialog { width: min(clamp(560px, 46vw, 720px),calc(100% - 28px)); max-height: 88dvh; padding: 0; margin: auto; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 19px; box-shadow: 0 20px 70px #182e2440; overflow: auto; }
 .dialog::backdrop { background: #15281a69; }
 .dialogInner { padding: 19px; }
 .dialogHead { justify-content: space-between; gap: 12px; margin-bottom: 14px; }
@@ -379,7 +380,7 @@
 .bubble { border: 2px solid #d9c9a0; box-shadow: 0 3px 0 #cdbb8c, 0 8px 14px #00000026; }
 .bubble::after { border: solid #d9c9a0; border-width: 0 2px 2px 0; bottom: -7px; }
 .dialog { border: 2px solid #cdb17a; box-shadow: inset 0 0 0 2px #fffdf3, 0 6px 0 #ab8f55, 0 24px 70px #182e2455; }
-.dialog[data-placement=center] { position: fixed; inset: 0; margin: auto; width: min(380px, calc(100% - 32px)); max-height: calc(100dvh - 32px); border: 1px solid #c9d2c1; border-radius: 18px; background: #fffef9; box-shadow: 0 16px 64px #17282045; }
+.dialog[data-placement=center] { position: fixed; inset: 0; margin: auto; width: min(clamp(460px, 38vw, 580px), calc(100% - 32px)); max-height: calc(100dvh - 32px); border: 1px solid #c9d2c1; border-radius: 18px; background: #fffef9; box-shadow: 0 16px 64px #17282045; }
 .sideTab { box-shadow: 0 3px 0 #123024, 0 6px 14px #182e2433; }
 .arrival, .hint { border: 2px solid #cdb17a; box-shadow: 0 3px 0 #ab8f55, 0 8px 16px #44342124; font-weight: 750; }
 

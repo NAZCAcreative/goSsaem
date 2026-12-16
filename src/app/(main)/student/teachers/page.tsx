@@ -1,4 +1,6 @@
 'use client';
+import { IntroVideoButton } from '@/components/features/teacher/IntroVideoButton';
+import { TeacherBadges } from '@/components/features/teacher/TeacherBadges';
 import { DEFAULT_TIME_ZONE, formatLessonTime } from '@/lib/time';
 import { translateUi } from '@/lib/i18n/messages';
 import { useUiLanguage } from '@/lib/i18n/language';
@@ -64,14 +66,6 @@ function TeacherCard({
       <div className="flex gap-4">
         <div className="relative flex-shrink-0">
           <TeacherImage name={teacher.name} avatarUrl={teacher.avatarUrl} avatarIsGenerated={teacher.avatarIsGenerated} specialties={teacher.specialties} className="h-36 w-28 rounded-lg sm:h-48 sm:w-40" />
-          {teacher.isVerified && (
-            <div className="absolute -left-2 -top-2 flex items-center gap-0.5 rounded-full bg-secondary px-2 py-0.5 text-xs font-bold text-on-secondary shadow-sm">
-              <span className="material-symbols-outlined text-[12px]" style={{ fontVariationSettings: "'FILL' 1" }}>
-                workspace_premium
-              </span>
-              인증
-            </div>
-          )}
         </div>
 
         <div className="min-w-0 flex-grow">
@@ -80,11 +74,12 @@ function TeacherCard({
               <h3 className="flex flex-wrap items-center gap-1 font-headline-md text-headline-md text-on-surface">
                 {teacher.name}쌤
                 {teacher.isVerified && (
-                  <span className="material-symbols-outlined text-[18px] text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>
+                  <span role="img" aria-label="고쌤 승인 쌤" title="고쌤 승인 쌤" className="material-symbols-outlined text-[18px] text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>
                     verified
                   </span>
                 )}
               </h3>
+              <TeacherBadges badges={teacher.badges} className="my-1.5" />
               <div className="mb-2 flex flex-wrap items-center gap-1 text-on-surface-variant">
                 <span className="material-symbols-outlined text-[16px] text-[#FFD700]" style={{ fontVariationSettings: "'FILL' 1" }}>
                   star
@@ -92,6 +87,7 @@ function TeacherCard({
                 <span className="font-label-lg text-label-lg">{teacher.ratingCount ? teacher.ratingAvg.toFixed(1) : '신규 쌤'}</span>
                 <span className="font-body-md text-body-md opacity-70">{teacher.ratingCount>0 ? '후기 '+teacher.ratingCount+'개' : ''}</span>
               </div>
+              <IntroVideoButton url={teacher.introVideoUrl} name={teacher.name} className="mb-2" />
               {!!teacher.lessonTypes?.length && <p className="mb-1 text-xs">{teacher.lessonTypes.map(type=>type==='1on1'?'1:1':type==='group'?'그룹':'체험').map(label => translateUi(label, lang)).join(' · ')}</p>}
               {teacher.nextStart && <p className="mb-1 text-xs">다음 수업 · {formatLessonTime(teacher.nextStart, DEFAULT_TIME_ZONE, lang)}</p>}
               {!!teacher.interests?.length && <p className="mb-2 break-words text-xs text-secondary">함께 이야기해요 · {teacher.interests.map(interest => translateUi(interest, lang)).join(' · ')}</p>}

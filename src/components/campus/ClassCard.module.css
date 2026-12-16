@@ -1,0 +1,34 @@
+/* The teacher's snapshot and the lesson's facts, pinned at the top left of the classroom as the profile is in a student's room. */
+.card { position: absolute; z-index: 3; left: 18px; top: 86px; display: grid; grid-template-columns: auto minmax(0, 250px); align-items: start; gap: 14px; pointer-events: none; }
+.snap { position: relative; display: grid; justify-items: center; gap: 6px; width: 164px; margin: 0; padding: 8px 8px 9px; border-radius: 4px; background: #fffdf7; rotate: -4deg; box-shadow: 0 1px 0 #e9dfc8, 0 10px 22px rgb(60 44 20 / 24%); }
+.tape { position: absolute; left: 50%; top: -8px; width: 46px; height: 16px; translate: -50% 0; rotate: 3deg; background: #f5d688cc; }
+.face { display: grid; place-items: center; width: 148px; height: 148px; border-radius: 2px; background: linear-gradient(#e6f1e2, #d3e6cf) center / cover; color: #1f513e; font-size: 3.2rem; font-weight: 800; }
+.snap figcaption { max-width: 100%; overflow: hidden; color: #203f32; font-size: 1rem; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.snap small { color: #5d6c5e; font-size: .82rem; font-weight: 600; }
+.about { display: grid; justify-items: start; gap: 7px; padding: 12px 14px; border-radius: 4px 14px 14px 14px; background: #fffdf7; color: #203f32; box-shadow: 0 1px 0 #e9dfc8, 0 8px 18px rgb(60 44 20 / 22%); }
+.kind { padding: 2px 10px; border-radius: 999px; background: #1f513e; color: #fff; font-size: .8rem; font-weight: 800; }
+.kind[data-running] { background: #d8483a; }
+.about b { font-size: 1.08rem; line-height: 1.3; overflow-wrap: anywhere; }
+.about ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.about li { display: flex; align-items: center; gap: 7px; color: #45584a; font-size: .9rem; }
+.about li svg { flex: none; color: #1f513e; }
+/* A phone: a small strip, the face beside the facts, so the room keeps its place. */
+@media (max-width: 860px) {
+  .card { left: 10px; right: 10px; top: 132px; grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
+  .snap { width: 112px; padding: 6px 6px 7px; gap: 4px; }
+  .face { width: 100px; height: 100px; font-size: 2.3rem; }
+  .snap figcaption { font-size: .94rem; }
+  .snap small { display: none; }
+  .tape { width: 30px; height: 11px; top: -6px; }
+  .about { padding: 8px 11px; gap: 4px; max-width: 250px; }
+  .about b { font-size: 1.1rem; }
+  .kind { font-size: .84rem; }
+  .about ul { display: flex; flex-wrap: wrap; gap: 2px 10px; }
+  .about li { font-size: .94rem; gap: 5px; }
+}
+/* In a video call: the lesson on one line under the header, above the faces. */
+.slim { position: absolute; z-index: 3; left: var(--hud-gap, 12px); top: calc(var(--hud-top, 76px) + 6px); display: flex; align-items: center; gap: 9px; max-width: calc(100% - 2 * var(--hud-gap, 12px)); min-height: 42px; padding: 6px 14px 6px 7px; border-radius: 999px; background: #fffdf7; color: #203f32; box-shadow: 0 1px 0 #e9dfc8, 0 6px 14px rgb(60 44 20 / 20%); pointer-events: none; }
+.slim .kind { flex: none; padding: 4px 11px; font-size: .84rem; }
+.slim b { min-width: 0; overflow: hidden; font-size: 1rem; text-overflow: ellipsis; white-space: nowrap; }
+.slim > span:not(.kind) { flex: none; display: inline-flex; align-items: center; gap: 4px; color: #45584a; font-size: .9rem; font-weight: 650; }
+.slim svg { color: #1f513e; }

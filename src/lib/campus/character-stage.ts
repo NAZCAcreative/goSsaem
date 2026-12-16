@@ -1,3 +1,4 @@
+import { loadAvatarBuilds, shownBody } from './avatar-builds';
 import type { CharacterLook } from './character-look';
 import { isMovingMotion, plazaFacings, type Facing, type Motion } from './plaza-avatar';
 
@@ -6,7 +7,8 @@ import type { CharacterObject, ModelLook } from './character3d/clay3d';
 /** Browser-only: draws the code-built character. The 3D module loads on first use, so pages that never show one stay light. */
 type Kit = typeof import('./character3d/clay3d');
 let loading: Promise<Kit> | undefined;
-export const loadCharacterKit = () => (loading ??= import('./character3d/clay3d'));
+// Which builds are open is asked along with it, so every character drawn afterwards has the right one.
+export const loadCharacterKit = () => (loading ??= Promise.all([import('./character3d/clay3d'), loadAvatarBuilds()]).then(([kit]) => kit));
 
 export type PortraitView = 'full' | 'bust' | 'face' | 'bag' | 'build' | 'hair';
 export type CharacterView = PortraitView | 'map';
@@ -19,7 +21,7 @@ export function modelLook(kit: Kit, look: CharacterLook): ModelLook {
   const c = kit.CHOICES;
   return { skin: c.skin[look.skin], hair: look.hair, hairColor: c.hairColor[look.hairColor], outfit: look.outfit, palette: c.palette[look.palette],
     eyes: look.eyes, eyeColor: c.eyeColor[look.eyeColor], brows: look.brows, face: look.face, gender: look.gender,
-    body: look.body === 'idol' ? 'idol' : undefined, hat: look.hat, glasses: look.glasses, bag: look.bag, effect: look.effect };
+    body: shownBody(look.body) === 'idol' ? 'idol' : undefined, hat: look.hat, glasses: look.glasses, bag: look.bag, effect: look.effect };
 }
 
 /** Where the camera looks, how much it shows and from how high. `map` is one fixed frame for every character, so sizes compare on the campus. */
@@ -86,13 +88,13 @@ export function createCharacterStage(kit: Kit, canvas: HTMLCanvasElement, ground
     show(look, view) {
       release();
       character = kit.makeCharacter(modelLook(kit, look));
-      scene.add(character); frame = frameFor(character, look.body === 'idol', view); aim();
+      scene.add(character); frame = frameFor(character, shownBody(look.body) === 'idol', view); aim();
       return character;
     },
     resize(width, height) { size = { width, height }; renderer.setSize(width, height, false); aim(); },
     render: () => renderer.render(scene, camera),
     dispose() { release(); renderer.dispose(); },
-    make(look) { const made = kit.makeCharacter(modelLook(kit, look)); (made.userData as { tall?: boolean }).tall = look.body === 'idol'; return made; },
+    make(look) { const made = kit.makeCharacter(modelLook(kit, look)); (made.userData as { tall?: boolean }).tall = shownBody(look.body) === 'idol'; return made; },
     draw(made, view) {
       release();
       const next = frameFor(made, Boolean((made.userData as { tall?: boolean }).tall), view);

@@ -1,0 +1,69 @@
+/* The classroom in 3D: one canvas, with names, seats and the board's buttons laid over it. */
+.stage { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(120% 90% at 50% 30%, #f7f1e6, #e2d7c3); }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .4s ease; touch-action: none; }
+.stage[data-walk] canvas { cursor: pointer; }
+.stage[data-ready] canvas { opacity: 1; }
+.layer { position: absolute; inset: 0; pointer-events: none; }
+.layer > * { position: absolute; left: 0; top: 0; pointer-events: auto; will-change: transform; }
+
+/* A name over each head, and what they just said above it */
+.person { display: grid; justify-items: center; gap: 4px; translate: -50% -100%; margin-top: -6px; pointer-events: none !important; }
+.tag { display: inline-flex; align-items: center; gap: 6px; max-width: 170px; padding: 2px 10px; border-radius: 999px; background: #1f513ee6; color: #fff; font-size: .78rem; font-weight: 800; line-height: 1.4; white-space: nowrap; --profile-flag-width: 20px; }
+.tag > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.person[data-me] .tag { background: #c4573d; box-shadow: 0 0 0 2px #fff; }
+.bubble { position: relative; max-width: 200px; padding: 6px 12px; border-radius: 14px; background: #fffcf2; color: var(--ink); font-size: .86rem; font-weight: 700; line-height: 1.3; text-align: center; overflow-wrap: anywhere; box-shadow: 0 3px 0 #d8c9a8, 0 8px 18px rgb(44 29 16 / 20%); }
+.bubble::after { content: ''; position: absolute; left: calc(50% - 5px); bottom: -5px; width: 10px; height: 10px; rotate: 45deg; background: inherit; }
+
+/* A free desk */
+.seat { display: inline-flex; align-items: center; gap: 5px; min-height: 46px; padding: 0 15px; translate: -50% -50%; border: 3px solid #fff; border-radius: 999px; background: #e0492f; color: #fff; font: inherit; font-size: .88rem; font-weight: 800; box-shadow: 0 4px 0 #9c2c18, 0 8px 16px rgb(0 0 0 / 28%); cursor: pointer; }
+.seat:hover { background: #d95f4b; }
+.stage[data-seated] .seat { min-width: 44px; justify-content: center; padding: 0 10px; }
+.stage[data-seated] .seat span { display: none; }
+.stage[data-seated] .seat:hover span, .stage[data-seated] .seat:focus-visible span { display: inline; }
+
+/* On the board, and on the note board beside it */
+.boardButton, .notes button { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 12px; border: 2px solid #cdb17a; border-radius: 13px; background: rgb(255 252 244 / 95%); color: var(--ink); font: inherit; font-size: .78rem; font-weight: 800; box-shadow: 0 3px 0 #ab8f55; cursor: pointer; }
+.boardButton { translate: -50% -50%; }
+.notes { display: inline-flex; gap: 4px; translate: -50% 0; }
+.notes b { padding: 0 6px; border-radius: 999px; background: #c4573d; color: #fff; font-size: .7rem; }
+.boardButton:hover, .notes button:hover { background: #fff; }
+
+.signs { position: absolute; z-index: 1; left: 50%; top: calc(var(--hud-top, 76px) + 6px); translate: -50% 0; display: grid; justify-items: center; pointer-events: none; }
+.signs > * { pointer-events: auto; }
+.sign { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border: 2px solid #cdb17a; border-radius: 14px; background: rgb(255 252 244 / 96%); color: var(--ink); font-size: .86rem; font-weight: 800; text-decoration: none; box-shadow: 0 3px 0 #ab8f55; }
+a.sign, button.sign { font-family: inherit; cursor: pointer; background: linear-gradient(#2f6a50, #214b39); border-color: #163527; color: #fff; }
+.tools { position: absolute; z-index: 1; left: var(--hud-gap, 12px); top: calc(var(--hud-top, 76px) + 6px); display: grid; justify-items: start; gap: 8px; pointer-events: none; }
+.tools > * { pointer-events: auto; }
+.decor { display: inline-flex; align-items: center; gap: 7px; min-height: 46px; padding: 0 16px; border: 2px solid #cdb17a; border-radius: 999px; background: rgb(255 252 244 / 96%); color: var(--ink); font: inherit; font-size: .88rem; font-weight: 800; box-shadow: 0 3px 0 #ab8f55; cursor: pointer; }
+.decor:hover { background: #fff; }
+.styles { display: grid; gap: 6px; width: min(260px, calc(100vw - 24px)); padding: 8px; border: 2px solid #cdb17a; border-radius: 16px; background: rgb(255 252 244 / 98%); box-shadow: 0 8px 22px rgb(44 29 16 / 25%); }
+.styles button { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 10px; min-height: 52px; padding: 6px 10px; border: 2px solid transparent; border-radius: 11px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.styles button:hover { background: #f4ead2; }
+.styles button[aria-pressed=true] { border-color: #1f513e; background: #e6efdc; }
+.styles b { font-size: .9rem; } .styles small { grid-column: 2; color: #6c6455; font-size: .74rem; }
+.chips { grid-row: span 2; display: inline-flex; overflow: hidden; border-radius: 8px; box-shadow: 0 0 0 1px #0002; }
+.chips i { width: 14px; height: 36px; }
+.stage[data-room-style=dalbit] { background: radial-gradient(120% 90% at 50% 30%, #2c3558, #141a33); }
+.stage[data-room-style=cheongja] { background: radial-gradient(120% 90% at 50% 30%, #f1f6f0, #d5e1d6); }
+.stage[data-room-style=hyanggyo] { background: radial-gradient(120% 90% at 50% 30%, #f1e8dc, #d3c5b3); }
+.boardButton[data-write] { border-color: #fff; background: #e0492f; color: #fff; box-shadow: 0 4px 0 #9c2c18; }
+.boardButton[data-write]:hover { background: #ee5a40; }
+.stand { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 20px; border: 3px solid #fff; border-radius: 999px; background: #e0492f; color: #fff; font: inherit; font-size: 1rem; font-weight: 800; box-shadow: 0 4px 0 #9c2c18, 0 8px 18px rgb(0 0 0 / 28%); cursor: pointer; }
+.stand:hover { background: #ee5a40; }
+.seat:focus-visible, .stand:focus-visible, .decor:focus-visible, .styles button:focus-visible { outline: 3px solid #1f513e; outline-offset: 2px; }
+
+@media (max-width: 720px) {
+  .notes button:first-child { font-size: 0; gap: 0; }
+  .notes button:first-child b { font-size: .82rem; margin-left: 4px; }
+  .notes { translate: -50% -50%; }
+}
+@container plaza (max-width: 860px) {
+  .tag { font-size: .84rem; max-width: 150px; padding: 2px 9px; }
+  .bubble { max-width: 190px; font-size: .92rem; }
+  .sign { font-size: .88rem; padding: 0 12px; }
+  /* The room's own buttons keep the left edge, so the sign stands at the right instead of running under them. */
+  .signs { left: auto; right: var(--hud-gap, 12px); translate: none; justify-items: end; max-width: 50%; }
+}
+@media (prefers-reduced-motion: reduce) { .stage canvas { transition: none; } }
+/* A folded phone: the decorate button keeps its icon only, so the sign beside it has the row. */
+@container plaza (max-width: 400px) { .decor { gap: 0; padding: 0 13px; font-size: 0; } }

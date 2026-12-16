@@ -13,7 +13,7 @@
   color: var(--school-deep);
   background: var(--school-ivory);
   min-height: 100vh;
-  font-family: 'Be Vietnam Pro', 'Malgun Gothic', system-ui, sans-serif;
+  font-family: 'Be Vietnam Pro', 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }

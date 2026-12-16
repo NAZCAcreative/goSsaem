@@ -1,7 +1,7 @@
 import { collectPages } from './paging';
 import { createClient } from '@/lib/supabase/client';
 
-export type AttendanceStatus = 'present' | 'late' | 'absent';
+export type AttendanceStatus = 'present' | 'late' | 'left_early' | 'absent';
 
 export type TeacherSessionSummary = {
   id: string;
@@ -87,7 +87,7 @@ export async function listStudentAttendanceStats(teacherId: string): Promise<Stu
     const record = Array.isArray(enrollment.attendance_records) ? enrollment.attendance_records[0] : enrollment.attendance_records;
     const current = statsByStudent.get(enrollment.student_id) || { studentId: enrollment.student_id, studentName: profile?.name || '학생', present: 0, total: 0 };
     current.total++;
-    if (record?.status === 'present') current.present++;
+    if (record?.status && record.status !== 'absent') current.present++;
     statsByStudent.set(current.studentId, current);
   }
   return Array.from(statsByStudent.values());

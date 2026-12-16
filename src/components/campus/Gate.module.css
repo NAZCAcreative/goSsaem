@@ -1,6 +1,24 @@
 /* The school gate for visitors. Layout variables and the stage come from Plaza.module.css (.app). */
 .gate { --gate-footer-space: calc(var(--hud-gap) + 64px + env(safe-area-inset-bottom, 0px)); background: #b9a59a; }
 .spacer { flex: 1; }
+/* What the school is, in one line, with the one thing to do next. Its height is fixed so the panels below can make room. */
+.gate[data-intro] { --gate-intro: 66px; }
+.intro { position: absolute; z-index: 5; top: var(--hud-top); left: calc(19rem + 2 * var(--hud-gap)); right: calc(264px + 2 * var(--hud-gap)); width: fit-content; max-width: 560px; height: 58px; margin-inline: auto; display: flex; flex-direction: row; align-items: center; gap: 14px; padding: 0 8px 0 16px; border-radius: 18px; }
+.intro p { min-width: 0; display: grid; line-height: 1.25; }
+.intro strong { font-size: .92rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.intro small { color: var(--muted); font-size: .74rem; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.intro a { flex: none; min-height: 42px; padding: 0 14px; gap: 6px; font-size: .86rem; white-space: nowrap; text-decoration: none; }
+/* Only where the hint sits at the top: on a phone it is anchored to the bottom. */
+@container plaza (min-width: 861px) { .gate[data-intro] .hint { top: calc(var(--hud-top) + var(--gate-intro)); } }
+@container plaza (max-width: 1099px) {
+  .gate[data-intro] > * { --gate-shift: var(--gate-intro); }
+  .intro { left: var(--hud-gap); right: var(--hud-gap); width: auto; max-width: none; justify-content: space-between; }
+}
+@container plaza (max-width: 575px) {
+  .intro { gap: 8px; padding-left: 12px; }
+  .intro strong { font-size: .84rem; }
+  .intro small { font-size: .7rem; }
+}
 .where { display: inline-flex; align-items: center; gap: 5px; padding-left: 10px; border-left: 1px solid var(--line); color: #55694f; font-size: .8rem; font-weight: 800; white-space: nowrap; }
 .language { padding: 0 10px; }
 .language :global(.school-language select) { min-height: 40px; font-weight: 700; color: var(--ink); }
@@ -12,7 +30,7 @@
 .hint { top: calc(var(--hud-top) + 2px); box-shadow: 0 3px 12px #44342124; }
 
 /* Painted onto the map */
-.plaque { position: absolute; left: 648px; top: 272px; width: 226px; height: 62px; transform: skewY(-10.2deg); display: flex; align-items: center; justify-content: center; gap: 8px; color: #6b3d16; font: 800 19px/1 'Be Vietnam Pro', 'Malgun Gothic', system-ui, sans-serif; letter-spacing: .08em; text-shadow: 0 1px 0 #ffd9a0cc, 0 -1px 0 #5a300f55; pointer-events: none; }
+.plaque { position: absolute; left: 648px; top: 272px; width: 226px; height: 62px; transform: skewY(-10.2deg); display: flex; align-items: center; justify-content: center; gap: 8px; color: #6b3d16; font: 800 19px/1 'Be Vietnam Pro', 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif; letter-spacing: .08em; text-shadow: 0 1px 0 #ffd9a0cc, 0 -1px 0 #5a300f55; pointer-events: none; }
 .plaque i { font-style: normal; font-size: 17px; letter-spacing: .02em; }
 .beacon { position: absolute; left: 760px; top: 556px; z-index: 4; display: none; place-items: center; width: 42px; height: 42px; margin: -64px 0 0 -21px; border-radius: 50%; color: #fff; background: var(--pine); box-shadow: 0 0 0 4px #fff8dccc, 0 6px 14px #2c1d1055; pointer-events: none; }
 .beacon[data-on] { display: grid; }
@@ -110,7 +128,7 @@
 .toast { border: 2px solid #cdb17a; box-shadow: 0 3px 0 #ab8f55; }
 
 /* The gate keeps quests opposite the conversation; other rooms dock chat above their menus. */
-.gate .quests { position: absolute; z-index: 5; right: var(--hud-gap); top: var(--hud-top); width: min(264px, calc(100% - 2 * var(--hud-gap))); grid-template-columns: minmax(0, 1fr); }
+.gate .quests { position: absolute; z-index: 5; right: var(--hud-gap); top: calc(var(--hud-top) + var(--gate-shift, 0px)); width: min(264px, calc(100% - 2 * var(--hud-gap))); grid-template-columns: minmax(0, 1fr); }
 .chat { position: absolute; z-index: 5; left: var(--hud-gap); bottom: calc(var(--hud-gap) + 66px + env(safe-area-inset-bottom, 0px)); width: min(292px, calc(100% - 2 * var(--hud-gap))); max-height: calc(100% - var(--hud-top) - 250px); }
 .chat[data-open=false] { width: auto; min-width: 176px; }
 .chat > button { position: relative; }
@@ -176,7 +194,7 @@ span.nameChip { cursor: default; }
 
 /* A tall, clear column: the map shows through the panel while messages and controls keep their own contrast. */
 .gate .chat {
-  --chat-top: var(--hud-top);
+  --chat-top: calc(var(--hud-top) + var(--gate-shift, 0px));
   --chat-clearance: var(--gate-footer-space);
   --chat-room: calc(100% - var(--chat-top) - max(var(--chat-clearance), calc(var(--campus-keyboard-inset, 0px) + var(--hud-gap))));
   left: max(var(--hud-gap), env(safe-area-inset-left, 0px));
@@ -254,7 +272,7 @@ span.nameChip { cursor: default; }
 @media (max-height: 760px) {
   @container plaza (max-width: 575px) {
     .gate .chat {
-      --chat-top: max(var(--hud-top), min(calc(50% - 12px), calc(100% - 300px - var(--campus-keyboard-inset, 0px))));
+      --chat-top: max(calc(var(--hud-top) + var(--gate-shift, 0px)), min(calc(50% - 12px), calc(100% - 300px - var(--campus-keyboard-inset, 0px))));
       --chat-clearance: var(--gate-footer-space);
       width: min(17rem, calc(100% - 100px - 3 * var(--hud-gap)));
       max-width: min(560px, calc(100% - 100px - 3 * var(--hud-gap)));
@@ -263,13 +281,15 @@ span.nameChip { cursor: default; }
     .gate .log { flex: 1 1 auto; height: clamp(40px, 6dvh, 54px); }
     .gate .chat[data-open=true] [data-gate-chat-toggle] { padding: 7px 45px 7px 8px; gap: 3px; }
     .gate .chat [data-gate-chat-toggle] > span:first-child > svg { display: none; }
-    .gate .quests { top: var(--hud-top); bottom: auto; width: min(175px, calc(100% - 138px)); max-height: clamp(76px, 15dvh, 115px); }
+    .gate .quests { top: calc(var(--hud-top) + var(--gate-shift, 0px)); bottom: auto; width: min(175px, calc(100% - 138px)); max-height: clamp(76px, 15dvh, 115px); }
     .gate .quests > button { gap: 4px; }
     .quests > [role=status] { top: 100%; bottom: auto; translate: -50% 8px; }
     .gate .hint {
-      top: var(--hud-top); bottom: auto; left: auto; right: var(--hud-gap); translate: none;
+      top: calc(var(--hud-top) + var(--gate-shift, 0px)); bottom: auto; left: auto; right: var(--hud-gap); translate: none;
       max-width: calc(100% - min(175px, 100% - 138px) - 3 * var(--hud-gap)); padding-inline: 8px; white-space: normal; word-break: keep-all;
     }
     .gate .hint svg { flex: none; }
   }
 }
+/* The chat's small print is larger on a phone. */
+@media (max-width: 860px) { .log li, .gate .chat .log li { font-size: .94rem; } .log b { font-size: .8rem; } .log .empty { font-size: .88rem; } }

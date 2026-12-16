@@ -15,7 +15,9 @@ do $$ declare application jsonb; begin
   exception when invalid_parameter_value then null; end;
 end $$;
 reset role;
-update public.teacher_profiles set headline='Teaching introduction',bio='Teaching experience',specialties=array['Conversation'] where profile_id=current_setting('test.teacher_entry')::uuid;
+-- The whole form is needed before an application can be sent.
+update public.profiles set avatar_url='https://example.test/portrait.webp' where id=current_setting('test.teacher_entry')::uuid;
+select public.save_teacher_application_form('{"country":"KR","languages":[{"language":"ko","level":"native"}],"teachingLevels":["초급"],"specialties":["Conversation"],"yearsExperience":1,"onlineExperience":true,"headline":"Teaching introduction","bio":"Teaching experience","termsAgreed":true,"mediaConsent":true}');
 set local role authenticated;
 do $$ declare application jsonb; submitted jsonb; begin
   application := public.my_teacher_application();

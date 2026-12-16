@@ -7,9 +7,12 @@ import { useEffect, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { AdminLessonDetail } from './AdminLessonDetail';
 import { TeacherQuickApproval } from './TeacherQuickApproval';
+import { AdminTeacherChecks } from './AdminTeacherChecks';
+import { AdminTeacherCredentials } from './AdminTeacherCredentials';
+import { AdminTeacherProfile } from './AdminTeacherProfile';
 import { adminAuthoredFields, adminDisplay, ADMIN_SECTIONS, DETAIL_LABELS, STATUS_LABELS, type AdminAction, type AdminMember, type AdminRow, type AdminSection } from '@/lib/admin';
 
-export function AdminModal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+export function AdminModal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; /** A teacher's application is read side by side: it gets a wider layer. */ wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -19,7 +22,7 @@ export function AdminModal({ title, onClose, children }: { title: string; onClos
     return () => { dialog?.close(); document.body.style.overflow = overflow; };
   }, []);
   return (
-    <UiCopy><dialog ref={ref} aria-label={title} onCancel={(event) => { event.preventDefault(); onClose(); }} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }} className="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-3xl overflow-y-auto rounded-2xl bg-white p-0 text-on-surface shadow-2xl backdrop:bg-black/40">
+    <UiCopy><dialog ref={ref} aria-label={title} onCancel={(event) => { event.preventDefault(); onClose(); }} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }} className={`m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] ${wide ? 'max-w-5xl' : 'max-w-3xl'} overflow-y-auto`+"  rounded-2xl bg-white p-0 text-on-surface shadow-2xl backdrop:bg-black/40"}>
       <div className="sticky top-0 z-10 flex items-center justify-between border-b bg-white px-6 py-3">
         <h2 className="text-lg font-bold">{title}</h2>
         <button autoFocus type="button" onClick={onClose} aria-label="닫기" className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-slate-100"><span className="material-symbols-outlined" aria-hidden="true">close</span></button>
@@ -44,6 +47,9 @@ export function AdminDetail({ row, section, rowAction, onClose, onAction, onRela
 }) {
   const memberMode = section === 'members' || section === 'students' || section === 'teachers' || section === 'teacher_pending';
   const [member, setMember] = useState<AdminMember | null>(null);
+  // A badge decision is read back here; the dialog stays open.
+  const [revision, setRevision] = useState(0);
+  const reload = () => setRevision(value => value + 1);
   const [error, setError] = useAlertState<string>('');
   useEffect(() => {
     let cancelled = false;
@@ -54,31 +60,68 @@ export function AdminDetail({ row, section, rowAction, onClose, onAction, onRela
       else setMember(data as AdminMember);
     });
     return () => { cancelled = true; };
-  }, [memberMode, row.id, setError]);
+  }, [memberMode, row.id, setError, revision]);
   const button = 'min-h-11 rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold hover:bg-slate-50';
   return (
-    <UiCopy><AdminModal title={memberMode ? `${String(row.name)} 회원 상세` : section === 'lessons' ? '수업 상세·관리' : (ADMIN_SECTIONS.find(item=>item.id===section)?.label || '') + ' 상세'} onClose={onClose}>
+    <UiCopy><AdminModal wide={!!member?.teacher} title={memberMode ? `${String(row.name)} 회원 상세` : section === 'lessons' ? '수업 상세·관리' : (ADMIN_SECTIONS.find(item=>item.id===section)?.label || '') + ' 상세'} onClose={onClose}>
       {error && <p role="alert" className="text-red-600">{error}</p>}
       {memberMode && !member && !error && <p role="status">회원 정보를 불러오는 중...</p>}
-      {member && <>
-        <div className="rounded-xl bg-slate-50 p-4">
-          <p translate="no" className="font-bold">{String(member.profile.name)}</p><p className="mt-1 break-all text-sm text-slate-500">{member.email}</p>
-          <p className="mt-2 text-xs text-slate-500">최근 로그인: {adminDisplay('last_sign_in_at', member.lastSignInAt)}</p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button className={button} onClick={() => onAction({ kind: 'profile', id: row.id, title: '회원 정보 수정', description: String(member.profile.name), data: { name: member.profile.name, native_language: member.profile.native_language || '', korean_level: member.profile.korean_level }, expected: { updated_at: member.profile.updated_at } })}>회원 정보 수정</button>
-            <button className={button} onClick={() => onAction({ kind: 'note', id: row.id, title: '관리 메모 수정', description: `${String(member.profile.name)} · 관리자만 볼 수 있는 메모`, data: { note: member.note }, expected: { updated_at: member.noteUpdatedAt } })}>관리 메모 작성</button>
-          </div>
+      {member && member.teacher && <>
+        <AdminTeacherProfile member={member} />
+        {member.application && <section className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-4"><h3 className="font-bold">쌤 심사 · {adminDisplay('status', member.application.status)}</h3><RecordFields row={member.application} /><TeacherQuickApproval id={row.id} application={member.application} onSaved={onSaved} /><button className={button} onClick={() => onAction({ kind: 'teacher_review', id: row.id, title: '쌤 심사', description: String(member.profile.name) + ' · 승인 시 인증 배지가 표시됩니다.', data: { status: member.application!.status, feedback: member.application!.feedback, internal_note: member.application!.internal_note }, expected: { updated_at: member.application!.updated_at } })}>심사 결과 작성</button></section>}
+        {member.teacher && <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4"><h3 className="font-bold">인증 배지 심사</h3><p className="text-xs text-slate-500">쌤 승인과 따로 판단합니다. 승인한 배지만 학생에게 보입니다.</p><AdminTeacherCredentials credentials={member.credentials ?? []} onSaved={reload} /></section>}
+        {member.teacher && <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4"><h3 className="font-bold">신분증·개설 분야</h3><p className="text-xs text-slate-500">신분증은 관리자만 열 수 있습니다. 쌤 승인과 따로 판단합니다.</p><AdminTeacherChecks teacherId={row.id} /></section>}
+        <div className="flex flex-wrap gap-2">
+          <button className={button} onClick={() => onAction({ kind: 'profile', id: row.id, title: '회원 정보 수정', description: String(member.profile.name), data: { name: member.profile.name, native_language: member.profile.native_language || '', korean_level: member.profile.korean_level }, expected: { updated_at: member.profile.updated_at } })}>회원 정보 수정</button>
+          <button className={button} onClick={() => onAction({ kind: 'note', id: row.id, title: '관리 메모 수정', description: `${String(member.profile.name)} · 관리자만 볼 수 있는 메모`, data: { note: member.note }, expected: { updated_at: member.noteUpdatedAt } })}>관리 메모 작성</button>
+          <button className={button} onClick={() => onAction({ kind: 'teacher_featured', id: row.id, title: '메인 화면 노출 설정', description: `${String(member.profile.name)} 쌤을 학생 홈 화면의 "오늘의 추천 쌤"에 노출할지 설정합니다.`, data: { featured_rank: (member.teacher as { featured_rank: number | null }).featured_rank }, expected: { featured_rank: (member.teacher as { featured_rank: number | null }).featured_rank } })}>메인 노출 설정</button>
         </div>
         <section><h3 className="mb-2 font-bold">관리 메모</h3><p className="whitespace-pre-wrap rounded-xl border p-4 text-sm">{member.note ? <span translate="no">{member.note}</span> : '등록된 관리 메모가 없습니다.'}</p></section>
         <section><h3 className="mb-2 font-bold">관련 활동</h3>
+
           <div className="flex flex-wrap gap-2">{([
+
             ['bookings', `예약 내역 · ${member.bookings}건 (학생)`], ['payments', '결제 내역'], ['reviews', `리뷰 · ${member.reviews}건`],
+
             ...(member.teacher ? [['lessons', `수업 상품 · ${member.lessons}개`], ['sessions', `수업 일정 · ${member.sessions}건`], ['settlements', '정산 내역'], ['withdrawals', '출금 요청']] : []), ['tickets', '신고·문의 내역'], ['audit', '관리 변경 이력'],
+
           ] as [AdminSection, string][]).map(([target, label]) => <button key={target} className={button} onClick={() => onRelated(target, row.id, String(member.profile.name))}>{label}</button>)}</div>
+
+        </section>
+        <details className="rounded-xl border border-slate-200 p-4"><summary className="min-h-11 cursor-pointer content-center text-sm font-semibold text-slate-600">원본 정보 전체 보기</summary>
+          <section className="mt-3"><h3 className="font-bold">기본 정보</h3><RecordFields row={member.profile} /></section>
+          <section className="mt-4"><h3 className="font-bold">쌤 정보</h3><RecordFields row={member.teacher} /></section>
+        </details>
+      </>}
+      {member && !member.teacher && <>
+        <div className="rounded-xl bg-slate-50 p-4">
+
+          <p translate="no" className="font-bold">{String(member.profile.name)}</p><p className="mt-1 break-all text-sm text-slate-500">{member.email}</p>
+
+          <p className="mt-2 text-xs text-slate-500">최근 로그인: {adminDisplay('last_sign_in_at', member.lastSignInAt)}</p>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+
+            <button className={button} onClick={() => onAction({ kind: 'profile', id: row.id, title: '회원 정보 수정', description: String(member.profile.name), data: { name: member.profile.name, native_language: member.profile.native_language || '', korean_level: member.profile.korean_level }, expected: { updated_at: member.profile.updated_at } })}>회원 정보 수정</button>
+
+            <button className={button} onClick={() => onAction({ kind: 'note', id: row.id, title: '관리 메모 수정', description: `${String(member.profile.name)} · 관리자만 볼 수 있는 메모`, data: { note: member.note }, expected: { updated_at: member.noteUpdatedAt } })}>관리 메모 작성</button>
+
+          </div>
+
+        </div>
+        <section><h3 className="mb-2 font-bold">관리 메모</h3><p className="whitespace-pre-wrap rounded-xl border p-4 text-sm">{member.note ? <span translate="no">{member.note}</span> : '등록된 관리 메모가 없습니다.'}</p></section>
+        <section><h3 className="mb-2 font-bold">관련 활동</h3>
+
+          <div className="flex flex-wrap gap-2">{([
+
+            ['bookings', `예약 내역 · ${member.bookings}건 (학생)`], ['payments', '결제 내역'], ['reviews', `리뷰 · ${member.reviews}건`],
+
+            ...(member.teacher ? [['lessons', `수업 상품 · ${member.lessons}개`], ['sessions', `수업 일정 · ${member.sessions}건`], ['settlements', '정산 내역'], ['withdrawals', '출금 요청']] : []), ['tickets', '신고·문의 내역'], ['audit', '관리 변경 이력'],
+
+          ] as [AdminSection, string][]).map(([target, label]) => <button key={target} className={button} onClick={() => onRelated(target, row.id, String(member.profile.name))}>{label}</button>)}</div>
+
         </section>
         <section><h3 className="font-bold">기본 정보</h3><RecordFields row={member.profile} /></section>
-        {member.teacher && <section><h3 className="font-bold">쌤 정보</h3><RecordFields row={member.teacher} /><button className={button} onClick={() => onAction({ kind: 'teacher_featured', id: row.id, title: '메인 화면 노출 설정', description: `${String(member.profile.name)} 쌤을 학생 홈 화면의 "오늘의 추천 쌤"에 노출할지 설정합니다.`, data: { featured_rank: (member.teacher as { featured_rank: number | null }).featured_rank }, expected: { featured_rank: (member.teacher as { featured_rank: number | null }).featured_rank } })}>메인 노출 설정</button></section>}
-        {member.application && <section className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-4"><h3 className="font-bold">쌤 심사 · {adminDisplay('status', member.application.status)}</h3><RecordFields row={member.application} /><TeacherQuickApproval id={row.id} application={member.application} onSaved={onSaved} /><button className={button} onClick={() => onAction({ kind: 'teacher_review', id: row.id, title: '쌤 심사', description: String(member.profile.name) + ' · 승인 시 인증 배지가 표시됩니다.', data: { status: member.application!.status, feedback: member.application!.feedback, internal_note: member.application!.internal_note }, expected: { updated_at: member.application!.updated_at } })}>심사 결과 작성</button></section>}
       </>}
       {section === 'lessons' && <AdminLessonDetail id={row.id} publish={rowAction} onPublish={onAction} onSaved={onSaved} />}
       {!memberMode && section !== 'lessons' && <>

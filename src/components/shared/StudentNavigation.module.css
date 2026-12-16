@@ -415,7 +415,9 @@
 @media (min-width: 901px) {
   .header[data-school-navigation] { position: relative; background: var(--school-ivory); border-color: var(--school-line); backdrop-filter: none; }
   .header[data-school-navigation] .inner { max-width: 1550px; min-height: 0; padding: 15px clamp(16px,4.5vw,76px); }
-  .header[data-school-navigation] .navigation, .header[data-school-navigation] .mobileSearch { display: none; }
+  /* On a wide screen the menu is this row; on a narrow one it is the tabs along the bottom. */
+  .header[data-school-navigation] .navigation { display: flex; }
+  .header[data-school-navigation] .mobileSearch { display: none; }
 }
 @media (max-width: 900px) {
   .header[data-school-navigation=school] { background: var(--school-ivory); border-color: var(--school-line); }

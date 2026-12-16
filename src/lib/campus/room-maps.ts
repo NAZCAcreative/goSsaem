@@ -29,6 +29,8 @@ type RoomPlan = {
 };
 const toPlaza = { ko: '광장으로', en: 'To the plaza', to: 'plaza' } as const;
 const toHall = { ko: '본관으로', en: 'To the main hall', to: 'hall' } as const;
+/** The classroom door's sign while the plaza is closed: it leads back to the student's own room. */
+export const TO_MY_ROOM = { ko: '기숙사로', en: 'To the dorm' } as const;
 
 const plans: Record<RoomId, RoomPlan> = {
   cafe: {

@@ -49,13 +49,20 @@ KoreaLingoBridge / VORA 화면을 디자인하거나 수정할 때 반드시 참
 - active 상태는 `bg-primary-container text-on-primary-container`를 기본으로 한다.
 - 라우트 매칭을 정확히 한다. 예: 검색 화면에서 예약 탭이 활성화되면 안 된다.
 
-학생 모드 하단 네비:
+학생 메뉴 (학교 모드, 모든 화면 공통):
 
-- 홈: `/student/home`
-- 검색: `/student/search`
-- 예약: `/student/bookings`
-- 채팅: `/student/chat`
-- 마이: `/student/profile`
+학생 메뉴는 `src/lib/campus/campus-menu.ts`의 `STUDENT_MENU` 한 곳에서만 정의한다. 맵 화면과 일반 페이지, 넓은 화면과 좁은 화면 모두 같은 다섯 개를 같은 이름·같은 순서로 보여준다. 화면마다 메뉴를 따로 만들지 않는다.
+
+- 광장: `/student/campus/plaza` (학생의 홈. 비로그인은 교문 `/student`)
+- 수업 찾기: `/student/search`
+- 내 수업: `/student/bookings` (예약·결제 내역·교실 입장)
+- 메시지: `/student/chat`
+- 내 방: `/student/campus/room/mine` (학습 기록·내 정보·아바타·쿠폰·설정은 이 아래)
+
+- 넓은 화면(901px 이상)은 상단 줄, 좁은 화면은 하단 탭으로 보여준다. 일반 페이지에 사이드바나 별도 접이식 메뉴를 두지 않는다.
+- 걸어 다니는 맵(광장·교문·방)의 좁은 화면에서는 ☰ 버튼의 시트에 같은 다섯 개를 둔다.
+- 메뉴는 항상 전체 화면 페이지로 연다. 맵 위에 다른 페이지를 겹쳐 여는 창은 쓰지 않는다.
+- 일반 페이지 맨 위에는 "다음 할 일" 카드(`NextStep`) 하나만 둔다: 열린 수업 입장 → 새 액자 → 다음 수업 → 수업 찾기 순으로 하나만 보여준다.
 
 선생님 모드 하단 네비:
 

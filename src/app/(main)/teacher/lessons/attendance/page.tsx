@@ -25,6 +25,7 @@ import { TeacherLessonRoom } from '@/components/features/teacher/TeacherLessonRo
 const STATUS_OPTIONS: { label: string; value: AttendanceStatus }[] = [
   { label: '출석', value: 'present' },
   { label: '지각', value: 'late' },
+  { label: '조퇴', value: 'left_early' },
   { label: '결석', value: 'absent' },
 ];
 
@@ -285,7 +286,7 @@ function getStatusClass(current: AttendanceStatus | null, value: AttendanceStatu
   if (value === 'present') {
     return `${base} bg-primary-container text-on-primary-container ring-2 ring-primary`;
   }
-  if (value === 'late') {
+  if (value === 'late' || value === 'left_early') {
     return `${base} bg-secondary-container text-on-secondary-container ring-2 ring-secondary`;
   }
   return `${base} bg-error-container text-on-error-container ring-2 ring-error`;

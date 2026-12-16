@@ -4,9 +4,10 @@ import { UiCopy } from '@/lib/i18n/UiCopy';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
+import { MY_ROOM } from '@/lib/campus/campus-menu';
 import { schoolSectionFor, schoolEnabled } from '@/lib/school-flags';
 import { useAuthStore } from '@/stores/auth-store';
-import { useNavigationStore, isNavItemActive } from '@/stores/navigation-store';
+import { useNavigationStore, isNavItemActive, GUEST_STUDENT_ITEMS } from '@/stores/navigation-store';
 
 const SchoolMobileNavigation = dynamic(() => import('@/components/school/SchoolMobileNavigation'));
 
@@ -14,17 +15,19 @@ export function BottomNavigation() {
   const pathname = usePathname();
   const user = useAuthStore((state) => state.user);
   const getItems = useNavigationStore((state) => state.getItems);
+  const isHydrated = useAuthStore((state) => state.isHydrated);
 
   const studentArea = pathname === '/student' || pathname.startsWith('/student/') || pathname.startsWith('/lessons/');
   const isTeacher = !studentArea && (user ? user.role === 'teacher' : pathname === '/teacher' || pathname.startsWith('/teacher/'));
   const currentRole = isTeacher ? 'teacher' : 'student';
-  const rawItems = getItems(currentRole);
+  const guest = isHydrated && !user && currentRole === 'student';
+  const rawItems = guest ? GUEST_STUDENT_ITEMS : getItems(currentRole);
   const items = rawItems.filter((item) => item.isActive && (!studentArea || !/^\/(teacher|signup\/teacher)([/?#]|$)/.test(item.href)));
 
   // 랜딩, 로그인, 가입, 관리자 화면에서는 숨김
   if (
     ['/', '/login', '/register', '/teacher/apply'].includes(pathname) ||
-    pathname === '/student/campus/preview' || pathname === '/student/campus/plaza' || pathname.startsWith('/student/campus/room/') || pathname.startsWith('/student/campus/class/') ||
+    pathname === '/student/campus/preview' || pathname === '/student/campus/plaza' || pathname === '/student/campus/plant' || (pathname.startsWith('/student/campus/room/') && pathname !== MY_ROOM) || pathname.startsWith('/student/campus/class/') ||
     (pathname === '/student' && schoolEnabled) || // the school gate is a full-screen map with its own menu
     (pathname === '/teacher' && user?.role !== 'teacher') ||
     pathname === '/admin' ||
@@ -34,8 +37,8 @@ export function BottomNavigation() {
     return null;
   }
 
-  if (schoolSectionFor(pathname, user?.role)) {
-    return <SchoolMobileNavigation items={items} pathname={pathname} role={user?.role} />;
+  if (schoolSectionFor(pathname, user?.role) || pathname === MY_ROOM) {
+    return <SchoolMobileNavigation member={user?.role === 'student'} />;
   }
 
   return (

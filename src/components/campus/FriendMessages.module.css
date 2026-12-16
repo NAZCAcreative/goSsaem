@@ -1,0 +1,35 @@
+/* The friends' side of a student's messages, and the tabs that part it from the teachers' side. */
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 12px 16px 4px; padding: 4px; border-radius: 16px; background: #e9efdf; }
+.tabs button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; border: 0; border-radius: 12px; background: none; color: #4d5f51; font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; }
+.tabs button[aria-selected='true'] { background: #fff; color: #1f3d30; box-shadow: 0 1px 3px #0000001f; }
+.tabs button:focus-visible { outline: 3px solid #e2a21c; outline-offset: 2px; }
+.tabs b { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: #d8483a; color: #fff; font-size: .8rem; }
+.note { margin: 16px; padding: 18px 16px; border: 1px dashed #cfd6c2; border-radius: 16px; color: #5d6c5e; font-size: .95rem; line-height: 1.55; }
+.threads { display: grid; gap: 10px; margin: 0; padding: 12px 16px 96px; list-style: none; }
+.threads > li { overflow: hidden; border: 1px solid #dde3d2; border-radius: 18px; background: #fff; }
+.threads > li[data-open] { border-color: #1f513e; }
+.row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 68px; padding: 10px 12px 10px 14px; border: 0; background: none; color: #203f32; font: inherit; text-align: left; cursor: pointer; }
+.row > svg { flex: none; color: #7d8a7d; transition: rotate .15s; }
+.threads > li[data-open] .row > svg { rotate: 180deg; }
+.face { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #f4ead2 center / cover; color: #7b6338; font-size: 1.1rem; font-weight: 800; }
+.who { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.who b { display: flex; align-items: center; gap: 6px; font-size: 1.02rem; }
+.who b span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who small { overflow: hidden; color: #5d6c5e; font-size: .9rem; text-overflow: ellipsis; white-space: nowrap; }
+.row time { flex: none; color: #7d8a7d; font-size: .8rem; }
+.row em { flex: none; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: #d8483a; color: #fff; font-size: .8rem; font-style: normal; font-weight: 800; text-align: center; }
+.talk { display: grid; gap: 10px; padding: 4px 12px 12px; border-top: 1px solid #eef1e6; background: #f8faf3; }
+.log { display: grid; gap: 6px; max-height: min(320px, 46dvh); margin: 0; padding: 10px 2px 2px; overflow-y: auto; list-style: none; }
+.log li { display: flex; align-items: flex-end; gap: 6px; max-width: 86%; }
+.log li[data-mine] { flex-direction: row-reverse; justify-self: end; }
+.log p { margin: 0; padding: 8px 12px; border-radius: 4px 16px 16px 16px; background: #fff; color: #203f32; font-size: 1rem; line-height: 1.45; overflow-wrap: anywhere; box-shadow: 0 1px 2px #0000001a; }
+.log li[data-mine] p { border-radius: 16px 4px 16px 16px; background: #1f513e; color: #fff; }
+.log time { flex: none; color: #7d8a7d; font-size: .74rem; }
+.write { display: flex; flex-wrap: wrap; gap: 8px; }
+.write input { flex: 1; min-width: 0; min-height: 46px; padding: 0 14px; border: 1px solid #cfd6c2; border-radius: 14px; background: #fff; color: #203f32; font: inherit; font-size: 1rem; }
+.write input:focus-visible { outline: 3px solid #1f513e55; }
+.write button { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border: 0; border-radius: 14px; background: #1f513e; color: #fff; cursor: pointer; }
+.write button:disabled { background: #c5ccbb; cursor: default; }
+.write p { flex-basis: 100%; margin: 0; color: #a23c26; font-size: .84rem; font-weight: 700; }
+.talk .note { margin: 0; padding: 12px; }
+@media (prefers-reduced-motion: reduce) { .row > svg { transition: none; } }

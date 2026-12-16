@@ -11,7 +11,7 @@ import type { SchoolStudent } from '@/lib/school-identity';
 import { ENTRANCES, type EntranceId, type PlazaArrivalEntrance } from '@/lib/campus/plaza-map';
 import { defaultLook, isMovingMotion, type AvatarLook, type PlazaPose } from '@/lib/campus/plaza-avatar';
 import type { CharacterLook } from '@/lib/campus/character-look';
-import { CAMPUS_MENU } from '@/lib/campus/campus-menu';
+import { useStudentMenu } from '@/components/shared/StudentMenu';
 import { plazaEmotes, type PlazaEmote } from '@/lib/campus/plaza-emotes';
 import { showToast } from '@/components/shared/Toast';
 import { hasAttendedPaidLesson } from '@/lib/queries/campusLessons';
@@ -37,7 +37,6 @@ import { QuestBoard, useDailyQuests, type Quest } from './CampusQuests';
 import { usePlazaRoom } from './usePlazaRoom';
 import { usePlazaChatSound } from './usePlazaChatSound';
 import { useCampusKeyboardInset } from './useCampusKeyboardInset';
-import { CampusMenuLayer, useMenuLayer } from './CampusMenuLayer';
 import { StudentCardView } from './StudentCard';
 import type { PlazaController } from './plaza-controller';
 import styles from './Plaza.module.css';
@@ -90,7 +89,7 @@ function MapTool({ label, disabled, onActivate, children }: { label: string; dis
 
 /** The plaza's classroom door leads into the main hall. */
 const ROOM_DOORS: Partial<Record<EntranceId, string>> = { cafe: '/student/campus/room/cafe', library: '/student/campus/room/library', classroom: '/student/campus/room/hall?from=plaza',
-  living: '/student/campus/room/living?from=plaza', learning: '/student/campus/room/learning?from=plaza', gate: '/student' };
+  living: '/student/campus/room/living?from=plaza', learning: '/student/campus/room/learning?from=plaza', gate: '/student?from=plaza' };
 
 export function Plaza({ student, initialCharacter, initialLook, hosted, home, fitting, wardrobe = false, greet = false, arrive }: {
   student: SchoolStudent; initialCharacter?: CharacterLook | null; initialLook?: AvatarLook;
@@ -179,7 +178,7 @@ export function Plaza({ student, initialCharacter, initialLook, hosted, home, fi
   const speechTimer = useRef<ReturnType<typeof setTimeout>>(), hintTimer = useRef<ReturnType<typeof setTimeout>>();
   const placeAt = useCallback((pose: PlazaPose) => { controller.current?.placeAt(pose); }, []);
   const sound = usePlazaChatSound();
-  const menuLayer = useMenuLayer();
+  const menu = useStudentMenu(true);
   const [cardOf, setCardOf] = useState<{ id: string; name: string; flag: string } | null>(null);
   const room = usePlazaRoom(student.id, placeAt, sound.play, hosted, arrive);
   const serverRefused = room.refused;
@@ -336,7 +335,6 @@ export function Plaza({ student, initialCharacter, initialLook, hosted, home, fi
   }
   const tier = fullStudent ? t('Full student', '정식 학생') : t('Prospective student', '예비 학생');
   const calling = mine.ready && mine.ready.enrollmentId !== dismissed ? mine.ready : null;
-  const menu: [string, string][] = CAMPUS_MENU.map(item => [item.href, t(item.en, item.ko)]);
   const sendChat = async (text: string) => { const sent = await room.send(text); if (sent) finishQuest('hello'); return sent; };
   const browseLessons = (tab: LessonTab) => { setLessonTab(tab); if (tab === 'open') finishQuest('classes'); };
   const quests: Quest[] = [
@@ -384,7 +382,7 @@ export function Plaza({ student, initialCharacter, initialLook, hosted, home, fi
       <button type="button" className={styles.iconButton + ' ' + styles.hudToggle} onClick={toggleHud} aria-pressed={hudFolded} data-fold-hud=""
         aria-label={hudFolded ? t('Show menus', '메뉴 펼치기') : t('Fold menus', '메뉴 접기')} title={hudFolded ? t('Show menus', '메뉴 펼치기') : t('Fold menus', '메뉴 접기')}>
         {hudFolded ? <PanelBottomOpen size={19} aria-hidden /> : <PanelBottomClose size={19} aria-hidden />}<span>{hudFolded ? t('Show menus', '메뉴 펼치기') : t('Fold menus', '메뉴 접기')}</span></button>
-      <nav ref={menuBar} className={styles.menuBar} aria-label={t('School menu', '학교 메뉴')}>{menu.map(([href, label]) => <Link key={href} prefetch={false} {...menuLayer.link(href)}>{label}</Link>)}</nav>
+      <nav ref={menuBar} className={styles.menuBar} aria-label={t('School menu', '학교 메뉴')}>{menu.map(item => <Link key={item.key} href={item.href} prefetch={false} aria-current={item.active ? 'page' : undefined}>{item.label}</Link>)}</nav>
       <div className={styles.headerTools}>
         <button className={styles.avatarButton} onClick={() => openSheet('avatar')} aria-label={t('My avatar', '내 아바타')}>
           <span className={styles.avatarThumb}>{characterPending ? null : character ? <CharacterPortrait look={character} view="face" /> : <AvatarPortrait look={look} />}</span>
@@ -447,12 +445,11 @@ export function Plaza({ student, initialCharacter, initialLook, hosted, home, fi
       <button type="button" data-open-quests="" onClick={() => openSheet('quests')}><ScrollText size={20} aria-hidden />{t('Quests', '퀘스트')} {questCount}/{quests.length}</button>
     </div>}
 
-    <CampusMenuLayer layer={menuLayer} />
     {sheet && (!docked.includes(sheet) || narrow) && <SheetDialog title={sheetTitles[sheet]} onClose={() => { if (!saving) setSheet(null); }}>
       {sheet === 'maps' && <div className={styles.sheetPanel}>{maps}</div>}
       {sheet === 'lessons' && <div className={styles.sheetPanel}>{lessons}</div>}
-      {sheet === 'menu' && <nav className={styles.menuSheet} aria-label={t('Campus menu', '캠퍼스 메뉴')}>{menu.map(([href, label]) => <Link key={href} prefetch={false} {...menuLayer.link(href, () => setSheet(null))}>{label}</Link>)}
-        <Link href="/student" prefetch={false} data-to-gate="">{t('Step out to the school gate', '교문 밖으로 나가기')}</Link></nav>}
+      {sheet === 'menu' && <nav className={styles.menuSheet} aria-label={t('Campus menu', '캠퍼스 메뉴')}>{menu.map(item => <Link key={item.key} href={item.href} prefetch={false} aria-current={item.active ? 'page' : undefined} onClick={() => setSheet(null)}>{item.label}</Link>)}
+        <Link href="/student?from=plaza" prefetch={false} data-to-gate="">{t('Step out to the school gate', '교문 밖으로 나가기')}</Link></nav>}
       {sheet === 'windows' && <div className={styles.windowPrefs} data-window-prefs="">
         <label htmlFor="window-alpha">{t('Window opacity', '창 투명도')}<output>{windows.alpha}%</output></label>
         <input id="window-alpha" type="range" min={30} max={100} step={5} value={windows.alpha} onChange={event => changeWindows({ alpha: Number(event.target.value) })} />

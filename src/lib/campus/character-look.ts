@@ -25,11 +25,27 @@ export function defaultCharacterLook(): CharacterLook {
     outfit: 'hanbokSkirt', palette: 0, hat: null, glasses: null, bag: null };
 }
 
+/**
+ * The figure of someone who has not made a character: a visitor at the gate, or a student before their first visit to the maker.
+ * Everyone gets the same plain one, in a skin tone of their own, so a character that was made stands out beside it.
+ */
+export function plainCharacterLook(skin = Math.floor(Math.random() * CHARACTER_OPTIONS.skin.length)): CharacterLook {
+  return { v: 1, body: 'cute', gender: 'm', face: 'round', skin: Math.min(CHARACTER_OPTIONS.skin.length - 1, Math.max(0, Math.trunc(skin) || 0)), hair: 'short', hairColor: 1, eyes: 'round', eyeColor: 0, brows: 'soft',
+    outfit: 'modelTee', palette: 2, hat: null, glasses: null, bag: null };
+}
+
 /** What each gender starts from. Nothing is locked: these are only the parts a first choice of gender brings with it. */
 const genderStart = {
-  f: { hair: 'bob', eyes: 'round', brows: 'soft', outfit: 'hanbokSkirt' },
-  m: { hair: 'comma', eyes: 'wide', brows: 'straight', outfit: 'hanbokBaji' },
+  f: { hair: 'wave', eyes: 'dewy', brows: 'soft', outfit: 'cardigan' },
+  m: { hair: 'comma', eyes: 'wide', brows: 'straight', outfit: 'hoodie' },
 } as const;
+/** What goes with the starting clothes: the calm colours of a Seoul street, a hat and a bag. Given once, with the first character. */
+const genderExtras = {
+  f: { palette: 40, hat: 'beret', bag: 'crossbag' },
+  m: { palette: 11, hat: 'cap', bag: 'crossbag' },
+} as const;
+/** The character someone starts with once they have said whether they are a boy or a girl. */
+export const genderCharacterLook = (gender: CharacterLook['gender']): CharacterLook => ({ ...defaultCharacterLook(), gender, ...genderStart[gender], ...genderExtras[gender] });
 /** Changes the gender. A part still at the other gender's starting choice follows; a part the student chose stays. */
 export function withGender(look: CharacterLook, gender: CharacterLook['gender']): CharacterLook {
   if (look.gender === gender) return look;

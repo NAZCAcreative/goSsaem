@@ -6,7 +6,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Check, Dices, ExternalLink } from 'lucide-react';
 import { saveCharacter } from '@/app/(main)/student/profile/avatar/actions';
 import { ProfileFlag } from '@/components/shared/ProfileFlag';
-import { characterBodies, defaultCharacterLook, randomCharacterLook, readCharacterLook, signaturePalette, withGender, type CharacterLook } from '@/lib/campus/character-look';
+import { offeredBodies, shownBody, useAvatarBuilds } from '@/lib/campus/avatar-builds';
+import { defaultCharacterLook, randomCharacterLook, readCharacterLook, signaturePalette, withGender, type CharacterLook } from '@/lib/campus/character-look';
 import { CHARACTER_OPTIONS } from '@/lib/campus/character3d/options';
 import { announceCharacterChange } from '@/lib/campus/character-signal';
 import { bagPreviewYaw, type PortraitView } from '@/lib/campus/character-stage';
@@ -18,7 +19,6 @@ import css from './CharacterMaker.module.css';
 
 type Part = keyof Omit<CharacterLook, 'v'>;
 /** The builds on offer: each height in the standard frame and in the slim one. */
-const builds = characterBodies.flatMap(body => [body + '/m', body + '/f']);
 const koreanStyles = [
   { outfit: 'dobok', hat: null, hair: 'short' }, { outfit: 'saekdongChima', hat: null, hair: 'braids' },
   { outfit: 'saekdongBaji', hat: null, hair: 'sidePart' }, { outfit: 'pungmul', hat: 'sangmo', hair: 'short' },
@@ -57,6 +57,9 @@ export function CharacterMaker({ student, onClose, onBusy }: { student: SchoolSt
   }, [student.id]);
 
   const o = CHARACTER_OPTIONS;
+  // Only the builds an admin has opened are offered; a closed one someone chose earlier stays saved and is shown slim.
+  useAvatarBuilds();
+  const builds = offeredBodies().flatMap(body => [body + '/m', body + '/f']);
   // Every part is a menu of its own, so nothing is tucked inside another.
   const groups: Group[] = [
     { part: 'body', title: t('Build', '체형'), names: builds, view: 'full' },
@@ -83,7 +86,7 @@ export function CharacterMaker({ student, onClose, onBusy }: { student: SchoolSt
   if (!look) return <Frame className={frame}><p className={css.note} role="status">{t('Opening your character…', '캐릭터를 불러오는 중…')}</p></Frame>;
 
   // A build sets the height and the frame together. A costume starts in the colours it is known for; the colour sets below it can then change them.
-  const chosen = (part: Part) => part === 'body' ? look.body + '/' + look.gender : look[part];
+  const chosen = (part: Part) => part === 'body' ? shownBody(look.body) + '/' + look.gender : look[part];
   const applied = (part: Part, value: string | number | null): CharacterLook => {
     if (part === 'body') { const [body, gender] = String(value).split('/') as [CharacterLook['body'], CharacterLook['gender']]; return withGender({ ...look, body }, gender); }
     const known = part === 'outfit' && typeof value === 'string' ? signaturePalette(value) : undefined;

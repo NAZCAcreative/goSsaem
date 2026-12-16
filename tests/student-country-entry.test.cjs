@@ -29,6 +29,8 @@ test('the student explicitly chooses a nationality in either interface language'
         '@/lib/i18n/UiCopy': { UiCopy: ({ children }) => children },
       }),
       '@/components/shared/ServicePage': { fieldClass: '', actionClass: '' }, './actions': {},
+      // The country is pre-selected in the browser only; a first render still starts empty.
+      '@/lib/use-country-guess': { useCountryGuess: () => '' },
     });
     const html = renderToStaticMarkup(React.createElement(CountryForm, { owner: 'owner', next: '/student/dashboard' }));
     assert.match(html, /<option value="" selected="">/);

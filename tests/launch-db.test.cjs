@@ -174,6 +174,32 @@ test('sandbox webhook receipts keep their environment before key binding and sup
   assert.equal((await db.query(`select status from public.enrollments where id=$1`, [enrollment])).rows[0].status, 'cancelled');
 }));
 
+test('sandbox payments are settled as labelled practice money only while an administrator has switched test settlement on', () => fixture(async (db, f) => {
+  const enrollment = await reserve(db, f);
+  const order = (await db.query(`select public.prepare_test_checkout($1) value`, [enrollment])).rows[0].value;
+  await record(db, order);
+  await db.query(`update public.lesson_sessions set scheduled_at=now()-interval '3 days' where id=(select session_id from public.enrollments where id=$1)`, [enrollment]);
+  await db.query(`update public.enrollments set status='completed' where id=$1`, [enrollment]);
+  await db.query(`update public.platform_settings set settle_test_payments=true, fee_percent=10`);
+  await db.exec(`select public.run_weekly_settlement(current_date-5,current_date-1)`);
+  const kept = (await db.query(`select environment, gross_amount, platform_fee, net_amount from public.settlements`)).rows;
+  assert.equal(kept.length, 1);
+  assert.equal(kept[0].environment, 'test');
+  assert.equal(kept[0].platform_fee, Math.round(kept[0].gross_amount * .1));
+  await asUser(db, f.teacher);
+  const on = (await db.query(`select public.my_balance() value`)).rows[0].value;
+  assert.equal(on.availableBalance, kept[0].net_amount);
+  assert.equal(on.testSettled, kept[0].net_amount);
+  await assert.rejects(db.query(`select public.admin_platform_settings_set(0, true, '[]'::jsonb)`));
+  await assert.rejects(db.query(`select public.admin_run_test_settlement()`));
+  await db.exec(`reset role`);
+  await db.query(`update public.platform_settings set settle_test_payments=false`);
+  await asUser(db, f.teacher);
+  assert.equal((await db.query(`select public.my_balance() value`)).rows[0].value.availableBalance, 0);
+  await asUser(db, f.admin);
+  assert.deepEqual((await db.query(`select public.admin_dashboard() value`)).rows[0].value.revenue, []);
+}));
+
 test('sandbox payments do not create settlements, withdrawable balances or real revenue', () => fixture(async (db, f) => {
   const enrollment = await reserve(db, f);
   const order = (await db.query(`select public.prepare_test_checkout($1) value`, [enrollment])).rows[0].value;

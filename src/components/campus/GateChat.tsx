@@ -22,6 +22,7 @@ export function GateChat({ room, startOpen, member = false, sound, classroom = f
   const { t } = useSchoolLanguage();
   const atGate = !classroom && !roomTitle;
   const [open, setOpen] = useState(startOpen);
+  useEffect(() => { setOpen(startOpen); }, [startOpen]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [transparency, setTransparency] = useState(75);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -171,8 +172,8 @@ export function GateChat({ room, startOpen, member = false, sound, classroom = f
           {member ? <span className={styles.nameChip}><b translate="no">{room.self?.name ?? '…'}</b></span>
             : <button type="button" className={styles.nameChip} onClick={() => { setName(room.self?.name ?? ''); setNaming(true); }} disabled={!room.self}
               aria-label={t('Change your name', '이름 바꾸기')}><b translate="no">{room.self?.name ?? '…'}</b><Pencil size={12} aria-hidden /></button>}
-          {!member && <button type="button" className={styles.dice} onClick={room.reroll} disabled={!room.self} title={t('Try another look', '다른 모습으로 바꾸기')}
-            aria-label={t('Try another look', '다른 모습으로 바꾸기')}><Dices size={16} aria-hidden /></button>}
+          {!member && <button type="button" className={styles.dice} onClick={room.reroll} disabled={!room.self} title={t('Change skin tone', '피부색 바꾸기')}
+            aria-label={t('Change skin tone', '피부색 바꾸기')}><Dices size={16} aria-hidden /></button>}
           <button type="button" className={styles.dice} onClick={sound.toggle} aria-pressed={sound.enabled} data-chat-sound="" title={sound.enabled ? t('Mute chat sound', '효과음 끄기') : t('Turn chat sound on', '효과음 켜기')}
             aria-label={t('Chat sound', '채팅 효과음')}>{sound.enabled ? <Volume2 size={16} aria-hidden /> : <VolumeX size={16} aria-hidden />}</button>
         </>}

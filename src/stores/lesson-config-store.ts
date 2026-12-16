@@ -42,6 +42,9 @@ export const DEFAULT_LANGUAGES: LessonLanguage[] = [
   { id: 'ja', label: '일본어', isActive: true },
   { id: 'zh', label: '중국어', isActive: true },
   { id: 'es', label: '스페인어', isActive: true },
+  { id: 'fr', label: '프랑스어', isActive: true },
+  { id: 'pt', label: '포르투갈어', isActive: true },
+  { id: 'ar', label: '아랍어', isActive: true },
   { id: 'vi', label: '베트남어', isActive: true },
 ];
 
@@ -51,6 +54,9 @@ export const DEFAULT_SUPPORTED_LANGUAGES: LessonLanguage[] = [
   { id: 'slang-ja', label: '일본어', isActive: true },
   { id: 'slang-zh', label: '중국어', isActive: true },
   { id: 'slang-es', label: '스페인어', isActive: true },
+  { id: 'slang-fr', label: '프랑스어', isActive: true },
+  { id: 'slang-pt', label: '포르투갈어', isActive: true },
+  { id: 'slang-ar', label: '아랍어', isActive: true },
   { id: 'slang-vi', label: '베트남어', isActive: true },
 ];
 
@@ -380,6 +386,14 @@ export const useLessonConfigStore = create<LessonConfigState>()(
     }),
     {
       name: 'gossaem-lesson-config-storage',
+      version: 1,
+      // A browser that kept an older list gains the languages added since, without losing what the administrator changed.
+      migrate: (kept) => {
+        const state = (kept ?? {}) as Partial<LessonConfigState>;
+        const withNew = (list: LessonLanguage[] | undefined, all: LessonLanguage[]) =>
+          list ? [...list, ...all.filter((one) => !list.some((had) => had.id === one.id))] : all;
+        return { ...state, languages: withNew(state.languages, DEFAULT_LANGUAGES), supportedLanguages: withNew(state.supportedLanguages, DEFAULT_SUPPORTED_LANGUAGES) } as LessonConfigState;
+      },
     }
   )
 );

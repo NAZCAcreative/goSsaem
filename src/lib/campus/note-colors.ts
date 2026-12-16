@@ -1,7 +1,13 @@
 import type { LessonRoom } from './lesson-room';
 
-const paper = ['#ffe797', '#bde3f3', '#ffc8ce', '#c3e8bd', '#d9cdf5', '#ffcfab', '#aee4d8', '#f3d2eb'];
-const teacherPaper = '#eedbb1';
+/** The eight sheets a writer can choose from, by number. */
+export const notePaper = ['#ffe797', '#bde3f3', '#ffc8ce', '#c3e8bd', '#d9cdf5', '#ffcfab', '#aee4d8', '#f3d2eb'];
+const paper = notePaper, teacherPaper = '#eedbb1';
+
+/** A note's colour: the sheet its writer chose, or else the colour the room gives that writer. */
+export function noteColor(note: { author: string; color?: number | null }, colors: ReadonlyMap<string, string>) {
+  return (note.color != null ? notePaper[note.color] : undefined) ?? colors.get(note.author);
+}
 
 function preferredSlot(id: string) {
   let hash = 0;

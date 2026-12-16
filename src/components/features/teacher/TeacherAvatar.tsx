@@ -5,7 +5,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Dices, X } from 'lucide-react';
 import { CharacterPortrait, CharacterStage } from '@/components/campus/CharacterView';
 import { characterLabels } from '@/components/campus/character-labels';
-import { characterBodies, characterGenders, defaultCharacterLook, readCharacterLook, type CharacterLook } from '@/lib/campus/character-look';
+import { offeredBodies, shownBody, useAvatarBuilds } from '@/lib/campus/avatar-builds';
+import { characterGenders, defaultCharacterLook, readCharacterLook, type CharacterLook } from '@/lib/campus/character-look';
 import { CHARACTER_OPTIONS } from '@/lib/campus/character3d/options';
 import { teacherEffects, teacherHairstyles, teacherWardrobe, type TeacherOutfit } from '@/lib/campus/teacher-wardrobe';
 import maker from '@/components/campus/CharacterMaker.module.css';
@@ -89,7 +90,7 @@ export function TeacherAvatarDialog({ owner, onClose }: { owner: string; onClose
   const [saveFailed, setSaveFailed] = useState(false);
   const look = draft ?? saved.data ?? startingTeacherLook;
   const outfit = teacherWardrobe.find(item => item.id === look.outfit)!;
-  const appearance = hairLabels[look.hair] + ' · ' + labels.body[look.body + '/' + look.gender];
+  const appearance = hairLabels[look.hair] + ' · ' + labels.body[shownBody(look.body) + '/' + look.gender];
   const shortCuts = { title: t('Short and layered cuts', '숏컷·가르마·레이어드'), styles: shortAndLayeredCuts };
   const signatureCuts = { title: t('Teacher hairstyles', '선생님 전용 헤어스타일'), styles: teacherHairIds };
   const hairGroups = [
@@ -180,9 +181,9 @@ export function TeacherAvatarDialog({ owner, onClose }: { owner: string; onClose
         <ColorChoices title={t('Hair color', '머리색')} colors={CHARACTER_OPTIONS.hairColor} indices={[...new Set([...hairColors, look.hairColor])]} selected={look.hairColor} change={hairColor => patch({ hairColor })} />
         </> : <>
         <fieldset className={maker.group}><legend>{t('Build', '체형')}</legend>
-          <div className={maker.names}>{characterBodies.flatMap(body => characterGenders.map(gender => {
+          <div className={maker.names}>{offeredBodies().flatMap(body => characterGenders.map(gender => {
             const id = body+'/'+gender;
-            return <button type="button" key={id} data-build={id} aria-pressed={look.body === body && look.gender === gender}
+            return <button type="button" key={id} data-build={id} aria-pressed={shownBody(look.body) === body && look.gender === gender}
               onClick={() => patch({body, gender})}>
               <span className={maker.thumb} data-view="full"><CharacterPortrait look={{...uncovered,body,gender}} view="build" /></span>{labels.body[id]}
             </button>;

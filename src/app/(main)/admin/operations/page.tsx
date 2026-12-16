@@ -12,6 +12,8 @@ import { createClient } from "@/lib/supabase/client";
 import { RestrictionForm } from "@/components/features/admin/RestrictionForm";
 import { RuntimeHealth } from "@/components/features/admin/RuntimeHealth";
 import { GateSeasonForm } from "@/components/features/admin/GateSeasonForm";
+import { PlatformSettingsForm } from "@/components/features/admin/PlatformSettingsForm";
+import { AvatarBuildsForm } from "@/components/features/admin/AvatarBuildsForm";
 type RequestRow = {
   kind?: string;
   id: string;
@@ -292,7 +294,9 @@ export default function Page() {
           }
         />
       </section>
+      <PlatformSettingsForm />
       <GateSeasonForm />
+      <AvatarBuildsForm />
       <RestrictionForm />
       <div className="flex gap-5">
         <button

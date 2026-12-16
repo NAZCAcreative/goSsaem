@@ -14,7 +14,7 @@
 .writeNote:hover { background: #ffecb9; }
 .writeNote:focus-visible { outline: 2px solid var(--pine); outline-offset: -4px; }
 .count { flex: none !important; padding: 2px 8px; border-radius: 12px; background: #ffffff24; font-size: .7rem; font-weight: 800; }
-.tabs { grid-template-columns: repeat(4, 1fr); }
+.tabs { grid-template-columns: repeat(3, 1fr); }
 .tabs button { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 54px; padding: 5px 3px; font-size: .68rem; line-height: 1.15; }
 .tabs button span { max-width: 100%; white-space: normal; word-break: keep-all; text-align: center; }
 .tabs button svg { color: #8b9a80; }
@@ -49,8 +49,9 @@
 .meetingSign::before { left: 14px; }
 .meetingSign::after { right: 14px; }
 .meetingSign svg { flex: none; color: #fae1a9; }
-a.meetingSign:hover { background: #234a37; }
-a.meetingSign:focus-visible { outline: 4px solid #fff8d8; outline-offset: 3px; }
+button.meetingSign { font-family: inherit; cursor: pointer; }
+a.meetingSign:hover, button.meetingSign:hover { background: #234a37; }
+a.meetingSign:focus-visible, button.meetingSign:focus-visible { outline: 4px solid #fff8d8; outline-offset: 3px; }
 .meetingSign[data-class-link-countdown] { max-width: 242px; color: #4a3b29; background: #f6e2bb; box-shadow: 0 3px 2px #51382155; font-size: 17px; white-space: normal; pointer-events: none; }
 .meetingSign[data-class-link-countdown] svg { color: #795b35; }
 .chalkboardLink {
@@ -63,6 +64,11 @@ a.meetingSign:focus-visible { outline: 4px solid #fff8d8; outline-offset: 3px; }
   display: grid; gap: 18px; padding: clamp(18px, 5vw, 32px); background: #344f3b;
   color: #fffbed; border-radius: 8px; box-shadow: inset 0 -4px #b78b57;
 }
+.chalkboardInput { width: 100%; padding: 12px 14px; border: 2px dashed #ffffff66; border-radius: 8px; background: #2c4533; color: #fffbed; font: inherit; font-size: clamp(18px, 4.5vw, 24px); font-weight: 650; line-height: 1.5; resize: vertical; }
+.chalkboardInput::placeholder { color: #c9d6c2; }
+.chalkboardInput:focus-visible { border-color: #fffbed; outline: none; }
+.chalkboardActions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.chalkboardActions small { margin-right: auto; color: #e1ebda; font-size: .8rem; }
 .chalkboardDetail p { font-size: clamp(20px, 4.5vw, 28px); font-weight: 650; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .chalkboardDetail span { justify-self: end; max-width: 100%; overflow-wrap: anywhere; color: #e1ebda; font-size: .9rem; }
 .wide { width: 100%; margin-top: 10px; min-height: 42px; }
@@ -118,6 +124,11 @@ a.meetingSign:focus-visible { outline: 4px solid #fff8d8; outline-offset: 3px; }
   background-image: linear-gradient(180deg, #fff3 0 13px, transparent 14px);
   box-shadow: 0 1px 2px #4c392d33, 1px 4px 5px -3px #4c392d80;
 }
+.swatches { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; }
+.swatch { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 2px solid #4c392d55; border-radius: 6px; color: #40372c; font: inherit; font-size: .7rem; font-weight: 800; cursor: pointer; }
+.swatch[aria-pressed=true] { border-color: #1f513e; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #1f513e; }
+.swatch:disabled { cursor: default; opacity: .6; }
+@media (pointer: coarse) { .swatch { width: 40px; height: 40px; } }
 .paperLabel { display: flex; align-items: center; gap: 5px; font-size: .78rem; font-weight: 750; }
 .composer[data-room-form=guestbook] textarea {
   padding: 7px 4px; border-radius: 2px; border: 1px solid transparent; color: inherit;
@@ -150,4 +161,88 @@ a.meetingSign:focus-visible { outline: 4px solid #fff8d8; outline-offset: 3px; }
       --sheet-height: calc(100% - var(--campus-keyboard-inset, 0px) - var(--hud-top) - 8px);
     }
   }
+}
+
+/* The teacher's class check: start and end, then one row a student with the three marks. */
+.check { display: grid; gap: 12px; }
+.checkActions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.roster { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.roster li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 8px 10px; border: 2px solid #e2e3d2; border-radius: 12px; background: #fff; }
+.roster li[data-here] { border-color: #b9d6b0; background: #f6fbf1; }
+.roster li > span:first-child { display: grid; min-width: 0; }
+.roster b { overflow: hidden; font-size: .84rem; text-overflow: ellipsis; white-space: nowrap; }
+.roster small { color: #7b866f; font-size: .68rem; }
+.roster li[data-here] small { color: #2f6a50; font-weight: 700; }
+.marks { display: inline-flex; flex: none; gap: 4px; }
+.marks button { min-width: 46px; min-height: 36px; padding: 0 8px; border: 2px solid #d9dbcc; border-radius: 10px; background: #fffdf6; color: var(--ink); font: inherit; font-size: .74rem; font-weight: 750; }
+.marks button[aria-pressed=true][data-mark=present] { border-color: #214b39; background: #2f6a50; color: #fff; }
+.marks button[aria-pressed=true][data-mark=late] { border-color: #a9781c; background: #f1c35b; color: #3d2c05; }
+.marks button[aria-pressed=true][data-mark=absent] { border-color: #8c1d18; background: #c8402f; color: #fff; }
+.marks button:disabled { opacity: .6; }
+/* One line of praise under a student: it becomes a frame in that student's own room. */
+.praise { flex-basis: 100%; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border: 1px dashed #cdb17a; border-radius: 10px; background: #fffdf6; color: #6b5a34; font: inherit; font-size: .74rem; font-weight: 700; text-align: left; }
+.praise[data-written] { border-style: solid; background: #fff8e6; color: var(--ink); }
+.praise span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.praiseForm { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+.praiseForm input { flex: 1 1 160px; min-width: 0; min-height: 36px; padding: 0 10px; border: 2px solid #d9dbcc; border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: .8rem; }
+.praiseForm input:focus-visible { border-color: #2f6a50; outline: none; }
+.praiseForm small { flex-basis: 100%; color: #a23c26; }
+/* Shown in the header while the class runs. */
+.inClass { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 2px solid #8c1d18; border-radius: 999px; background: #c8402f; color: #fff; font-size: .8rem; font-weight: 800; white-space: nowrap; }
+/* On a phone the way to the student's own room keeps only its picture, so the top bar still fits. */
+@media (max-width: 560px) { .myRoom span { display: none; } }
+
+/* On a narrow screen the tools beside the lesson button keep their icons only, so the row fits. */
+@media (max-width: 700px) { .slim span { display: none; } .slim { padding-inline: 13px !important; } }
+/* On a narrow phone the video button keeps its camera only, so the buttons after it stay on the screen. */
+@media (max-width: 460px) { .enter > span { display: none; } .enter { padding-inline: 13px !important; } }
+
+/* The way into the video lesson: the classroom's main button, large and low in the middle, with a ring that breathes
+   and a camera that nods so the eye finds it. */
+.callDock { position: absolute; z-index: 4; left: 50%; bottom: calc(var(--hud-gap, 12px) + 14px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; display: grid; justify-items: center; gap: 8px; width: max-content; max-width: calc(100% - 24px); pointer-events: none; }
+.callDock > * { pointer-events: auto; }
+.callCta {
+  position: relative; display: inline-flex; align-items: center; gap: 12px; min-height: 68px; padding: 8px 30px 8px 10px; border: 3px solid #163527; border-radius: 999px;
+  background: linear-gradient(#35795b, #1f4a38); color: #fff; font: inherit; font-size: 1.22rem; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; cursor: pointer;
+  box-shadow: 0 5px 0 #12291e, 0 14px 28px rgb(18 41 30 / 38%); animation: callFloat 2.6s ease-in-out infinite;
+}
+.callCta::before { content: ""; position: absolute; inset: -3px; border-radius: inherit; box-shadow: 0 0 0 0 rgb(123 224 143 / 70%); animation: callRing 2.6s ease-out infinite; pointer-events: none; }
+.callCta > svg { box-sizing: content-box; flex: none; width: 26px; height: 26px; padding: 11px; border-radius: 50%; background: #fff; color: #1f4a38; animation: callNod 2.6s ease-in-out infinite; }
+.callCta:hover:not(:disabled) { background: linear-gradient(#3d8a68, #245642); }
+.callCta:active:not(:disabled) { translate: 0 3px; box-shadow: 0 2px 0 #12291e, 0 8px 18px rgb(18 41 30 / 34%); }
+.callCta:focus-visible { outline: 4px solid #fff8d8; outline-offset: 3px; }
+.callCta:disabled { opacity: .8; cursor: progress; animation: none; }
+@keyframes callFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes callRing { 0% { box-shadow: 0 0 0 0 rgb(123 224 143 / 70%); } 70%, 100% { box-shadow: 0 0 0 18px rgb(123 224 143 / 0%); } }
+@keyframes callNod { 0%, 60%, 100% { rotate: 0deg; } 70% { rotate: -12deg; } 80% { rotate: 10deg; } 90% { rotate: -5deg; } }
+.callNote { margin: 0; max-width: 100%; padding: 7px 14px; border-radius: 999px; background: #fffdf7f2; color: #203f32; font-size: .9rem; font-weight: 700; line-height: 1.35; text-align: center; box-shadow: 0 3px 10px rgb(60 44 20 / 20%); }
+.callNote[data-running] { border-radius: 16px; background: #fdecea; color: #8c1d18; }
+/* Narrower, the chat's button and the class board's hold the bottom corners, so the button stands a row above them. */
+@media (max-width: 1180px) { .callDock { bottom: calc(var(--hud-gap, 12px) + 128px + env(safe-area-inset-bottom, 0px)); } }
+@media (max-width: 400px) { .callCta { min-height: 60px; padding-right: 22px; gap: 10px; font-size: 1.08rem; } .callCta > svg { width: 22px; height: 22px; padding: 10px; } }
+@media (prefers-reduced-motion: reduce) { .callCta, .callCta::before, .callCta > svg { animation: none; } }
+
+/* Small print is larger on a phone, where it is read at arm's length. */
+@media (max-width: 860px) {
+  .count { font-size: .86rem; }
+  .tabs button { font-size: .84rem; }
+  .when { font-size: .86rem; }
+  .block h3 { font-size: .9rem; }
+  .block h3 small { font-size: .84rem; }
+  .member { font-size: .9rem; }
+  .tip { font-size: .86rem; }
+  .nudge { font-size: .9rem; }
+  .sealed p { font-size: .9rem; }
+  .sealed small { font-size: .86rem; }
+  .eyebrow { font-size: .86rem; }
+  .partner > p { font-size: .86rem; }
+  .likes li { font-size: .86rem; }
+  .chart li { font-size: .9rem; }
+  .swatch { font-size: .86rem; }
+  .paperLabel { font-size: .9rem; }
+  .composer small { font-size: .84rem; }
+  .notice { font-size: .86rem; }
+  .roster small { font-size: .84rem; }
+  .marks button { font-size: .86rem; }
+  .praise { font-size: .86rem; }
 }

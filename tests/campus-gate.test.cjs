@@ -276,7 +276,8 @@ test('the campus map sends each visitor only where they may go', () => {
   assert.equal(worldVisit(place('hall'), 'plaza', false, true), 'go');
   assert.equal(worldVisit(place('garden'), 'plaza', false), 'go');
   assert.equal(worldRoute(place('plaza'), 'hall'), '/student/campus/plaza?from=hall');
-  assert.equal(worldRoute(place('gate'), 'plaza'), '/student');
+  // A student's home is the plaza, so walking out to the gate says where they came from.
+  assert.equal(worldRoute(place('gate'), 'plaza'), '/student?from=plaza');
 });
 
 test('lanes lead on to the garden and the hill, and you arrive beside the door you came through', () => {

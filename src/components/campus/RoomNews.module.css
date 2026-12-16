@@ -1,0 +1,38 @@
+/* The news ribbon under the profile, and the list it opens. */
+.ribbon { position: relative; grid-column: 1 / -1; display: flex; align-items: stretch; width: 0; min-width: 100%; min-height: 42px; border: 2px solid #1f513e; border-radius: 999px; background: #fffdf7f2; color: #1f3d30; font-size: .92rem; font-weight: 700; box-shadow: 0 6px 16px rgb(40 50 30 / 16%); }
+.words, .more { display: flex; align-items: center; gap: 8px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.words { flex: 1; min-width: 0; padding: 0 6px 0 13px; border-radius: 999px 0 0 999px; text-align: left; }
+.words > svg { flex: none; }
+.more { flex: none; gap: 2px; padding: 0 8px 0 10px; border-left: 1px solid #1f513e33; border-radius: 0 999px 999px 0; }
+.words:hover, .more:hover { background: #fff; }
+.words:focus-visible, .more:focus-visible { outline: 3px solid #e2a21c; outline-offset: 2px; }
+.more b { min-width: 24px; padding: 1px 6px; border-radius: 999px; background: #1f513e; color: #fff; font-size: .8rem; text-align: center; }
+/* What can be done about the news on show: it hangs just under the ribbon. */
+.drop { position: absolute; left: 14px; top: calc(100% + 6px); z-index: 2; animation: drop .18s ease-out; }
+.drop .done { display: block; padding: 8px 12px; border-radius: 12px; background: #fffdf7; box-shadow: 0 6px 16px rgb(40 50 30 / 18%); }
+@keyframes drop { from { opacity: 0; translate: 0 -6px; } }
+/* The news runs along the ribbon from right to left, one item after another, and nothing else on the ribbon moves. */
+.line { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+.run { display: inline-block; padding-left: 100%; animation: run linear both; will-change: transform; }
+.ribbon:hover .run, .ribbon:focus-within .run, .ribbon[data-held] .run { animation-play-state: paused; }
+@keyframes run { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+/* Wider than the profile it hangs under, so more of a line is on show at once. */
+/* (The margin takes the extra back, so the profile's own columns keep their widths.) */
+@media (min-width: 861px) { .ribbon { min-width: calc(100% + 170px); margin-right: -170px; } }
+@media (prefers-reduced-motion: reduce) { .drop { animation: none; } .line { text-overflow: ellipsis; } .run { display: inline; padding-left: 0; animation: none; } }
+
+.list { display: grid; margin: 0; padding: 0; list-style: none; }
+.list li { display: grid; gap: 8px; padding: 4px 0; border-bottom: 1px solid #eadfbf; }
+.list li:last-child { border-bottom: 0; }
+.list li[data-on] { padding-bottom: 12px; }
+.row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 6px 4px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.row > i { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #e6f1e2; color: #1f513e; }
+.list li[data-kind='lesson'] .row > i { background: #fdebc8; color: #7a4d10; }
+.row > span { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: .98rem; line-height: 1.4; overflow-wrap: anywhere; }
+.row time { flex: none; color: #7a6c50; font-size: .82rem; white-space: nowrap; }
+.act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-left: 46px; }
+.act input { flex: 1 1 180px; min-width: 0; min-height: 42px; padding: 0 12px; border: 1px solid #cdbd92; border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-size: 1rem; }
+.act p { flex-basis: 100%; margin: 0; color: #a23c26; font-size: .8rem; font-weight: 700; }
+.act small { flex-basis: 100%; color: #6b5a33; font-size: .82rem; }
+.list .done { margin: 0; padding-left: 46px; color: #1f513e; font-size: .88rem; font-weight: 700; }
+@media (max-width: 560px) { .ribbon { min-height: 40px; font-size: .9rem; } .act, .list .done { padding-left: 0; } }

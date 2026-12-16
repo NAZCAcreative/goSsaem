@@ -144,6 +144,7 @@ const messages: Record<string, string> = {
   "관리자": "Admin",
   "로그인": "Log in",
   "시작하기": "Get started",
+  "입학하기": "Enrol",
   "로그인 상태 확인 중": "Checking sign-in status",
   "메뉴 닫기": "Close menu",
   "심사 상태를 불러오지 못했습니다.": "Your application status couldn’t be loaded.",

@@ -1,4 +1,5 @@
 'use client';
+import { TeacherBadges } from '@/components/features/teacher/TeacherBadges';
 import { DEFAULT_TIME_ZONE, formatLessonTime } from '@/lib/time';
 import { translateUi } from '@/lib/i18n/messages';
 import { useUiLanguage } from '@/lib/i18n/language';
@@ -233,6 +234,7 @@ function TeacherDetailContent({ params }: { params: { id: string } }) {
               )}
             </div>
             {teacher.headline && <p translate="no" className="break-words font-label-lg text-label-lg text-primary">{teacher.headline}</p>}
+            <TeacherBadges badges={teacher.badges} className="mt-2" />
           </div>
         </section>
 

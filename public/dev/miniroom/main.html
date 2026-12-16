@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>GoSsaem · Talk with a real Korean teacher</title>
+<style>
+  * { box-sizing: border-box; }
+  :root { --ink: #23382c; --muted: #5f6f60; --pine: #214b39; --paper: #fffcf4; --brass: #cdb17a; --brass-deep: #ab8f55; --gold: #e2a21c; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: #f6ebd8; color: var(--ink); font: 16px/1.5 'Be Vietnam Pro', 'Malgun Gothic', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  /* Korean breaks between words, never inside one. */
+  html[lang=ko] body { word-break: keep-all; }
+  html[lang=ko] h1 { font-size: clamp(1.9rem, 4vw, 3.2rem); line-height: 1.18; }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .plate { border: 2px solid var(--brass); border-radius: 16px; background: #fffcf4f5; box-shadow: inset 0 0 0 2px #fffdf3, 0 4px 0 var(--brass-deep); }
+  .act { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border: 2px solid #163527; border-radius: 15px; background: linear-gradient(#2f6a50, #214b39); color: #fff; font: inherit; font-weight: 800; text-decoration: none; box-shadow: inset 0 1px 0 #ffffff33, 0 4px 0 #123024; cursor: pointer; white-space: nowrap; }
+  .act.quiet { border-color: var(--brass); background: #fffdf6; color: var(--ink); box-shadow: 0 4px 0 #cdbb8c; }
+  .act:active { translate: 0 3px; box-shadow: none; }
+
+  /* The top bar */
+  .top { position: absolute; z-index: 5; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 10px; padding: 12px clamp(12px, 3vw, 32px); }
+  .brand { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; font-weight: 900; letter-spacing: .04em; text-decoration: none; }
+  .brand i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 9px; background: var(--pine); color: #fff; font-style: normal; font-size: .82rem; }
+  .top span { flex: 1; }
+  .lang { min-height: 44px; padding: 0 12px; border: 2px solid var(--brass); border-radius: 13px; background: #fffdf6; color: var(--ink); font: inherit; font-size: .84rem; font-weight: 800; box-shadow: 0 3px 0 #cdbb8c; cursor: pointer; }
+  .top .act { min-height: 44px; padding: 0 16px; font-size: .9rem; }
+  .login { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 2px solid var(--brass); border-radius: 13px; background: #fffdf6; box-shadow: 0 3px 0 #cdbb8c; font-size: .84rem; font-weight: 800; text-decoration: none; color: var(--ink); }
+
+  /* The first screen: the promise on the left, the room on the right */
+  .hero { position: relative; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; overflow: hidden; background: linear-gradient(#f8eedc, #ecd9c2); transition: background-color .6s; }
+  .hero[data-night] { background: linear-gradient(#2a3256, #151a30); color: #fff7e6; }
+  .copy { position: relative; z-index: 3; padding: 96px 0 40px clamp(16px, 5vw, 72px); }
+  .eyebrow { display: inline-flex; align-items: center; gap: 7px; margin: 0 0 14px; padding: 5px 12px; border-radius: 999px; background: #2c5a451c; font-size: .82rem; font-weight: 800; }
+  .hero[data-night] .eyebrow { background: #ffffff1f; }
+  .eyebrow b { width: 8px; height: 8px; border-radius: 50%; background: #2f8a5f; box-shadow: 0 0 0 4px #2f8a5f33; }
+  h1 { margin: 0; font-size: clamp(2.1rem, 4.6vw, 3.7rem); line-height: 1.08; font-weight: 900; letter-spacing: -.02em; text-wrap: balance; }
+  h1 em { font-style: normal; color: #c7513f; }
+  .hero[data-night] h1 em { color: #ffb39f; }
+  .lead { max-width: 30em; margin: 16px 0 0; font-size: clamp(1rem, 1.5vw, 1.16rem); color: var(--muted); font-weight: 550; }
+  .hero[data-night] .lead, .hero[data-night] .ask { color: #d9dcf0; }
+  .ask { margin: 26px 0 8px; font-size: .86rem; font-weight: 800; color: var(--muted); }
+  .topics { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .topics button { min-height: 44px; padding: 0 15px; border: 2px solid var(--brass); border-radius: 999px; background: #fffdf6; color: var(--ink); font: inherit; font-size: .92rem; font-weight: 800; box-shadow: 0 3px 0 #cdbb8c; cursor: pointer; }
+  .topics button[aria-pressed=true] { border-color: #163527; background: var(--pine); color: #fff; box-shadow: 0 3px 0 #123024; }
+  .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 26px; }
+  .cta .act { min-height: 56px; padding: 0 26px; font-size: 1.06rem; }
+  .cta small { font-size: .84rem; font-weight: 700; color: var(--muted); }
+  .hero[data-night] .cta small { color: #d9dcf0; }
+  .scene { position: relative; align-self: stretch; min-height: 420px; overflow: hidden; }
+  /* The room fades into the page instead of ending at a hard edge. */
+  #stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; mask-image: linear-gradient(90deg, transparent, #000 16%); }
+  #layer { position: absolute; inset: 0; pointer-events: none; }
+  #layer > * { position: absolute; left: 0; top: 0; pointer-events: auto; }
+
+  /* What people at the table say */
+  .say { width: max-content; max-width: 210px; margin: 0; padding: 8px 12px 9px; translate: -50% -100%; border-radius: 16px; background: #fff; color: #23382c; box-shadow: 0 3px 0 #d8c9a8, 0 10px 22px #2c1d1038; font-weight: 800; line-height: 1.25; text-align: center; pointer-events: none !important; opacity: 0; transition: opacity .25s; }
+  .say[data-on] { opacity: 1; }
+  .say small { display: block; margin-top: 2px; color: #6c7a5e; font-size: .72rem; font-weight: 700; }
+  .say i { display: block; margin-bottom: 2px; color: #c7513f; font-size: .66rem; font-style: normal; letter-spacing: .04em; text-transform: uppercase; }
+  .say::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 14px; height: 14px; margin-left: -7px; rotate: 45deg; background: #fff; box-shadow: 3px 3px 0 #d8c9a8; }
+  /* Things in the room that teach a word when pressed */
+  .dot { display: grid; place-items: center; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+  .dot::before { content: ''; width: 18px; height: 18px; border: 3px solid #fff; border-radius: 50%; background: #e2a21c; box-shadow: 0 2px 6px #0005; }
+  .dot[data-found]::before { background: #2f8a5f; }
+  .dot[data-lead]::before { width: 24px; height: 24px; }
+  .seat { translate: -50% -50%; min-height: 44px; padding: 0 14px; border: 2px dashed #fff; border-radius: 999px; background: #c7513fee; color: #fff; font: inherit; font-size: .84rem; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; box-shadow: 0 4px 12px #0004; white-space: nowrap; }
+  .word { z-index: 4; width: 210px; margin: 0; padding: 12px 14px; color: var(--ink); translate: -50% calc(-100% - 20px); text-align: center; }
+  .word[hidden] { display: none; }
+  .word strong { display: block; font-size: 1.7rem; line-height: 1.15; font-weight: 900; }
+  .word span { display: block; color: var(--muted); font-size: .84rem; font-weight: 700; }
+  .word button { margin-top: 8px; min-height: 44px; padding: 0 14px; border: 2px solid var(--brass); border-radius: 12px; background: #fffdf6; color: var(--ink); font: inherit; font-size: .84rem; font-weight: 800; cursor: pointer; }
+  .tools { position: absolute; z-index: 3; right: clamp(12px, 3vw, 32px); bottom: 18px; display: flex; align-items: stretch; gap: 8px; max-width: calc(100% - 24px); }
+  .tray { margin: 0; display: flex; align-items: center; padding: 9px 14px; font-size: .86rem; font-weight: 800; color: var(--ink); }
+  #stage { cursor: grab; }
+  #stage.panning { cursor: grabbing; }
+  .tray b { color: #c7513f; }
+  .night { flex: none; min-height: 44px; padding: 0 12px; font: inherit; font-size: .8rem; font-weight: 800; color: var(--ink); cursor: pointer; }
+  @media (prefers-reduced-motion: no-preference) {
+    .dot::before { animation: beat 1.8s ease-in-out infinite; }
+    .dot[data-found]::before { animation: none; }
+  }
+  @keyframes beat { 50% { scale: 1.28; box-shadow: 0 0 0 7px #e2a21c40, 0 2px 6px #0005; } }
+
+  /* Below the first screen */
+  section.band { padding: clamp(44px, 7vw, 88px) clamp(16px, 5vw, 72px); }
+  .band h2 { margin: 0 0 8px; font-size: clamp(1.5rem, 3vw, 2.2rem); font-weight: 900; letter-spacing: -.01em; text-wrap: balance; }
+  .band > p { max-width: 40em; margin: 0 0 26px; color: var(--muted); font-weight: 550; }
+  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+  .steps li { counter-increment: step; padding: 20px; }
+  .steps li::before { content: counter(step); display: grid; place-items: center; width: 34px; height: 34px; margin-bottom: 10px; border-radius: 50%; background: var(--pine); color: #fff; font-weight: 900; }
+  .steps h3, .why h3 { margin: 0 0 4px; font-size: 1.08rem; font-weight: 900; }
+  .steps p, .why p { margin: 0; color: var(--muted); font-size: .94rem; font-weight: 550; }
+  .band.alt { background: #f1e3cb; }
+  .why { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+  .why li { padding: 18px; }
+  .why span { display: block; margin-bottom: 8px; font-size: 1.5rem; font-weight: 900; color: #c7513f; }
+  .last { text-align: center; background: var(--pine); color: #fff; }
+  .last p { margin-inline: auto; color: #d7e6dc; }
+  .last .act { border-color: #fff; background: #fffdf6; color: var(--ink); box-shadow: 0 4px 0 #0c2a1e; min-height: 56px; padding: 0 28px; font-size: 1.06rem; }
+  footer { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: center; padding: 22px 16px calc(22px + env(safe-area-inset-bottom, 0px)); font-size: .84rem; font-weight: 700; color: var(--muted); }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(300px, 1fr); height: 100svh; min-height: 640px; align-items: start; }
+    .copy { padding: 70px 16px 4px; }
+    .eyebrow, .lead span, .cta small { display: none; }
+    h1 { font-size: clamp(1.6rem, 7.4vw, 2.1rem); }
+    .lead { margin-top: 8px; font-size: .95rem; }
+    .ask { margin: 12px 0 6px; }
+    #stage { mask-image: linear-gradient(180deg, transparent, #000 12%); }
+    .topics { flex-wrap: nowrap; margin-inline: -16px; padding: 0 16px 6px; overflow-x: auto; scrollbar-width: none; }
+    .topics button { white-space: nowrap; }
+    .cta { margin-top: 10px; }
+    .cta .act { min-height: 52px; }
+    .cta .act { flex: 1; }
+    .login { display: none; }
+    .tools { left: 12px; right: 12px; bottom: 12px; justify-content: space-between; }
+    .tray { font-size: .76rem; padding: 8px 10px; }
+    .steps, .why { grid-template-columns: minmax(0, 1fr); }
+    .say { max-width: 176px; font-size: .8rem; }
+    .word { width: 180px; }
+  }
+  @media (min-width: 861px) and (max-width: 1100px) { .why { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+<script type="importmap">{ "imports": { "three": "../clay-proto/three.module.js" } }</script>
+</head>
+<body>
+<header class="top">
+  <a class="brand plate" href="/student"><i>고</i>GOSSAEM</a>
+  <span></span>
+  <button id="lang" class="lang" type="button" aria-label="Language">한국어</button>
+  <a class="login" href="/student?auth=login" data-t="login">Log in</a>
+  <a class="act" href="/student?auth=signup" data-t="join">Join free</a>
+</header>
+
+<main>
+  <section class="hero" id="hero" aria-labelledby="promise">
+    <div class="copy">
+      <p class="eyebrow"><b></b><span id="seoul">It’s evening in Seoul</span></p>
+      <h1 id="promise" data-t="h1">Talk about what you love — <em>in Korean</em>, with a real Korean teacher.</h1>
+      <p class="lead" data-t="lead"></p>
+      <p class="ask" id="ask" data-t="ask">What brings you to Korean?</p>
+      <ul class="topics" id="topics" aria-labelledby="ask"></ul>
+      <div class="cta">
+        <a class="act" id="go" href="/student/search" data-t="go">Find my first class</a>
+        <small data-t="free">Free to enrol · Pay only for the classes you book</small>
+      </div>
+    </div>
+    <div class="scene">
+      <canvas id="stage" role="img" aria-label="A teacher and two students talking round a low table in a cosy Korean room."></canvas>
+      <div id="layer"></div>
+      <div class="tools">
+        <button id="night" class="night plate" type="button" aria-pressed="false" data-t="night">Night lights</button>
+        <p class="tray plate" id="tray" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="how">
+    <h2 id="how" data-t="howTitle">From “I know some words” to “we talked”.</h2>
+    <p data-t="howLead">Apps teach you words. A teacher gets you talking. Here is how a first week goes.</p>
+    <ol class="steps">
+      <li class="plate"><h3 data-t="s1">Tell us what you love</h3><p data-t="s1p">K-pop, dramas, food, travel or exams. Your classes and your room start from there.</p></li>
+      <li class="plate"><h3 data-t="s2">Meet a teacher who loves it too</h3><p data-t="s2p">Every teacher is a Korean speaker reviewed by our team. Pick the one you would like to talk to.</p></li>
+      <li class="plate"><h3 data-t="s3">Sit down and talk</h3><p data-t="s3p">Join a small group or go one-to-one, live on video. What you said that day stays in your room.</p></li>
+    </ol>
+  </section>
+
+  <section class="band alt" aria-labelledby="whyTitle">
+    <h2 id="whyTitle" data-t="whyTitle">Why learners pick a class over one more app</h2>
+    <p data-t="whyLead">Four things you only get with people.</p>
+    <ul class="why">
+      <li class="plate"><span>말</span><h3 data-t="w1">You speak from day one</h3><p data-t="w1p">Short turns, real answers, someone who waits for you.</p></li>
+      <li class="plate"><span>쌤</span><h3 data-t="w2">A teacher, not a script</h3><p data-t="w2p">Ask why. Bring a lyric. Get it explained the way you need.</p></li>
+      <li class="plate"><span>반</span><h3 data-t="w3">A small group</h3><p data-t="w3p">Classmates at your level who like what you like.</p></li>
+      <li class="plate"><span>밤</span><h3 data-t="w4">Fits your evening</h3><p data-t="w4p">Evening in the Americas is morning in Korea, when teachers are fresh.</p></li>
+    </ul>
+  </section>
+
+  <section class="band last" aria-labelledby="lastTitle">
+    <h2 id="lastTitle" data-t="lastTitle">There is a seat at the table for you.</h2>
+    <p data-t="lastLead">Enrol free, look round the classes, and book when one feels right.</p>
+    <a class="act" href="/student/search" data-t="go">Find my first class</a>
+  </section>
+</main>
+<footer>
+  <a href="/student/teachers" data-t="fTeachers">Meet the teachers</a>
+  <a href="/guide" data-t="fGuide">How it works</a>
+  <a href="/teacher" data-t="fTeach">Teach on GoSsaem</a>
+</footer>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

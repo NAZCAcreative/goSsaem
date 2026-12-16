@@ -1,12 +1,16 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import Link from 'next/link';
+import { DoorOpen } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useUiLanguage } from '@/lib/i18n/language';
+import { LessonCall } from '@/components/features/lesson/LessonCall';
+import { lessonPhase } from '@/lib/campus/classroom';
 import { ClassroomNote, noteBoardClass } from '@/components/campus/ClassroomNote';
 import { useLessonRoom } from '@/components/campus/useLessonRoom';
 import { eraseRoomNote, getChalkboard, partnerChart, ROOM_NOTE_LENGTH, writeRoomNote } from '@/lib/campus/lesson-room';
-import { classroomNoteColors } from '@/lib/campus/note-colors';
+import { classroomNoteColors, noteColor } from '@/lib/campus/note-colors';
 
 /** The teacher's chalkboard, students' notes and the partner chart for this lesson. */
 export function TeacherLessonRoom({ sessionId }: { sessionId: string }) {
@@ -79,10 +83,21 @@ export function TeacherLessonRoom({ sessionId }: { sessionId: string }) {
   const boardLocked = busy || room.session.status === 'cancelled';
   const noteColors = classroomNoteColors(room);
   const chart = partnerChart(room);
+  const callOpen = (room.session.status === 'scheduled' || room.session.status === 'ongoing') && lessonPhase(room.session.scheduledAt, room.session.durationMinutes) !== 'ended';
   const card = 'rounded-xl border border-surface-container bg-surface-container-low p-4';
   return <section className="mb-8 rounded-xl border border-surface-container-high bg-surface-container-lowest p-4 shadow-[0px_4px_20px_rgba(0,0,0,0.04)]" data-teacher-room={sessionId}>
     <h2 className="font-headline-md text-headline-md text-on-surface">{t('From the classroom', '우리 반 교실 소식')}</h2>
     {retry}
+    <div className="mt-3 rounded-xl border border-surface-container bg-surface-container-low p-4" data-teacher-video-classroom="">
+      <h3 className="font-label-lg text-label-lg text-on-surface">{t('Video classroom', '화상 교실')}</h3>
+      <p className="mt-1 text-sm text-on-surface-variant">{callOpen ? t('Your booked students join from their campus classroom. Camera, whiteboard and screen sharing are ready.', '예약한 학생들은 캠퍼스 교실에서 들어와요. 카메라, 화이트보드, 화면 공유를 쓸 수 있어요.')
+        : t('The lesson is over or was cancelled, so the classroom is closed.', '끝났거나 취소된 수업이라 교실이 닫혔어요.')}</p>
+      {callOpen && <p className="mt-1 text-sm text-on-surface-variant">{t('Enter the classroom before the lesson: you stand by the board, start the class, check attendance and teach by video, all in one place.', '수업 전에 교실에 들어가 보세요. 칠판 앞에 서서 수업을 시작하고, 출석을 체크하고, 화상으로 가르치는 것까지 한곳에서 해요.')}</p>}
+      {callOpen && <Link href={'/teacher/classroom/' + sessionId} data-teacher-enter-classroom=""
+        className="mr-2 mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary"><DoorOpen size={17} aria-hidden />{t('Enter classroom', '교실 입장')}</Link>}
+      <LessonCall sessionId={sessionId} owner={room.me} name={room.session.teacherName} role="teacher" title={room.session.title} open={callOpen}
+        className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg border border-outline-variant px-4 text-sm font-semibold text-on-surface disabled:opacity-50" />
+    </div>
     <p className="mt-1 font-body-md text-body-md text-on-surface-variant">{t('What your students wrote in this lesson’s campus classroom before class.', '학생들이 수업 전에 캠퍼스 교실에 남긴 글이에요.')}</p>
     <div className="mt-4 grid gap-3 lg:grid-cols-2">
       <form data-chalkboard-editor="" className={card + ' lg:col-span-2'}
@@ -106,7 +121,7 @@ export function TeacherLessonRoom({ sessionId }: { sessionId: string }) {
         <h3 className="font-label-lg text-label-lg text-on-surface">{t('What they want to learn', '배우고 싶은 것')} <span className="text-outline">{wishes.length}/{room.members.length}</span></h3>
         {!wishes.length ? <p className="mt-2 text-sm text-on-surface-variant">{t('No one has written yet.', '아직 남긴 학생이 없어요.')}</p>
           : <ul className={noteBoardClass}>{wishes.map(note =>
-            <ClassroomNote key={note.id} note={note} color={noteColors.get(note.author)} />
+            <ClassroomNote key={note.id} note={note} color={noteColor(note, noteColors)} />
           )}</ul>}
       </article>
       <article className={card}>
@@ -126,7 +141,7 @@ export function TeacherLessonRoom({ sessionId }: { sessionId: string }) {
         </form>
         {problem && <p role="alert" className="mt-2 text-sm text-error">{problem}</p>}
         {guestbook.length > 0 && <ul className={noteBoardClass}>{[...guestbook].reverse().map(note =>
-          <ClassroomNote key={note.id} note={note} color={noteColors.get(note.author)} action={
+          <ClassroomNote key={note.id} note={note} color={noteColor(note, noteColors)} action={
             <button type="button" onClick={() => void erase(note.id)} disabled={busy}
               className="rounded px-2 py-1 text-xs font-semibold hover:underline focus-visible:outline disabled:opacity-50">{t('Delete', '삭제')}</button>
           } />

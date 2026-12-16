@@ -106,6 +106,13 @@ export const DEFAULT_STUDENT_ITEMS: NavItem[] = [
   },
 ];
 
+/** A visitor who has not logged in sees only what works without an account. */
+export const GUEST_STUDENT_ITEMS: NavItem[] = [
+  { id: 'g-search', icon: 'search', label: '수업 찾기', href: '/student/search', match: ['/student/search', '/lessons'], isActive: true, order: 1, role: 'student' },
+  { id: 'g-teachers', icon: 'group', label: '쌤 찾기', href: '/student/teachers', match: ['/student/teachers', '/teachers'], isActive: true, order: 2, role: 'student' },
+  { id: 'g-login', icon: 'login', label: '로그인', href: '/login?role=student', match: ['/login'], isActive: true, order: 3, role: 'student' },
+];
+
 export const DEFAULT_TEACHER_ITEMS: NavItem[] = [
   { id: 't-home', icon: 'home', label: '홈', href: '/teacher/home', match: ['/teacher/home'], isActive: true, order: 1, role: 'teacher' },
   { id: 't-profile', icon: 'badge', label: '내 페이지', href: '/teacher/profile', match: ['/teacher/profile'], isActive: true, order: 2, role: 'teacher' },

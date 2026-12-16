@@ -12,6 +12,7 @@ import { LocalStudentEntry } from '@/components/school/LocalStudentEntry';
 import { useSchoolLanguage } from '@/components/school/SchoolUI';
 import { loginAuthNext, TEACHER_AT_STUDENT_ENTRY } from '@/lib/auth-redirect';
 import { isCountryCode } from '@/lib/profile-flag';
+import { useCountryGuess } from '@/lib/use-country-guess';
 import { useAuthStore } from '@/stores/auth-store';
 import styles from './Gate.module.css';
 
@@ -25,6 +26,7 @@ export function GateAuth({ mode, next, onMode, onClose }: { mode: GateAuthMode; 
   const logout = useAuthStore(state => state.logout);
   const busy = useAuthStore(state => state.isLoading);
   const [name, setName] = useState(''), [country, setCountry] = useState('');
+  const guessed = useCountryGuess(country, setCountry);
   const [email, setEmail] = useState(''), [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -97,7 +99,7 @@ export function GateAuth({ mode, next, onMode, onClose }: { mode: GateAuthMode; 
             <input name="name" type="text" required disabled={disabled} autoComplete="name" value={name} onChange={event => setName(event.target.value)} /></label>}
           {signup && <label>{t('Nationality', '국적')}
             <select required disabled={disabled} autoComplete="off" value={country} onChange={event => setCountry(event.target.value)}><CountryOptions locale={lang} /></select>
-            <small>{t('Your flag appears beside your name on campus.', '선택한 국기가 캠퍼스에서 이름 옆에 표시돼요.')}</small></label>}
+            <small>{guessed ? t('Chosen from where you are connecting. Change it if it is not your nationality.', '접속 지역으로 골라 두었어요. 국적과 다르면 바꿔 주세요.') : t('Your flag appears beside your name on campus.', '선택한 국기가 캠퍼스에서 이름 옆에 표시돼요.')}</small></label>}
           <label>{t('Email address', '이메일 주소')}
             <input name="email" type="email" required disabled={disabled} autoComplete="email" placeholder="student@example.com" value={email} onChange={event => setEmail(event.target.value)} /></label>
           <label>{t('Password', '비밀번호')}

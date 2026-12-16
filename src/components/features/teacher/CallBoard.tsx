@@ -3,7 +3,6 @@
 import { memo, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { ChevronLeft, ChevronRight, Download, Eraser, FilePlus2, Highlighter, Minus, Move, MoveUpRight, Pencil, Plus, Redo2, Slash, Square, Circle, Trash2, Type, Undo2, Wand, X } from 'lucide-react';
 import { useUiLanguage } from '@/lib/i18n/language';
-import { teacherNickname } from '@/lib/i18n/teacher-format';
 import { BOARD, BOARD_COLORS, BOARD_SIZES, type BoardMark, type CallBoard as Board } from './useCallExtras';
 import css from './CallBoard.module.css';
 
@@ -254,7 +253,7 @@ export function CallBoard({ board, onClose }: { board: Board; onClose: () => voi
             {tool === 'laser' && dot && <circle cx={dot.x} cy={dot.y} r={9 / zoom} className={css.laser} />}
             {lasers.map(([id, laser]) => <g key={id} className={css.pointed}>
               <circle cx={laser.x} cy={laser.y} r={9 / zoom} className={css.laser} />
-              <text x={laser.x + 14 / zoom} y={laser.y + 6 / zoom} fontSize={18 / zoom}>{teacherNickname(laser.name)}</text>
+              <text x={laser.x + 14 / zoom} y={laser.y + 6 / zoom} fontSize={18 / zoom}>{laser.name}</text>
             </g>)}
           </g>
         </svg>

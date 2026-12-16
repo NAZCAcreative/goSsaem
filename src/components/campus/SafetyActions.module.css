@@ -1,0 +1,22 @@
+.safety { display: grid; gap: 6px; font-size: .86rem; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+.row button { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 11px; border: 1px solid #d9c9a0; border-radius: 999px; background: #fffdf7; color: #6b5a33; font: inherit; font-weight: 700; cursor: pointer; }
+.row button:hover, .row button[aria-expanded=true] { border-color: #b5503c; color: #8f2a20; background: #fff4ef; }
+.form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px; border: 1px solid #ead9c2; border-radius: 12px; background: #fffaf3; }
+.form p { flex: 1 1 100%; margin: 0; color: #4a3a22; line-height: 1.5; }
+.form input { flex: 1 1 200px; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid #cdbd92; border-radius: 10px; background: #fff; color: inherit; font: inherit; }
+.form button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: #8f2a20; color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+.form button:disabled { opacity: .5; cursor: default; }
+.form .quiet { border: 1px solid #cdbd92; background: #fff; color: #4a3a22; }
+.safety button:focus-visible, .form input:focus-visible { outline: 3px solid #e2a21c; outline-offset: 2px; }
+.said { margin: 0; color: #1f513e; font-weight: 700; }
+.said[role=alert] { color: #8f2a20; }
+@media (pointer: coarse) { .row button { min-height: 44px; } }
+.blocked { display: grid; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #eadfbf; }
+.blocked h3 { margin: 0; color: #6b5a33; font-size: .9rem; font-weight: 800; }
+.blocked ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.blocked li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 4px 6px 4px 12px; border: 1px solid #eadfbf; border-radius: 12px; background: #fffdf7; }
+.blocked li span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.blocked li b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.blocked li button { flex: none; min-height: 40px; padding: 0 12px; border: 1px solid #cdbd92; border-radius: 10px; background: #fff; color: #4a3a22; font: inherit; font-size: .86rem; font-weight: 700; cursor: pointer; }
+.blocked li button:disabled { opacity: .5; }

@@ -82,7 +82,7 @@ export function CampusLessonPanel({ tab, onTab, mine, onEnter }: {
   useEffect(() => { setSeen(previous => previous[tab] ? previous : { ...previous, [tab]: true }); }, [tab]);
   const open = useLoaded(seen.open, loadOpenLessons);
   const teachers = useLoaded(seen.teachers, loadTeachers);
-  const tabs: [LessonTab, string][] = [['mine', t('My lessons', '내 수업')], ['open', t('Open lessons', '열린 수업')], ['teachers', t('Teachers', '선생님')]];
+  const tabs: [LessonTab, string][] = [['mine', t('My lessons', '내 수업')], ['open', t('Open lessons', '열린 수업')], ['teachers', t('Teachers', '쌤')]];
 
   const retry = (action: () => void) => <div className={styles.state} role="alert">
     <p>{t('We could not load this list.', '목록을 불러오지 못했어요.')}</p>
@@ -147,8 +147,8 @@ export function CampusLessonPanel({ tab, onTab, mine, onEnter }: {
       {tab === 'teachers' && (teachers.loading ? waiting : teachers.failed ? retry(teachers.retry)
         : !teachers.data?.length ? <div className={styles.state}>
             <GraduationCap size={26} aria-hidden />
-            <p>{t('Meet all of our teachers.', '우리 학교 선생님들을 만나 보세요.')}</p>
-            <Link className={styles.ghost} href="/student/teachers">{t('See all teachers', '선생님 모두 보기')}</Link>
+            <p>{t('Meet all of our teachers.', '우리 학교 쌤들을 만나 보세요.')}</p>
+            <Link className={styles.ghost} href="/student/teachers">{t('See all teachers', '쌤 모두 보기')}</Link>
           </div>
         : <>{teachers.data.map((teacher: TeacherCard) => <article key={teacher.id} className={styles.card} data-teacher={teacher.id}>
             <h4 translate="no">{teacher.name}</h4>
@@ -157,7 +157,7 @@ export function CampusLessonPanel({ tab, onTab, mine, onEnter }: {
               <span>{teacher.ratingCount > 0 && <><Star size={13} aria-hidden /> {teacher.ratingAvg.toFixed(1)}</>}</span>
               <Link className={styles.primary} href={'/teachers/' + teacher.id}>{t('Profile', '프로필')}</Link>
             </div>
-          </article>)}<Link className={styles.more} href="/student/teachers">{t('See all teachers', '선생님 모두 보기')} →</Link></>)}
+          </article>)}<Link className={styles.more} href="/student/teachers">{t('See all teachers', '쌤 모두 보기')} →</Link></>)}
     </div>
   </section>;
 }

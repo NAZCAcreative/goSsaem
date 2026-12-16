@@ -1,0 +1,117 @@
+/* A student's own room: one canvas, with quiet hit areas over the things in it. */
+.stage { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(120% 90% at 50% 30%, #f7f1e6, #e2d7c3); }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .4s ease; }
+.stage[data-ready] canvas { opacity: 1; }
+.layer { position: absolute; inset: 0; pointer-events: none; }
+.layer > * { position: absolute; left: 0; top: 0; pointer-events: auto; will-change: transform; }
+
+/* A label on the shelf and on the plant */
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 13px; translate: -50% -100%; border: 2px solid #cdb17a; border-radius: 13px; background: rgb(255 252 244 / 95%); color: var(--ink); font: inherit; font-size: .92rem; font-weight: 800; white-space: nowrap; box-shadow: 0 3px 0 #ab8f55; }
+.chip:hover { background: #fff; }
+
+/* A frame on the wall, the bare nail beside the last one, and the owner: pressed where they are drawn */
+.frame { width: 84px; height: 104px; translate: -50% -50%; border-radius: 10px; background: none; }
+.me { width: 64px; height: 104px; translate: -50% 0; border-radius: 40px; background: none; }
+.frame:hover, .me:hover { background: rgb(255 255 255 / 14%); }
+.frame:focus-visible, .me:focus-visible, .chip:focus-visible { outline: 3px solid #e2a21c; outline-offset: 2px; }
+
+/* The one new thing: a soft light, nothing more */
+.chip[data-new], .frame[data-new] { animation: glow 2.4s ease-in-out infinite; }
+@keyframes glow {
+  0%, 100% { box-shadow: 0 3px 0 #ab8f55, 0 0 0 0 rgb(255 214 120 / 0%); }
+  50% { box-shadow: 0 3px 0 #ab8f55, 0 0 0 8px rgb(255 214 120 / 55%), 0 0 28px 10px rgb(255 214 120 / 45%); }
+}
+.frame[data-new] { animation-name: glowFrame; }
+@keyframes glowFrame {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(255 214 120 / 0%); }
+  50% { box-shadow: 0 0 0 5px rgb(255 214 120 / 60%), 0 0 30px 12px rgb(255 214 120 / 50%); }
+}
+
+.retry { gap: 10px; pointer-events: auto; }
+.gap { flex: 1; }
+.heard { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* The room's menu is as wide as its entries: none of them may wrap out of sight. */
+.menu { flex: none; overflow: visible; }
+.menu a { font-size: .9rem; }
+
+/* Everything that is the student's own, a tap away from their room */
+.mine { display: grid; gap: 8px; }
+.mine a { display: flex; align-items: center; justify-content: space-between; min-height: 50px; padding: 0 16px; border: 1px solid var(--line); border-radius: 14px; background: #fffdf6; color: var(--ink); font-size: .95rem; font-weight: 800; text-decoration: none; }
+.mine a:hover { background: #fff; }
+.signOut { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; margin-top: 14px; border: 1px solid #e3b9b1; border-radius: 14px; background: #fff6f3; color: #9c2f22; font: inherit; font-size: .95rem; font-weight: 800; cursor: pointer; }
+.signOut:hover:not(:disabled) { background: #fdebe6; }
+.signOut:focus-visible { outline: 3px solid #1f513e; outline-offset: 2px; }
+.signOut:disabled { opacity: .6; cursor: progress; }
+
+/* The teacher's line, read up close */
+.paper { margin: 0; padding: 26px 22px 20px; border: 6px solid #d9944f; border-radius: 10px; background: #fffaf0; box-shadow: inset 0 0 0 2px #e7d7b5; text-align: center; }
+.paper blockquote { margin: 0; color: #2c2a26; font: 700 1.5rem/1.5 'Nanum Myeongjo', Batang, AppleMyungjo, 'Noto Serif KR', serif; overflow-wrap: anywhere; }
+.paper figcaption { display: grid; gap: 3px; margin-top: 18px; color: var(--muted); font-size: .82rem; }
+.paper figcaption b { color: var(--ink); font-size: .9rem; }
+
+.list { padding: 0; background: none; max-height: min(60vh, 460px); }
+.empty { display: grid; justify-items: start; gap: 12px; color: var(--ink); font-size: .92rem; }
+.empty p { margin: 0; }
+.note { margin: 0; color: var(--muted); font-size: .82rem; }
+
+@container plaza (max-width: 860px) {
+  .chip { min-height: 44px; padding: 0 11px; font-size: .86rem; }
+  .frame { width: 64px; height: 84px; }
+  .me { width: 52px; height: 86px; }
+  .paper blockquote { font-size: 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage canvas { transition: none; }
+  .chip[data-new], .frame[data-new] { animation: none; outline: 3px solid #f1c35b; outline-offset: 3px; }
+}
+
+/* Arranging the room: the bar that says what to do and keeps or drops the change */
+.stage canvas[data-arranging] { cursor: grab; touch-action: none; }
+.chip[aria-pressed=true] { border-color: #e2a21c; background: #fff7df; box-shadow: 0 3px 0 #b9831a; }
+.arrange { position: absolute; z-index: 2; left: 50%; bottom: calc(var(--hud-gap, 12px) + env(safe-area-inset-bottom, 0px)); translate: -50% 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+  width: max-content; max-width: calc(100% - 24px); padding: 10px 12px; border: 2px solid #cdb17a; border-radius: 18px; background: rgb(255 252 244 / 97%); box-shadow: 0 8px 22px rgb(44 29 16 / 22%); }
+.arrange p { flex: 1 1 100%; margin: 0; color: var(--ink); font-size: .95rem; font-weight: 700; text-align: center; }
+.arrange p[data-failed] { color: #944b40; }
+.arrange button { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+/* A label over the tea table: where friends sit */
+.seats { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; translate: -50% -100%; border-radius: 999px; background: #1f513ee6; color: #fff; font-size: .88rem; font-weight: 800; white-space: nowrap; pointer-events: none !important; }
+/* On a phone the three tools of the top bar keep only their pictures, so all of them fit. */
+/* Between a phone and a wide screen the menu is gone but four labelled tools do not fit beside the logo: they keep their icons only, so none is cut off. */
+/* The bottom bar shows up to 1023px: the arranging bar with its save button sits above it. */
+@media (max-width: 1023px) { .arrange { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); width: calc(100% - 24px); } }
+/* Six labelled tools and the menu need about 1480px. Below that the tools keep their pictures, so the last one is never cut off. */
+@media (max-width: 1480px) { .tool span { display: none; } .tool { padding: 0 14px !important; } }
+/* The bottom bar carries the menu up to 1023px, so the header does not repeat it. */
+@media (max-width: 1023px) { .menu { display: none !important; } }
+/* A folded phone's cover screen: six tools beside the logo. */
+@media (max-width: 400px) { .tool { width: 38px; padding: 0 !important; justify-content: center; margin-left: -5px; } }
+/* A cushion is pressed on the floor itself to sit on it; these lie on the cushions for the keyboard, and show a ring when reached. */
+.seat { width: 44px; height: 36px; translate: -50% -50%; border: 2px solid transparent; border-radius: 50%; background: none; pointer-events: none !important; }
+.seat:focus-visible { border-color: #fff; background: rgb(255 255 255 / 22%); outline: none; box-shadow: 0 0 0 2px #1f513e; }
+.rise { min-height: 36px; }
+/* A room that cannot be visited: a note in the middle of the stage. */
+.closed { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: grid; gap: 10px; width: min(420px, calc(100% - 32px)); padding: 20px; }
+.closed h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.05rem; font-weight: 800; }
+.closed p { margin: 0; color: var(--muted); font-size: .9rem; }
+.closed div { display: flex; flex-wrap: wrap; gap: 8px; }
+/* The guestbook lies on the tea table, plain to see: its chip is the warmest thing in the room. */
+.bookChip { border-color: #c4573d; background: #fff4ec; color: #8f2f1c; box-shadow: 0 3px 0 #a8452f; }
+.bookChip svg { color: #c4573d; }
+.bookChip b { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: #c4573d; color: #fff; font-size: .8rem; text-align: center; }
+/* In a room the words are read from across it: the line that says what can be done is larger than on the plaza. */
+.hint { font-size: .88rem !important; padding: 8px 14px !important; }
+@media (max-width: 560px) { .hint { font-size: .8rem !important; } }
+/* Over the letter box: the whole box is the press area, with a small name tag above it that glows when letters wait. */
+.mailHit { position: absolute; left: 0; top: 0; width: 64px; height: 84px; translate: -50% -55%; padding: 0; border: 0; border-radius: 14px; background: none; font: inherit; cursor: pointer; }
+.mailHit:focus-visible { outline: 3px solid #e2a21c; outline-offset: 2px; }
+.mailHit span { position: absolute; left: 50%; bottom: 78%; translate: -50% 0; display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border: 2px solid #8f2a20; border-radius: 999px; background: #fffaf0; color: #4a2f1a; font-size: .84rem; font-weight: 800; white-space: nowrap; box-shadow: 0 2px 0 #8f2a20; }
+.mailHit span svg { color: #d8483a; }
+.mailHit b { min-width: 20px; padding: 0 6px; border-radius: 999px; background: #d8483a; color: #fff; font-size: .8rem; text-align: center; }
+.mailHit[data-new] span { animation: glow 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .mailHit[data-new] span { animation: none; outline: 3px solid #f1c35b; outline-offset: 2px; } }
+/* The plant's thirty stages as a row of beads: twenty for lessons, ten for tests. */
+.growth { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 5px; width: 100%; max-width: 360px; }
+.growth i { aspect-ratio: 1; border: 2px solid #b9d3a8; border-radius: 50%; background: #f3f8ee; }
+.growth i[data-test] { border-color: #f3c3cf; background: #fdf3f5; }
+.growth i[data-on] { border-color: #5d8a52; background: #6f9a63; }
+.growth i[data-on][data-test] { border-color: #e58aa3; background: #f6a9bd; }

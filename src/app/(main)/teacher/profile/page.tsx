@@ -62,6 +62,7 @@ export default function TeacherProfilePage() {
     { title: '수업 판매 준비', detail: '가격·정원·일정을 확인하고 수업을 개설하세요.', done: teacher.minPrice != null, href: '/teacher/lessons' },
   ];
   return <UiCopy><main className="mx-auto max-w-[1200px] space-y-8 px-container-margin pb-32 pt-stack-lg text-on-surface">
+      <Link href="/teacher/profile/badges" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-5"><span><strong className="block text-sm text-on-surface">인증 배지</strong><span className="mt-1 block text-xs text-on-surface-variant">자격증·학위·양성과정 수료를 증빙하면 이름 옆에 배지가 표시됩니다.</span></span><span className="text-sm font-semibold text-primary">배지 받기 →</span></Link>
       <Link href="/teacher/profile/matching" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-5"><span><strong className="block text-sm text-on-surface">언어·성향·맞춤 추천 설정</strong><span className="mt-1 block text-xs text-on-surface-variant">언어별 레벨, 관심사, 수업 방식과 MBTI를 설정하세요.</span></span><span className="text-sm font-semibold text-primary">설정하기 →</span></Link>
     <div><p className="text-sm font-semibold text-primary">나의 경험이 다음 기회로</p><h1 className="mt-1 font-headline-lg text-headline-lg">내 페이지</h1><p className="mt-2 text-on-surface-variant">수업을 열기 전에도, 잠시 쉬는 동안에도 나의 전문성을 쌓는 공간입니다.</p></div>
     <TeacherLanguages teacherId={teacher.id} editable />

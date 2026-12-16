@@ -1,0 +1,27 @@
+/* The first visit: one quiet question at a time, each fading in and out over a paper-coloured screen. */
+.veil { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 24px; border: 0; display: grid; place-items: center; overflow: auto;
+  background: radial-gradient(120% 90% at 50% 30%, #fbf6ec, #e9dcc6); color: #2e2a24; animation: veil .8s ease both; }
+.veil::backdrop { background: #e9dcc6; }
+.step { display: grid; justify-items: center; gap: 18px; width: min(560px, 100%); text-align: center; animation: rise 1.1s ease both; }
+.step[data-leaving] { animation: fall .55s ease both; }
+.small { margin: 0; color: #8a7a62; font-size: .9rem; font-weight: 700; letter-spacing: .04em; }
+.ask { margin: 0; font-family: "Nanum Myeongjo", "Noto Serif KR", "Batang", Georgia, serif; font-size: clamp(1.5rem, 5.4vw, 2.2rem); font-weight: 700; line-height: 1.45; word-break: keep-all; text-wrap: balance; }
+.why { margin: 0; color: #6d6252; font-size: .96rem; line-height: 1.6; word-break: keep-all; }
+.choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 10px; width: 100%; }
+.choices[data-stack] { display: grid; }
+.choices button { min-height: 52px; padding: 0 24px; border: 1.5px solid #cdb98f; border-radius: 999px; background: rgb(255 253 247 / 85%); color: inherit; font: inherit; font-size: 1.02rem; font-weight: 700; cursor: pointer; transition: background .2s, border-color .2s, transform .2s; }
+.choices button[aria-pressed=true] { border-color: #1f513e; background: #1f513e; color: #fff; }
+.choices button[aria-pressed=true]:hover { background: #17402f; }
+.choices button:hover { background: #fff; border-color: #1f513e; transform: translateY(-1px); }
+.choices button:focus-visible, .skip:focus-visible, .go:focus-visible { outline: 3px solid #1f513e; outline-offset: 3px; }
+.go { min-height: 54px; margin-top: 10px; padding: 0 30px; border: 0; border-radius: 999px; background: linear-gradient(#2f6a50, #214b39); color: #fff; font: inherit; font-size: 1.05rem; font-weight: 800; box-shadow: 0 4px 0 #163527; cursor: pointer; }
+.go:disabled { opacity: .6; cursor: default; }
+.skip { min-height: 44px; padding: 0 12px; border: 0; background: none; color: #8a7a62; font: inherit; font-size: .9rem; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.dots { display: flex; gap: 8px; margin-top: 14px; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: #d8c9a8; transition: background .4s; }
+.dots i[data-on] { background: #1f513e; }
+.alert { margin: 0; color: #944b40; font-size: .9rem; }
+@keyframes veil { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } }
+@keyframes fall { to { opacity: 0; transform: translateY(-12px); filter: blur(4px); } }
+@media (prefers-reduced-motion: reduce) { .veil, .step, .step[data-leaving] { animation: none; } }

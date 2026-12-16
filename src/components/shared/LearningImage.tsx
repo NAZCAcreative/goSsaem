@@ -4,7 +4,11 @@ import { useUiLanguage } from '@/lib/i18n/language';
 import { translateUi } from '@/lib/i18n/messages';
 
 import Image from 'next/image';
+import dynamic from 'next/dynamic';
 import { useState } from 'react';
+
+// The character painter is large, and only teachers without a photo need it.
+const TeacherCharacter = dynamic(() => import('./TeacherCharacter'), { ssr: false });
 
 export const LEARNING_IMAGES = {
   cafe: '/img/generated/learning-cafe.png',
@@ -25,7 +29,7 @@ export function LearningImage({ scene = 'desk', className = '', priority = false
 }
 
 /** Uploaded portraits take precedence; illustrative portraits are explicitly labeled. */
-export function TeacherImage({ name, avatarUrl, specialties = [], className = '', avatarIsGenerated = false }: {
+export function TeacherImage({ name, avatarUrl, className = '', avatarIsGenerated = false }: {
   name: string;
   avatarUrl?: string | null;
   specialties?: string[];
@@ -37,7 +41,6 @@ export function TeacherImage({ name, avatarUrl, specialties = [], className = ''
   const portraitLabel = t(name, `${name} 쌤`) + (avatarIsGenerated ? t(' · AI-generated portrait', ' · AI 생성 인물') : '');
   const hasPortrait = Boolean(avatarUrl && avatarUrl !== failedUrl);
   const isStoredPortrait = avatarUrl?.startsWith(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/teacher-portraits/`);
-  const scene = specialties.some((specialty) => /여행|문화|travel/i.test(specialty)) ? 'seoul' : 'desk';
   return (
     <UiCopy><div className={`relative overflow-hidden bg-surface-container-low ${className}`}>
       {hasPortrait ? (
@@ -52,8 +55,8 @@ export function TeacherImage({ name, avatarUrl, specialties = [], className = ''
         </>
       ) : (
         <>
-          <LearningImage scene={scene} className="h-full w-full" sizes="(max-width: 640px) 384px, 480px" />
-          <span className="absolute bottom-1 left-1 rounded bg-white/90 px-1.5 py-0.5 text-[9px] font-medium text-on-surface">수업 이미지</span>
+          <span role="img" aria-label={t(name + ' · character picture', `${name} 쌤 · 캐릭터 그림`)} className="block h-full w-full"><TeacherCharacter name={name} /></span>
+          <span className="absolute bottom-1 left-1 rounded bg-white/90 px-1.5 py-0.5 text-[9px] font-medium text-on-surface">{t('Character', '캐릭터')}</span>
         </>
       )}
     </div></UiCopy>

@@ -14,6 +14,10 @@
 .action { background: #edf3eb; color: #31553e; }
 .note { color: #506454; font-size: 13px; }
 .action:disabled { opacity: .6; }
+.action[data-new] { background: #264c38; color: #fff; }
+.action[data-new] b { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #e5484d; font-size: 11px; }
+.callFull { position: absolute; z-index: 7; top: 14px; left: 50%; transform: translateX(-50%); }
+.callFull:empty { display: none; }
 .callProblem { position: absolute; z-index: 5; top: 10px; left: 50%; transform: translateX(-50%); margin: 0; padding: 9px 14px; border-radius: 12px; background: #14261ce6; color: #fff; font-size: 13px; font-weight: 600; }
 .room {
   display: flex; flex-direction: column;
@@ -81,7 +85,7 @@
 .link[data-low] { align-items: flex-end; }
 .link span {
   margin-top: -1em; padding: .25em .8em; border-radius: 2em; white-space: nowrap;
-  background: #fffffff0; color: #24442e; font-size: calc(13 * var(--ui)); font-weight: 650; box-shadow: 0 1px 4px #0003;
+  background: #fffffff0; color: #24442e; font-size: calc(15 * var(--ui)); font-weight: 650; box-shadow: 0 1px 4px #0003;
 }
 .link[data-low] span { margin: 0 0 .3em; }
 .link[data-door] span { background: #264c38; color: #fff; }
@@ -117,9 +121,12 @@
 .seat:hover, .seat:focus-visible { background: #ffffff47; }
 .actor { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform; }
 .figure { position: absolute; left: -85px; bottom: 0; width: 170px; aspect-ratio: 4 / 5; }
-.name { position: absolute; top: calc(4 * var(--ui)); width: max-content; max-width: calc(180 * var(--ui)); overflow: hidden; text-overflow: ellipsis;
+/* A colleague's character is pressed to open their profile and messages. The player's own figure lets presses through. */
+.person { position: absolute; left: -44px; bottom: 0; width: 88px; height: 156px; padding: 0; border: 0; border-radius: 44px; background: none; pointer-events: auto; cursor: pointer; }
+.person:hover, .person:focus-visible { background: #ffffff38; box-shadow: 0 0 0 2px #ffffffcc; }
+.name { position: absolute; top: calc(4 * var(--ui)); width: max-content; max-width: calc(220 * var(--ui)); overflow: hidden; text-overflow: ellipsis;
   white-space: nowrap; transform: translateX(-50%); border-radius: 2em; padding: .15em .85em; background: #fffffff0; color: #24442e;
-  font-size: calc(12 * var(--ui)); font-weight: 650; }
+  font-size: calc(15 * var(--ui)); font-weight: 700; }
 /* Seated, the figure rests lower, so the name moves clear of the lap. */
 .actor[data-motion=sit] .name { top: calc(24px + 4 * var(--ui)); }
 .actor[data-jump] .figure { transform-origin: 50% 100%; animation: hop .6s linear; }
@@ -138,32 +145,42 @@
 .world :is(a, .viewport, button):focus-visible { outline: 3px solid #437648; }
 /* What a teacher says shows over their head for a few seconds. */
 .bubble {
-  position: absolute; left: 0; bottom: 218px; width: max-content; max-width: calc(230 * var(--ui)); transform: translateX(-50%); padding: .35em .9em; border: 2px solid #d9c9a0; border-radius: 1.1em;
-  background: #fffcf2; color: #24442e; font-size: calc(13 * var(--ui)); font-weight: 650; line-height: 1.35; text-align: center; overflow-wrap: anywhere; box-shadow: 0 4px 12px #0003;
+  position: absolute; left: 0; bottom: 218px; width: max-content; max-width: calc(320 * var(--ui)); transform: translateX(-50%); padding: .4em .95em; border: 2px solid #d9c9a0; border-radius: 1.1em;
+  background: #fffcf2; color: #24442e; font-size: calc(18 * var(--ui)); font-weight: 650; line-height: 1.35; text-align: center; overflow-wrap: anywhere; box-shadow: 0 4px 12px #0003;
 }
-/* The room's chat floats over the bottom left of the room, folded to one line until it is used. */
+/* The room's chat floats over the bottom left of the room, folded to one line until it is used. Open, it is a roomy window that is dragged to size by its top right corner. */
 .chat {
-  position: absolute; z-index: 6; left: 10px; bottom: 10px; display: flex; flex-direction: column; width: min(300px, calc(100% - 20px)); max-height: min(380px, calc(100% - 20px));
-  overflow: hidden; border-radius: 14px; background: #fffcf4eb; color: #203c31; box-shadow: 0 6px 22px #0005; backdrop-filter: blur(5px);
+  position: absolute; z-index: 6; left: 10px; bottom: 10px; display: flex; flex-direction: column; width: 400px; height: 500px; max-width: calc(100% - 20px); max-height: calc(100% - 20px);
+  overflow: hidden; border-radius: 16px; background: #fffcf4f2; color: #203c31; box-shadow: 0 6px 22px #0005; backdrop-filter: blur(5px);
 }
-.chat[data-open=false] { width: auto; }
-.chatHead { display: flex; flex: none; align-items: center; gap: 7px; min-height: 40px; padding: 0 12px; background: #264c38; color: #fff; font-size: 13px; font-weight: 650; cursor: pointer; }
-.chatHead > span { flex: 1; text-align: left; white-space: nowrap; }
-.chatHead small { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 999px; background: #ffffff24; font-size: 11px; font-weight: 700; }
+.chat[data-open=false] { width: auto; height: auto; }
+.chatHead { display: flex; flex: none; align-items: center; gap: 8px; min-height: 48px; padding: 0 44px 0 14px; background: #264c38; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
+.chat[data-open=false] .chatHead { padding-right: 14px; }
+.chatHead > span { flex: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chatHead small { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: #ffffff24; font-size: 13px; font-weight: 700; }
 .chatHead small[data-online=false] { opacity: .55; }
-.chatHead b { display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #e5484d; font-size: 11px; }
-.chatHead kbd { padding: 2px 6px; border-radius: 6px; background: #ffffff2e; font: 700 10px/1.3 ui-sans-serif, system-ui, sans-serif; }
-.chat ol { flex: 1; min-height: 90px; display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 9px; overflow-y: auto; list-style: none; scrollbar-width: thin; }
-.chat li { align-self: flex-start; max-width: 90%; padding: 5px 10px; border-radius: 4px 12px 12px 12px; background: #fff; box-shadow: 0 1px 2px #0001; font-size: 13px; line-height: 1.4; }
-.chat li b { display: block; font-size: 11px; color: #4d6a58; }
+.chatHead b { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: #e5484d; font-size: 13px; }
+.chatHead kbd { padding: 3px 7px; border-radius: 6px; background: #ffffff2e; font: 700 12px/1.3 ui-sans-serif, system-ui, sans-serif; }
+.chatGrip { position: absolute; z-index: 2; top: 0; right: 0; width: 34px; height: 34px; cursor: nesw-resize; touch-action: none; border-radius: 0 16px 0 14px; background: linear-gradient(225deg, #f5d688 0 36%, transparent 37%); opacity: .9; }
+.chatGrip:hover { opacity: 1; }
+.chat ol { flex: 1; min-height: 90px; display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 12px; overflow-y: auto; list-style: none; scrollbar-width: thin; }
+.chat li { align-self: flex-start; max-width: 88%; padding: 8px 13px; border-radius: 5px 15px 15px 15px; background: #fff; box-shadow: 0 1px 2px #0001; font-size: 16px; line-height: 1.45; }
+.chat li b { display: block; font-size: 13px; color: #4d6a58; }
 .chat li p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.chat li[data-own] { align-self: flex-end; border-radius: 12px 4px 12px 12px; background: #e2f0dc; }
+.chat li a { color: #1c5fa8; text-decoration: underline; }
+.chat li[data-own] { align-self: flex-end; border-radius: 15px 5px 15px 15px; background: #e2f0dc; }
 .chat .chatEmpty { align-self: center; margin: auto 0; background: none; box-shadow: none; color: #5a6b60; text-align: center; }
-.chat form { display: flex; flex: none; gap: 6px; padding: 0 9px; }
-.chat input { flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 2px solid #d5ddd2; border-radius: 11px; background: #fff; font-size: 14px; }
-.chat form button { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 11px; background: #264c38; color: #fff; cursor: pointer; }
+.chat form { display: flex; flex: none; gap: 8px; padding: 0 12px; }
+.chat input { flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; border: 2px solid #d5ddd2; border-radius: 12px; background: #fff; font-size: 16px; }
+.chat form button { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 12px; background: #264c38; color: #fff; cursor: pointer; }
 .chat form button:disabled { opacity: .4; cursor: default; }
-.chat > p { flex: none; margin: 0; padding: 6px 11px 8px; font-size: 11px; color: #5a6b60; }
+.chatFoot { display: flex; flex: none; align-items: center; gap: 8px; padding: 6px 8px 8px 14px; }
+.chatFoot p { flex: 1; margin: 0; font-size: 13px; line-height: 1.35; color: #5a6b60; }
+.chatFoot button { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; color: #264c38; cursor: pointer; }
+.chatFoot button:hover { background: #264c3814; }
+.chatFoot button[aria-pressed=false] { color: #8a968d; }
+/* On a phone the window keeps to the screen and is not dragged to size. */
+@media (max-width: 760px) { .chatGrip { display: none; } .chat[data-open=true] { width: calc(100% - 20px) !important; height: min(440px, 62%) !important; } }
 @media (hover: none) { .chatHead kbd { display: none; } }
 /* During a call the faces stand down the left edge, so the chat sits beside them. */
 @media (min-width: 761px) { .chat[data-beside] { left: 244px; } }

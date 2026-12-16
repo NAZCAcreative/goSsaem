@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { cleanGateName } from '@/lib/campus/gate-room';
 import { gateId } from '@/components/campus/useGateRoom';
+import { teacherNickname } from '@/lib/i18n/teacher-format';
 import { GLOW_STEPS, type CameraEffects } from './camera-effects';
 
 /** The most that can be in any call, the teacher included. Everyone sends their picture straight to everyone else, so each picture is sent smaller as the call fills. */
@@ -16,11 +17,11 @@ const REACTION_TIME = 3500;
 /** The teacher's own place in the lists of who is speaking and who reacted. */
 export const OWN = 'me';
 
-export type CallParty = { id: string; name: string; stream?: MediaStream; mic: boolean; cam: boolean; screen: boolean; hand: boolean; state: RTCPeerConnectionState;
+export type CallParty = { id: string; name: string; stream?: MediaStream; /** The screen they are sharing, beside their camera. */ screenStream?: MediaStream; mic: boolean; cam: boolean; screen: boolean; hand: boolean; state: RTCPeerConnectionState;
   /** The same teacher in another tab or on another device. Their sound is not played here: it would only feed back into the microphone. */
-  twin: boolean };
-type Card = { name: string; mic: boolean; cam: boolean; screen: boolean; hand: boolean; twin: boolean };
-type Link = { pc: RTCPeerConnection; polite: boolean; making: boolean; ignoring: boolean; waiting: RTCIceCandidateInit[]; stream?: MediaStream };
+  twin: boolean; /** A teacher, as opposed to a student in a lesson's classroom. */ teacher: boolean };
+type Card = { name: string; mic: boolean; cam: boolean; screen: boolean; hand: boolean; twin: boolean; teacher: boolean };
+type Link = { pc: RTCPeerConnection; polite: boolean; making: boolean; ignoring: boolean; waiting: RTCIceCandidateInit[]; stream?: MediaStream; screen?: MediaStream };
 type Signal = { from?: unknown; to?: unknown; kind?: unknown; data?: unknown };
 type Controls = {
   leave: () => void; setMic: (on: boolean) => void; setCam: (on: boolean) => void; setBlur: (on: boolean, keep?: boolean) => Promise<void>;
@@ -33,37 +34,57 @@ type Controls = {
 /** A message from someone else in the call, for the things built on top of it: the whiteboard and the chat. */
 export type CallHeard = (data: unknown, from: string, name: string) => void;
 export type CallDevice = { id: string; label: string };
-const SOUND = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+// One clear voice: the browser removes the echo of its own loudspeaker, steady noise and level jumps. `voiceIsolation` is newer and
+// is simply ignored where it is unknown.
+const SOUND = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1, sampleRate: 48000, voiceIsolation: true } as MediaTrackConstraints;
+/** How much of a second a voice may use on the way out: about twice what a browser sends by default, for clearer speech. */
+const VOICE_BITRATE = 64_000;
 const PICTURE = { width: { ideal: 640 }, height: { ideal: 480 } };
 const NO_GEAR = { mics: [] as CallDevice[], cams: [] as CallDevice[], micId: '', camId: '' };
 
 async function openDevices() {
   const devices = navigator.mediaDevices;
   if (!devices?.getUserMedia) return null;
-  try { return await devices.getUserMedia({ audio: SOUND, video: { ...PICTURE, facingMode: 'user' } }); } catch { /* No camera, or it was refused: try the microphone alone. */ }
-  try { return await devices.getUserMedia({ audio: SOUND }); } catch { return null; }
+  try { return forSpeech(await devices.getUserMedia({ audio: SOUND, video: { ...PICTURE, facingMode: 'user' } })); } catch { /* No camera, or it was refused: try the microphone alone. */ }
+  try { return forSpeech(await devices.getUserMedia({ audio: SOUND })); } catch { return null; }
 }
 const lineOf = (pc: RTCPeerConnection, kind: 'audio' | 'video') => pc.getTransceivers().find(item => (item.sender.track ?? item.receiver.track).kind === kind);
 const videoOf = (pc: RTCPeerConnection) => lineOf(pc, 'video');
+/** A shared screen travels on a line of its own, the second picture line of a connection, so the camera stays on beside it. */
+const screenOf = (pc: RTCPeerConnection) => pc.getTransceivers().filter(item => (item.sender.track ?? item.receiver.track).kind === 'video')[1];
+/** Tells the browser a microphone carries speech, so it favours clear words over even loudness. */
+const forSpeech = (stream: MediaStream | null) => { stream?.getAudioTracks().forEach(track => { try { track.contentHint = 'speech'; } catch { /* An older browser: the voice is sent as before. */ } }); return stream; };
 
 /**
  * A face-to-face call between the teachers in one room. Picture and sound go directly from browser to browser (WebRTC);
  * the room's private realtime topic only carries who is in the call and the messages that set the connections up.
  * Nothing is recorded or stored.
  */
-/** `seats` is how many the room's call holds, the teacher included: 2 for a one-to-one room. */
-export function useRoomCall(topic: string, name: string, owner: string, seats = CALL_SEATS) {
+/**
+ * `seats` is how many the room's call holds, the teacher included: 2 for a one-to-one room.
+ * The same call serves a lesson's video classroom (topic `lesson-call-<session>`), where `role` says whether this is
+ * the teacher or one of the students; in the teachers' own rooms everyone is a teacher.
+ */
+export function useRoomCall(topic: string, name: string, owner: string, seats = CALL_SEATS, role: 'teacher' | 'student' = 'teacher') {
+  const lesson = topic.startsWith('lesson-call-');
   const [phase, setPhase] = useState<'off' | 'joining' | 'on'>('off');
-  /** What the others see of this teacher: the camera, the camera with its background blurred, or the shared screen. */
+  /** What the others see of this teacher: the camera, or the camera with its effects. */
   const [own, setOwn] = useState<MediaStream | null>(null);
+  /** The screen this teacher is sharing, shown to them beside their own face. */
+  const [ownScreen, setOwnScreen] = useState<MediaStream | null>(null);
   const [state, setState] = useState({ mic: false, cam: false, hasMic: false, hasCam: false, blur: false, blurring: false, glow: 0, slim: false, screen: false, hand: false });
   const [parties, setParties] = useState<CallParty[]>([]);
   const [speaking, setSpeaking] = useState<string[]>([]);
   const [reactions, setReactions] = useState<Record<string, { emoji: string; key: number }>>({});
   /** People whose sound the teacher switched off here, for themselves only: two teachers sitting in one real room, say. */
   const [silenced, setSilenced] = useState<string[]>([]);
+  /** A feedback whistle was heard in this microphone: the others are played quietly here until it has passed. */
+  const [howling, setHowling] = useState(false);
   const silence = useCallback((id: string) => setSilenced(list => list.includes(id) ? list.filter(item => item !== id) : [...list, id]), []);
-  const [notice, setNotice] = useState<'' | 'full' | 'offline' | 'no-devices' | 'no-blur' | 'no-switch'>('');
+  const [notice, setNotice] = useState<'' | 'full' | 'moved' | 'offline' | 'no-devices' | 'no-blur' | 'no-switch'>('');
+  /** Who holds the seats of a call that was full: shown to the person who could not get in. `twin` is this same account, on another tab or device. */
+  const [crowd, setCrowd] = useState<{ name: string; twin: boolean; teacher: boolean }[]>([]);
+  const again = useRef<(claim?: unknown, skip?: string) => void>();
   /** The microphones and cameras this device has, and which of them are in use. */
   const [gear, setGear] = useState(NO_GEAR);
   const heard = useRef(new Map<string, Set<CallHeard>>());
@@ -72,9 +93,11 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
   useEffect(() => { title.current = name; }, [name]);
   useEffect(() => () => call.current?.leave(), []);
 
-  const join = useCallback(async () => {
+  /** With `claim` the person asked to take the seat their own other tab or device is holding: that one is told to step out. */
+  const join = useCallback(async (claim?: unknown, /** The tab that just gave up its seat: it may still be listed for a moment. */ skip?: string) => {
     if (call.current || !process.env.NEXT_PUBLIC_SUPABASE_URL) return;
-    setPhase('joining'); setNotice('');
+    setPhase('joining'); setNotice(''); setCrowd([]);
+    let asked = '';
     let gone = false;
     const links = new Map<string, Link>(), cards = new Map<string, Card>();
     const me = crypto.randomUUID(), since = Date.now();
@@ -101,8 +124,22 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
         ears.set(id, { node, meter, of: stream });
       } catch { /* Without it nobody is marked as speaking; the call itself is unaffected. */ }
     };
-    const wave = new Uint8Array(512);
+    const wave = new Uint8Array(512), tones = new Uint8Array(256);
+    // A loudspeaker feeding a microphone makes one steady, narrow tone. Speech never does: its sound is spread over many pitches.
+    let whistle = 0, hushedUntil = 0;
+    const feedback = () => {
+      const ear = ears.get(OWN);
+      if (!ear || !now.mic || !links.size) { whistle = 0; return; }
+      ear.meter.getByteFrequencyData(tones);
+      let total = 0, peak = 0, at = 0;
+      for (let bin = 3; bin < tones.length; bin++) { total += tones[bin]; if (tones[bin] > peak) { peak = tones[bin]; at = bin; } }
+      const narrow = peak > 150 && total > 0 && (tones[at - 1] + peak + (tones[at + 1] ?? 0)) / total > .42;
+      whistle = narrow ? whistle + 1 : 0;
+      if (whistle >= 4) { if (!hushedUntil) setHowling(true); hushedUntil = Date.now() + 6000; }
+      else if (hushedUntil && Date.now() > hushedUntil) { hushedUntil = 0; setHowling(false); }
+    };
     const hearing = setInterval(() => {
+      feedback();
       const voices: string[] = [];
       ears.forEach((ear, id) => {
         if (id === OWN && !now.mic) return;
@@ -126,23 +163,41 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
         micId: devices?.getAudioTracks()[0]?.getSettings().deviceId ?? '', camId: devices?.getVideoTracks()[0]?.getSettings().deviceId ?? '' });
     };
     const announce = () => {
-      if (room.state === 'joined') void room.track({ name: cleanGateName(title.current), mic: now.mic, cam: now.cam, screen: now.screen, hand: now.hand, at: since, who: mark });
+      if (room.state === 'joined') void room.track({ name: cleanGateName(title.current), mic: now.mic, cam: now.cam, screen: now.screen, hand: now.hand, at: since, who: mark, role });
     };
     const show = () => { if (!gone) setParties(Array.from(links, ([id, link]) => ({ id, name: cards.get(id)?.name || 'Teacher', mic: cards.get(id)?.mic ?? false,
-      cam: cards.get(id)?.cam ?? false, screen: cards.get(id)?.screen ?? false, hand: cards.get(id)?.hand ?? false, twin: cards.get(id)?.twin ?? false, stream: link.stream, state: link.pc.connectionState }))); };
-    /** The picture being sent: the shared screen, else the camera (with its effects when any is on). */
-    const picture = () => shared?.getVideoTracks()[0] ?? ((now.blur || now.glow || now.slim) && effects ? effects.track : devices?.getVideoTracks()[0]) ?? null;
+      cam: cards.get(id)?.cam ?? false, screen: cards.get(id)?.screen ?? false, hand: cards.get(id)?.hand ?? false, twin: cards.get(id)?.twin ?? false, teacher: cards.get(id)?.teacher ?? !lesson, stream: link.stream, screenStream: cards.get(id)?.screen ? link.screen : undefined, state: link.pc.connectionState }))); };
+    /** The camera's picture being sent (with its effects when any is on). A shared screen goes beside it, on its own line. */
+    const picture = () => ((now.blur || now.glow || now.slim) && effects ? effects.track : devices?.getVideoTracks()[0]) ?? null;
     // With more people each picture is sent smaller, so eight faces need about what three did.
     const tune = () => {
-      const others = Math.max(1, links.size), screen = !!shared;
-      const maxBitrate = Math.round((screen ? 1_400_000 : 900_000) / Math.min(others, 4) / (others > 4 ? 1.6 : 1));
+      const others = Math.max(1, links.size);
+      const maxBitrate = Math.round(900_000 / Math.min(others, 4) / (others > 4 ? 1.6 : 1));
       links.forEach(link => {
         const sender = videoOf(link.pc)?.sender;
         if (!sender?.track) return;
         const settings = sender.getParameters();
         if (!settings.encodings?.length) return;
         settings.encodings[0].maxBitrate = maxBitrate;
-        settings.encodings[0].maxFramerate = screen ? 12 : others > 4 ? 15 : 24;
+        settings.encodings[0].maxFramerate = others > 4 ? 15 : 24;
+        void sender.setParameters(settings).catch(() => {});
+      });
+      // A shared screen: sharper and slower than a face, since it is read and not watched.
+      links.forEach(link => {
+        const sender = screenOf(link.pc)?.sender;
+        if (!sender?.track) return;
+        const settings = sender.getParameters();
+        if (!settings.encodings?.length) return;
+        settings.encodings[0].maxBitrate = Math.round(1_400_000 / Math.min(others, 4)); settings.encodings[0].maxFramerate = 12;
+        void sender.setParameters(settings).catch(() => {});
+      });
+      // The voice comes first: it is sent clearer than a browser's default and keeps its share when the line is busy.
+      links.forEach(link => {
+        const sender = lineOf(link.pc, 'audio')?.sender;
+        if (!sender?.track) return;
+        const settings = sender.getParameters();
+        if (!settings.encodings?.length) return;
+        settings.encodings[0].maxBitrate = VOICE_BITRATE; settings.encodings[0].priority = 'high'; settings.encodings[0].networkPriority = 'high';
         void sender.setParameters(settings).catch(() => {});
       });
     };
@@ -168,6 +223,18 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
         if (track && line.direction === 'recvonly') line.direction = 'sendrecv';
       });
     };
+    /** Starts or stops sending the shared screen to one person. Only once they are connected: the camera's line has to exist first. */
+    const screenTo = (link: Link) => {
+      if (link.pc.connectionState !== 'connected') return;
+      const track = shared?.getVideoTracks()[0] ?? null, line = screenOf(link.pc);
+      if (track && !line) link.pc.addTransceiver(track, { direction: 'sendonly', streams: [shared!] });
+      else if (line && line.sender.track !== track) {
+        void line.sender.replaceTrack(track).then(tune).catch(() => {});
+        const receiving = line.direction === 'recvonly' || line.direction === 'sendrecv';
+        line.direction = track ? (receiving ? 'sendrecv' : 'sendonly') : (receiving ? 'recvonly' : 'inactive');
+      }
+    };
+    const sendScreen = () => { setOwnScreen(shared ?? null); links.forEach(screenTo); tune(); };
     // How a teacher likes to be seen (background blur, beauty filter, slimmer face) is kept in this browser under
     // their own account, and put back the next time they join a call.
     const kept = 'gossaem-call-look-' + owner;
@@ -202,7 +269,7 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
         devices?.getTracks().forEach(track => track.stop());
         void audio?.close().catch(() => {});
         void supabase.removeChannel(room);
-        setOwn(null); setParties([]); setSpeaking([]); setReactions({}); setSilenced([]); setGear(NO_GEAR); setPhase('off');
+        setOwn(null); setOwnScreen(null); setParties([]); setSpeaking([]); setReactions({}); setSilenced([]); setHowling(false); setGear(NO_GEAR); setPhase('off');
         setState({ mic: false, cam: false, hasMic: false, hasCam: false, blur: false, blurring: false, glow: 0, slim: false, screen: false, hand: false });
       },
       setMic(on) { devices?.getAudioTracks().forEach(track => { track.enabled = on; }); now.mic = on && now.hasMic; publish(); announce(); },
@@ -237,7 +304,7 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
       async setScreen(on) {
         if (!on) {
           shared?.getTracks().forEach(track => track.stop());
-          shared = undefined; now.screen = false; publish(); announce(); sendPicture();
+          shared = undefined; now.screen = false; publish(); announce(); sendScreen();
           return;
         }
         if (shared || !navigator.mediaDevices?.getDisplayMedia) return;
@@ -247,7 +314,7 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
           shared = screen; now.screen = true;
           // The browser's own "stop sharing" bar ends it too.
           screen.getVideoTracks()[0].addEventListener('ended', () => { if (shared === screen) void controls.setScreen(false); });
-          publish(); announce(); sendPicture();
+          publish(); announce(); sendScreen();
         } catch { /* The teacher closed the picker without choosing a screen. */ }
       },
       setHand(on) { now.hand = on; publish(); announce(); },
@@ -319,8 +386,12 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
       const link: Link = { pc, polite: !caller, making: false, ignoring: false, waiting: [] };
       links.set(id, link);
       pc.onicecandidate = event => { if (event.candidate) send(id, 'ice', event.candidate.toJSON()); };
-      pc.ontrack = event => { link.stream = event.streams[0] ?? new MediaStream([event.track]); listen(id, link.stream); show(); };
-      pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') pc.restartIce(); if (pc.connectionState === 'connected') tune(); show(); };
+      pc.ontrack = event => {
+        // The second picture line is their shared screen; everything else is their face and voice.
+        if (event.track.kind === 'video' && event.transceiver !== videoOf(pc)) { link.screen = new MediaStream([event.track]); show(); return; }
+        link.stream = event.streams[0] ?? new MediaStream([event.track]); listen(id, link.stream); show();
+      };
+      pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') pc.restartIce(); if (pc.connectionState === 'connected') { screenTo(link); tune(); } show(); };
       pc.onnegotiationneeded = async () => {
         try {
           link.making = true;
@@ -340,25 +411,59 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
     const drop = (id: string) => { links.get(id)?.pc.close(); links.delete(id); listen(id, null); };
 
     room.on('presence', { event: 'sync' }, () => {
-      const present = room.presenceState<{ name?: unknown; mic?: unknown; cam?: unknown; screen?: unknown; hand?: unknown; at?: unknown; who?: unknown }>();
-      const others = Object.entries(present).filter(([key]) => key !== me && UUID.test(key));
+      const present = room.presenceState<{ name?: unknown; mic?: unknown; cam?: unknown; screen?: unknown; hand?: unknown; at?: unknown; who?: unknown; role?: unknown }>();
+      const others = Object.entries(present).filter(([key]) => key !== me && key !== skip && UUID.test(key));
       // Those who were here first keep their seats: a latecomer to a full call steps out.
       const earlier = others.filter(([key, metas]) => { const at = Number(metas[0]?.at); return at < since || (at === since && key < me); });
-      if (earlier.length >= seats - 1) { controls.leave(); setNotice('full'); return; }
+      if (earlier.length >= seats) {
+        const twin = mark ? earlier.find(([, metas]) => metas[0]?.who === mark) : undefined;
+        if (claim === true && twin && !asked) {
+          // Their other tab is asked to give up its seat; this one waits a moment for it to go.
+          asked = twin[0];
+          // Asked more than once: the other tab only agrees once it has seen who is asking.
+          for (const wait of [500, 2000, 4000]) timers.set('yield-' + wait, setTimeout(() => { void room.send({ type: 'broadcast', event: 'yield', payload: { from: me, to: twin[0] } }); }, wait));
+          timers.set('yield-late', setTimeout(() => { if (!gone) { controls.leave(); setNotice('full'); } }, 10000));
+          return;
+        }
+        if (asked) return;
+        setCrowd(earlier.map(([, metas]) => ({ name: cleanGateName(metas[0]?.name), twin: !!mark && metas[0]?.who === mark, teacher: lesson ? metas[0]?.role === 'teacher' : true })));
+        controls.leave(); setNotice('full'); return;
+      }
+      // The seat was given up: the call is entered afresh, so everyone connects to this tab from a clean start.
+      if (asked) { const freed = asked; controls.leave(); setTimeout(() => again.current?.(false, freed), 400); return; }
+      // Someone who came to a full call is on their way out again: the people seated do not call them or count them.
+      const when = (metas: { at?: unknown }[]) => Number(metas[0]?.at);
+      const seated = others.filter(([key, metas]) => {
+        const at = when(metas), ahead = others.filter(([other, theirs]) => other !== key && (when(theirs) < at || (when(theirs) === at && other < key))).length;
+        return ahead + (since < at || (since === at && me < key) ? 1 : 0) < seats;
+      });
       cards.clear();
-      for (const [key, metas] of others) cards.set(key, { name: cleanGateName(metas[0]?.name), mic: metas[0]?.mic === true, cam: metas[0]?.cam === true,
-        screen: metas[0]?.screen === true, hand: metas[0]?.hand === true, twin: !!mark && metas[0]?.who === mark });
+      for (const [key, metas] of seated) cards.set(key, { name: cleanGateName(metas[0]?.name), mic: metas[0]?.mic === true, cam: metas[0]?.cam === true,
+        screen: metas[0]?.screen === true, hand: metas[0]?.hand === true, twin: !!mark && metas[0]?.who === mark, teacher: lesson ? metas[0]?.role === 'teacher' : true });
       for (const key of Array.from(links.keys())) if (!cards.has(key)) drop(key);
       // Of any two people, the one with the smaller id calls the other.
-      for (const [key] of others.slice(0, seats - 1)) if (!links.has(key) && me < key) connect(key, true);
+      for (const [key] of seated) if (!links.has(key) && me < key) connect(key, true);
       tune(); show();
+    }).on('broadcast', { event: 'yield' }, ({ payload }) => {
+      // Only the same account, in the room right now, may take this tab's seat.
+      if (payload?.to !== me || !mark || typeof payload?.from !== 'string') return;
+      const asker = room.presenceState<{ who?: unknown }>()[payload.from]?.[0];
+      if (asker?.who !== mark) return;
+      // The asker is told at once, then this tab steps out.
+      void room.send({ type: 'broadcast', event: 'yielded', payload: { from: me, to: payload.from } });
+      setTimeout(() => { controls.leave(); setNotice('moved'); }, 200);
+    }).on('broadcast', { event: 'yielded' }, ({ payload }) => {
+      if (payload?.to !== me || !asked || payload?.from !== asked) return;
+      const freed = asked;
+      controls.leave(); setTimeout(() => again.current?.(false, freed), 700);
     }).on('broadcast', { event: 'react' }, ({ payload }) => {
       const from = payload?.from, emoji = CALL_REACTIONS.find(item => item === payload?.emoji);
       if (typeof from === 'string' && links.has(from) && emoji) react(from, emoji);
     }).on('broadcast', { event: 'extra' }, ({ payload }) => {
       const { from, to, kind, data } = (payload ?? {}) as Signal;
       if (typeof from !== 'string' || typeof kind !== 'string' || !cards.has(from) || (to !== undefined && to !== null && to !== me)) return;
-      heard.current.get(kind)?.forEach(handle => handle(data, from, cards.get(from)?.name || 'Teacher'));
+      const card = cards.get(from), shown = card?.teacher ? teacherNickname(card.name) : card?.name;
+      heard.current.get(kind)?.forEach(handle => handle(data, from, shown || 'Guest'));
     }).on('broadcast', { event: 'signal' }, async ({ payload }) => {
       const { from, to, kind, data } = (payload ?? {}) as Signal;
       if (to !== me || typeof from !== 'string' || !UUID.test(from) || !data || typeof data !== 'object') return;
@@ -387,9 +492,11 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
       if (status === 'SUBSCRIBED') { setPhase('on'); announce(); }
       else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') { controls.leave(); setNotice('offline'); }
     });
-  }, [topic, owner, seats]);
+  }, [topic, owner, seats, role, lesson]);
 
+  useEffect(() => { again.current = join; }, [join]);
   const leave = useCallback(() => { call.current?.leave(); }, []);
+  const dismiss = useCallback(() => { setNotice(''); setCrowd([]); }, []);
   /** Turns the microphone, camera, background blur, screen sharing or raised hand on and off. The others are told what they need to know. */
   const toggle = useCallback((kind: 'mic' | 'cam' | 'blur' | 'glow' | 'slim' | 'screen' | 'hand') => { call.current?.flip(kind); }, []);
   const react = useCallback((emoji: string) => { call.current?.react(emoji); }, []);
@@ -403,6 +510,6 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
     return () => { all.delete(handle); };
   }, []);
 
-  return { phase, seats, own, ...state, canShare: typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getDisplayMedia, parties, speaking, reactions, silenced, silence, notice, gear, pick, tell, hear, join, leave, toggle, react };
+  return { phase, seats, lesson, own, ownScreen, ...state, canShare: typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getDisplayMedia, parties, speaking, reactions, silenced, silence, howling, notice, crowd, dismiss, gear, pick, tell, hear, join, leave, toggle, react };
 }
 export type RoomCall = ReturnType<typeof useRoomCall>;

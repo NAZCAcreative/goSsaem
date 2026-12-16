@@ -374,7 +374,7 @@ async function verifyStickyNotes(first, board, wish, welcome, greeting, archived
   const visibleNotes = () => first.locator('[data-wall-note-id]').evaluateAll(cards => cards.map(card => card.dataset.wallNoteId));
   const newest = await visibleNotes();
   assert.equal(newest.length, 6);
-  const next = first.locator('[data-class-wall]').getByRole('button', { name: /next notes|다음 포스트잇/i });
+  const next = first.locator('[data-class-wall]').getByRole('button', { name: /next notes|다음 쪽지/i });
   await next.click();
   const older = await visibleNotes();
   assert.equal(older.length, 2);

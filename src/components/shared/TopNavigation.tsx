@@ -93,6 +93,7 @@ function NavigationBar({ workspace }: { workspace: boolean }) {
   if (
     pathname === '/' ||
     pathname === '/student' ||
+    pathname === '/student/campus/plant' || // a page of the room with its own way back
     isSchoolWorkspacePath(pathname) ||
     (pathname === '/teacher' && user?.role !== 'teacher') ||
     pathname === '/login' ||

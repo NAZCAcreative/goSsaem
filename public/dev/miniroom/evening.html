@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GoSsaem · An evening in Korean</title>
+<script type="importmap">{ "imports": { "three": "../clay-proto/three.module.js" } }</script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { --night: 0; overflow: hidden; background: #1b2147; color: #fff; font: 16px/1.5 'Be Vietnam Pro', 'Malgun Gothic', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid #ffd98a; outline-offset: 3px; }
+  /* The sky: dusk underneath, night fading in over it as the talk goes on */
+  .sky, .sky::before, .sky::after { position: fixed; inset: 0; content: ''; }
+  .sky { background: linear-gradient(#5b6fae 0%, #c98aa0 34%, #f6b98a 58%, #ffdcae 78%); }
+  .sky::before { background: linear-gradient(#0d1233 0%, #1b2452 45%, #3a3f78 80%); opacity: var(--night); }
+  .sky::after { opacity: calc(var(--night) * 1.1 - .1); background-image: radial-gradient(1.4px 1.4px at 12% 14%, #fff 50%, #0000 51%), radial-gradient(1.2px 1.2px at 27% 31%, #fff 50%, #0000 51%), radial-gradient(1.6px 1.6px at 41% 9%, #fff 50%, #0000 51%), radial-gradient(1.2px 1.2px at 58% 22%, #fff 50%, #0000 51%), radial-gradient(1.5px 1.5px at 73% 12%, #fff 50%, #0000 51%), radial-gradient(1.2px 1.2px at 88% 27%, #fff 50%, #0000 51%), radial-gradient(1.3px 1.3px at 66% 36%, #fff 50%, #0000 51%), radial-gradient(1.3px 1.3px at 6% 38%, #fff 50%, #0000 51%), radial-gradient(1.1px 1.1px at 35% 20%, #fff 50%, #0000 51%), radial-gradient(1.1px 1.1px at 94% 8%, #fff 50%, #0000 51%); }
+  .moon { position: fixed; right: 13%; top: 11%; width: clamp(44px, 6vw, 74px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 38% 36%, #fffbe6, #f3e3b0 70%); box-shadow: 0 0 50px 12px #fff3c455; opacity: calc(var(--night) * 1.3 - .3); }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  /* A soft dark edge, so the words can be read over any part of the picture */
+  .veil { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(120% 90% at 50% 40%, #0000 55%, #0b0e2a66), linear-gradient(#0000 52%, #0b0e2acc 96%); }
+
+  .top { position: fixed; z-index: 3; inset: 0 0 auto; display: flex; align-items: center; gap: 6px; padding: 14px clamp(14px, 3vw, 30px); padding-top: calc(14px + env(safe-area-inset-top, 0px)); }
+  .brand { color: #fff; font-weight: 800; letter-spacing: .14em; text-decoration: none; text-shadow: 0 1px 10px #0006; }
+  .brand small { margin-left: 10px; font-weight: 600; letter-spacing: .02em; opacity: .75; }
+  .top span { flex: 1; }
+  .top button, .top .link { min-height: 44px; padding: 0 12px; border: 0; background: none; color: #fff; font: inherit; font-size: .86rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; opacity: .86; cursor: pointer; text-shadow: 0 1px 10px #0008; }
+  .top button:hover, .top .link:hover { opacity: 1; }
+
+  /* The first line, alone with the picture */
+  .opening { position: fixed; z-index: 2; left: 50%; bottom: 16vh; width: min(640px, calc(100% - 40px)); margin: 0; translate: -50% 0; text-align: center; font-family: 'Noto Serif KR', 'Nanum Myeongjo', Batang, Georgia, serif; font-size: clamp(1.2rem, 2.6vw, 1.7rem); text-shadow: 0 2px 18px #000a; animation: arrive 3.2s ease both; text-wrap: balance; word-break: keep-all; }
+  body[data-open] .opening { animation: leave .6s ease both; }
+  @keyframes leave { to { opacity: 0; visibility: hidden; } }
+  @keyframes arrive { 0% { opacity: 0; transform: translateY(10px); } 30%, 100% { opacity: 1; transform: none; } }
+
+  /* The talk, set like the words under a film */
+  .words { position: fixed; z-index: 2; left: 50%; bottom: calc(clamp(20px, 5vh, 52px) + env(safe-area-inset-bottom, 0px)); width: min(720px, calc(100% - 32px)); translate: -50% 0; display: grid; justify-items: center; gap: 4px; text-align: center; opacity: 0; transition: opacity .5s ease, transform .5s ease; }
+  body[data-open] .words { opacity: 1; }
+  body[data-open] .words[data-away] { opacity: 0; transform: translateY(8px); }
+  .who { margin: 0; font-size: .74rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: #ffd98a; text-shadow: 0 1px 8px #000a; }
+  .line { margin: 0; font-family: 'Noto Serif KR', 'Nanum Myeongjo', Batang, Georgia, serif; font-size: clamp(1.6rem, 4.4vw, 2.5rem); font-weight: 700; line-height: 1.3; text-shadow: 0 2px 20px #000c; word-break: keep-all; text-wrap: balance; }
+  .mean { margin: 0; min-height: 1.5em; font-size: clamp(.95rem, 1.8vw, 1.1rem); opacity: .9; text-shadow: 0 1px 12px #000c; text-wrap: balance; }
+  .note { margin: 8px 0 0; padding: 7px 16px; border-radius: 999px; background: #ffd98a26; border: 1px solid #ffd98a66; color: #ffe9b8; font-size: .92rem; font-weight: 600; }
+  .replies { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; min-height: 60px; }
+  .replies button { display: grid; gap: 1px; min-width: 132px; min-height: 60px; padding: 9px 20px; border: 1px solid #ffffff66; border-radius: 18px; background: #131a3d8c; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; font: inherit; cursor: pointer; transition: background .2s, transform .2s, border-color .2s; }
+  .replies button span { font-family: 'Noto Serif KR', 'Nanum Myeongjo', Batang, Georgia, serif; font-size: 1.12rem; font-weight: 700; }
+  .replies button small { font-size: .78rem; opacity: .82; }
+  .replies button:hover { background: #ffd98a33; border-color: #ffd98a; transform: translateY(-2px); }
+  .ending { display: grid; justify-items: center; gap: 8px; margin-top: 14px; }
+  .ending .go { display: inline-flex; align-items: center; min-height: 56px; padding: 0 30px; border-radius: 999px; background: #ffd98a; color: #2a1c0a; font-weight: 800; font-size: 1.05rem; text-decoration: none; box-shadow: 0 0 34px #ffd98a66; }
+  .ending .go:hover { background: #ffe6ac; }
+  .ending p { margin: 0; font-size: .84rem; opacity: .85; text-shadow: 0 1px 10px #000c; }
+  .ending button { min-height: 44px; padding: 0 14px; border: 0; background: none; color: #fff; font: inherit; font-size: .84rem; text-decoration: underline; text-underline-offset: 3px; opacity: .8; cursor: pointer; }
+  @media (max-width: 720px) {
+    .brand small { display: none; }
+    .replies { gap: 8px; }
+    .replies button { min-width: 0; flex: 1 1 96px; padding: 8px 10px; }
+    .replies button span { font-size: .98rem; white-space: nowrap; }
+    .replies button { padding: 8px 4px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .opening { animation: none; } body[data-open] .opening { display: none; } .words, .replies button { transition: none; } }
+</style>
+</head>
+<body>
+<div class="sky"></div>
+<div class="moon"></div>
+<canvas id="stage" role="img"></canvas>
+<div class="veil"></div>
+<header class="top">
+  <a class="brand" href="/student">GOSSAEM<small id="sample"></small></a>
+  <span></span>
+  <button id="sound" type="button" aria-pressed="true"></button>
+  <button id="lang" type="button" aria-label="Language"></button>
+  <a class="link" id="login" href="/student?auth=login"></a>
+</header>
+<p class="opening" id="opening"></p>
+<section class="words" id="words" aria-live="polite">
+  <p class="who" id="who"></p>
+  <p class="line" id="line" lang="ko"></p>
+  <p class="mean" id="mean"></p>
+  <p class="note" id="note" hidden></p>
+  <div class="replies" id="replies"></div>
+  <div class="ending" id="ending" hidden>
+    <a class="go" id="go" href="/student?auth=signup"></a>
+    <p id="small"></p>
+    <button id="again" type="button"></button>
+  </div>
+</section>
+<script type="module" src="./evening.js"></script>
+</body>
+</html>

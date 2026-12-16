@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>GoSsaem · Class has started</title>
+<style>
+  * { box-sizing: border-box; }
+  :root { --ink: #23382c; --muted: #5f6f60; --pine: #214b39; --brass: #cdb17a; --brass-deep: #ab8f55; --gold: #e2a21c; --coral: #c7513f; }
+  html, body { height: 100%; margin: 0; }
+  body { overflow: hidden; background: linear-gradient(#cfe9f5, #f3ead8 62%); color: var(--ink); font: 16px/1.45 'Be Vietnam Pro', 'Malgun Gothic', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  html[lang=ko] body { word-break: keep-all; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .plate { border: 2px solid var(--brass); border-radius: 16px; background: #fffcf4f5; box-shadow: inset 0 0 0 2px #fffdf3, 0 4px 0 var(--brass-deep); }
+  .act { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border: 2px solid #163527; border-radius: 15px; background: linear-gradient(#2f6a50, #214b39); color: #fff; font: inherit; font-weight: 800; text-decoration: none; box-shadow: inset 0 1px 0 #ffffff33, 0 4px 0 #123024; cursor: pointer; white-space: nowrap; }
+  .quiet { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 2px solid var(--brass); border-radius: 13px; background: #fffdf6; color: var(--ink); font: inherit; font-size: .84rem; font-weight: 800; text-decoration: none; box-shadow: 0 3px 0 #cdbb8c; cursor: pointer; }
+  .act:active, .quiet:active { translate: 0 3px; box-shadow: none; }
+  body { --rail: 264px; }
+  #stage { position: fixed; inset: 0 var(--rail) 0 0; width: calc(100% - var(--rail)); height: 100%; display: block; }
+  #layer { position: fixed; inset: 0 var(--rail) 0 0; pointer-events: none; overflow: hidden; }
+  #layer > * { position: absolute; left: 0; top: 0; pointer-events: auto; }
+  .top { position: fixed; z-index: 5; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 8px; padding: 12px clamp(12px, 3vw, 28px); pointer-events: none; }
+  .top > * { pointer-events: auto; }
+  .brand { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; font-weight: 900; letter-spacing: .04em; text-decoration: none; color: var(--ink); }
+  .brand i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 9px; background: var(--pine); color: #fff; font-style: normal; font-size: .82rem; }
+  .top span { flex: 1; }
+  .top .act { min-height: 44px; padding: 0 16px; font-size: .9rem; }
+
+  /* What the page promises, and what the chosen place offers */
+  .card { position: fixed; z-index: 4; left: clamp(12px, 3vw, 28px); top: 76px; width: min(340px, calc(100% - 24px)); padding: 14px 16px 16px; }
+  .card h1 { font-size: clamp(1.25rem, 2vw, 1.6rem); }
+  .card p { font-size: .88rem; }
+  .card .tag { display: inline-flex; align-items: center; gap: 7px; margin: 0 0 8px; padding: 4px 11px; border-radius: 999px; background: #2c5a451c; font-size: .78rem; font-weight: 800; }
+  .card .tag b { width: 8px; height: 8px; border-radius: 50%; background: var(--coral); box-shadow: 0 0 0 4px #c7513f33; }
+  h1 { margin: 0; font-size: clamp(1.55rem, 2.6vw, 2.15rem); line-height: 1.12; font-weight: 900; letter-spacing: -.02em; text-wrap: balance; }
+  h1 em { font-style: normal; color: var(--coral); }
+  .card p { margin: 8px 0 0; color: var(--muted); font-size: .96rem; font-weight: 550; }
+  .card .go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+  .card .go .act { min-height: 52px; }
+  /* Places: one press moves you there. Nobody has to walk. */
+  .say { word-break: keep-all; }
+  .name { margin: 0; translate: -50% -100%; display: grid; justify-items: center; gap: 2px; font-size: .8rem; font-weight: 800; color: #fff; text-shadow: 0 1px 3px #000a; pointer-events: none !important; white-space: nowrap; }
+  .name span { padding: 1px 9px; border-radius: 999px; background: #214b39e0; }
+  .name small { color: #ffe08a; font-size: .68rem; font-weight: 800; }
+  .name small:empty { display: none; }
+  .pop { font-size: 1.9rem; translate: -50% -50%; pointer-events: none !important; animation: rise 1.9s ease-out forwards; }
+  @keyframes rise { from { opacity: 0; margin-top: 10px; scale: .6; } 15% { opacity: 1; scale: 1.15; } to { opacity: 0; margin-top: -90px; } }
+  /* Everyone's camera, down the side */
+  .rail { position: fixed; z-index: 3; top: 0; right: 0; bottom: 0; width: var(--rail); display: flex; flex-direction: column; gap: 10px; padding: 76px 12px 12px; overflow-y: auto; background: #f1e3cb; border-left: 2px solid var(--brass); }
+  .tile { position: relative; flex: none; margin: 0; border: 3px solid #fff; border-radius: 16px; overflow: hidden; background: #dcecd6; box-shadow: 0 3px 0 #cdbb8c; }
+  .tile img, .tile video, .tile > div { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+  .tile video { transform: scaleX(-1); }
+  .tile > div { background: repeating-linear-gradient(45deg, #e7dcc6 0 10px, #efe6d2 10px 20px); }
+  .tile figcaption { position: absolute; left: 8px; top: 8px; padding: 1px 9px; border-radius: 999px; background: #23382cd9; color: #fff; font-size: .74rem; font-weight: 800; }
+  .tile[data-talking] { border-color: #2fbf8f; box-shadow: 0 0 0 3px #2fbf8f66, 0 3px 0 #cdbb8c; }
+  .tile button { position: absolute; left: 8px; right: 8px; bottom: 8px; min-height: 44px; border: 0; border-radius: 11px; background: #214b39; color: #fff; font: inherit; font-size: .78rem; font-weight: 800; cursor: pointer; }
+  .tile button:disabled { background: #7d8774; cursor: default; }
+  .react { position: fixed; z-index: 4; left: calc((100% - var(--rail)) / 2); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; display: flex; gap: 4px; padding: 6px; }
+  .react button { width: 48px; height: 48px; border: 0; border-radius: 12px; background: none; font-size: 1.5rem; cursor: pointer; }
+  .react button:hover { background: #2c5a451c; }
+  .react button:active { scale: .88; }
+  .places { position: fixed; z-index: 4; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; display: flex; gap: 6px; max-width: calc(100% - 24px); padding: 6px; overflow-x: auto; scrollbar-width: none; }
+  .places button { flex: none; display: grid; justify-items: center; gap: 1px; min-width: 76px; min-height: 52px; padding: 6px 12px; border: 0; border-radius: 12px; background: none; color: var(--ink); font: inherit; font-size: .8rem; font-weight: 800; cursor: pointer; }
+  .places button b { font-size: 1.1rem; line-height: 1.1; color: var(--coral); }
+  .places button[aria-pressed=true] { background: var(--pine); color: #fff; box-shadow: 0 3px 0 #123024; }
+  .places button[aria-pressed=true] b { color: #ffd9a0; }
+  .pin { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 13px 0 9px; translate: -50% -50%; border: 2px solid #fff; border-radius: 999px; background: #214b39f2; color: #fff; font: inherit; font-size: .8rem; font-weight: 800; box-shadow: 0 4px 12px #0004; cursor: pointer; white-space: nowrap; }
+  .pin::before { content: ''; width: 12px; height: 12px; border: 2px solid #fff; border-radius: 50%; background: var(--gold); }
+  .pin.yours { border-style: dashed; background: #c7513ff2; min-height: 52px; padding: 5px 16px 5px 12px; font-size: .86rem; }
+  .pin.yours b { margin-left: 4px; padding: 4px 10px; border-radius: 999px; background: #fff; color: #a33a2b; font-size: .8rem; white-space: nowrap; }
+  .say { width: max-content; max-width: 220px; margin: 0; padding: 8px 12px 9px; translate: -50% -100%; border-radius: 16px; background: #fff; color: var(--ink); box-shadow: 0 3px 0 #d8c9a8, 0 10px 22px #2c1d1038; font-weight: 800; line-height: 1.25; text-align: center; pointer-events: none !important; opacity: 0; transition: opacity .25s; }
+  .say[data-on] { opacity: 1; }
+  .say small { display: block; margin-top: 2px; color: #6c7a5e; font-size: .72rem; font-weight: 700; }
+  .say i { display: block; margin-bottom: 2px; color: var(--coral); font-size: .66rem; font-style: normal; letter-spacing: .04em; text-transform: uppercase; }
+  .say::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 14px; height: 14px; margin-left: -7px; rotate: 45deg; background: #fff; box-shadow: 3px 3px 0 #d8c9a8; }
+  @media (prefers-reduced-motion: no-preference) { .pin::before { animation: beat 1.8s ease-in-out infinite; } }
+  @keyframes beat { 50% { box-shadow: 0 0 0 6px #e2a21c55; } }
+  /* On a wide screen the invitation sits at the top of the camera rail, so nothing covers the teacher. */
+  @media (min-width: 721px) {
+    .card { left: auto; right: 12px; top: 72px; width: calc(var(--rail) - 24px); padding: 12px 14px 14px; }
+    .card h1 { font-size: 1.22rem; }
+    .card p { font-size: .82rem; }
+    .card .go .act { flex: 1; min-height: 46px; }
+    .rail { flex-direction: row; flex-wrap: wrap; align-content: flex-start; gap: 8px; padding-top: calc(84px + var(--card-h, 220px)); }
+    .tile { width: calc((100% - 16px) / 3); border-radius: 12px; }
+    .tile figcaption { left: 4px; top: 4px; padding: 0 6px; font-size: .64rem; }
+    .tile.lead, .tile.mine { width: 100%; border-radius: 16px; }
+    .tile.lead figcaption, .tile.mine figcaption { left: 8px; top: 8px; padding: 1px 9px; font-size: .74rem; }
+    .card p { display: none; }
+    .tile.mine > div, .tile.mine video { aspect-ratio: 16 / 9; }
+  }
+  @media (max-width: 720px) {
+    body { --rail: 0px; }
+    .rail { top: auto; left: 0; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); width: auto; flex-direction: row; padding: 8px 12px; border: 0; background: none; overflow-x: auto; scrollbar-width: none; }
+    .card .go, .name small { display: none; }
+    .card { padding: 9px 14px 10px; }
+    .tile { width: 84px; border-radius: 12px; }
+    .tile figcaption { left: 4px; top: 4px; padding: 0 6px; font-size: .64rem; }
+    .tile.mine { width: 112px; }
+    .pin.yours { min-height: 46px; padding: 4px 10px 4px 8px; }
+    .tile button { font-size: .62rem; left: 3px; right: 3px; bottom: 3px; min-height: 40px; line-height: 1.1; }
+    .react { left: 50%; }
+    .name { font-size: .7rem; }
+    .card { top: 66px; padding: 12px 14px 14px; }
+    .card p { display: none; }
+    .card h1 { font-size: 1.12rem; }
+    .card .go { margin-top: 10px; }
+    .card .go .act { flex: 1; min-height: 48px; }
+    .card .tag { display: none; }
+    .login { display: none; }
+    .places { left: 12px; right: 12px; translate: none; justify-content: space-between; }
+    .places button { min-width: 62px; padding: 6px 6px; font-size: .72rem; }
+    .say { max-width: 170px; font-size: .8rem; }
+    .pin { font-size: .74rem; min-height: 40px; }
+  }
+</style>
+<script type="importmap">{ "imports": { "three": "../clay-proto/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="stage" role="img" aria-label="A classroom: a teacher at the chalkboard and students at their desks, with one desk free."></canvas>
+<div id="layer"></div>
+<header class="top">
+  <a class="brand plate" href="/student"><i>고</i>GOSSAEM</a>
+  <span></span>
+  <button id="lang" class="quiet" type="button" aria-label="Language">한국어</button>
+  <a class="quiet login" href="/student?auth=login" id="login">Log in</a>
+  <a class="act" href="/student?auth=signup" id="join">Join free</a>
+</header>
+<section class="card plate" aria-live="polite">
+  <p class="tag"><b></b><span id="tag"></span></p>
+  <h1 id="title"></h1>
+  <p id="text"></p>
+  <div class="go"><a class="act" id="go" href="/student?auth=signup"></a></div>
+</section>
+<aside class="rail" id="rail" aria-label="Cameras"></aside>
+<div class="react plate" id="react" role="group"></div>
+<script type="module" src="./classroom2.js"></script>
+</body>
+</html>

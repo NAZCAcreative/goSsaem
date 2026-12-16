@@ -1,4 +1,5 @@
 'use client';
+import { useAllowedLessonCategories } from '@/hooks/useAllowedLessonCategories';
 import { useUiLanguage } from '@/lib/i18n/language';
 import { weekdayLabel } from '@/lib/i18n/teacher-format';
 import { translateUi } from '@/lib/i18n/messages';
@@ -89,7 +90,10 @@ export default function LessonCreationDetailsPage() {
         ];
 
   const activeCategories = config.categories.filter((c) => c.isActive).map((c) => c.label);
-  const categoryOptions = activeCategories.length > 0 ? activeCategories : DEFAULT_CATEGORIES;
+  // An administrator may have limited the subjects this teacher opens lessons in; a lesson being edited keeps the subject it has.
+  const allowedCategories = useAllowedLessonCategories();
+  const offeredCategories = activeCategories.length > 0 ? activeCategories : DEFAULT_CATEGORIES;
+  const categoryOptions = allowedCategories ? offeredCategories.filter((one) => allowedCategories.includes(one)).concat(allowedCategories.filter((one) => !offeredCategories.includes(one))) : offeredCategories;
 
   const activeLevels = config.levels.filter((l) => l.isActive).map((l) => l.label);
   const baseLevels = activeLevels.length > 0 ? activeLevels : DEFAULT_LEVELS;
@@ -813,7 +817,7 @@ export default function LessonCreationDetailsPage() {
                 </label>
                 {draft.startTime && draft.endTime && (
                   <span className="text-xs font-mono text-primary font-bold">
-                    진행: {draft.startTime} ~ {draft.endTime} ({draft.duration}분)
+                    수업 시간: {draft.startTime} ~ {draft.endTime} ({draft.duration}분)
                   </span>
                 )}
               </div>

@@ -1,0 +1,38 @@
+/* The page of the plant's thirty stages: one shown large, all of them in rows by season. */
+.page { display: grid; gap: 18px; width: 100%; max-width: 1080px; margin: 0 auto; min-height: 100dvh; align-content: start; padding: 20px 16px calc(32px + env(safe-area-inset-bottom, 0px)); color: var(--ink, #2c2a26); }
+.back { display: inline-flex; align-items: center; gap: 6px; justify-self: start; min-height: 44px; padding: 0 14px 0 10px; border: 2px solid #1f513e; border-radius: 999px; background: #fffdf7; color: #1f3d30; font-size: .95rem; font-weight: 800; text-decoration: none; }
+.head { display: grid; gap: 8px; }
+.page h1 { margin: 0; font-size: 1.6rem; font-weight: 800; line-height: 1.25; letter-spacing: -.01em; }
+.head p { margin: 0; max-width: 62ch; color: #5f5540; font-size: 1rem; line-height: 1.6; }
+.wait { margin: 0; padding: 40px 16px; border: 2px dashed #d9c9a0; border-radius: 18px; color: #5f5540; text-align: center; }
+.body { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 22px; align-items: start; }
+.big { position: sticky; top: 12px; display: grid; justify-items: center; gap: 10px; padding: 14px 14px 18px; border: 2px solid #e3d5ae; border-radius: 22px; background: linear-gradient(#fffdf7, #f6efdc); }
+.big img { width: 100%; max-width: 320px; height: auto; aspect-ratio: 1; }
+.step { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 8px; width: 100%; }
+.step button { display: grid; place-items: center; width: 44px; height: 44px; border: 2px solid #1f513e; border-radius: 50%; background: #fffdf7; color: #1f513e; cursor: pointer; }
+.step button:disabled { border-color: #cfc5a8; color: #b5aa8a; cursor: default; }
+.step p { display: grid; justify-items: center; gap: 2px; margin: 0; }
+.step b { font-size: 1.35rem; }
+.step span { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; color: #5f5540; font-size: .9rem; }
+.step em { padding: 1px 9px; border-radius: 999px; background: #1f513e; color: #fff; font-size: .74rem; font-style: normal; font-weight: 800; }
+.how { margin: 0; color: #5f5540; font-size: .92rem; line-height: 1.55; text-align: center; }
+.all { display: grid; gap: 20px; min-width: 0; }
+.all h2 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 8px; font-size: 1.15rem; font-weight: 800; }
+.all h2 small { color: #7a6c50; font-size: .84rem; font-weight: 400; }
+.all ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.all li button { position: relative; display: grid; justify-items: center; gap: 2px; width: 100%; padding: 6px 4px 8px; border: 2px solid #e9dfc4; border-radius: 16px; background: #fffdf7; color: var(--ink, #2c2a26); font: inherit; font-size: .95rem; font-weight: 800; cursor: pointer; }
+.all li button:hover { border-color: #b9a56e; }
+.all li button[aria-pressed='true'] { border-color: #1f513e; background: #eef5e6; }
+.all li button[data-now]::after { content: ''; position: absolute; right: 8px; top: 8px; width: 12px; height: 12px; border: 2px solid #fff; border-radius: 50%; background: #d8483a; }
+.all img { width: 100%; height: auto; aspect-ratio: 1; }
+@media (max-width: 760px) {
+  .page { padding-top: 14px; gap: 14px; }
+  .page h1 { font-size: 1.35rem; }
+  .body { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .big { position: static; }
+  .big img { max-width: 240px; }
+  .all ul { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+}
+
+/* The page stands on its own, without the dashboard around it, so it brings its own paper. */
+body:has(.page) { background: #f7f3e6; }

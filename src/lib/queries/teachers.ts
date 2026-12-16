@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/client';
 import { periodsForTimeRange } from '@/lib/time';
 import { collectPages } from './paging';
+import type { TeacherBadge } from './teacherApplications';
 import { getLessonCatalog, readCatalogFilters, type CatalogLesson } from './lessonCatalog';
 
 export type TeacherCard = {
@@ -18,6 +19,10 @@ export type TeacherCard = {
   lessonTypes?: string[];
   interests?: string[];
   lessonTitles?: string[];
+  /** The teacher's introduction video, when they have put one up. */
+  introVideoUrl?: string | null;
+  /** Credentials an administrator has checked. */
+  badges?: TeacherBadge[];
 };
 
 type TeacherProfileRow = {
@@ -29,6 +34,7 @@ type TeacherProfileRow = {
   rating_count: number;
   profiles: { name: string; avatar_url: string | null; avatar_is_generated: boolean } | null;
   teacher_lessons: { title: string; category: string; price: number; is_published: boolean }[] | null;
+  teacher_credentials?: { kind: TeacherBadge['kind']; detail: string; status: string }[] | null;
 };
 
 function toTeacherCard(row: TeacherProfileRow): TeacherCard {
@@ -48,11 +54,13 @@ function toTeacherCard(row: TeacherProfileRow): TeacherCard {
     specialties: Array.from(new Set([...(row.specialties ?? []), ...(row.teacher_lessons ?? []).filter(lesson => lesson.is_published).map(lesson => lesson.category)])),
     lessonTitles: (row.teacher_lessons ?? []).filter((lesson) => lesson.is_published).map((lesson) => lesson.title),
     minPrice: publishedPrices.length > 0 ? Math.min(...publishedPrices) : null,
+    // A teacher reading their own row also gets what is still being checked: only approved ones are badges.
+    badges: (row.teacher_credentials ?? []).filter(item => item.status === 'approved').map(({ kind, detail }) => ({ kind, detail })),
   };
 }
 
 const TEACHER_CARD_SELECT =
-  'profile_id, headline, specialties, is_verified, rating_avg, rating_count, profiles!teacher_profiles_profile_id_fkey(name, avatar_url, avatar_is_generated), teacher_lessons(title, category, price, is_published)';
+  'profile_id, headline, specialties, is_verified, rating_avg, rating_count, profiles!teacher_profiles_profile_id_fkey(name, avatar_url, avatar_is_generated), teacher_lessons(title, category, price, is_published), teacher_credentials(kind, detail, status)';
 
 export async function listTeachers(): Promise<TeacherCard[]> {
   const supabase = createClient();
@@ -263,9 +271,13 @@ export async function searchTeachers(input: TeacherSearchInput): Promise<Teacher
       .in('teacher_id', result.items.map(item=>item.id)).eq('is_public',true)
       .in('kind',['kpop','movie','drama','interest']).order('created_at',{ascending:false});
     const lessons=await getPublicProfileLessons(result.items.map(item=>item.id));
+    // Badges an administrator approved. Rows still being checked are never returned to other people.
+    const {data:checked}=await createClient().from('teacher_credentials').select('teacher_id,kind,detail,status')
+      .in('teacher_id', result.items.map(item=>item.id)).eq('status','approved');
+    const {data:clips}=await createClient().from('teacher_profiles').select('profile_id,intro_video_url').in('profile_id', result.items.map(item=>item.id)).not('intro_video_url','is',null);
     return {...result,items:result.items.map(item=>{
       const options=lessons?.filter(l=>l.teacher_id===item.id)||[];
-      return {...item,lessonTypes:Array.from(new Set(options.map(l=>l.lesson_type))),nextStart:options.map(l=>l.next_start).filter((time):time is string=>!!time).sort()[0],interests:data?.filter(card=>card.teacher_id===item.id).slice(0,3).map(card=>card.title)};
+      return {...item,introVideoUrl:clips?.find(row=>row.profile_id===item.id)?.intro_video_url??null,badges:(checked??[]).filter(row=>row.teacher_id===item.id).map(row=>({kind:row.kind as TeacherBadge['kind'],detail:row.detail})),lessonTypes:Array.from(new Set(options.map(l=>l.lesson_type))),nextStart:options.map(l=>l.next_start).filter((time):time is string=>!!time).sort()[0],interests:data?.filter(card=>card.teacher_id===item.id).slice(0,3).map(card=>card.title)};
     })};
   } catch {}
   return result;

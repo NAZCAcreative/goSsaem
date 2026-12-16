@@ -34,7 +34,7 @@ function PublicDirectory() {
       <h2 id="school-directory-title">{t('Find your classroom', '나에게 맞는 수업 찾기')}</h2>
       <div className={styles.selector} role="group" aria-label={t('Explore', '탐색 대상')}>
         <button type="button" aria-pressed={classes} onClick={() => setSection('classes')}>{t('Classes', '수업')}</button>
-        <button type="button" aria-pressed={!classes} onClick={() => setSection('teachers')}>{t('Teachers', '선생님')}</button>
+        <button type="button" aria-pressed={!classes} onClick={() => setSection('teachers')}>{t('Teachers', '쌤')}</button>
       </div>
     </div>
     {result.isPending ? <SchoolLoadingState /> : result.isError ? <div className={styles.directoryState} role="alert">

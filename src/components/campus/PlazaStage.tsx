@@ -25,7 +25,9 @@ export type PlazaPeer = PlazaPose & { id: string; name: string; displayFlag: str
   /** The student's own code-built character, when they have made one. It replaces the earlier avatar. */
   character?: CharacterLook | null; characterPending?: boolean;
   /** Goes up each time they wave, bow or dance, so the same motion done again starts from its beginning. */
-  acted?: number };
+  acted?: number;
+  /** A colleague in a teachers' room: the account id they gave. It is their own word, so it is checked before it is used. */
+  member?: string };
 type Props<Id extends string> = {
   controller: MutableRefObject<PlazaController | null>; look: AvatarLook; character?: CharacterLook | null; name: string; displayFlag: string; fitting: boolean; speech: string; speechId?: string;
   characterPending?: boolean;

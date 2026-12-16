@@ -1,0 +1,35 @@
+/* The video classroom fills the window: faces, whiteboard and the call's buttons, nothing else. */
+.room { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #14261c; color: #fff; }
+.room[open] { display: flex; flex-direction: column; }
+.room::backdrop { background: #14261c; }
+.head { display: flex; flex: none; align-items: center; gap: 8px; min-height: 44px; padding: 6px 16px 0; }
+.head h2 { margin: 0; overflow: hidden; font-size: 15px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.problem { margin: 6px 0 0; padding: 8px 12px; border-radius: 10px; background: #fdecea; color: #8c1d18; font-size: 13px; font-weight: 600; }
+.head h2 { flex: 1; min-width: 0; }
+.shrink { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: #ffffff24; color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.shrink:hover { background: #ffffff38; }
+
+/* In a classroom the faces stand down the left and right edges, under the header and the class board's title, and the
+   call's buttons float over the bottom of the floor. The room between them stays in use. */
+.beside { position: absolute; z-index: 3; inset: calc(var(--hud-top, 76px) + 54px) 0 0; pointer-events: none; }
+.strip { position: absolute; left: 50%; bottom: calc(var(--hud-gap, 12px) + 70px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; width: max-content; max-width: calc(100% - 16px); pointer-events: auto; }
+.strip > * { padding: 0; background: none; }
+@media (min-width: 761px) {
+  /* The chat's button keeps the bottom left corner. */
+  .beside [data-side] { bottom: 140px; }
+}
+/* Narrower than that the strip would reach the chat's button and the class board's, so it stands a row above them
+   and keeps to one line with icons only. A phone has no room for one line: there it may wrap, upwards. */
+@media (max-width: 1180px) {
+  .strip { bottom: calc(var(--hud-gap, 12px) + 124px + env(safe-area-inset-bottom, 0px)); }
+  .strip [role=toolbar] { flex-wrap: nowrap; }
+}
+@media (max-width: 960px) {
+  .strip [role=toolbar] button > span { display: none; }
+}
+@media (max-width: 480px) {
+  .strip [role=toolbar] { flex-wrap: wrap; border-radius: 24px; }
+}
+
+/* The full classroom's card, in the middle of the screen. */
+.fullCard { position: fixed; z-index: 60; inset: 0; display: grid; place-items: center; padding: 16px; background: #0006; }

@@ -73,7 +73,7 @@ export function WorkspaceDashboard({ student, data, plazaOpen }: { student: Scho
           <time dateTime={next.scheduledAt}>{when(next.scheduledAt)}</time><h3 translate="no">{next.title}</h3>
           <p>{next.teacherName} · {next.durationMinutes} {t('min', '분')}</p>
           <div className="flex flex-wrap gap-3">
-            {plazaOpen && <Link href={lessonRoomHref(next.sessionId)} prefetch={false} className={styles.textLink} data-class-room="">{t('Visit classroom', '우리 반 교실 가기')}<ArrowRight size={14} aria-hidden /></Link>}
+            {plazaOpen && <Link href={lessonRoomHref(next.sessionId)} prefetch={false} className={styles.textLink} data-class-room="">{t('Go to classroom', '교실 가기')}<ArrowRight size={14} aria-hidden /></Link>}
             <Link href={'/student/bookings/' + next.enrollmentId} className={styles.textLink}>{t('Booking details', '예약 상세')}<ArrowRight size={14} aria-hidden /></Link>
           </div>
         </div> : <SchoolEmptyState>{t('Your next booked class will appear here.', '다음 예약 수업이 생기면 여기에 표시돼요.')} <Link href="/student/search" className={styles.textLink}>{t('Find classes', '수업 찾기')}</Link></SchoolEmptyState>}

@@ -1479,7 +1479,7 @@ export function makeCharacter(look) {
     let face = 'smile';
     const stride = (phase, swing) => { const s = Math.sin(phase), side = s >= 0 ? 1 : -1; if (side !== foot) { foot = side; events.push('step'); } return [s, Math.abs(Math.cos(phase)), swing]; };
     if (motion === 'walk') { const [s, bounce] = stride(p); Object.assign(t, { legL: s * .7, legR: -s * .7, armLx: -s * .7, armRx: s * .7, armLz: -.38, armRz: .38, y: bounce * .07, lean: s * .045, headZ: -s * .05, squash: -(1 - bounce) * .04 }); }
-    if (motion === 'run') { const [s, bounce] = stride(time * 14); Object.assign(t, { legL: s * 1.05, legR: -s * 1.05, armLx: -s * 1.1, armRx: s * 1.1, armLz: -.55, armRz: .55, y: bounce * .14, waist: .2, headX: t.headX - .14, lean: s * .05, squash: -(1 - bounce) * .06 }); face = 'happy'; }
+    if (motion === 'run') { const [s, bounce] = stride(time * 14); Object.assign(t, { legL: s * 1.05, legR: -s * 1.05, armLx: -s * 1.1, armRx: s * 1.1, armLz: -.55, armRz: .55, y: bounce * .14, waist: .08, headX: t.headX - .05, lean: s * .05, squash: -(1 - bounce) * .06 }); face = 'happy'; }
     if (motion === 'wave') { Object.assign(t, { armRz: 2.5 + Math.sin(time * 12) * .32, armRx: -.1, headZ: .1, lean: -.04, y: Math.abs(Math.sin(time * 6)) * .03 }); face = 'happy'; }
     if (motion === 'sit') Object.assign(t, { legL: -1.5, legR: -1.5, legSpread: .22, y: -.36 - drop, armLz: -.5, armRz: .5, armLx: -.5, armRx: -.5, squash: local < .25 ? -.08 * Math.sin(local / .25 * Math.PI) : breath * .008 });
     if (motion === 'bow') { Object.assign(t, { waist: .78, headX: .25, headY: 0, armLz: -.12, armRz: .12, armLx: -.25, armRx: -.25, gx: 0, gy: -.6 }); face = 'closed'; }

@@ -20,9 +20,12 @@ const HIDDEN = /[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩]/g;
 // A public, unmoderated chat is not a place for links.
 const LINK = /(?:https?:\/\/|www\.)\S+|[\w-]+\.(?:com|net|org|io|kr|co|me|ru|xyz|link|ly|gg|app|shop|site|top|info|biz)(?![\w-])\S*/gi;
 
-export function cleanGateText(value: unknown, max = GATE_TEXT): string {
+/** A teachers' room is private and its members are known, so a line there may be longer and may carry a link. */
+export const STAFF_TEXT = 300;
+export function cleanGateText(value: unknown, max = GATE_TEXT, links = false): string {
   if (typeof value !== 'string') return '';
-  const text = value.normalize('NFC').replace(HIDDEN, ' ').replace(LINK, ' ').replace(/\s+/g, ' ').trim();
+  const shown = value.normalize('NFC').replace(HIDDEN, ' ');
+  const text = (links ? shown : shown.replace(LINK, ' ')).replace(/\s+/g, ' ').trim();
   return Array.from(text).slice(0, max).join('').trim();
 }
 export const cleanGateName = (value: unknown) => cleanGateText(value, GATE_NAME);

@@ -26,7 +26,10 @@ export type AdminSection = typeof ADMIN_SECTIONS[number]['id'];
 export type AdminRow = { id: string; [key: string]: unknown };
 export type AdminList = { rows: AdminRow[]; total: number; page: number; pageSize: number };
 export type AdminMember = {
-  application: Record<string, unknown> | null; profile: AdminRow; teacher: Record<string, unknown> | null; email: string;
+  application: Record<string, unknown> | null; profile: AdminRow;
+  /** What the teacher answered in the application, and the evidence sent for badges. */
+  form?: { timeZone: string | null; languages: { language: string; level: string }[]; teachingLevels: string[] } | null;
+  credentials?: { id: string; kind: 'korean_teacher_license' | 'degree' | 'training_course'; detail: string; status: 'pending' | 'approved' | 'rejected'; feedback: string; filePath: string; createdAt: string }[]; teacher: Record<string, unknown> | null; email: string;
   lastSignInAt: string | null; note: string; noteUpdatedAt: string | null;
   bookings: number; lessons: number; sessions: number; reviews: number;
 };
@@ -77,7 +80,7 @@ export const ADMIN_FILTERS: Partial<Record<AdminSection, string[]>> = {
   coupons: ['active', 'inactive', 'expired'], audit: ['lesson_request','lesson_edit','lesson_submitted','lesson_reviewed','teacher_review', 'teacher_resubmit', 'support_ticket', 'profile', 'note', 'teacher_verified', 'lesson_published', 'coupon_active', 'teacher_featured', 'home_banner'],
 };
 export const ADMIN_COLUMNS: Record<Exclude<AdminSection, 'dashboard' | 'home' | 'menus' | 'lesson_config'>, [string, string][]> = {
-  teacher_pending: [['name', '쌤'], ['email', '이메일'], ['headline', '한 줄 소개'], ['specialties', '전문 분야'], ['review_status', '심사 상태']],
+  teacher_pending: [['name', '쌤'], ['email', '이메일'], ['headline', '한 줄 소개'], ['specialties', '전문 분야'], ['review_status', '심사 상태'], ['review_updated_at', '신청·갱신일']],
   members: [['name', '회원'], ['role', '계정 유형'], ['native_language', '모국어'], ['bookings', '예약 수'], ['lessons', '수업 수'], ['created_at', '가입일']],
   students: [['name', '학생'], ['korean_level', '한국어 수준'], ['native_language', '모국어'], ['bookings', '예약 수'], ['has_note', '관리 메모'], ['created_at', '가입일']],
   teachers: [['name', '쌤'], ['review_status', '심사 상태'], ['featured_rank', '메인 노출'], ['specialties', '전문 분야'], ['rating_avg', '평점'], ['lessons', '수업 수'], ['created_at', '가입일']],
@@ -99,6 +102,7 @@ export const DETAIL_LABELS: Record<string, string> = {
   id: '고유 ID', updated_at: '수정일', avatar_url: '프로필 사진 URL', avatar_is_generated: 'AI 생성 사진',
   role: '계정 유형', profile_id: '회원 ID', teacher_id: '쌤 ID', student_id: '학생 ID',
   headline: '한 줄 소개', bio: '자기소개', country: '국가', years_experience: '경력(년)', rating_count: '리뷰 수',
+  online_experience: '온라인 수업 경험', intro_video_url: '소개 영상', submitted_at: '신청일', terms_agreed_at: '약관 동의일', media_consent_at: '공개 동의일',
   description: '수업 소개', level: '난이도', scheduling_mode: '일정 방식',
   duration_minutes: '수업 시간(분)', package_type: '예약 유형', currency: '통화',
   pg_transaction_id: '결제 거래 ID', paid_at: '지급일', processed_at: '처리일', account_holder: '예금주',

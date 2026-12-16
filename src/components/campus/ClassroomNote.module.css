@@ -79,3 +79,4 @@
 @media (pointer: coarse) {
   .signature button { min-width: 36px; min-height: 36px; }
 }
+@media (max-width: 860px) { .signature { font-size: .86rem; } .teacher { font-size: .8rem; } }

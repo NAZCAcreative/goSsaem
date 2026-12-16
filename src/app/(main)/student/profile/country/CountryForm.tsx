@@ -5,10 +5,12 @@ import { CountryOptions } from '@/components/features/CountryOptions';
 import { actionClass, fieldClass } from '@/components/shared/ServicePage';
 import { useUiLanguage } from '@/lib/i18n/language';
 import { saveCountry } from './actions';
+import { useCountryGuess } from '@/lib/use-country-guess';
 
 export function CountryForm({ owner, next }: { owner: string; next: string }) {
   const { t } = useUiLanguage();
   const [country, setCountry] = useState('');
+  useCountryGuess(country, setCountry);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
 

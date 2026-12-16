@@ -11,7 +11,7 @@ export const WORLD_MAP = { image: '/campus/maps/world/spring.webp', width: 1536,
 
 export const WORLD_PLACES: WorldPlace[] = [
   // A student may step back out: they stand outside under their own name and walk in again through the gate.
-  { id: 'gate', ko: '교문', en: 'School gate', x: 768, y: 745, access: 'open', href: '/student' },
+  { id: 'gate', ko: '교문', en: 'School gate', x: 768, y: 745, access: 'open', href: '/student?from=plaza' },
   { id: 'plaza', ko: '광장', en: 'Plaza', x: 768, y: 615, access: 'open', href: '/student/campus/plaza' },
   { id: 'library', ko: '도서관', en: 'Library', x: 478, y: 418, access: 'open', href: '/student/campus/room/library' },
   { id: 'cafe', ko: '카페', en: 'Cafe', x: 1048, y: 410, access: 'open', href: '/student/campus/room/cafe' },

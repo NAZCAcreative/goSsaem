@@ -84,6 +84,10 @@ export type BalanceSummary = {
   totalGross?: number;
   totalFee?: number;
   thisMonthSettled?: number;
+  /** The part of the settled total that comes from test payments, while test settlement is on. */
+  testSettled?: number;
+  /** The platform's fee, in percent. */
+  feePercent?: number;
   totalSettled: number;
   totalWithdrawn: number;
   availableBalance: number;

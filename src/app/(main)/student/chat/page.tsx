@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from 'react';
 import { listChatRooms, type ChatRoomSummary } from '@/lib/queries/chat';
 import { useAuthStore } from '@/stores/auth-store';
 import { subscribeToNotifications } from '@/lib/queries/notifications';
+import { MessageTabs } from '@/components/campus/FriendMessages';
 
 const FILTERS = ['전체', '읽지 않음'] as const;
 
@@ -91,6 +92,7 @@ export default function ChatListPage() {
         </button>
       </div>
 
+      <MessageTabs>
       <main className="pb-24 pt-4">
         {searchOpen && (
           <div className="mb-4 px-container-margin">
@@ -183,6 +185,7 @@ export default function ChatListPage() {
         </Link>
       {user && <ListPager page={page} count={rooms.length} loading={loading} onPage={setPage} />}
       </main>
+      </MessageTabs>
     </div>
     </PageContent></UiCopy>
   );

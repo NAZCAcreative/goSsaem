@@ -97,7 +97,7 @@ export interface Enrollment {
   updatedAt: string;
 }
 
-export type AttendanceStatus = 'present' | 'late' | 'absent';
+export type AttendanceStatus = 'present' | 'late' | 'left_early' | 'absent';
 
 export interface AttendanceRecord {
   id: string;

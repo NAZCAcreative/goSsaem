@@ -1,14 +1,17 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import Link from 'next/link';
+import { Home } from 'lucide-react';
 import { useSchoolLanguage } from '@/components/school/SchoolUI';
+import { roomHref } from '@/lib/campus/room-visit';
 import { ProfileFlag } from '@/components/shared/ProfileFlag';
 import type { CharacterLook } from '@/lib/campus/character-look';
 import { CARD_INTERESTS, CARD_LIMITS, CARD_THEMES, emptyCard, loadStudentCard, saveStudentCard, studentNumber, type CardFacts, type StudentCard } from '@/lib/campus/student-card';
 import { CharacterPortrait } from './CharacterView';
 import styles from './StudentCard.module.css';
 
-const LEVELS: Record<string, [string, string]> = {
+export const LEVELS: Record<string, [string, string]> = {
   beginner: ['Beginner', '입문'], elementary: ['Elementary', '초급'], intermediate: ['Intermediate', '중급'], advanced: ['Advanced', '고급'], topik1: ['TOPIK I', 'TOPIK I'], topik2: ['TOPIK II', 'TOPIK II'],
 };
 const swatch: Record<string, string> = {
@@ -68,6 +71,8 @@ export function StudentCardView({ studentId, name, flag, character }: { studentI
   return <div className={styles.view}>
     <StudentIdCard studentId={studentId} card={state.card ?? emptyCard} facts={state.facts} name={name} flag={flag} character={character} />
     {!state.card && <p className={styles.notice}>{t('This student has not shared a profile yet.', '아직 프로필을 공개하지 않은 학생이에요.')}</p>}
+    {/* A shared card opens the door: the room behind it can be visited. */}
+    {state.card?.isPublic && <Link href={roomHref(studentId)} prefetch={false} className={styles.visit} data-card-visit=""><Home size={16} aria-hidden />{t('Visit their room', '방에 놀러 가기')}</Link>}
   </div>;
 }
 

@@ -78,6 +78,7 @@ test('student landing never sends a teacher session to teacher workspace', () =>
     '@/components/school/SchoolUI': { SchoolLanguageSelect: () => null },
     'next/link':{default:props=>React.createElement('a',props)},'next/image':{default:()=>null},'next/navigation':{usePathname:()=>'/student'},
     './StudentNavigation.module.css':{default:{}},'./LogoutButton':{LogoutButton:()=>null},
+    '@/lib/campus/campus-menu': compile('src/lib/campus/campus-menu.ts', {}), '@/lib/school-flags': schoolOff, './StudentMenu': { useStudentMenu: () => [] },
     '@/stores/auth-store':{useAuthStore:selector=>selector(state)},
     '@/stores/navigation-store':{isNavItemActive:(item,path)=>item.href===path,useNavigationStore:selector=>selector({getItems:()=>[{id:'home',href:'/student',label:'홈',isActive:true},{id:'bad',href:'/teacher/home',label:'쌤 공간',isActive:true}]})},
   });
@@ -447,14 +448,22 @@ test('shared navigation follows account role and admin hides participant navigat
   const flags = compile('src/lib/school-flags.ts', {}, { process: { env: { NEXT_PUBLIC_SCHOOL_V2: 'false' } } });
   const navigation = compile('src/stores/navigation-store.ts', { 'zustand/middleware': { persist: config => config } });
   const link = { default: props => React.createElement('a', props) };
+  const schoolUi = { useSchoolLanguage: () => ({ lang: language, t: (en, ko) => language === 'ko' ? ko : en }) };
+  const campusMenu = compile('src/lib/campus/campus-menu.ts', {});
   const { default: SchoolMobileNavigation } = compile('src/components/school/SchoolMobileNavigation.tsx', {
     'next/link': link,
-    './SchoolUI': { useSchoolLanguage: () => ({ lang: language, t: (en, ko) => language === 'ko' ? ko : en }) },
+    './SchoolUI': schoolUi,
     './SchoolMobileNavigation.module.css': { default: { nav: 'school-mobile' } },
-    '@/stores/navigation-store': navigation,
+    'next/navigation': { usePathname: () => pathname }, '@/lib/campus/campus-menu': campusMenu,
+    '@/components/campus/RoomPages': { openOverRoom() {}, ROOM_PAGE_KEYS: ['find', 'lessons', 'chat'] },
+    '@/components/shared/StudentMenu': compile('src/components/shared/StudentMenu.tsx', {
+      'next/navigation': { usePathname: () => pathname }, '@/components/school/SchoolUI': schoolUi, '@/lib/campus/campus-menu': campusMenu,
+      '@/stores/auth-store': { useAuthStore: selector => selector({ user: role ? { role } : null }) },
+    }),
   });
   const { BottomNavigation } = compile('src/components/shared/BottomNavigation.tsx', {
     '@/lib/school-flags': flags,
+    '@/lib/campus/campus-menu': campusMenu,
     'next/link': link,
     'next/dynamic': { default: () => SchoolMobileNavigation },
     'next/navigation': { usePathname: () => pathname },
@@ -483,40 +492,32 @@ test('shared navigation follows account role and admin hides participant navigat
   // The school gate is a full-screen map with its own menu.
   pathname = '/student';
   assert.equal(render(), '');
-  for (pathname of ['/student/dashboard', '/student/campus']) {
-    assert.match(render(), /aria-label="Mobile navigation"/);
-    assert.equal((render().match(/<svg/g) || []).length, 5);
-    assert.match(render(), /href="\/student\/home"/);
-    assert.doesNotMatch(render(), /material-symbols/);
-  }
-  role = 'student';
-  pathname = '/student/dashboard';
-  assert.match(render(), /href="\/student" aria-current="page"/);
-  pathname = '/student/campus';
-  assert.match(render(), /href="\/student" aria-label="Home"/);
-  assert.doesNotMatch(render(), /aria-current="page"/);
-  for (pathname of ['/account', '/student/profile', '/student/profile/edit', '/student/profile/avatar']) {
-    assert.match(render(), /aria-label="Mobile navigation"/);
-    assert.equal((render().match(/<svg/g) || []).length, 5);
-  }
+  // A visitor's tabs: the gate, finding a class, and logging in. Nothing that needs an account.
   role = null;
-  pathname = '/student';
-  assert.equal(render(), '');
-  pathname = '/student/home';
-  assert.match(render(), /aria-label="Mobile navigation"/);
-  const settings = navigation.useNavigationStore.getState();
-  settings.updateItem('student', 's-profile', { label: 'Custom', href: '/account', icon: 'school', order: 0 });
-  settings.toggleItemActive('student', 's-chat');
-  assert.match(render(), /<a href="\/account" aria-label="Custom"/);
-  assert.doesNotMatch(render(), /href="\/student\/chat"/);
+  for (pathname of ['/student/home', '/student/search']) {
+    assert.match(render(), /aria-label="Student menu"/);
+    assert.equal((render().match(/<svg/g) || []).length, 3);
+    assert.match(render(), /href="\/student"[^>]* aria-label="School gate"/);
+    assert.doesNotMatch(render(), /href="\/student\/chat"|material-symbols/);
+  }
+  // A student's tabs are the school's one menu, in its one order, whatever was saved for the old site's menu.
+  role = 'student';
+  navigation.useNavigationStore.getState().updateItem('student', 's-profile', { label: 'Custom', href: '/account', icon: 'school', order: 0 });
+  for (const [path, current] of [['/student/dashboard', '/student/campus/room/mine'], ['/student/search', '/student/search'], ['/student/bookings', '/student/bookings'], ['/student/chat', '/student/chat'],
+    ['/student/profile/edit', '/student/campus/room/mine'], ['/account', '/student/campus/room/mine'], ['/student/campus/room/mine', '/student/campus/room/mine']]) {
+    pathname = path;
+    const hrefs = [...render().matchAll(/<a href="([^"]+)"/g)].map(match => match[1]);
+    // In the student's own room the tab for the room is left out: they are already there.
+    const home = path === '/student/campus/room/mine';
+    assert.deepEqual(hrefs, [...(home ? [] : ['/student/campus/room/mine']), '/student/search', '/student/bookings', '/student/chat'], path);
+    assert.deepEqual([...render().matchAll(/<a href="([^"]+)" aria-current="page"/g)].map(match => match[1]), home ? [] : [current], path);
+    assert.doesNotMatch(render(), /Custom/);
+  }
   language = 'ko';
   assert.match(render(), /aria-label="수업 찾기"/);
-  assert.match(render(), /aria-label="Custom"/);
-  settings.updateItem('student', 's-home', { href: '/guide', label: 'Guide', match: ['/guide'] });
-  role = 'student';
-  pathname = '/student/dashboard';
-  assert.match(render(), /href="\/guide" aria-label="Guide"/);
-  assert.doesNotMatch(render(), /href="\/student\/dashboard"/);
+  assert.doesNotMatch(render(), /aria-label="기숙사"/);
+  pathname = '/student/search';
+  assert.match(render(), /aria-label="기숙사"/);
   pathname = '/student/home';
   assert.match(render(), /school-mobile/);
   pathname = '/student/campus/preview';
@@ -566,6 +567,8 @@ test('dedicated signup pages fix account role and offer Google signup for both r
   const { renderToStaticMarkup } = require('react-dom/server');
   const { SignupForm } = compile('src/components/features/auth/SignupForm.tsx', {
     '@/components/features/CountryOptions': { CountryOptions: () => React.createElement('option', { value: 'JP' }, '일본') },
+    // The country is pre-selected in the browser only; a first render still starts empty.
+    '@/lib/use-country-guess': { useCountryGuess: () => '' },
     '@/lib/profile-flag': profileFlags,
     '@/components/shared/SchoolBrand': schoolBrand,
     '@/lib/school-flags': schoolOff,

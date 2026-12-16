@@ -17,6 +17,7 @@ import { schoolEnabled } from '@/lib/school-flags';
 import { loginAuthNext } from '@/lib/auth-redirect';
 import { AuthPanel } from '@/components/school/AuthPanel';
 import { isCountryCode } from '@/lib/profile-flag';
+import { useCountryGuess } from '@/lib/use-country-guess';
 import { CountryOptions } from '@/components/features/CountryOptions';
 
 export function SignupForm({ role, next }: { role: 'student' | 'teacher'; next?: string }) {
@@ -30,6 +31,7 @@ export function SignupForm({ role, next }: { role: 'student' | 'teacher'; next?:
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [country, setCountry] = useState('');
+  useCountryGuess(country, setCountry);
   const [errorMessage, setErrorMessage] = useAlertState<string | null>(null);
   const [schoolError, setSchoolError] = useState<string | null>(null);
   const school = schoolEnabled && role === 'student';

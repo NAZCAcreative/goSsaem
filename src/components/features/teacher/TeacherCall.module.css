@@ -6,8 +6,10 @@
 .side[data-side=right] { left: auto; right: 10px; flex-direction: row; }
 .side > *, .dock .tile { pointer-events: auto; }
 .dock .column { pointer-events: none; }
+.sideTools { display: grid; gap: 4px; }
+.resize { display: grid; place-items: center; width: 28px; height: 36px; border-radius: 10px; background: #14261ce6; color: #fff; cursor: pointer; }
 .fold { display: grid; place-items: center; width: 28px; height: 44px; border-radius: 10px; background: #14261ce6; color: #fff; cursor: pointer; }
-.column { display: flex; flex-direction: column; gap: 8px; width: 190px; max-height: 100%; margin: 0; padding: 0; overflow-y: auto; list-style: none; scrollbar-width: thin; }
+.column { display: flex; flex-direction: column; gap: 8px; width: calc(190px * var(--face, 1)); max-height: 100%; margin: 0; padding: 0; overflow-y: auto; list-style: none; scrollbar-width: thin; }
 .column[hidden] { display: none; }
 .bar { position: absolute; left: 8px; right: 8px; bottom: 10px; display: grid; justify-items: center; gap: 6px; pointer-events: none; }
 .bar > * { pointer-events: auto; }
@@ -31,7 +33,7 @@
 .sound[aria-pressed=true] { background: #c8402f; }
 @media (hover: none) { .sound { opacity: 1; } }
 /* Three or four in a column: the faces are smaller so the column fits the height of the room. */
-.column[data-many] { width: 140px; gap: 6px; }
+.column[data-many] { width: calc(140px * var(--face, 1)); gap: 6px; }
 .column[data-many] .face { font-size: 26px; }
 .hand { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #ffd75e; font-size: 16px; }
 .reaction { position: absolute; left: 50%; top: 50%; font-size: 44px; animation: react 3.5s ease-out both; pointer-events: none; }
@@ -51,6 +53,8 @@
 .controls button:disabled { opacity: .45; cursor: default; }
 .controls .leave { background: #c8402f; }
 .controls .leave:hover { background: #b23526; }
+.controls .leave { font-weight: 700; }
+.controls .leave > span { display: inline !important; white-space: nowrap; }
 .reactions { position: relative; display: inline-flex; }
 .emojis { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); display: flex; gap: 2px; padding: 5px; border-radius: 999px; background: #14261cf2; box-shadow: 0 6px 24px #0006; }
 .emojis button { min-height: 40px; width: 40px; padding: 0; justify-content: center; background: none; font-size: 20px; }
@@ -72,8 +76,8 @@
 
 /* The whiteboard, large in the middle of the room between the two columns of faces. The band along the bottom stays
    free for the room's chat. */
-.center { position: absolute; top: 10px; bottom: 60px; left: 244px; right: 10px; display: flex; pointer-events: auto; box-shadow: 0 8px 30px #0006; border-radius: 14px; }
-.center[data-right] { right: 244px; }
+.center { position: absolute; top: 10px; bottom: 60px; left: calc(54px + 190px * var(--face, 1)); right: 10px; display: flex; pointer-events: auto; box-shadow: 0 8px 30px #0006; border-radius: 14px; }
+.center[data-right] { right: calc(54px + 190px * var(--face, 1)); }
 .center[data-left=folded] { left: 48px; }
 /* The call's own strip under the room: its buttons live here, apart from the room and the character's controls. */
 .strip { flex: none; display: grid; justify-items: center; gap: 6px; padding: 8px; background: #1d3327; color: #fff; }
@@ -94,10 +98,12 @@
 /* On a narrow screen the labels go and the icons stay; faces sit in a row across the top. */
 @media (max-width: 760px) {
   .side, .side[data-side=right] { top: 6px; left: 6px; right: 6px; bottom: auto; flex-direction: row; }
-  .side[data-side=right] { top: 92px; }
+  .side[data-side=right] { top: calc(14px + 102px * var(--face, 1)); }
   .dock .column[data-many] { width: auto; }
   .dock .column { flex-direction: row; width: auto; max-width: calc(100% - 32px); overflow-x: auto; overflow-y: hidden; }
-  .dock .tile { width: 104px; }
+  .dock .tile { width: calc(136px * var(--face, 1)); }
+  .sideTools { grid-auto-flow: column; align-items: start; }
+  .resize { width: 36px; height: 28px; }
   .fold { transform: rotate(-90deg); }
   .controls button { min-height: 40px; padding: 0 11px; }
   .controls button > span { display: none; }
@@ -108,3 +114,16 @@
   .strip { padding: 6px 4px; }
   .pair > button:first-child:not(:last-child) { padding-right: 7px; }
 }
+
+/* A call with no seat left: who is in it and what can be done about it. */
+.full { display: grid; gap: 8px; width: min(380px, calc(100vw - 32px)); padding: 16px; border-radius: 16px; background: #fffcf4; color: #203c31; box-shadow: 0 10px 34px #0007; text-align: left; }
+.full strong { font-size: 16px; }
+.full > span { font-size: 13px; font-weight: 700; color: #4d6a58; }
+.full ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.full li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; background: #eef3ea; font-size: 15px; }
+.full li[data-twin] { background: #fff1cf; }
+.full li i { font-style: normal; font-size: 13px; color: #7a5a12; }
+.full p { margin: 0; font-size: 14px; line-height: 1.45; }
+.full > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.full button { min-height: 44px; padding: 0 16px; border-radius: 12px; background: #264c38; color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
+.full button[data-plain] { background: #e4ebe0; color: #203c31; }

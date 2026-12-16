@@ -1,0 +1,228 @@
+/* By a room's door, in the open corner over the garden: a snapshot of who lives here, pinned with tape, and beside it today's and all visits and the ways on. */
+.door { position: absolute; left: 18px; top: 86px; z-index: 3; display: grid; grid-template-columns: auto minmax(0, 250px); align-items: start; gap: 16px; }
+/* Under one's own profile head: the buttons that change the photo. */
+.photoTools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.photoTools small { flex-basis: 100%; color: var(--muted); font-size: .84rem; }
+.photoTools p { flex-basis: 100%; margin: 0; color: #a23c26; font-size: .88rem; font-weight: 700; }
+/* Beside the snapshot: what its owner wants to say, on a slip of note paper, and the hobbies they chose. */
+.about { position: relative; display: grid; gap: 8px; max-width: 100%; padding: 11px 13px; border: 0; border-radius: 4px 14px 14px 14px; background: #fffdf7; color: var(--ink); font: inherit; text-align: left; box-shadow: 0 1px 0 #e9dfc8, 0 8px 18px rgb(60 44 20 / 22%); cursor: pointer; }
+.about:hover { background: #fff; }
+.about:focus-visible { outline: 3px solid #e2a21c; outline-offset: 2px; }
+.say { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; font-size: .98rem; font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
+.say[data-empty] { color: #7a6c50; font-weight: 600; }
+.likes { display: flex; flex-wrap: wrap; gap: 5px; }
+.likes i { padding: 3px 9px; border-radius: 999px; background: #eef5e6; color: #1f513e; font-size: .84rem; font-style: normal; font-weight: 750; white-space: nowrap; }
+.snap { position: relative; display: grid; justify-items: center; gap: 7px; width: 164px; padding: 10px 10px 11px; border: 0; border-radius: 4px; background: #fffdf7; color: var(--ink); font: inherit; rotate: -4deg; box-shadow: 0 1px 0 #e9dfc8, 0 10px 22px rgb(60 44 20 / 26%); cursor: pointer; transition: rotate .2s, translate .2s; }
+.snap:hover, .snap:focus-visible { rotate: -1deg; translate: 0 -2px; }
+.snap .face[data-large] { width: 144px; height: 144px; border: 0; border-radius: 2px; background: linear-gradient(#fbe9d2, #f6d9c4); }
+.tape { position: absolute; left: 50%; top: -9px; width: 54px; height: 18px; translate: -50% 0; rotate: 3deg; background: rgb(255 214 120 / 78%); box-shadow: 0 1px 2px rgb(0 0 0 / 12%); }
+.side { display: grid; justify-items: start; gap: 8px; }
+.ways { display: flex; gap: 7px; }
+.way { display: inline-flex; align-items: center; gap: 7px; min-height: 46px; padding: 0 14px; border: 2px solid #cdb17a; border-radius: 14px; background: rgb(255 252 244 / 96%); color: var(--ink); font: inherit; font-size: .92rem; font-weight: 800; box-shadow: 0 3px 0 #ab8f55; cursor: pointer; }
+.way:hover { background: #fff; }
+.way svg { color: #c4573d; }
+.way[data-room-surf] svg { color: #2b8fb0; }
+.way b { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: #c4573d; color: #fff; font-size: .8rem; text-align: center; }
+.name { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; font-size: .98rem; }
+.snap .name { font-size: 1.08rem; }
+.name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
+.counts { display: inline-flex; flex: none; align-items: center; gap: 9px; min-height: 40px; padding: 0 14px; border-radius: 14px; background: #1f513e; color: #dff1e6; font-size: .82rem; font-weight: 800; letter-spacing: .04em; box-shadow: 0 3px 0 #123024; }
+.counts b { color: #ffd76a; font-size: 1rem; letter-spacing: 0; }
+.counts i { width: 1px; height: 14px; background: #ffffff55; }
+.face { flex: none; display: grid; place-items: center; width: 38px; height: 38px; overflow: hidden; border: 2px solid #e6d6ac; border-radius: 50%; background: #f4ead2; color: #7b6338; font-size: .95rem; }
+.face[data-large] { width: 84px; height: 84px; border-width: 3px; font-size: 1.9rem; }
+.face > * { width: 100%; height: 100%; }
+.face > b { display: grid; place-items: center; }
+.photo { background: center / cover no-repeat; }
+.profile, .waves { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; justify-items: start; }
+.head { display: flex; align-items: center; gap: 14px; }
+.head h4 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 1.15rem; font-weight: 800; }
+.head small { display: block; margin-top: 2px; color: var(--muted); font-size: .88rem; }
+.word { display: inline-block; margin-top: 7px; padding: 3px 10px; border-radius: 999px; background: #fff1c9; color: #7a5a12; font-size: .8rem; font-weight: 800; }
+.intro { margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: #fffdf6; font-size: 1rem; line-height: 1.55; overflow-wrap: anywhere; justify-self: stretch; }
+.profile h5 { margin: 0 0 7px; color: var(--muted); font-size: .86rem; font-weight: 800; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tags span { padding: 5px 11px; border: 1px solid #e3e2cf; border-radius: 999px; background: #fff; font-size: .92rem; font-weight: 700; }
+.quiet { margin: 0; color: var(--muted); font-size: .9rem; }
+.closed { margin: 0; padding: 10px 13px; border-radius: 12px; background: #fff3ea; color: #a23c26; font-size: .82rem; font-weight: 700; }
+.people { display: grid; gap: 8px; justify-self: stretch; }
+/* A friend's row: the way to their room, and for one who came by, a button to write to them. */
+.mate { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; gap: 8px; }
+.noteTo { display: grid; place-items: center; width: 52px; border: 2px solid #e58aa3; border-radius: 18px; background: #fde6ec; color: #9a3653; box-shadow: 0 3px 0 #e58aa3; cursor: pointer; }
+.noteTo:hover, .noteTo[aria-expanded='true'] { background: #fff; }
+.noteTo:focus-visible { outline: 3px solid #e2a21c; outline-offset: 3px; }
+.noteForm { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 6px; }
+.noteForm input { flex: 1 1 160px; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid #cdbd92; border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-size: 1rem; }
+.noteForm p { flex-basis: 100%; margin: 0; color: #a23c26; font-size: .84rem; font-weight: 700; }
+.noteForm p[data-ok] { color: #1f513e; }
+/* A friend's room in the list: a door plate with their face in a ring, a tab that says how you know them, and a knob to go in by. */
+.people a { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; min-height: 66px; padding: 8px 10px 8px 16px; overflow: hidden; border: 2px solid #e3d5ae; border-radius: 18px; background: linear-gradient(100deg, #fffdf6, #f8f1dd); color: var(--ink); text-decoration: none; box-shadow: 0 3px 0 #d9c9a0; transition: translate .12s, box-shadow .12s, border-color .12s; }
+.people a::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: #6f9a63; }
+.people a[data-kind='visitor']::before { background: #f09ab0; }
+.people a:hover { translate: 0 -2px; border-color: #1f513e; box-shadow: 0 5px 0 #1f513e; }
+.people a:active { translate: 0 2px; box-shadow: 0 1px 0 #1f513e; }
+.people a:focus-visible { outline: 3px solid #e2a21c; outline-offset: 3px; }
+.people .face { width: 46px; height: 46px; border: 3px solid #fff; box-shadow: 0 0 0 2px #6f9a63; font-size: 1.1rem; font-weight: 800; }
+.people a[data-kind='visitor'] .face { box-shadow: 0 0 0 2px #f09ab0; }
+.people .name { font-size: 1.04rem; }
+.people small { padding: 3px 10px; border-radius: 999px; background: #e6f1e2; color: #1f513e; font-size: .82rem; font-weight: 700; white-space: nowrap; }
+.people a[data-kind='visitor'] small { background: #fde6ec; color: #9a3653; }
+.people a > i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #1f513e; color: #fff; transition: translate .12s; }
+.people a:hover > i { translate: 3px 0; }
+@media (prefers-reduced-motion: reduce) { .people a, .people a > i { transition: none; } }
+@media (max-width: 420px) { .people a { gap: 9px; padding-left: 14px; } .people small { padding: 2px 8px; } }
+.none { margin: 0; padding: 14px; border: 1px dashed #d9c9a0; border-radius: 14px; color: var(--muted); font-size: .86rem; justify-self: stretch; }
+/* The guestbook: a slip to write on, and the slips others left. */
+.book { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.write { display: grid; gap: 8px; padding: 13px 14px 12px; border: 2px dashed #cdb17a; border-radius: 14px; background: #fffdf7; }
+.write label { display: flex; align-items: center; gap: 6px; color: #5d4a22; font-size: .9rem; font-weight: 800; }
+.write textarea { width: 100%; padding: 2px 0; border: 0; border-bottom: 1px dashed #00000033; background: none; color: var(--ink); font: inherit; font-size: 1.05rem; line-height: 1.6; resize: none; outline: none; }
+.write textarea:focus-visible { border-bottom-color: #1f513e; }
+.write > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.write small { margin-left: auto; white-space: nowrap; color: #6b5a33; font-size: .82rem; }
+.write > p { margin: 0; color: #a23c26; font-size: .8rem; font-weight: 700; }
+.papers { display: inline-flex; gap: 6px; }
+.papers button { width: 24px; height: 24px; padding: 0; border: 2px solid #ffffff; border-radius: 50%; box-shadow: 0 0 0 1px #00000026; cursor: pointer; }
+.papers button[aria-pressed=true] { box-shadow: 0 0 0 2px #1f513e; }
+/* The whole guestbook: a plain list, one entry under another, newest first. */
+.slips { display: grid; margin: 0; padding: 0; list-style: none; }
+.slips li { display: grid; gap: 7px; padding: 13px 4px; border-bottom: 1px solid #eadfbf; }
+.slips li:last-child { border-bottom: 0; }
+.slips li[data-owner] { padding-inline: 12px; border-radius: 10px; background: #eef5e6; }
+.slips p { margin: 0; font-size: 1.04rem; line-height: 1.55; overflow-wrap: anywhere; }
+.slips footer { display: flex; align-items: center; gap: 6px; min-width: 0; color: #5f5540; font-size: .82rem; }
+.slips footer .face { width: 24px; height: 24px; border-width: 1px; font-size: .82rem; }
+.slips footer .name { flex: 0 1 auto; font-size: .88rem; color: var(--ink); }
+.slips footer a.name:hover b { text-decoration: underline; }
+.slips em { flex: none; padding: 1px 7px; border-radius: 999px; background: #1f513e; color: #fff; font-size: .74rem; font-style: normal; font-weight: 800; }
+.slips time { flex: none; margin-left: auto; }
+.slips footer button.past { display: inline-flex; align-items: center; gap: 4px; width: auto; height: 28px; margin: 0; padding: 0 9px; border: 1px solid #d9caa0; border-radius: 999px; background: #fffdf7; color: #5d4a22; font: inherit; font-size: .82rem; font-weight: 800; white-space: nowrap; }
+.slips footer button.past[aria-expanded='true'] { background: #1f513e; border-color: #1f513e; color: #fff; }
+.slips .quiet { font-size: .86rem; }
+.earlier { display: grid; gap: 0; margin: 0; padding: 4px 0 2px 12px; border-left: 3px solid #e3d5ae; list-style: none; }
+.earlier li { display: flex; align-items: baseline; gap: 10px; padding: 5px 0; color: #5f5540; font-size: .92rem; border: 0; }
+.earlier time { flex: none; margin: 0; color: #8a7b5a; font-size: .82rem; font-variant-numeric: tabular-nums; }
+.earlier span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.earlier button { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: none; color: #7a6a4a; cursor: pointer; }
+.earlier button:hover { background: #00000012; color: #a23c26; }
+.write .now { margin: 0; padding: 6px 10px; border-radius: 8px; background: #f4ecd6; color: #5d4a22; font-size: .92rem; font-weight: 400; overflow-wrap: anywhere; }
+.write .rule { color: #6b5a33; font-size: .82rem; font-weight: 400; }
+.slips footer button { flex: none; display: grid; place-items: center; width: 30px; height: 30px; margin: -4px -6px -4px 0; border: 0; border-radius: 50%; background: none; color: #7a6a4a; cursor: pointer; }
+.slips footer button:hover { background: #00000012; color: #a23c26; }
+/* The guestbook board: a long strip of cork across the bottom of the room, always in view. One row of slips shows, with the top of the next: drag down for the rest. */
+.board { position: absolute; z-index: 3; left: 16px; bottom: 16px; display: grid; gap: 8px; right: 16px; max-width: 1180px; margin-inline: auto; padding: 10px 12px 12px; border: 3px solid #8a5a34; border-radius: 16px;
+  background: #d9b98a radial-gradient(#00000012 1px, transparent 1.4px) 0 0 / 9px 9px; box-shadow: inset 0 0 0 2px #f1dbb6, 0 4px 0 #5f3f2b, 0 14px 26px rgb(40 30 14 / 26%); }
+.board header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.board h2 { display: inline-flex; align-items: center; gap: 7px; margin: 0; color: #4a2f1a; font-size: 1rem; font-weight: 800; }
+.board h2 svg { color: #c4573d; }
+.board h2 b { min-width: 24px; padding: 1px 8px; border-radius: 999px; background: #c4573d; color: #fff; font-size: .82rem; text-align: center; }
+.pen { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 2px solid #8a5a34; border-radius: 12px; background: #fffaf0; color: #4a2f1a; font: inherit; font-size: .9rem; font-weight: 800; box-shadow: 0 3px 0 #5f3f2b; cursor: pointer; }
+.pen:hover { background: #fff; }
+/* The arrow that slides the board down out of the way, and back up. Folded, the board is only its name and that arrow. */
+.foldTab { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border: 2px solid #8a5a34; border-radius: 12px; background: #fffaf0; color: #4a2f1a; box-shadow: 0 3px 0 #5f3f2b; cursor: pointer; }
+.foldTab:hover { background: #fff; }
+.foldTab:focus-visible { outline: 3px solid #e2a21c; outline-offset: 2px; }
+.board { animation: boardUp .24s ease-out; }
+.board[data-folded] { left: auto; width: auto; max-width: none; margin-inline: 0; padding: 8px 10px 8px 14px; animation: boardDown .24s ease-out; }
+.board[data-folded] header { flex-wrap: nowrap; }
+@keyframes boardUp { from { translate: 0 40px; opacity: .4; } }
+@keyframes boardDown { from { translate: 0 -40px; opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .board, .board[data-folded] { animation: none; } }
+.pen b { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: #c4573d; color: #fff; font-size: .8rem; text-align: center; }
+.pen[data-new] { border-color: #c4573d; }
+
+/* The empty line at the top of the board, written on in place. */
+.lineIn { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 6px 4px 12px; border: 2px dashed #8a5a3477; border-radius: 12px; background: #fffdf7; color: #c4573d; }
+.lineIn:focus-within { border-style: solid; border-color: #1f513e; }
+.lineIn input { flex: 1; min-width: 0; min-height: 40px; padding: 0; border: 0; outline: 0; background: none; color: var(--ink); font: inherit; font-size: 1rem; }
+.lineIn input::placeholder { color: #8b7a5c; }
+.lineIn button { flex: none; min-height: 38px; padding: 0 14px; border: 0; border-radius: 10px; background: #1f513e; color: #fff; font: inherit; font-size: .9rem; font-weight: 800; cursor: pointer; }
+.lineIn button:disabled { background: #c9bfa6; cursor: default; }
+.lineIn p { flex-basis: 100%; margin: 0 0 4px; color: #a23c26; font-size: .84rem; font-weight: 700; }
+/* The lines on the board: flat rows of writing, one under another, who wrote it first. Three show; drag down for the rest. */
+.strip { display: grid; max-height: 128px; margin: 0; padding: 0 4px 0 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; list-style: none; scrollbar-width: thin; scrollbar-color: #8a5a34 transparent; border-radius: 10px; background: #fffaf0cc; }
+.strip li { min-width: 0; }
+.strip li + li { border-top: 1px dashed #8a5a3455; }
+.strip button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 6px 12px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.strip button:hover { background: #fff; }
+.strip button > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; line-height: 1.4; }
+.strip small { display: flex; flex: none; align-items: center; gap: 6px; width: 118px; min-width: 0; color: #4a2f1a; font-size: .88rem; }
+.strip time { flex: none; color: #7a6c50; font-size: .82rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.strip small i { flex: none; width: 9px; height: 9px; border: 1px solid #8a5a3466; border-radius: 50%; }
+.strip small b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.blank { margin: 0; padding: 14px 12px; border: 1px dashed #8a5a3488; border-radius: 10px; background: #fffaf099; color: #4a2f1a; font-size: .92rem; }
+/* Letters: cream sheets with a red and blue edge, like airmail. */
+/* The way to a room nobody chose: a bright ticket with a stub torn at its left, the die on the stub. */
+.lucky { position: relative; display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 10px 14px 10px 10px; border: 2px solid #1f513e; border-radius: 18px; background: linear-gradient(100deg, #ffe9a8, #ffd0c2 55%, #cfe6f7); color: #1f3d30; text-decoration: none; box-shadow: 0 4px 0 #1f513e; transition: translate .12s, box-shadow .12s; }
+.lucky:hover { translate: 0 -2px; box-shadow: 0 6px 0 #1f513e; }
+.lucky:active { translate: 0 2px; box-shadow: 0 2px 0 #1f513e; }
+.lucky:focus-visible { outline: 3px solid #e2a21c; outline-offset: 3px; }
+.lucky > i { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: #1f513e; color: #ffe9a8; rotate: -6deg; }
+.lucky:hover > i { animation: shake .5s ease-in-out; }
+.lucky > span { flex: 1; min-width: 0; display: grid; gap: 2px; padding-left: 14px; border-left: 2px dashed #1f513e66; }
+.lucky b { font-size: 1.08rem; font-weight: 800; line-height: 1.3; }
+.lucky small { color: #3d5a4c; font-size: .86rem; font-weight: 500; line-height: 1.35; }
+.lucky > svg { flex: none; }
+@keyframes shake { 25% { rotate: 10deg; } 50% { rotate: -14deg; } 75% { rotate: 6deg; } }
+@media (prefers-reduced-motion: reduce) { .lucky, .lucky:hover > i { transition: none; animation: none; } }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; border-radius: 14px; background: #efe6cd; }
+.tabs button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; padding: 0 8px; border: 0; border-radius: 10px; background: none; color: #5d4a22; font: inherit; font-size: .92rem; font-weight: 800; cursor: pointer; }
+.tabs button[aria-selected='true'] { background: #fffdf7; color: #1f3d30; box-shadow: 0 1px 3px #0000001f; }
+.tabs b { min-width: 20px; padding: 1px 6px; border-radius: 999px; background: #d8483a; color: #fff; font-size: .82rem; }
+.letters { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.letters li { position: relative; display: grid; gap: 12px; padding: 18px 16px 12px; border: 6px solid transparent; border-radius: 6px; background: linear-gradient(#fffdf6, #fffdf6) padding-box, repeating-linear-gradient(-45deg, #d8483a 0 10px, #fffdf6 10px 20px, #3f6ea6 20px 30px, #fffdf6 30px 40px) border-box; box-shadow: 0 6px 16px rgb(40 30 14 / 16%); }
+.letters p { margin: 0; font-size: 1.08rem; line-height: 1.6; overflow-wrap: anywhere; }
+.letters footer { display: flex; align-items: center; gap: 7px; color: #5f5540; font-size: .84rem; }
+.letters footer .face { width: 28px; height: 28px; border-width: 1px; font-size: .82rem; }
+.letters time { margin-left: auto; }
+.letters footer button { display: grid; place-items: center; width: 32px; height: 32px; margin: -4px -6px -4px 0; border: 0; border-radius: 50%; background: none; color: #7a6a4a; cursor: pointer; }
+.letters footer button:hover { background: #00000012; color: #a23c26; }
+.letters em { position: absolute; right: 10px; top: -10px; padding: 2px 10px; border-radius: 999px; background: #d8483a; color: #fff; font-size: .82rem; font-style: normal; font-weight: 800; }
+/* On a wide screen the letter box on the porch is in view and carries the count itself; the plate's button is for the close view of a phone. */
+/* The letter box: a red post box standing on the right end of the board, where it is always in view. */
+.post { position: absolute; right: 6px; bottom: calc(100% + 10px); display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 5px 16px 5px 6px; border: 2px solid #8f2a20; border-radius: 16px; background: #fffaf0; color: #4a2f1a; font: inherit; font-size: 1rem; font-weight: 800; box-shadow: 0 4px 0 #8f2a20, 0 12px 22px rgb(40 30 14 / 26%); cursor: pointer; }
+.post:hover { background: #fff; }
+.post:focus-visible { outline: 3px solid #e2a21c; outline-offset: 2px; }
+.postBox { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px 12px 8px 8px; background: #d8483a; color: #fff; box-shadow: inset 0 -5px 0 #b3382c; }
+.post b { min-width: 24px; padding: 1px 8px; border-radius: 999px; background: #d8483a; color: #fff; font-size: .86rem; text-align: center; }
+.post[data-new] { animation: post 2.4s ease-in-out infinite; }
+@keyframes post { 50% { box-shadow: 0 4px 0 #8f2a20, 0 0 0 6px #f1c35b88; } }
+@media (prefers-reduced-motion: reduce) { .post[data-new] { animation: none; outline: 3px solid #f1c35b; outline-offset: 3px; } }
+/* Under 900px the menu lies along the bottom of the screen: the board sits just above it, across the width. */
+/* The bottom bar shows up to 1023px: the board sits above it, so its lower edge is never covered. */
+@media (max-width: 1023px) { .board { bottom: calc(82px + env(safe-area-inset-bottom, 0px)); } }
+@media (max-width: 900px) { .board { left: 10px; right: 10px; bottom: calc(82px + env(safe-area-inset-bottom, 0px)); padding: 8px 10px 10px; } .lineIn { order: 3; flex-basis: 100%; } .strip { max-height: 86px; } .strip button { gap: 9px; padding: 6px 9px; } .strip button > span { font-size: .94rem; } .strip small { width: 92px; font-size: .84rem; } }
+/* On a phone the snapshot and what goes with it lie side by side in the strip of garden over the room. */
+@media (max-width: 560px) {
+  .post { min-height: 46px; padding: 4px 13px 4px 5px; font-size: .92rem; }
+  .postBox { width: 34px; height: 34px; }
+  .door { left: 12px; right: 12px; top: 92px; grid-template-columns: auto minmax(0, 1fr); gap: 12px; }
+  .snap { width: 132px; padding: 7px 7px 8px; gap: 5px; }
+  .snap .face[data-large] { width: 118px; height: 118px; }
+  .snap .name { font-size: .95rem; gap: 5px; }
+  .about { padding: 9px 11px; }
+  .say { font-size: .92rem; -webkit-line-clamp: 2; line-clamp: 2; }
+  .likes i { font-size: .8rem; padding: 2px 8px; }
+  .tape { width: 40px; height: 14px; top: -7px; }
+  .way { padding: 0 11px; }
+  .way span { display: none; }
+  /* The counts and the wave button share a row, so the profile takes less of the room. */
+  .side { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+  .about { flex-basis: 100%; }
+  .counts { min-height: 38px; padding: 0 11px; }
+  .way { min-height: 40px; }
+  .blank { padding: 8px 12px; font-size: .86rem; }
+}
+/* A folded phone's cover screen: a smaller photo and one row of tags, so the profile leaves the wall of the room free. */
+@media (max-width: 400px) {
+  .door { gap: 10px; }
+  .snap { width: 104px; padding: 6px 6px 7px; }
+  .snap .face[data-large] { width: 92px; height: 92px; }
+  .snap .name { font-size: .86rem; }
+  .about { padding: 8px 10px; gap: 6px; }
+  .say { font-size: .88rem; }
+  .likes { flex-wrap: nowrap; overflow: hidden; }
+  .counts { gap: 6px; padding: 0 8px; font-size: .74rem; }
+  .counts b { font-size: .92rem; }
+}
+@media (prefers-reduced-motion: reduce) { .snap { transition: none; } }

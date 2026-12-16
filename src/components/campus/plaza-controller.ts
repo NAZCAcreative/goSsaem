@@ -265,7 +265,7 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
   stage.addEventListener('pointerdown', event => {
     lastDirectionTap = null;
     pendingMouseTap = null;
-    if (event.target instanceof Element && event.target.closest('[data-campus-animal], [data-animal-play], [data-animal-toy]')) {
+    if (event.target instanceof Element && event.target.closest('[data-campus-animal], [data-animal-play], [data-animal-toy], [data-campus-person]')) {
       lastMapTap = null;
       return;
     }
@@ -309,6 +309,8 @@ export function mountPlaza<Id extends string = EntranceId>(nodes: Nodes, showFra
     pendingMouseTap = null;
     if (tap && event.detail > 0) moveOnTap(tap, event);
   }, { signal });
+  // A double press gets a seated figure up, as C does.
+  stage.addEventListener('dblclick', () => { if (seated) toggleSit(); }, { signal });
   stage.addEventListener('focusin', event => {
     const animal = event.target;
     if (!(animal instanceof HTMLElement) || !animal.matches(':is([data-campus-animal], [data-animal-toy]):focus-visible')) return;
