@@ -354,7 +354,7 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
     </header>
 
     {/* Joining the video lesson is what the classroom is for: one large button, low in the middle of the room. */}
-    {(mine || teaching) && <div className={styles.callDock} data-class-call-dock=""><LessonCall sessionId={sessionId} owner={student.id} name={student.name} role={teaching ? 'teacher' : 'student'} controlRef={callControl} title={session.title} open={callOpen} joinRef={joinCall} stage={callStage} onLive={onCallLive} className={styles.callCta} />
+    {(mine || teaching) && <div className={styles.callDock} data-class-call-dock=""><LessonCall sessionId={sessionId} owner={student.id} name={student.name} role={teaching ? 'teacher' : 'student'} controlRef={callControl} title={session.title} open={callOpen} startsAt={startsAt} joinRef={joinCall} stage={callStage} onLive={onCallLive} onSolo={() => setOpen(false)} className={styles.callCta} />
       {mine && !teaching && callOpen && !inCall && <p className={styles.callNote} data-class-call-note="" data-running={running || undefined}>
         {running ? t('Class has started. Join the video lesson now: only time in the video lesson counts as attendance.', '수업이 시작됐어요. 지금 화상 수업에 들어오세요. 화상 수업에 참여한 시간만 출석으로 인정돼요.')
           : t('You are marked present only when you join the video lesson.', '화상 수업에 들어와야 출석이 인정돼요.')}</p>}

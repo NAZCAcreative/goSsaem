@@ -18,3 +18,9 @@ export async function saveClassroomStyle(style: ClassroomStyle): Promise<boolean
   const { data, error } = await createClient().rpc('classroom_style_set', { p_style: style });
   return !error && data === true;
 }
+
+/** The signed-in teacher's own classroom style; the first one when they never chose. */
+export async function loadClassroomStyle(): Promise<ClassroomStyle> {
+  const { data, error } = await createClient().rpc('classroom_style_get');
+  return error ? 'seodang' : classroomStyle(data);
+}

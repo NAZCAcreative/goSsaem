@@ -5,6 +5,7 @@ import { showWarning } from '@/components/shared/AlertDialog';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { ClassroomStylePicker } from '@/components/features/teacher/ClassroomStylePicker';
 import { useLessonDraftStore, type LessonDraftType } from '@/stores/lesson-draft-store';
 
 
@@ -176,6 +177,8 @@ export default function LessonCreationPage() {
           })}
         </div>
       </section>
+
+      <ClassroomStylePicker />
 
       <div className="mt-stack-lg">
         <button

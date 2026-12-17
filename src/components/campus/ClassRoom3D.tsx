@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Armchair, BookHeart, Footprints, Paintbrush, PencilLine, Plus, Presentation } from 'lucide-react';
 import { useSchoolLanguage } from '@/components/school/SchoolUI';
@@ -134,7 +135,9 @@ export function ClassRoom3D({ roomKey, seats, name, displayFlag, character, spee
   const free = teacher || !locked;
   function walk(to: FloorSpot) {
     if (!free) return;
-    if (mySeat !== null) sit(null);
+    // One press on the floor never gets a seated figure up: a stray click would take the teacher from their place in
+    // the middle of a lesson. Standing up is asked for: C, a double press, or the button.
+    if (mySeat !== null || (teacher && !mySpot)) return;
     setSpot(to);
   }
   // C or a double press gets a seated figure up where it is: a student from their desk (not while the class runs), the
@@ -198,13 +201,14 @@ export function ClassRoom3D({ roomKey, seats, name, displayFlag, character, spee
     {children && <div className={styles.signs}>{children}</div>}
     <div className={styles.tools}>
       {mySeat !== null && !locked && <button type="button" className={styles.stand} onClick={() => sit(null)} data-class-stand=""><Footprints size={18} aria-hidden />{t('Stand up', '일어나기')}</button>}
-      {teacher && mySpot && <button type="button" className={styles.stand} onClick={() => setSpot(null)} data-class-to-board=""><Presentation size={18} aria-hidden />{t('Back to the board', '칠판 앞으로')}</button>}
+      {teacher && mySpot && <button type="button" className={styles.stand} onClick={() => setSpot(null)} data-class-to-board=""><Armchair size={18} aria-hidden />{t('Sit down', '자리에 앉기')}</button>}
+      {teacher && !mySpot && <button type="button" className={styles.stand} onClick={() => standUp.current()} data-class-teacher-stand=""><Footprints size={18} aria-hidden />{t('Stand up', '일어나기')}</button>}
       {onRoomStyle && <>
-        <button type="button" className={styles.decor} onClick={() => setDecorating(open => !open)} aria-expanded={decorating} data-class-decor=""><Paintbrush size={17} aria-hidden />{t('Decorate room', '교실 꾸미기')}</button>
+        <button type="button" className={styles.decor} onClick={() => setDecorating(open => !open)} aria-expanded={decorating} data-class-decor=""><Paintbrush size={17} aria-hidden />{t('Change room style', '교실 스타일 변경')}</button>
         {decorating && <div className={styles.styles} role="group" aria-label={t('Classroom style', '교실 스타일')}>
           {CLASSROOM_STYLES.map(key => { const info = CLASSROOM_STYLE_INFO[key]; return <button key={key} type="button" aria-pressed={roomStyle === key} data-room-style-choice={key}
             onClick={() => { if (key !== roomStyle) onRoomStyle(key); setDecorating(false); }}>
-            <span className={styles.chips} aria-hidden>{info.colors.map(color => <i key={color} style={{ backgroundColor: color }} />)}</span>
+            <Image className={styles.thumb} src={'/img/classrooms/' + key + '.jpg'} alt="" width={96} height={72} />
             <b>{t(info.en, info.ko)}</b><small>{t(info.aboutEn, info.aboutKo)}</small></button>; })}
         </div>}
       </>}

@@ -2422,6 +2422,7 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "student_welcome_more": {Args: {"p_reasons": (string)[] | null;"p_methods": (string)[] | null}; Returns: boolean};
 "admin_welcome_totals": {Args: {}; Returns: Json};
 "student_welcome_set": {Args: {"p_gender": string | null;"p_age": string | null;"p_level": string | null}; Returns: boolean};
+"classroom_style_get": {Args: Record<string, never>; Returns: string};
 "classroom_style_set": {Args: {"p_style": string | null}; Returns: boolean};
 "campus_gate_season": {Args: {}; Returns: string};
 "campus_plaza": {Args: {"p_client": string | null;"p_session": string | null;"p_action": Json | null}; Returns: Json};

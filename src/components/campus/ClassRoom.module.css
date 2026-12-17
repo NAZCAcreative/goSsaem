@@ -246,3 +246,7 @@ a.meetingSign:focus-visible, button.meetingSign:focus-visible { outline: 4px sol
   .marks button { font-size: .86rem; }
   .praise { font-size: .86rem; }
 }
+/* Before the lesson's own button wakes, ten minutes ahead: plainly asleep, with when it opens written in it. */
+.callCta[data-early] { cursor: not-allowed; opacity: .78; filter: grayscale(.55); }
+.callCta[data-early]::before, .callCta[data-early] > svg { animation: none; }
+.callCta small { font-size: .82rem; font-weight: 700; opacity: .9; }

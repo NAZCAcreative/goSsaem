@@ -41,3 +41,17 @@
 .fullCard { position: fixed; z-index: 60; inset: 0; display: grid; place-items: center; padding: 16px; background: #0006; }
 .focusNote { flex: none; max-width: 46%; padding: 6px 12px; border-radius: 999px; background: #ffffff24; font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 760px) { .focusNote { max-width: 60%; font-size: 12px; } }
+
+/* Beside the lesson's own button before it wakes: the test lesson and the teacher's practice alone. */
+/* Kept to the middle of the room: the chat's button is at its left and the class panel's at its right. */
+.before { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: min(100%, 540px); }
+.before button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 16px; border: 2px solid #163527; border-radius: 999px; background: #fffdf6; color: #163527; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: 0 3px 0 #12291e55; }
+.before button:hover:not(:disabled) { background: #e6efdc; }
+.before button[aria-pressed=true] { background: #163527; color: #fff; }
+.before button:disabled { opacity: .55; cursor: default; }
+.before button:focus-visible { outline: 3px solid #7be08f; outline-offset: 2px; }
+
+.before button[data-end] { border-color: #8c2415; background: #d8452f; color: #fff; }
+.before button[data-end]:hover:not(:disabled) { background: #c23a26; }
+/* In a lesson the microphone, the camera and the gauge's switch keep their words, which say whether each is on. */
+@container classcall (min-width: 940px) { .strip [role=toolbar] button[data-worded] > span { display: inline; } }

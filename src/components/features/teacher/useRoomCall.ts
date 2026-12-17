@@ -78,13 +78,15 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
   const [state, setState] = useState({ mic: false, cam: false, hasMic: false, hasCam: false, blur: false, blurring: false, glow: 0, slim: false, screen: false, hand: false });
   const [parties, setParties] = useState<CallParty[]>([]);
   const [speaking, setSpeaking] = useState<string[]>([]);
+  /** The key this tab is known by in the call, as the others see it in `parties`. */
+  const selfKey = useRef('');
   const [reactions, setReactions] = useState<Record<string, { emoji: string; key: number }>>({});
   /** People whose sound the teacher switched off here, for themselves only: two teachers sitting in one real room, say. */
   const [silenced, setSilenced] = useState<string[]>([]);
   /** A feedback whistle was heard in this microphone: the others are played quietly here until it has passed. */
   const [howling, setHowling] = useState(false);
   const silence = useCallback((id: string) => setSilenced(list => list.includes(id) ? list.filter(item => item !== id) : [...list, id]), []);
-  const [notice, setNotice] = useState<'' | 'full' | 'moved' | 'offline' | 'no-devices' | 'no-blur' | 'no-switch'>('');
+  const [notice, setNotice] = useState<'' | 'full' | 'moved' | 'offline' | 'no-devices' | 'no-blur' | 'no-switch' | 'no-cam' | 'no-mic'>('');
   /** Who holds the seats of a call that was full: shown to the person who could not get in. `twin` is this same account, on another tab or device. */
   const [crowd, setCrowd] = useState<{ name: string; twin: boolean; teacher: boolean }[]>([]);
   const again = useRef<(claim?: unknown, skip?: string) => void>();
@@ -104,7 +106,9 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
     let gone = false;
     const links = new Map<string, Link>(), cards = new Map<string, Card>();
     const me = crypto.randomUUID(), since = Date.now();
+    selfKey.current = me;
     const supabase = createClient();
+    let inside = false, lost = 0;
     const room = supabase.channel(topic, { config: { private: true, broadcast: { self: false }, presence: { key: me } } });
     const now = { mic: false, cam: false, hasMic: false, hasCam: false, blur: false, blurring: false, glow: 0, slim: false, screen: false, hand: false };
     let devices: MediaStream | null = null, effects: CameraEffects | undefined, shared: MediaStream | undefined;
@@ -322,8 +326,10 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
       },
       setHand(on) { now.hand = on; publish(); announce(); },
       flip(kind) {
-        if (kind === 'mic') controls.setMic(!now.mic);
-        else if (kind === 'cam') controls.setCam(!now.cam);
+        // No microphone or camera was found on the way in (another program had it, or it was plugged in later):
+        // pressing its button looks for one again.
+        if (kind === 'mic') { if (now.hasMic) controls.setMic(!now.mic); else void controls.pick('mic', ''); }
+        else if (kind === 'cam') { if (now.hasCam) controls.setCam(!now.cam); else void controls.pick('cam', ''); }
         else if (kind === 'blur') void controls.setBlur(!now.blur);
         else if (kind === 'glow') void controls.setGlow((now.glow + 1) % (GLOW_STEPS + 1));
         else if (kind === 'slim') void controls.setSlim(!now.slim);
@@ -334,7 +340,7 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
         if (!navigator.mediaDevices?.getUserMedia || now.blurring) return;
         setNotice('');
         try {
-          const got = await navigator.mediaDevices.getUserMedia(kind === 'mic' ? { audio: { ...SOUND, deviceId: { exact: id } } } : { video: { ...(sharp ? SHARP : PICTURE), deviceId: { exact: id } } });
+          const got = await navigator.mediaDevices.getUserMedia(kind === 'mic' ? { audio: { ...SOUND, ...(id ? { deviceId: { exact: id } } : {}) } } : { video: { ...(sharp ? SHARP : PICTURE), ...(id ? { deviceId: { exact: id } } : { facingMode: 'user' }) } });
           const track = got.getTracks()[0];
           if (gone) { track.stop(); return; }
           const old = kind === 'mic' ? devices?.getAudioTracks()[0] : devices?.getVideoTracks()[0];
@@ -357,7 +363,7 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
             if (blur || glow || now.slim) await applyEffects(blur, glow).catch(() => { now.slim = false; });
           }
           publish(); announce(); sendPicture(); void scan();
-        } catch { if (!gone) setNotice('no-switch'); }
+        } catch { if (!gone) setNotice(id ? 'no-switch' : kind === 'mic' ? 'no-mic' : 'no-cam'); }
       },
       tell(kind, data, to) {
         if (room.state === 'joined') void room.send({ type: 'broadcast', event: 'extra', payload: { from: me, to, kind, data } });
@@ -373,8 +379,14 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
 
     [devices, mark] = await Promise.all([openDevices(sharp ? SHARP : PICTURE), gateId('call:' + owner).catch(() => '')]);
     if (gone) { devices?.getTracks().forEach(track => track.stop()); return; }
-    now.hasMic = now.mic = !!devices?.getAudioTracks().length;
-    now.hasCam = now.cam = !!devices?.getVideoTracks().length;
+    now.hasMic = !!devices?.getAudioTracks().length;
+    // A lesson is entered silent as well as unseen: nobody is heard before they mean to be.
+    now.mic = now.hasMic && !lesson;
+    if (lesson) devices?.getAudioTracks().forEach(track => { track.enabled = false; });
+    now.hasCam = !!devices?.getVideoTracks().length;
+    // A lesson is entered with the camera off: each person turns their own on when they are ready to be seen.
+    now.cam = now.hasCam && !lesson;
+    if (lesson) devices?.getVideoTracks().forEach(track => { track.enabled = false; });
     publish(); sendPicture(); listen(OWN, devices);
     if (!devices) setNotice('no-devices');
     void restore();
@@ -507,10 +519,17 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
       const card = cards.get(from), shown = card?.teacher ? teacherNickname(card.name) : card?.name;
       heard.current.get(kind)?.forEach(handle => handle(data, from, shown || 'Guest'));
     }).on('broadcast', { event: 'signal' }, ({ payload }) => { void signal(payload); }
-    ).subscribe(status => {
+    ).subscribe((status, problem) => {
       if (gone) return;
-      if (status === 'SUBSCRIBED') { setPhase('on'); announce(); }
-      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') { controls.leave(); setNotice('offline'); }
+      if (status === 'SUBSCRIBED') { inside = true; window.clearTimeout(lost); lost = 0; setPhase('on'); announce(); }
+      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        console.warn('[call] channel', status, problem?.message ?? '', inside ? '(inside)' : '(joining)');
+        // Never got in: the call cannot be joined. Already inside, a hiccup of the line does not end the call: the
+        // pictures run between the browsers themselves and the channel joins again by itself. Only when it stays
+        // away for long is the call given up.
+        if (!inside) { controls.leave(); setNotice('offline'); }
+        else if (!lost) lost = window.setTimeout(() => { if (!gone) { controls.leave(); setNotice('offline'); } }, 45_000);
+      }
     });
   }, [topic, owner, seats, role, lesson, sharp]);
 
@@ -530,6 +549,6 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
     return () => { all.delete(handle); };
   }, []);
 
-  return { phase, seats, lesson, own, ownScreen, ...state, canShare: typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getDisplayMedia, parties, speaking, reactions, silenced, silence, howling, notice, crowd, dismiss, gear, pick, tell, hear, join, leave, toggle, react };
+  return { phase, seats, lesson, self: selfKey.current, own, ownScreen, ...state, canShare: typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getDisplayMedia, parties, speaking, reactions, silenced, silence, howling, notice, crowd, dismiss, gear, pick, tell, hear, join, leave, toggle, react };
 }
 export type RoomCall = ReturnType<typeof useRoomCall>;

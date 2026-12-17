@@ -2,9 +2,10 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { Minimize2, Video } from 'lucide-react';
+import { FlaskConical, ScanFace, Minimize2, Video } from 'lucide-react';
 import { useUiLanguage } from '@/lib/i18n/language';
-import { CallFull, callNotice, CLASS_VIEWS, screenTile, TeacherCallBar, TeacherCallDock, TeacherCallStage, type CallExtras, type ClassView } from '@/components/features/teacher/TeacherCall';
+import { SoloButtons, SoloPicture, useSoloVideo } from '@/components/features/lesson/SoloRehearsal';
+import { CallFull, callNotice, CLASS_STEPS, CLASS_VIEWS, ClassCallStack, screenTile, TeacherCallBar, TeacherCallDock, TeacherCallStage, type CallExtras, type ClassView } from '@/components/features/teacher/TeacherCall';
 import { useCallBoard } from '@/components/features/teacher/useCallExtras';
 import { useRoomCall } from '@/components/features/teacher/useRoomCall';
 import css from './LessonCall.module.css';
@@ -16,23 +17,35 @@ import css from './LessonCall.module.css';
  * Without a stage the classroom always fills the window until the person leaves.
  * Only the session's teacher and its confirmed students can join, from the day it is booked until half an hour after it ends (the database decides).
  */
-export function LessonCall({ sessionId, owner, name, role, title, open, className, joinRef, stage, onLive, controlRef }: {
+/** The video lesson's own button wakes this long before the lesson starts. */
+const OPENS_BEFORE = 10 * 60_000;
+
+export function LessonCall({ sessionId, owner, name, role, title, open, startsAt, className, joinRef, stage, onLive, onSolo, controlRef }: {
   sessionId: string; owner: string; name: string; role: 'teacher' | 'student'; title: string;
   /** Whether the lesson can be joined now. Someone already inside stays inside when this turns false. */ open: boolean; className?: string;
+  /** When the lesson starts, in milliseconds: the lesson's own button wakes ten minutes before. Until then there is a test button beside it. */ startsAt?: number;
   /** Lets something else on the page, such as a sign in the classroom, join the call. */ joinRef?: MutableRefObject<(() => void) | null>;
   /** The room the faces stand beside. Null while that room is not in the page yet. */ stage?: HTMLElement | null;
   /** Told when the person enters or leaves the call. */ onLive?: (on: boolean) => void;
+  /** Told when the teacher starts their own video before the lesson, so the room can make place for it. */ onSolo?: () => void;
   /** While the teacher is in the call: what they can do to the whole class. */ controlRef?: MutableRefObject<{ muteAll: () => void } | null>;
 }) {
   const { t } = useUiLanguage();
   const call = useRoomCall('lesson-call-' + sessionId, name, owner, undefined, role);
+  // Too early for the lesson itself: checked again every few seconds so the button wakes by itself.
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => { if (startsAt === undefined) return; const timer = window.setInterval(() => setClock(Date.now()), 10_000); return () => window.clearInterval(timer); }, [startsAt]);
+  const early = startsAt !== undefined && Number.isFinite(startsAt) && clock < startsAt - OPENS_BEFORE;
+  /** The teacher alone with their own camera and microphone; nothing is sent to anyone. */
+  const [solo, setSolo] = useState(false);
+  const soloVideo = useSoloVideo(solo && call.phase !== 'on');
   const board = useCallBoard(call);
   const joinCall = call.join;
   useEffect(() => {
     if (!joinRef) return;
-    joinRef.current = open ? () => { void joinCall(); } : null;
+    joinRef.current = open && !early ? () => { void joinCall(); } : null;
     return () => { joinRef.current = null; };
-  }, [joinRef, joinCall, open]);
+  }, [joinRef, joinCall, open, early]);
   // The teacher can switch every student's microphone off at once. Each student can switch their own back on.
   const { tell, hear, toggle } = call, latest = useRef(call);
   latest.current = call;
@@ -51,20 +64,20 @@ export function LessonCall({ sessionId, owner, name, role, title, open, classNam
   }, [controlRef, inCall, role, tell]);
   // The teacher decides how the class sees them (beside the room, large, or in close-up) and whether students may open
   // each other's faces large. It is told to everyone, and again whenever someone joins.
-  const [rule, setRule] = useState<{ view: ClassView; lock: boolean }>({ view: 'room', lock: true });
+  const [rule, setRule] = useState<{ view: ClassView; lock: boolean; sizes: Record<string, number> }>({ view: 'room', lock: true, sizes: {} });
   const others = call.parties.length;
   useEffect(() => { if (inCall && role === 'teacher') tell('class', rule); }, [inCall, role, tell, rule, others]);
   useEffect(() => {
-    if (!inCall) { setRule({ view: 'room', lock: true }); return; }
+    if (!inCall) { setRule({ view: 'room', lock: true, sizes: {} }); return; }
     if (role === 'teacher') return;
     return hear('class', (data, from) => {
       if (!latest.current.parties.find(party => party.id === from)?.teacher) return;
-      const { view, lock } = (data && typeof data === 'object' ? data : {}) as { view?: unknown; lock?: unknown };
+      const { view, lock, sizes } = (data && typeof data === 'object' ? data : {}) as { view?: unknown; lock?: unknown; sizes?: unknown };
       const read = CLASS_VIEWS.find(item => item === view);
-      if (read) setRule({ view: read, lock: lock !== false });
+      if (read) setRule({ view: read, lock: lock !== false, sizes: Object.fromEntries(Object.entries(sizes && typeof sizes === 'object' ? sizes : {}).filter(([key, step]) => key.length <= 60 && Number.isInteger(step) && (step as number) >= 0 && (step as number) < CLASS_STEPS.length).slice(0, 12)) as Record<string, number> });
     });
   }, [inCall, role, hear]);
-  const student = role === 'student', focus = student && rule.view !== 'room' ? rule.view : undefined, locked = student && rule.lock;
+  const student = role === 'student', focus = student && (rule.view === 'teacher' || rule.view === 'close') ? rule.view : undefined, locked = student && rule.lock;
   const beside = stage !== undefined;
   const [boardOn, setBoardOn] = useState(false), [picked, setPicked] = useState<string>(), [wide, setWide] = useState(false);
   const on = call.phase === 'on', called = board.called, shared = call.parties.find(party => party.screen)?.id, sharing = shared && screenTile(shared);
@@ -93,7 +106,7 @@ export function LessonCall({ sessionId, owner, name, role, title, open, classNam
   useEffect(() => { live.current?.(on); }, [on]);
   const showAll = board.open;
   const extras: CallExtras = { board, boardOn, showBoard(shown) { setBoardOn(shown); if (shown) { setWide(narrow.current); showAll(); } },
-    teach: role === 'teacher' ? { ...rule, setView: view => setRule(now => ({ ...now, view })), setLock: lock => setRule(now => ({ ...now, lock })) } : undefined };
+    teach: role === 'teacher' ? { ...rule, setView: view => setRule(now => ({ ...now, view })), setLock: lock => setRule(now => ({ ...now, lock })), setSize: (key, step) => setRule(now => ({ ...now, sizes: { ...now.sizes, [key]: step } })) } : undefined };
   const widen = (id?: string) => { if (!narrow.current) setBoardOn(false); setPicked(id); setWide(true); };
   const full = on && (!beside || wide);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -103,16 +116,27 @@ export function LessonCall({ sessionId, owner, name, role, title, open, classNam
     element.showModal();
     return () => element.close();
   }, [full]);
-  const me = t('Me', '나');
+  // The own picture carries the same name the classmates see, not a bare "Me".
+  const me = name.trim() || t('Me', '나');
   const problem = callNotice(call, t);
   return <>
-    {open && !on && <button type="button" className={className} onClick={() => void call.join()} disabled={call.phase === 'joining'} data-lesson-call=""
-      title={role === 'teacher' ? t('Open video classroom', '화상 수업 열기') : t('Join video lesson', '화상 수업 입장')}>
-      <Video size={17} aria-hidden /><span>{call.phase === 'joining' ? t('Joining…', '들어가는 중…') : role === 'teacher' ? t('Open video classroom', '화상 수업 열기') : t('Join video lesson', '화상 수업 입장')}</span></button>}
+    {open && !on && <button type="button" className={className} onClick={() => { setSolo(false); void call.join(); }} disabled={call.phase === 'joining' || early} data-lesson-call="" data-early={early || undefined}
+      title={early ? t('Opens 10 minutes before the lesson', '수업 10분 전에 열려요') : role === 'teacher' ? t('Open video classroom', '화상 수업 열기') : t('Join video lesson', '화상 수업 입장')}>
+      <Video size={17} aria-hidden /><span>{call.phase === 'joining' ? t('Joining…', '들어가는 중…') : role === 'teacher' ? t('Open video classroom', '화상 수업 열기') : t('Join video lesson', '화상 수업 입장')}{early && <small> · {t('opens 10 min before', '10분 전에 열려요')}</small>}</span></button>}
+    {!on && (early || (role === 'teacher' && !!stage)) && <span className={css.before} data-lesson-before="">
+      {/* For now, while the service is being checked before it opens: the same video classroom, entered ahead of time. */}
+      {open && early && <button type="button" onClick={() => { setSolo(false); void call.join(); }} disabled={call.phase === 'joining'} data-lesson-call-test="">
+        <FlaskConical size={16} aria-hidden />{role === 'teacher' ? t('Open test lesson', '테스트 수업 열기') : t('Join test lesson', '테스트 수업 입장')}</button>}
+      {role === 'teacher' && !!stage && !solo && <button type="button" onClick={() => { setSolo(true); onSolo?.(); }} data-lesson-solo="">
+        <ScanFace size={16} aria-hidden />{t('Start video', '화상 시작')}</button>}
+      {role === 'teacher' && !!stage && solo && <SoloButtons solo={soloVideo} onEnd={() => setSolo(false)} />}
+    </span>}
+    {solo && !on && stage && createPortal(<div className={css.beside}><SoloPicture solo={soloVideo} name={me} /></div>, stage)}
     {problem && <p className={css.problem} role="alert">{problem}</p>}
     {call.notice === 'full' && call.phase === 'off' && createPortal(<div className={css.fullCard}><CallFull call={call} /></div>, document.body)}
     {on && !full && stage && createPortal(<div className={css.beside} data-lesson-faces="">
-      <TeacherCallDock call={call} me={me} extras={extras} onPick={widen} balanced locked={locked} />
+      {rule.view === 'side' ? <TeacherCallDock call={call} me={me} extras={extras} onPick={widen} balanced locked={locked} />
+        : <ClassCallStack call={call} me={me} extras={extras} onPick={widen} locked={locked} teaching={role === 'teacher'} sizes={rule.sizes} />}
       <div className={css.strip}><TeacherCallBar call={call} extras={extras} onWiden={() => widen()} /></div>
     </div>, stage)}
     {full && <dialog ref={dialog} className={css.room} aria-label={t('Video classroom', '화상 교실')} data-class-focus={focus} onCancel={event => { event.preventDefault(); if (beside && !focus) setWide(false); }}>

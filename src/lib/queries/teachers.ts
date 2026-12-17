@@ -19,6 +19,11 @@ export type TeacherCard = {
   lessonTypes?: string[];
   interests?: string[];
   lessonTitles?: string[];
+  /** The teacher's own words about themselves, and the years they have taught, when they gave them. */
+  bio?: string | null;
+  yearsExperience?: number | null;
+  /** The lessons the teacher has open for booking, cheapest first. */
+  lessons?: { id: string; title: string; type: string; price: number; capacity: number; /** The next time it can be booked, when one is set. */ nextStart?: string | null; /** Seats left at that time. */ remaining?: number | null }[];
   /** The teacher's introduction video, when they have put one up. */
   introVideoUrl?: string | null;
   /** Credentials an administrator has checked. */
@@ -33,7 +38,7 @@ type TeacherProfileRow = {
   rating_avg: number;
   rating_count: number;
   profiles: { name: string; avatar_url: string | null; avatar_is_generated: boolean } | null;
-  teacher_lessons: { title: string; category: string; price: number; is_published: boolean }[] | null;
+  teacher_lessons: { id: string; title: string; type: string; capacity: number; category: string; price: number; is_published: boolean }[] | null;
   teacher_credentials?: { kind: TeacherBadge['kind']; detail: string; status: string }[] | null;
 };
 
@@ -53,6 +58,7 @@ function toTeacherCard(row: TeacherProfileRow): TeacherCard {
     isVerified: row.is_verified,
     specialties: Array.from(new Set([...(row.specialties ?? []), ...(row.teacher_lessons ?? []).filter(lesson => lesson.is_published).map(lesson => lesson.category)])),
     lessonTitles: (row.teacher_lessons ?? []).filter((lesson) => lesson.is_published).map((lesson) => lesson.title),
+    lessons: (row.teacher_lessons ?? []).filter(lesson => lesson.is_published).map(({ id, title, type, price, capacity }) => ({ id, title, type, price, capacity })).sort((a, b) => a.price - b.price || a.title.localeCompare(b.title)),
     minPrice: publishedPrices.length > 0 ? Math.min(...publishedPrices) : null,
     // A teacher reading their own row also gets what is still being checked: only approved ones are badges.
     badges: (row.teacher_credentials ?? []).filter(item => item.status === 'approved').map(({ kind, detail }) => ({ kind, detail })),
@@ -60,7 +66,7 @@ function toTeacherCard(row: TeacherProfileRow): TeacherCard {
 }
 
 const TEACHER_CARD_SELECT =
-  'profile_id, headline, specialties, is_verified, rating_avg, rating_count, profiles!teacher_profiles_profile_id_fkey(name, avatar_url, avatar_is_generated), teacher_lessons(title, category, price, is_published), teacher_credentials(kind, detail, status)';
+  'profile_id, headline, specialties, is_verified, rating_avg, rating_count, profiles!teacher_profiles_profile_id_fkey(name, avatar_url, avatar_is_generated), teacher_lessons(id, title, type, capacity, category, price, is_published), teacher_credentials(kind, detail, status)';
 
 export async function listTeachers(): Promise<TeacherCard[]> {
   const supabase = createClient();
@@ -246,7 +252,7 @@ async function searchCatalogTeachers(input: TeacherSearchInput): Promise<Teacher
   return { items: items.slice(offset, offset + size), total: items.length, popularityAvailable: false };
 }
 
-type ProfileLessonSummary={teacher_id:string;lesson_id:string;lesson_type:string;next_start:string|null;remaining:number|null};
+type ProfileLessonSummary={teacher_id:string;lesson_id:string;lesson_type:string;title?:string;price?:number;capacity?:number;next_start:string|null;remaining:number|null};
 export async function getPublicProfileLessons(ids:string[]):Promise<ProfileLessonSummary[]>{
   const {data}=await createClient().rpc('public_profile_lessons',{p_teachers:ids});
   return Array.isArray(data)?data as unknown as ProfileLessonSummary[]:[];
@@ -274,10 +280,11 @@ export async function searchTeachers(input: TeacherSearchInput): Promise<Teacher
     // Badges an administrator approved. Rows still being checked are never returned to other people.
     const {data:checked}=await createClient().from('teacher_credentials').select('teacher_id,kind,detail,status')
       .in('teacher_id', result.items.map(item=>item.id)).eq('status','approved');
-    const {data:clips}=await createClient().from('teacher_profiles').select('profile_id,intro_video_url').in('profile_id', result.items.map(item=>item.id)).not('intro_video_url','is',null);
+    const {data:clips}=await createClient().from('teacher_profiles').select('profile_id,intro_video_url,bio,years_experience').in('profile_id', result.items.map(item=>item.id));
     return {...result,items:result.items.map(item=>{
       const options=lessons?.filter(l=>l.teacher_id===item.id)||[];
-      return {...item,introVideoUrl:clips?.find(row=>row.profile_id===item.id)?.intro_video_url??null,badges:(checked??[]).filter(row=>row.teacher_id===item.id).map(row=>({kind:row.kind as TeacherBadge['kind'],detail:row.detail})),lessonTypes:Array.from(new Set(options.map(l=>l.lesson_type))),nextStart:options.map(l=>l.next_start).filter((time):time is string=>!!time).sort()[0],interests:data?.filter(card=>card.teacher_id===item.id).slice(0,3).map(card=>card.title)};
+      const about=clips?.find(row=>row.profile_id===item.id);
+      return {...item,introVideoUrl:about?.intro_video_url??null,bio:about?.bio??null,yearsExperience:about?.years_experience??null,badges:(checked??[]).filter(row=>row.teacher_id===item.id).map(row=>({kind:row.kind as TeacherBadge['kind'],detail:row.detail})),lessonTypes:Array.from(new Set(options.map(l=>l.lesson_type))),lessons:options.filter(l=>typeof l.title==='string').map(l=>({id:l.lesson_id,title:l.title as string,type:l.lesson_type,price:Number(l.price)||0,capacity:Number(l.capacity)||1,nextStart:l.next_start,remaining:l.remaining})).sort((x,y)=>x.price-y.price||x.title.localeCompare(y.title)),nextStart:options.map(l=>l.next_start).filter((time):time is string=>!!time).sort()[0],interests:data?.filter(card=>card.teacher_id===item.id).slice(0,3).map(card=>card.title)};
     })};
   } catch {}
   return result;

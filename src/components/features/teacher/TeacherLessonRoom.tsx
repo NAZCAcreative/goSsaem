@@ -95,7 +95,7 @@ export function TeacherLessonRoom({ sessionId }: { sessionId: string }) {
       {callOpen && <p className="mt-1 text-sm text-on-surface-variant">{t('Enter the classroom before the lesson: you stand by the board, start the class, check attendance and teach by video, all in one place.', '수업 전에 교실에 들어가 보세요. 칠판 앞에 서서 수업을 시작하고, 출석을 체크하고, 화상으로 가르치는 것까지 한곳에서 해요.')}</p>}
       {callOpen && <Link href={'/teacher/classroom/' + sessionId} data-teacher-enter-classroom=""
         className="mr-2 mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary"><DoorOpen size={17} aria-hidden />{t('Enter classroom', '교실 입장')}</Link>}
-      <LessonCall sessionId={sessionId} owner={room.me} name={room.session.teacherName} role="teacher" title={room.session.title} open={callOpen}
+      <LessonCall sessionId={sessionId} owner={room.me} name={room.session.teacherName} role="teacher" title={room.session.title} open={callOpen} startsAt={Date.parse(room.session.scheduledAt)}
         className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg border border-outline-variant px-4 text-sm font-semibold text-on-surface disabled:opacity-50" />
     </div>
     <p className="mt-1 font-body-md text-body-md text-on-surface-variant">{t('What your students wrote in this lesson’s campus classroom before class.', '학생들이 수업 전에 캠퍼스 교실에 남긴 글이에요.')}</p>

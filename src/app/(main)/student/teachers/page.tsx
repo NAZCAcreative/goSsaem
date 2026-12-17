@@ -60,6 +60,13 @@ function TeacherCard({
   recentBookings: number;
 }) {
   const { lang } = useUiLanguage();
+  // A teacher with several lessons: each is listed with its own price and its own way to book it.
+  const lessons = teacher.lessons ?? [], [allLessons, setAllLessons] = useState(false);
+  const shownLessons = allLessons ? lessons : lessons.slice(0, 3);
+  const when = (iso: string) => new Intl.DateTimeFormat(lang, { timeZone: DEFAULT_TIME_ZONE, month: 'short', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+  // With a free trial among them the lowest price would read as "₩0": the price shown is the lowest one that is paid.
+  const paid = lessons.filter(lesson => lesson.price > 0).map(lesson => lesson.price);
+  const fromPrice = paid.length ? Math.min(...paid) : teacher.minPrice;
   return (
     <UiCopy><article className="group relative overflow-hidden rounded-2xl border border-[#e8dfef] bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-[#c8b1df] hover:shadow-lg">
       <Link href={`/teachers/${teacher.id}`} aria-label={`${teacher.name} 쌤 상세 소개 보기`} className="absolute inset-0 z-10 rounded-xl focus-visible:outline-offset-[-3px]" />
@@ -88,8 +95,8 @@ function TeacherCard({
                 <span className="font-body-md text-body-md opacity-70">{teacher.ratingCount>0 ? '후기 '+teacher.ratingCount+'개' : ''}</span>
               </div>
               <IntroVideoButton url={teacher.introVideoUrl} name={teacher.name} className="mb-2" />
-              {!!teacher.lessonTypes?.length && <p className="mb-1 text-xs">{teacher.lessonTypes.map(type=>type==='1on1'?'1:1':type==='group'?'그룹':'체험').map(label => translateUi(label, lang)).join(' · ')}</p>}
-              {teacher.nextStart && <p className="mb-1 text-xs">다음 수업 · {formatLessonTime(teacher.nextStart, DEFAULT_TIME_ZONE, lang)}</p>}
+              {/* What speaks for the teacher. When each lesson meets is in the list of lessons below. */}
+              {!!teacher.yearsExperience && teacher.yearsExperience > 0 && <p className="mb-1 flex items-center gap-1 text-xs font-semibold text-on-surface" data-teacher-years=""><span className="material-symbols-outlined text-[14px] text-primary" aria-hidden="true">school</span><span>강의 경력</span> {teacher.yearsExperience}<span>년</span></p>}
               {!!teacher.interests?.length && <p className="mb-2 break-words text-xs text-secondary">함께 이야기해요 · {teacher.interests.map(interest => translateUi(interest, lang)).join(' · ')}</p>}
               {recentBookings > 0 && (
                 <p className="mb-2 flex items-center gap-1 font-label-sm text-label-sm font-semibold text-secondary">
@@ -110,7 +117,8 @@ function TeacherCard({
             </button>
           </div>
 
-          {teacher.headline && <p translate="no" className="mb-2 font-body-md text-body-md text-on-surface-variant">{teacher.headline}</p>}
+          {teacher.headline && <p translate="no" className="mb-2 font-body-md text-body-md font-semibold text-on-surface">{teacher.headline}</p>}
+          {teacher.bio && <p translate="no" className="mb-2 line-clamp-3 break-words text-sm leading-relaxed text-on-surface-variant" data-teacher-bio="">{teacher.bio}</p>}
 
           <div className="mb-3 flex flex-wrap gap-1.5">
             {teacher.specialties.map((label, index) => (
@@ -127,23 +135,51 @@ function TeacherCard({
         </div>
       </div>
 
-      <div className="mt-4 flex flex-col gap-3 border-t border-surface-container pt-4 sm:flex-row sm:items-center sm:justify-between">
+      {lessons.length > 0 && <section className="relative z-20 mt-4 border-t border-surface-container pt-4" aria-label="열린 수업" data-teacher-lessons="">
+        <h4 className="mb-2 flex items-center gap-2 text-sm font-bold text-on-surface">열린 수업<span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">{lessons.length}</span></h4>
+        <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
+          {shownLessons.map(lesson => <li key={lesson.id}>
+            <Link href={`/student/booking/confirm?teacher=${teacher.id}&lesson=${lesson.id}`} data-teacher-lesson={lesson.id}
+              className="flex min-h-12 min-w-0 items-center gap-2 rounded-xl border border-outline-variant/40 bg-surface-container-lowest px-3 py-2 transition-colors hover:border-primary hover:bg-primary/5 active:scale-[0.99]">
+              <span className="shrink-0 rounded-md bg-secondary/10 px-2 py-1 text-xs font-bold text-secondary">{lesson.type === '1on1' ? '1:1' : lesson.type === 'free_trial' ? '무료 체험' : '그룹'}</span>
+              <span className="min-w-0 flex-1">
+                <span translate="no" className="line-clamp-2 break-words text-sm font-semibold leading-snug text-on-surface">{lesson.title}</span>
+                <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-on-surface-variant">
+                  <span className="flex items-center gap-1 font-semibold text-on-surface" data-teacher-lesson-time=""><span className="material-symbols-outlined text-[14px]" aria-hidden="true">schedule</span>
+                    {lesson.nextStart ? <time dateTime={lesson.nextStart}>{when(lesson.nextStart)}</time> : '예약 화면에서 시간 선택'}</span>
+                  {lesson.type !== '1on1' && <span className="flex items-center gap-1" title="정원"><span className="material-symbols-outlined text-[14px]" aria-hidden="true">group</span><span className="sr-only">정원</span>
+                    {lesson.nextStart && lesson.remaining != null ? <>{Math.max(0, lesson.capacity - lesson.remaining)}/{lesson.capacity}</> : lesson.capacity}</span>}
+                </span>
+              </span>
+              <span className="shrink-0 text-sm font-bold text-primary">{lesson.price > 0 ? `₩${lesson.price.toLocaleString()}` : '무료'}</span>
+              <span className="material-symbols-outlined hidden shrink-0 text-[20px] text-on-surface-variant min-[400px]:block" aria-hidden="true">chevron_right</span>
+            </Link>
+          </li>)}
+        </ul>
+        {lessons.length > 3 && <button type="button" onClick={() => setAllLessons(value => !value)} aria-expanded={allLessons} data-teacher-lessons-more=""
+          className="mt-2 flex min-h-11 w-full items-center justify-center gap-1 rounded-lg text-sm font-semibold text-primary hover:bg-primary/5">
+          {allLessons ? '접기' : <><span>수업 더 보기</span> <span>+{lessons.length - 3}</span></>}
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{allLessons ? 'expand_less' : 'expand_more'}</span>
+        </button>}
+      </section>}
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-surface-container pt-4">
         <p className="font-headline-md text-headline-md font-bold text-primary">
-          {teacher.minPrice != null ? `₩${teacher.minPrice.toLocaleString()}` : '가격 문의'}
-          <span className="text-xs font-normal text-on-surface-variant">{teacher.minPrice != null?'부터 · 1인·1회':''}</span>
+          {fromPrice == null ? '가격 문의' : fromPrice > 0 ? `₩${fromPrice.toLocaleString()}` : '무료'}
+          <span className="text-xs font-normal text-on-surface-variant">{fromPrice != null && fromPrice > 0 ? '부터 · 1인·1회' : ''}</span>
         </p>
-        <div className="relative z-20 flex gap-2">
+        <div className="relative z-20 flex min-w-0 flex-1 basis-56 gap-2">
           <Link
             href={`/teachers/${teacher.id}`}
-            className="flex min-h-11 flex-1 items-center justify-center rounded-lg border border-primary px-5 py-2 text-center font-label-lg text-primary transition-colors hover:bg-primary/5 active:scale-[0.98] sm:flex-none"
+            className="flex min-h-11 flex-1 items-center justify-center rounded-lg border border-primary px-3 py-2 text-center font-label-lg text-primary transition-colors hover:bg-primary/5 active:scale-[0.98]"
           >
             프로필 보기
           </Link>
           <Link
-            href={`/student/booking/confirm?teacher=${teacher.id}`}
-            className="flex min-h-11 flex-1 items-center justify-center rounded-lg bg-gradient-to-r from-primary to-secondary px-5 py-2 text-center font-label-lg text-white shadow-md transition-transform active:scale-[0.98] sm:flex-none"
+            href={`/student/booking/confirm?teacher=${teacher.id}${lessons.length === 1 ? `&lesson=${lessons[0].id}` : ''}`}
+            className="flex min-h-11 flex-1 items-center justify-center rounded-lg bg-gradient-to-r from-primary to-secondary px-3 py-2 text-center font-label-lg text-white shadow-md transition-transform active:scale-[0.98]"
           >
-            예약하기
+            {lessons.length > 1 ? '수업 고르기' : '예약하기'}
           </Link>
         </div>
       </div>

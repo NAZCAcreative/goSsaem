@@ -15,8 +15,9 @@ import { useAuthStore } from '@/stores/auth-store';
 import { useSchoolLanguage } from './SchoolUI';
 import styles from './Workspace.module.css';
 
-/** Booking and paying are a step of their own: nothing else is suggested while a student is in them. */
-const BUSY = ['/student/booking', '/student/payment', '/student/confirmation'];
+/** Booking and paying are a step of their own: nothing else is suggested while a student is in them.
+ *  The list of one's bookings and a booking's own page already show the lesson and its way into the classroom. */
+const BUSY = ['/student/booking', '/student/bookings', '/student/payment', '/student/confirmation'];
 
 /**
  * The one thing to do next, so a student never has to work out which menu comes now: enter the lesson that is open,

@@ -5,6 +5,7 @@ import { showError, showConfirm } from '@/components/shared/AlertDialog';
 
 import { PageContent } from '@/components/shared/PageContent';
 import Link from 'next/link';
+import { STUDENT_HOME } from '@/lib/campus/campus-menu';
 import { AdminEntry } from '@/components/shared/AdminEntry';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -15,7 +16,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import { ProfileFlag } from '@/components/shared/ProfileFlag';
 import { useStudentAvatar, useStudentCharacter } from '@/components/campus/AvatarSettingsCard';
 import { CharacterPortrait } from '@/components/campus/CharacterView';
-import { AvatarPortrait } from '@/components/campus/PlazaAvatar';
+import { defaultCharacterLook } from '@/lib/campus/character-look';
 
 const LEVEL_LABEL: Record<string, string> = {
   beginner: '입문',
@@ -135,14 +136,24 @@ export default function ProfileSetupPage() {
   return (
     <UiCopy><PageContent loading={loading}>
     <div className="min-h-screen bg-background text-on-surface antialiased">
-      <main className="mx-auto w-full max-w-7xl space-y-8 px-container-margin pb-32 pt-6">
-      <Link href="/student/profile/card" data-open-student-card="" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-5"><span><strong className="block text-sm text-on-surface">내 학생증·닉네임 꾸미기</strong><span className="mt-1 block text-xs text-on-surface-variant">닉네임, 좋아하는 한국, 학생증 색을 정하고 공개 여부를 고르세요.</span></span><span className="text-sm font-semibold text-primary">꾸미기 →</span></Link>
-      <Link href="/student/profile/matching" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-5"><span><strong className="block text-sm text-on-surface">언어·성향·맞춤 추천 설정</strong><span className="mt-1 block text-xs text-on-surface-variant">언어별 레벨, 관심사, 수업 방식과 MBTI를 설정하세요.</span></span><span className="text-sm font-semibold text-primary">설정하기 →</span></Link>
+      <main className="mx-auto w-full max-w-3xl space-y-6 px-container-margin pb-32 pt-4">
+      {/* The page's own header: its name, and the way back to the dorm. */}
+      <div className="sticky top-0 z-20 -mx-container-margin flex items-center justify-between gap-3 bg-background/95 px-container-margin py-2 backdrop-blur" data-profile-head="">
+        <h1 className="font-headline text-xl font-bold text-on-surface">내 정보</h1>
+        <Link href={STUDENT_HOME} aria-label="닫기" data-profile-close="" className="flex h-11 w-11 items-center justify-center rounded-xl border border-outline-variant/50 bg-surface-container-lowest text-on-surface shadow-sm transition-colors hover:bg-surface-container-low active:scale-[0.98]">
+          <span className="material-symbols-outlined text-[22px]" aria-hidden="true">close</span>
+        </Link>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+      <Link href="/student/profile/card" data-open-student-card="" className="flex min-h-20 items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4"><span><strong className="block text-sm text-on-surface">내 학생증·닉네임 꾸미기</strong><span className="mt-1 block text-xs text-on-surface-variant">닉네임, 좋아하는 한국, 학생증 색을 정하고 공개 여부를 고르세요.</span></span><span className="shrink-0 text-sm font-semibold text-primary">꾸미기 →</span></Link>
+      <Link href="/student/profile/matching" className="flex min-h-20 items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4"><span><strong className="block text-sm text-on-surface">언어·성향·맞춤 추천 설정</strong><span className="mt-1 block text-xs text-on-surface-variant">언어별 레벨, 관심사, 수업 방식과 MBTI를 설정하세요.</span></span><span className="shrink-0 text-sm font-semibold text-primary">설정하기 →</span></Link>
+      </div>
         <AdminEntry />
         <section className="flex flex-col items-center space-y-4 text-center">
           <div className="relative">
             <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-primary/10 shadow-lg">
-              {character === undefined ? null : character ? <CharacterPortrait look={character} /> : equippedLook ? <AvatarPortrait look={equippedLook} /> : profile?.avatarUrl ? (
+              {/* Someone who has not chosen a character yet is shown as the one they walk the school as, not as the old flat avatar. */}
+              {character === undefined ? null : character || !profile?.avatarUrl ? <CharacterPortrait look={character ?? defaultCharacterLook()} /> : profile?.avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img alt={profile.name} className="h-full w-full object-cover" src={profile.avatarUrl} />
               ) : (

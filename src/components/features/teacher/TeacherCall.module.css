@@ -32,6 +32,12 @@
 .tile:hover .sound, .sound:focus-visible, .sound[aria-pressed=true] { opacity: 1; }
 .sound[aria-pressed=true] { background: #c8402f; }
 @media (hover: none) { .sound { opacity: 1; } }
+/* Opening a face large is asked for with its own button in the corner: a press on the picture does nothing. */
+.expand { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #000a; color: #fff; cursor: pointer; opacity: 0; transition: opacity .15s; }
+.tile:hover .expand, .expand:focus-visible { opacity: 1; }
+.expand:hover { background: #1f513e; }
+@media (hover: none) { .expand { opacity: 1; } }
+.controls button[data-missing] { opacity: .6; }
 /* Three or four in a column: the faces are smaller so the column fits the height of the room. */
 .column[data-many] { width: calc(140px * var(--face, 1)); gap: 6px; }
 .column[data-many] .face { font-size: 26px; }
@@ -133,3 +139,38 @@
 .stage[data-focus] .main .tile video { object-fit: cover; }
 .stage[data-focus] .main .tile video[data-close] { scale: 1.5; }
 @media (max-width: 760px) { .stage[data-focus] .column { width: auto; } }
+
+/* A lesson over its classroom: the teacher's picture at the top right in the camera's own shape, dragged by its handle to
+   wherever it is wanted; the students' boxes line up from the bottom left. The teacher alone chooses how large they are. */
+.stackWrap { position: absolute; inset: 0; z-index: 5; pointer-events: none; color: #fff; }
+.stack { position: absolute; top: 6px; right: 12px; width: min(calc(42% * var(--scale, 1)), calc(460px * var(--scale, 1)), calc(100% - 24px)); min-width: min(200px, calc(100% - 24px)); display: grid; gap: 6px; pointer-events: none; }
+.stackGrip { justify-self: center; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 14px; border-radius: 999px; background: #14261ce6; color: #fff; font: inherit; font-size: 12px; font-weight: 700; cursor: grab; pointer-events: auto; touch-action: none; box-shadow: 0 3px 10px #0005; }
+.stackGrip:active { cursor: grabbing; }
+.stackGrip:focus-visible { outline: 3px solid #7be08f; outline-offset: 2px; }
+/* The teacher's two buttons on a box, smaller and larger, with the step between them. */
+.sizer { position: absolute; top: 6px; left: 6px; display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 999px; background: #000b; color: #fff; font-size: 12px; font-weight: 700; opacity: 0; transition: opacity .15s; }
+.sizer button { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: #fff; cursor: pointer; }
+.sizer button:hover:not(:disabled) { background: #1f513e; }
+.sizer button:disabled { opacity: .35; cursor: default; }
+.sizer span { min-width: 26px; text-align: center; }
+.tile:hover .sizer, .sizer:focus-within { opacity: 1; }
+@media (hover: none) { .sizer { opacity: 1; } }
+.stackMain, .stackRow { margin: 0; padding: 0; list-style: none; }
+.stackMain { display: flex; justify-content: center; }
+/* The camera's own shape, never cut; a tall picture is held to the height of the room. */
+.stackMain .tile { width: min(100%, calc(62vh * var(--shape, 1.3333))); aspect-ratio: var(--shape, 1.3333); pointer-events: auto; border-radius: 16px; box-shadow: 0 8px 30px #0007; }
+.stackMain .tile .face { font-size: 64px; }
+.stackBoard { display: flex; height: min(56vh, 420px); pointer-events: auto; border-radius: 14px; box-shadow: 0 8px 30px #0006; }
+/* From the bottom left corner, to the right and then upwards; above the chat's button and the call's buttons. */
+.stackRow { position: absolute; left: 12px; bottom: calc(var(--floor, 140px) + 10px); max-width: min(calc(100% - 24px), 62%); align-items: flex-end; display: flex; flex-wrap: wrap-reverse; align-content: flex-start; gap: 8px; }
+.stackRow .tile { width: min(calc(264px * var(--scale, 1)), 46vw); pointer-events: auto; }
+/* Beside the microphone gauge when it is shown, never under it. */
+.stackWrap[data-gauge] .stackRow { left: 52px; max-width: min(calc(100% - 64px), 62%); }
+@media (max-width: 760px) {
+  .stack { top: 4px; right: 8px; width: min(calc(62% * var(--scale, 1)), calc(100% - 16px)); min-width: 0; }
+  .stackMain .tile { width: min(100%, calc(34vh * var(--shape, 1.3333))); }
+  .stackRow { left: 8px; bottom: calc(var(--floor, 180px) + 8px); gap: 6px; max-width: calc(100% - 16px); }
+  .stackRow .tile { width: min(calc(184px * var(--scale, 1)), 46vw); }
+  .stackWrap[data-gauge] .stackRow { left: 40px; max-width: calc(100% - 48px); }
+  .stackWrap[data-gauge] .stackRow .tile { width: min(calc(184px * var(--scale, 1)), 43vw); }
+}
