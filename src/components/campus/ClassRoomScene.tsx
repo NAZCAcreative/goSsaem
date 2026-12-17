@@ -198,6 +198,14 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
   const [tab, setTab] = useState<Tab>(teaching ? 'check' : 'class');
   const [open, setOpen] = useState(teaching);
   const classroom = useRef<HTMLElement>(null);
+  // Under a page's own header (the teacher's workspace) the room is as tall as what is left of the screen, so nothing
+  // of it, least of all its buttons at the bottom, is below the fold.
+  const [headroom, setHeadroom] = useState(0);
+  useEffect(() => {
+    const measure = () => { const el = classroom.current; if (el) setHeadroom(Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY))); };
+    measure(); window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }); // After every drawing: the room is not in the page while it loads, and the same number changes nothing.
   const makeRoomForChat = useCallback(() => {
     if (classroom.current && classroom.current.clientWidth <= 860) setOpen(false);
   }, []);
@@ -307,7 +315,7 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
     <b translate="no">{member.name}</b><ProfileFlag flag={member.flag} symbolOnly /></button>;
   const title = t('Classroom', '교실');
 
-  return <UiCopy><main ref={classroom} className={'school-v2 ' + plaza.app} data-campus-plaza="" data-campus-class={sessionId}>
+  return <UiCopy><main ref={classroom} className={'school-v2 ' + plaza.app} data-campus-plaza="" data-campus-class={sessionId} style={headroom ? { height: 'calc(100dvh - ' + headroom + 'px)' } : undefined}>
     <section ref={setCallStage} className={plaza.mapCard} aria-label={title + ' · ' + session.title}>
       {seatView ? <ClassRoom3D roomKey={sessionId} selfId={live.self?.id} teacher={teaching} locked={locked} seats={seatCount(room.members.length)} name={student.name} displayFlag={student.displayFlag} character={playerCharacter}
         speech={live.bubble?.text ?? ''} speechId={live.bubble?.id} peers={peers} onPose={live.publishPose}

@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } f
 import { createPortal } from 'react-dom';
 import { FlaskConical, ScanFace, Minimize2, Video } from 'lucide-react';
 import { useUiLanguage } from '@/lib/i18n/language';
-import { SoloButtons, SoloPicture, useSoloVideo } from '@/components/features/lesson/SoloRehearsal';
+import { SoloPicture, useSoloVideo } from '@/components/features/lesson/SoloRehearsal';
 import { CallFull, callNotice, CLASS_STEPS, CLASS_VIEWS, ClassCallStack, screenTile, TeacherCallBar, TeacherCallDock, TeacherCallStage, type CallExtras, type ClassView } from '@/components/features/teacher/TeacherCall';
 import { useCallBoard } from '@/components/features/teacher/useCallExtras';
 import { useRoomCall } from '@/components/features/teacher/useRoomCall';
@@ -39,6 +39,15 @@ export function LessonCall({ sessionId, owner, name, role, title, open, startsAt
   /** The teacher alone with their own camera and microphone; nothing is sent to anyone. */
   const [solo, setSolo] = useState(false);
   const soloVideo = useSoloVideo(solo && call.phase !== 'on');
+  // Showing the own video to the students opens the video classroom with the camera and microphone as they were.
+  const carry = useRef<{ mic: boolean; cam: boolean } | null>(null), joined = call.phase === 'on', { mic: micOn, cam: camOn, toggle: flipDevice } = call;
+  const showToClass = () => { carry.current = { mic: soloVideo.mic, cam: soloVideo.cam }; setSolo(false); void call.join(); };
+  useEffect(() => {
+    if (!joined || !carry.current) return;
+    const want = carry.current; carry.current = null;
+    if (want.mic && !micOn) flipDevice('mic');
+    if (want.cam && !camOn) flipDevice('cam');
+  }, [joined, micOn, camOn, flipDevice]);
   const board = useCallBoard(call);
   const joinCall = call.join;
   useEffect(() => {
@@ -129,9 +138,8 @@ export function LessonCall({ sessionId, owner, name, role, title, open, startsAt
         <FlaskConical size={16} aria-hidden />{role === 'teacher' ? t('Open test lesson', '테스트 수업 열기') : t('Join test lesson', '테스트 수업 입장')}</button>}
       {role === 'teacher' && !!stage && !solo && <button type="button" onClick={() => { setSolo(true); onSolo?.(); }} data-lesson-solo="">
         <ScanFace size={16} aria-hidden />{t('Start video', '화상 시작')}</button>}
-      {role === 'teacher' && !!stage && solo && <SoloButtons solo={soloVideo} onEnd={() => setSolo(false)} />}
     </span>}
-    {solo && !on && stage && createPortal(<div className={css.beside}><SoloPicture solo={soloVideo} name={me} /></div>, stage)}
+    {solo && !on && stage && createPortal(<div className={css.beside}><SoloPicture solo={soloVideo} name={me} onEnd={() => setSolo(false)} onShow={open ? showToClass : undefined} /></div>, stage)}
     {problem && <p className={css.problem} role="alert">{problem}</p>}
     {call.notice === 'full' && call.phase === 'off' && createPortal(<div className={css.fullCard}><CallFull call={call} /></div>, document.body)}
     {on && !full && stage && createPortal(<div className={css.beside} data-lesson-faces="">

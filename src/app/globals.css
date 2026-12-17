@@ -579,3 +579,7 @@ html[data-embedded]:has(.teacher-workspace-frame) :is([data-teacher-nav], .globa
 
 /* Unstyled <small> would shrink to 80% of its parent; nothing on screen goes under 12px. */
 small { font-size: max(12px, .85em); }
+
+/* The teacher's classroom fills what is left of the screen under the workspace's header: the frame around it does
+   not add a screen's height of its own, which made the page scroll past the room. */
+.teacher-workspace-frame:has([data-campus-class]) { min-height: 0 !important; }

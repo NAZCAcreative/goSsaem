@@ -4,3 +4,6 @@
 .gauge i span { position: absolute; left: 0; bottom: 0; width: 100%; height: 0; border-radius: 999px; background: linear-gradient(#f4d35e, #7be08f 45%); transition: height .08s linear; }
 .gauge[data-off] { color: #ffffff99; }
 @media (max-width: 760px) { .gauge { left: 6px; top: 8px; padding: 8px 6px 6px; } .gauge i { height: 96px; width: 8px; } }
+/* At the left of the own picture and as tall as it. */
+.gauge[data-beside] { left: auto; right: calc(100% + 6px); top: 0; bottom: 0; translate: none; grid-template-rows: 1fr auto; border-radius: 14px; }
+.gauge[data-beside] i { height: auto; min-height: 40px; }

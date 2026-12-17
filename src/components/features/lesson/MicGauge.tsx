@@ -20,7 +20,8 @@ export function useMicGauge(): [boolean, () => void] {
  * How loud the own microphone is, as a bar at the left of the classroom: one sees that the others hear them without
  * hearing themselves back. Only the bar stands here; the button that turns it on and off is with the call's buttons below.
  */
-export function MicGauge({ stream, on }: { stream: MediaStream | null | undefined; /** The microphone is switched on. */ on: boolean }) {
+export function MicGauge({ stream, on, beside }: { stream: MediaStream | null | undefined; /** The microphone is switched on. */ on: boolean;
+  /** Hung at the left of the own picture, as tall as it is, and not at the room's edge. */ beside?: boolean }) {
   const { t } = useUiLanguage();
   const bar = useRef<HTMLSpanElement>(null);
   const [shown] = useMicGauge();
@@ -44,7 +45,7 @@ export function MicGauge({ stream, on }: { stream: MediaStream | null | undefine
     return () => { window.cancelAnimationFrame(frame); source.disconnect(); void context.close().catch(() => {}); };
   }, [heard, stream]);
   if (!shown) return null;
-  return <div className={css.gauge} data-mic-gauge="" role="img" aria-label={on ? t('Microphone level', '마이크 소리 크기') : t('Microphone off', '마이크 꺼짐')} data-off={!on || undefined}>
+  return <div className={css.gauge} data-beside={beside ? '' : undefined} data-mic-gauge="" role="img" aria-label={on ? t('Microphone level', '마이크 소리 크기') : t('Microphone off', '마이크 꺼짐')} data-off={!on || undefined}>
     <i><span ref={bar} /></i>{on ? <Mic size={16} aria-hidden /> : <MicOff size={16} aria-hidden />}
   </div>;
 }

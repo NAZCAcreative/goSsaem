@@ -16,6 +16,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const REACTION_TIME = 3500;
 /** The teacher's own place in the lists of who is speaking and who reacted. */
 export const OWN = 'me';
+/** A call left alone or out of sight this long, with nothing pressed, is ended. */
+export const IDLE_AFTER = 15 * 60_000;
 
 export type CallParty = { id: string; name: string; stream?: MediaStream; /** The screen they are sharing, beside their camera. */ screenStream?: MediaStream; mic: boolean; cam: boolean; screen: boolean; hand: boolean; state: RTCPeerConnectionState;
   /** The same teacher in another tab or on another device. Their sound is not played here: it would only feed back into the microphone. */
@@ -86,7 +88,7 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
   /** A feedback whistle was heard in this microphone: the others are played quietly here until it has passed. */
   const [howling, setHowling] = useState(false);
   const silence = useCallback((id: string) => setSilenced(list => list.includes(id) ? list.filter(item => item !== id) : [...list, id]), []);
-  const [notice, setNotice] = useState<'' | 'full' | 'moved' | 'offline' | 'no-devices' | 'no-blur' | 'no-switch' | 'no-cam' | 'no-mic'>('');
+  const [notice, setNotice] = useState<'' | 'full' | 'moved' | 'offline' | 'idle' | 'no-devices' | 'no-blur' | 'no-switch' | 'no-cam' | 'no-mic'>('');
   /** Who holds the seats of a call that was full: shown to the person who could not get in. `twin` is this same account, on another tab or device. */
   const [crowd, setCrowd] = useState<{ name: string; twin: boolean; teacher: boolean }[]>([]);
   const again = useRef<(claim?: unknown, skip?: string) => void>();
@@ -534,6 +536,27 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
   }, [topic, owner, seats, role, lesson, sharp]);
 
   useEffect(() => { again.current = join; }, [join]);
+  // A session nobody is using is ended, so it does not hold a seat: after fifteen minutes without a press, a key or a
+  // move of the pointer, when the person is alone in the call or has had this page hidden. Someone who sits and
+  // listens to a lesson with the others there and the page in view is not put out.
+  const alone = useRef(true);
+  alone.current = parties.length === 0;
+  useEffect(() => {
+    if (phase !== 'on') return;
+    let last = Date.now(), seen = Date.now();
+    const touch = () => { last = Date.now(); };
+    const shown = () => { if (!document.hidden) seen = Date.now(); };
+    const events = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'] as const;
+    events.forEach(name => window.addEventListener(name, touch, { passive: true }));
+    document.addEventListener('visibilitychange', shown);
+    const timer = window.setInterval(() => {
+      if (!document.hidden) seen = Date.now();
+      const now = Date.now();
+      if (now - last < IDLE_AFTER) return;
+      if (alone.current || now - seen >= IDLE_AFTER) { call.current?.leave(); setNotice('idle'); }
+    }, 20_000);
+    return () => { events.forEach(name => window.removeEventListener(name, touch)); document.removeEventListener('visibilitychange', shown); window.clearInterval(timer); };
+  }, [phase]);
   const leave = useCallback(() => { call.current?.leave(); }, []);
   const dismiss = useCallback(() => { setNotice(''); setCrowd([]); }, []);
   /** Turns the microphone, camera, background blur, screen sharing or raised hand on and off. The others are told what they need to know. */

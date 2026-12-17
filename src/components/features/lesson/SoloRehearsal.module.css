@@ -1,9 +1,23 @@
-/* The teacher's own video before the lesson opens, laid out as a lesson is: the picture at the top right in the
-   camera's own shape, the microphone gauge at the left. Its buttons are below, with the lesson's own button. */
+/* The teacher's own video before the lesson opens, laid out as a lesson is: at the top right the picture in the
+   camera's own shape, the microphone gauge hung at its left, and its buttons in a row right under it. */
 .solo { position: absolute; inset: 0; z-index: 5; pointer-events: none; color: #fff; }
-.picture { position: absolute; top: 44px; right: 12px; display: grid; place-items: center; width: min(42%, 460px, calc(100% - 24px), calc(62vh * var(--shape, 1.7778))); aspect-ratio: var(--shape, 1.7778); overflow: hidden; border-radius: 16px; background: #0b1610; box-shadow: 0 8px 30px #0007; pointer-events: auto; }
+.frame { position: absolute; top: 44px; right: 12px; display: grid; gap: 8px; width: min(42%, 460px, calc(100% - 64px), calc(62vh * var(--shape, 1.7778))); }
+.hold { position: relative; }
+.picture { position: relative; display: grid; place-items: center; aspect-ratio: var(--shape, 1.7778); overflow: hidden; border-radius: 16px; background: #0b1610; box-shadow: 0 8px 30px #0007; pointer-events: auto; }
 .picture video { width: 100%; height: 100%; object-fit: contain; transform: scaleX(-1); }
 .face { font-size: 64px; font-weight: 800; color: #7be08f; }
 .name { position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px); padding: 3px 9px; overflow: hidden; border-radius: 999px; background: #000a; font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .note { position: absolute; left: 8px; right: 8px; top: 8px; padding: 5px 10px; border-radius: 10px; background: #000a; font-size: 12px; font-weight: 700; line-height: 1.45; color: #d9f5df; }
-@media (max-width: 760px) { .picture { top: 8px; right: 8px; width: min(60%, calc(100% - 60px), calc(34vh * var(--shape, 1.7778))); } .face { font-size: 40px; } }
+/* Under the picture and as wide as it: one dark strip with the three switches, then showing it to the students and ending it. */
+.under { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 6px; border-radius: 16px; background: #14261cf2; box-shadow: 0 6px 20px #0006; pointer-events: auto; container-type: inline-size; }
+.under button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; min-height: 42px; padding: 0 6px; border-radius: 11px; background: #fff; color: #14261c; font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.under button > span { overflow: hidden; text-overflow: ellipsis; }
+.under button[aria-pressed=false] { background: #ffffff1f; color: #fff; }
+.under button:hover { outline: 2px solid #7be08f; }
+.under button:focus-visible { outline: 3px solid #7be08f; outline-offset: 2px; }
+/* A small box: the buttons keep their icons and lose their words. */
+@container (max-width: 330px) { .under button > span { display: none; } }
+.under button[data-show] { grid-column: span 2; background: #4fbf6b; color: #0c2014; }
+.under button[data-end] { background: #d8452f; color: #fff; }
+@container (max-width: 330px) { .under button[data-show] > span, .under button[data-end] > span { display: inline; } }
+@media (max-width: 760px) { .frame { top: 8px; right: 8px; width: min(64%, calc(100% - 60px), calc(34vh * var(--shape, 1.7778))); } .face { font-size: 40px; } }
