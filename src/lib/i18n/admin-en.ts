@@ -706,6 +706,8 @@ const adminEnglish: Record<string, string> = {
   "신분증 제출 상태를 불러오지 못했습니다. 다시 시도해주세요.": "Your ID status could not be loaded. Please try again.",
   "신분증을 저장하지 못했습니다. 다시 시도해주세요.": "Your ID could not be saved. Please try again.",
   "확인 항목을 불러오지 못했습니다.": "The checks could not be loaded.",
+  "수업 정원": "Class size",
+  "그룹 수업 인원은 관리자가 정합니다. 전체 선생님에게 같은 인원을 적용하고, 필요하면 선생님별로 다르게 지정할 수 있습니다.": "Administrators decide the size of group lessons: one number for every teacher and, where needed, a different one for a single teacher.",
 };
 
 export default adminEnglish;

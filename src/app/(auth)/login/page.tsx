@@ -11,7 +11,6 @@ import { showError, useAlertState } from '@/components/shared/AlertDialog';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth-store';
 import { GoogleAuthButton } from '@/components/shared/GoogleAuthButton';
-import { AuthPanel } from '@/components/school/AuthPanel';
 import { schoolEnabled } from '@/lib/school-flags';
 
 function LoginContent() {
@@ -55,6 +54,14 @@ function LoginContent() {
   useEffect(() => {
     if (resumeSession && user) window.location.replace(loginAuthNext(destination, user.role, entryRole));
   }, [resumeSession, user, destination, entryRole]);
+  const errorCode = searchParams.get('error');
+  useEffect(() => {
+    if (!school || !isHydrated || resumeSession) return;
+    const gate = new URLSearchParams({ auth: 'login' });
+    if (requestedNext) gate.set('next', requestedNext);
+    if (errorCode) gate.set('error', errorCode);
+    window.location.replace('/student?' + gate);
+  }, [school, isHydrated, resumeSession, requestedNext, errorCode]);
 
   const handleSubmit = async () => {
     if (isLoading) return;
@@ -77,13 +84,8 @@ function LoginContent() {
     }
   };
 
-  if (school) {
-    return <AuthPanel mode="login" email={email} password={password} onEmail={setEmail} onPassword={setPassword}
-      next={destination!} alternateHref={'/student?auth=signup' + (requestedNext ? '&' + new URLSearchParams({ next: requestedNext }) : '')} checking={!isHydrated} busy={isLoading}
-      error={schoolError || callbackError || authError} onError={reportError} onSubmit={handleSubmit}
-      retryHref={authError ? '/login?' + new URLSearchParams({ role: 'student', next: destination! }) : undefined}
-      resumeHref={resumeSession && user ? loginAuthNext(destination, user.role, entryRole) : undefined} />;
-  }
+  // Students log in at the school gate, in the layer over the map: this address only sends them there.
+  if (school) return <UiCopy><p role="status" className="p-8 text-center text-sm text-on-surface-variant">로그인 상태를 확인하고 있습니다. 잠시만 기다려주세요.</p></UiCopy>;
 
   return (
     <UiCopy><div className="bg-background text-on-background flex min-h-[calc(100dvh-64px)] flex-col items-center justify-center py-8 pb-28 px-container-margin font-body-md">
@@ -154,13 +156,13 @@ function LoginContent() {
                     setErrorMessage(null);
                     router.replace('/login?role=student&next=%2Fstudent%2Fhome', { scroll: false });
                   }}
-                  className="inline-flex items-center rounded-xl border border-primary px-2.5 py-1.5 text-xs font-bold text-primary transition-all hover:bg-primary/10"
+                  className="inline-flex min-h-10 items-center rounded-xl border border-primary px-2.5 py-1.5 text-xs font-bold text-primary transition-all hover:bg-primary/10"
                 >
                   학생 로그인
                 </button>
                 <Link
                   href="/student"
-                  className="inline-flex items-center gap-1 rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-white transition-all hover:bg-primary/90 hover:shadow-sm"
+                  className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-white transition-all hover:bg-primary/90 hover:shadow-sm"
                 >
                   <span>학생 페이지</span>
                   <span aria-hidden="true">→</span>
@@ -232,7 +234,7 @@ function LoginContent() {
           </button>
 
           <GoogleAuthButton next={searchParams.get('next')} entryRole={entryRole} onError={setErrorMessage} />
-          <nav className="mt-4 flex flex-wrap gap-4 text-sm text-primary"><Link href="/forgot-password">비밀번호 재설정</Link><Link href="/verify-email">이메일 인증</Link><Link href="/faq">도움말</Link></nav>
+          <nav className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-primary"><Link className="inline-flex min-h-11 items-center" href="/forgot-password">비밀번호 재설정</Link><Link className="inline-flex min-h-11 items-center" href="/verify-email">이메일 인증</Link><Link className="inline-flex min-h-11 items-center" href="/faq">도움말</Link></nav>
 
           <p className="mt-2 text-center text-body-md text-on-surface-variant">
             계정이 없으신가요?{' '}
@@ -252,7 +254,7 @@ function LoginContent() {
             ) : (
               <p className="text-xs text-on-surface-variant">
                 한국어를 배우는 학생이신가요?{' '}
-                <Link href="/student" className="font-bold text-primary hover:underline inline-flex items-center gap-0.5 ml-1">
+                <Link href="/student" className="font-bold text-primary hover:underline inline-flex min-h-10 items-center gap-0.5 ml-1">
                   학생 메인 페이지로 이동 →
                 </Link>
               </p>

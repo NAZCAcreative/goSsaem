@@ -200,7 +200,7 @@ export function MenuManager() {
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-slate-900 text-sm">{item.label}</span>
                     <span
-                      className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-bold ${
                         item.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
                       }`}
                     >
@@ -299,7 +299,7 @@ export function MenuManager() {
                   }`}
                 >
                   <span className="material-symbols-outlined text-[20px]">{item.icon}</span>
-                  <span className="text-[10px] mt-0.5">{item.label}</span>
+                  <span className="text-xs mt-0.5">{item.label}</span>
                 </div>
               ))}
           </div>
@@ -355,7 +355,7 @@ export function MenuManager() {
                       }`}
                     >
                       <span className="material-symbols-outlined text-[20px]">{icon.name}</span>
-                      <span className="text-[10px]">{icon.label}</span>
+                      <span className="text-xs">{icon.label}</span>
                     </button>
                   ))}
                 </div>
@@ -434,7 +434,7 @@ export function MenuManager() {
                       }`}
                     >
                       <span className="material-symbols-outlined text-[20px]">{icon.name}</span>
-                      <span className="text-[10px]">{icon.label}</span>
+                      <span className="text-xs">{icon.label}</span>
                     </button>
                   ))}
                 </div>

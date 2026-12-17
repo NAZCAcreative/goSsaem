@@ -5,6 +5,7 @@ import { TeacherImage } from '@/components/shared/LearningImage';
 import { adminDisplay, type AdminMember } from '@/lib/admin';
 import { countryName, isCountryCode } from '@/lib/profile-flag';
 import { languages, proficiency } from '@/lib/queries/matching';
+import { LessonCapacitySetting } from './LessonCapacitySetting';
 
 const YEARS: Record<number, string> = { 0: '1년 미만', 1: '1년', 2: '2년', 3: '3~4년', 5: '5~6년', 7: '7~9년', 10: '10년 이상' };
 const STATUS_TONE: Record<string, string> = {
@@ -71,6 +72,7 @@ export function AdminTeacherProfile({ member }: { member: AdminMember }) {
           ? <a href={video} target="_blank" rel="noopener noreferrer" className="break-all font-semibold text-primary underline">{video}</a> : '없음 (선택 항목)'}</Answer>
       </Block>
       <div className="space-y-4">
+        <Block title="수업 정원"><LessonCapacitySetting teacherId={String(profile.id)} /></Block>
         <Block title="수업">
           <Answer label="지도 레벨" empty={!levels.length}><Chips items={levels} /></Answer>
           <Answer label="전문 분야" empty={!specialties.length}><Chips items={specialties} /></Answer>

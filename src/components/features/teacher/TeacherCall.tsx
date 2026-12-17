@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronRight, ChevronLeft, ChevronUp, Ellipsis, Hand, Maximize2, Mic, MicOff, MonitorUp, PenLine, PhoneOff, ScanFace, Scaling, Smile, Sparkles, Video, VideoOff, Volume2, VolumeX, Wand2 } from 'lucide-react';
+import { Check, ChevronRight, Focus, Lock, LockOpen, ChevronLeft, ChevronUp, Ellipsis, Hand, Maximize2, Mic, MicOff, MonitorUp, PenLine, PhoneOff, ScanFace, Scaling, Smile, Sparkles, Video, VideoOff, Volume2, VolumeX, Wand2 } from 'lucide-react';
 import { useUiLanguage } from '@/lib/i18n/language';
 import { teacherNickname } from '@/lib/i18n/teacher-format';
 import { CALL_REACTIONS, OWN, type RoomCall } from './useRoomCall';
@@ -10,9 +10,14 @@ import type { CallBoard as Board } from './useCallExtras';
 import css from './TeacherCall.module.css';
 
 /** What the call has besides faces: the shared whiteboard, and whether it is being shown. */
-export type CallExtras = { board: Board; boardOn: boolean; showBoard: (on: boolean) => void };
+export type CallExtras = { board: Board; boardOn: boolean; showBoard: (on: boolean) => void;
+  /** A lesson's teacher only: how the class sees the teacher, and whether students may enlarge each other. */
+  teach?: { view: ClassView; lock: boolean; setView: (view: ClassView) => void; setLock: (lock: boolean) => void } };
+/** How a lesson's students see the call: beside the classroom, the teacher large, or the teacher in close-up. */
+export const CLASS_VIEWS = ['room', 'teacher', 'close'] as const;
+export type ClassView = typeof CLASS_VIEWS[number];
 
-type Face = { id: string; name: string; stream?: MediaStream | null; mic: boolean; cam: boolean; /** A shared screen, which has a tile of its own beside its owner's face. */ screen: boolean; hand: boolean; waiting: boolean; twin?: boolean };
+type Face = { id: string; name: string; stream?: MediaStream | null; mic: boolean; cam: boolean; /** A shared screen, which has a tile of its own beside its owner's face. */ screen: boolean; hand: boolean; waiting: boolean; twin?: boolean; teacher?: boolean };
 /** The id of the tile that shows someone's shared screen. */
 export const screenTile = (id: string) => id + ':screen';
 /** Everyone in the call as tiles: the teacher first, then the others in the order they joined. */
@@ -26,7 +31,7 @@ function facesOf(call: RoomCall, me: string): Face[] {
   return [...faces, ...screens];
 }
 
-function Tile({ face, call, large, onPick }: { face: Face; call: RoomCall; large?: boolean; onPick?: (id: string) => void }) {
+function Tile({ face, call, large, fill, onPick }: { face: Face; call: RoomCall; large?: boolean; /** Large, and cut to fill its place: 'close' draws the person nearer still. */ fill?: 'teacher' | 'close'; onPick?: (id: string) => void }) {
   const { t } = useUiLanguage();
   const video = useRef<HTMLVideoElement>(null);
   const own = face.id === OWN, seen = !!face.stream && (face.cam || face.screen), reaction = call.reactions[face.id];
@@ -47,7 +52,7 @@ function Tile({ face, call, large, onPick }: { face: Face; call: RoomCall; large
   const label = face.screen ? t(face.name + ' · screen', face.name + ' · 화면 공유') : face.name;
   const body = <>
     {/* The teacher's own camera is silent here and mirrored, like a mirror. A shared screen is shown as it is. */}
-    <video ref={video} autoPlay playsInline muted={quiet} hidden={!seen} data-mirror={own && !face.screen ? '' : undefined} data-whole={face.screen || large ? '' : undefined} />
+    <video ref={video} autoPlay playsInline muted={quiet} hidden={!seen} data-mirror={own && !face.screen ? '' : undefined} data-whole={face.screen || (large && !fill) ? '' : undefined} data-close={fill === 'close' && !face.screen ? '' : undefined} />
     {!seen && <span className={css.face} aria-hidden>{Array.from(face.name)[0] ?? '쌤'}</span>}
     {reaction && <span key={reaction.key} className={css.reaction} aria-hidden>{reaction.emoji}</span>}
     {face.hand && <span className={css.hand} role="img" aria-label={t('Hand raised', '손 들었어요')}>✋</span>}
@@ -99,6 +104,16 @@ function Controls({ call, extras, onWiden }: { call: RoomCall; extras: CallExtra
     {/* Ending the call sits right beside the camera, in red and always with its words, so it is never looked for. */}
     <button type="button" className={css.leave} data-call-leave="" onClick={call.leave} title={call.lesson ? t('Leave the video lesson', '화상 수업에서 나가기') : t('End the video call', '화상 대화 끝내기')}>
       <PhoneOff size={19} aria-hidden /><span>{call.lesson ? t('Leave video', '화상 나가기') : t('End call', '통화 끝내기')}</span></button>
+    {extras.teach && (() => {
+      const { view, lock, setView, setLock } = extras.teach, names = { room: t('Classroom', '교실 보기'), teacher: t('Teacher large', '선생님 크게'), close: t('Teacher close-up', '선생님 아주 크게') };
+      return <>
+        <button type="button" data-quiet="" data-class-view={view} aria-pressed={view !== 'room'} onClick={() => setView(CLASS_VIEWS[(CLASS_VIEWS.indexOf(view) + 1) % CLASS_VIEWS.length])}
+          title={t('How the students see you: ' + names[view] + '. Press to change', '학생에게 보이는 화면: ' + names[view] + '. 누르면 바뀌어요')}><Focus size={19} aria-hidden /><span>{names[view]}</span></button>
+        <button type="button" data-quiet="" data-class-lock="" aria-pressed={lock} onClick={() => setLock(!lock)}
+          title={lock ? t('Students cannot enlarge each other. Press to allow it', '학생끼리 크게 볼 수 없어요. 누르면 허용해요') : t('Students can enlarge each other. Press to lock', '학생끼리 크게 볼 수 있어요. 누르면 잠가요')}>
+          {lock ? <Lock size={19} aria-hidden /> : <LockOpen size={19} aria-hidden />}<span>{lock ? t('Zoom locked', '확대 잠금') : t('Zoom open', '확대 허용')}</span></button>
+      </>;
+    })()}
     {call.canShare && <button type="button" onClick={() => call.toggle('screen')} aria-pressed={call.screen} data-quiet="" title={call.screen ? t('Stop sharing', '화면 공유 끝내기') : t('Share my screen', '내 화면 공유')}>
       <MonitorUp size={19} aria-hidden /><span>{call.screen ? t('Sharing', '공유 중') : t('Share', '화면 공유')}</span></button>}
     <button type="button" onClick={() => extras.showBoard(!extras.boardOn)} aria-pressed={boardShown} data-quiet=""
@@ -148,7 +163,8 @@ const FACE_SIZE_KEY = 'gossaem-call-face-size', FACE_SIZES = [.78, 1, 1.32];
  * when it is open, large between them. The rest of the floor stays free for walking. A column folds away; pressing a
  * face opens it large. The call's buttons are not here: they have a strip of their own under the room (`TeacherCallBar`).
  */
-export function TeacherCallDock({ call, me, extras, onPick, onUsed, balanced }: { call: RoomCall; me: string; extras: CallExtras; onPick: (id: string) => void;
+export function TeacherCallDock({ call, me, extras, onPick, onUsed, balanced, locked }: { call: RoomCall; me: string; extras: CallExtras; onPick: (id: string) => void;
+  /** Only the teacher and a shared screen can be opened large. */ locked?: boolean;
   /** Share the faces between the two edges from the second person on, instead of filling the left edge first. */ balanced?: boolean;
   /** After a button here was pressed with the mouse: the room takes the keys back, so the arrows keep walking. */ onUsed?: () => void }) {
   const { t } = useUiLanguage();
@@ -166,7 +182,7 @@ export function TeacherCallDock({ call, me, extras, onPick, onUsed, balanced }: 
       {side === 'left' && !folded.left && <button type="button" className={css.resize} onClick={resize} data-face-size={size}
         aria-label={t('Face size: ' + sizeName + '. Press to change', '얼굴 크기: ' + sizeName + '. 눌러서 바꾸기')} title={t('Face size: ' + sizeName, '얼굴 크기: ' + sizeName)}><Scaling size={16} aria-hidden /></button>}</span>
     {/* Folded, the faces are hidden but stay in the page, so their sound keeps playing. */}
-    <ul className={css.column} hidden={folded[side]} data-many={list.length > 2 ? '' : undefined}>{list.map(face => <Tile key={face.id} face={face} call={call} onPick={onPick} />)}</ul>
+    <ul className={css.column} hidden={folded[side]} data-many={list.length > 2 ? '' : undefined}>{list.map(face => <Tile key={face.id} face={face} call={call} onPick={!locked || face.teacher || face.screen || face.id === OWN ? onPick : undefined} />)}</ul>
   </div>;
   return <section className={css.dock} style={{ '--face': FACE_SIZES[size] } as React.CSSProperties} aria-label={t('Video call', '화상 대화')} onClick={event => { if (event.detail && !(event.target as Element).closest('input')) onUsed?.(); }}>
     {column('left', faces.slice(0, half))}
@@ -186,18 +202,20 @@ export function TeacherCallBar({ call, extras, onWiden, onUsed }: { call: RoomCa
 }
 
 /** The call filling a layer popup: on a narrow screen the whiteboard, or one face or shared screen large, with the others down the side. */
-export function TeacherCallStage({ call, me, extras, featured, onPick }: { call: RoomCall; me: string; extras: CallExtras; featured?: string; onPick: (id: string) => void }) {
+export function TeacherCallStage({ call, me, extras, featured, onPick, locked, focus }: { call: RoomCall; me: string; extras: CallExtras; featured?: string; onPick: (id: string) => void;
+  /** Only the teacher and a shared screen can be opened large. */ locked?: boolean; /** The teacher chose to be shown large to the class. */ focus?: 'teacher' | 'close' }) {
   const { t } = useUiLanguage();
   if (call.phase !== 'on') return null;
   const faces = facesOf(call, me);
   // A shared screen comes first; else the face that was pressed; else the first colleague.
   const main = faces.find(face => face.id === featured) ?? faces.find(face => face.screen && face.id !== screenTile(OWN)) ?? faces[1] ?? faces[0];
   const rest = extras.boardOn ? faces : faces.filter(face => face !== main);
-  return <section className={css.stage} aria-label={t('Video call', '화상 대화')}>
+  const fill = focus && !main.screen ? focus : undefined;
+  return <section className={css.stage} data-focus={fill} aria-label={t('Video call', '화상 대화')}>
     <div className={css.view}>
       {extras.boardOn ? <CallBoard board={extras.board} onClose={() => extras.showBoard(false)} />
-        : <ul className={css.main}><Tile key={main.id} face={main} call={call} large /></ul>}
-      {!!rest.length && <ul className={css.column}>{rest.map(face => <Tile key={face.id} face={face} call={call} onPick={extras.boardOn ? undefined : onPick} />)}</ul>}
+        : <ul className={css.main}><Tile key={main.id} face={main} call={call} large fill={fill} /></ul>}
+      {!!rest.length && <ul className={css.column}>{rest.map(face => <Tile key={face.id} face={face} call={call} onPick={extras.boardOn || focus || (locked && !face.teacher && !face.screen && face.id !== OWN) ? undefined : onPick} />)}</ul>}
     </div>
     <div className={css.bar}><Notes call={call} /><Controls call={call} extras={extras} /></div>
   </section>;

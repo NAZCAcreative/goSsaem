@@ -32,6 +32,8 @@ async function openLessonRoomFixture({ teacher, students }) {
     for (const status of ['review_pending', 'approved']) {
       await db.query('update public.teacher_applications set status=$1 where profile_id=$2', [status, teacher.id]);
     }
+    // The administrators let teachers open group lessons of four.
+    await db.query('update public.platform_settings set lesson_capacity=4');
     for (const [title, minutes] of [['Korean at the market', 8], ['Korean at the cafe', 3 * 24 * 60]]) {
       const start = new Date(Math.floor(Date.now() / 60000) * 60000 + minutes * 60000).toISOString();
       const { rows } = await asAccount(teacher.id, tx => tx.query('select public.create_teacher_lesson($1) as lesson', [{

@@ -1,7 +1,5 @@
 import type { SessionAccess } from '@/lib/queries/launch';
 
-/** Shared destination for an open campus lesson whose teacher has not supplied a meeting URL. */
-export const CLASSROOM_LINK = 'https://zep.us/play/aWZ5kp';
 
 /** Students may enter this long before the scheduled start. */
 export const ENTRY_LEAD_MINUTES = 10;
@@ -39,11 +37,14 @@ export function lessonRoomHref(sessionId: string) {
   return '/student/campus/class/' + sessionId;
 }
 
-export function classroomDestination(access: SessionAccess) {
+/**
+ * Where a student goes to take a lesson: its own classroom on the campus, where the video lesson is held.
+ * Open from shortly before the start until the lesson is over. No outside meeting link is used.
+ */
+export function classroomDestination(access: Pick<SessionAccess, 'id' | 'status' | 'scheduledAt' | 'durationMinutes' | 'serverNow'>) {
   const phase = lessonPhase(access.scheduledAt, access.durationMinutes, Date.parse(access.serverNow));
   if (!canEnterLesson(phase) || (access.status !== 'scheduled' && access.status !== 'ongoing')) return null;
-  if (access.meetingUrl === null) return { url: CLASSROOM_LINK, own: false };
-  return access.canJoin && /^https:\/\//i.test(access.meetingUrl) ? { url: access.meetingUrl, own: true } : null;
+  return { url: lessonRoomHref(access.id) };
 }
 
 /** Whole minutes until the start, never negative. */

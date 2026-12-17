@@ -27,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-export default async function StudentEntryPage({ searchParams }: { searchParams: Promise<{ season?: string; auth?: string; next?: string; from?: string }> }) {
+export default async function StudentEntryPage({ searchParams }: { searchParams: Promise<{ season?: string; auth?: string; next?: string; from?: string; error?: string }> }) {
   if (!schoolEnabled) return <StudentLanding />;
   const identity = await readSchoolIdentity();
   const student = identity.kind === 'student' ? identity.student : null;
@@ -45,6 +45,6 @@ export default async function StudentEntryPage({ searchParams }: { searchParams:
   // ?auth=login|signup opens the login layer on top of the map (old sign-up links land here).
   const auth = query.auth === 'login' || query.auth === 'signup' ? query.auth : null;
   const home = campusPlazaBackend() ? '/student/campus/room/mine' : '/student/dashboard';
-  return <GateScene key={student?.id ?? 'guest'} season={season} auth={student ? null : auth} student={student} initialCharacter={initialCharacter}
+  return <GateScene key={student?.id ?? 'guest'} season={season} auth={student ? null : auth} authProblem={!student && auth && typeof query.error === 'string' ? query.error : undefined} student={student} initialCharacter={initialCharacter}
     next={typeof query.next === 'string' && query.next ? safeAuthNext(query.next) : home} />;
 }

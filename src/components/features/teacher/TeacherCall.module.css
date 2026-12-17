@@ -72,7 +72,7 @@
 .controls .menu button[data-quiet][aria-pressed=true] { background: #7be08f; color: #12301d; }
 .menu button > span { display: inline !important; flex: 1; min-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; }
 .menu button > i { width: 15px; flex: none; }
-.badge { display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #e5484d; color: #fff; font-size: 11px; font-weight: 700; }
+.badge { display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #e5484d; color: #fff; font-size: 12px; font-weight: 700; }
 
 /* The whiteboard, large in the middle of the room between the two columns of faces. The band along the bottom stays
    free for the room's chat. */
@@ -127,3 +127,9 @@
 .full > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .full button { min-height: 44px; padding: 0 16px; border-radius: 12px; background: #264c38; color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
 .full button[data-plain] { background: #e4ebe0; color: #203c31; }
+
+/* The teacher shown large to the class: the picture is cut to fill its place, so the teacher takes about half the screen and more; in close-up it is drawn nearer still. */
+.stage[data-focus] .column { width: 132px; }
+.stage[data-focus] .main .tile video { object-fit: cover; }
+.stage[data-focus] .main .tile video[data-close] { scale: 1.5; }
+@media (max-width: 760px) { .stage[data-focus] .column { width: auto; } }

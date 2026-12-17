@@ -2,6 +2,7 @@
 import { useUiLanguage } from '@/lib/i18n/language';
 import { translateUi } from '@/lib/i18n/messages';
 import { UiCopy } from '@/lib/i18n/UiCopy';
+import { LessonCapacitySetting } from './LessonCapacitySetting';
 
 import { showWarning, showConfirm } from '@/components/shared/AlertDialog';
 import { useState } from 'react';
@@ -632,77 +633,13 @@ export function LessonConfigManager() {
                   수업 인원 설정 및 개설 승인 정책
                 </h3>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  수업 개설은 <span className="font-bold text-primary">무조건 2명 그룹으로 시작</span>되며, 3~4인 및
-                  1:1 레슨은 관리자 승인 정책을 적용합니다.
+                  그룹 수업 인원은 관리자가 정합니다. 전체 선생님에게 같은 인원을 적용하고, 필요하면 선생님별로 다르게 지정할 수 있습니다.
                 </p>
               </div>
             </div>
 
             <div className="space-y-4">
-              <div className="flex items-center justify-between rounded-xl border border-primary/20 bg-primary/5 p-4">
-                <div className="flex items-center gap-3">
-                  <span className="material-symbols-outlined text-primary text-2xl">groups</span>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-slate-900 text-sm">소규모 그룹 클래스 (기본 2명)</span>
-                      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">
-                        무조건 2인 그룹으로 시작
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-600 mt-0.5">
-                      쌤 수업 등록 1단계 및 2단계에서 기본값으로 자동 설정됩니다.
-                    </p>
-                  </div>
-                </div>
-                <span className="material-symbols-outlined text-primary font-bold">check_circle</span>
-              </div>
-
-              {capacityPolicies.map((cp) => (
-                <div
-                  key={cp.capacity}
-                  className={`flex items-center justify-between rounded-xl border p-4 ${
-                    cp.isApproved ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200 bg-slate-50/50'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="material-symbols-outlined text-slate-500 text-2xl">group_add</span>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-slate-800 text-sm">{cp.label}</span>
-                        {cp.isApproved ? (
-                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">
-                            승인됨 (쌤 선택 가능)
-                          </span>
-                        ) : (
-                          <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-bold text-slate-600">
-                            🔒 관리자 승인 필요 (선택 잠김)
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        {cp.isApproved
-                          ? '쌤이 2단계 상세 화면에서 해당 정원을 선택하여 개설할 수 있습니다.'
-                          : '쌤 화면에서 잠금(Lock) 표시되며 클릭 시 관리자 승인 안내가 노출됩니다.'}
-                      </p>
-                    </div>
-                  </div>
-                  {cp.capacity !== 2 && (
-                    <button
-                      type="button"
-                      onClick={() => toggleCapacityApproval(cp.capacity)}
-                      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
-                        cp.isApproved ? 'bg-emerald-600' : 'bg-slate-300'
-                      }`}
-                    >
-                      <span
-                        className={`absolute left-0 top-0.5 h-5 w-5 rounded-full bg-white shadow-xs transition-transform ${
-                          cp.isApproved ? 'translate-x-[22px]' : 'translate-x-0.5'
-                        }`}
-                      />
-                    </button>
-                  )}
-                </div>
-              ))}
+              <LessonCapacitySetting />
 
               {/* 1:1 프리미엄 레슨 */}
               <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-4">

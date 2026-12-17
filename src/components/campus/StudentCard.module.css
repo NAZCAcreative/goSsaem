@@ -20,7 +20,7 @@
 .card[data-theme=maple] { --paper: #fcf2dc; --accent: #d6732a; --ink: #512e09; --soft: #d6732a24; }
 .mark { position: absolute; z-index: -1; right: -34px; bottom: -40px; width: 190px; height: 190px; opacity: .13; rotate: -34deg; pointer-events: none; }
 .card[data-theme=seoul] .mark { opacity: .22; }
-.school { display: flex; align-items: center; gap: 8px; font-size: .66rem; font-weight: 800; letter-spacing: .12em; }
+.school { display: flex; align-items: center; gap: 8px; font-size: .75rem; font-weight: 800; letter-spacing: .12em; }
 .school svg { flex: none; width: 20px; height: 20px; rotate: -34deg; filter: drop-shadow(0 1px 0 #0000001f); }
 .school b { flex: 1; min-width: 0; letter-spacing: .05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .school span { flex: none; padding: 3px 9px; border-radius: 10px; background: var(--accent); color: var(--paper); letter-spacing: .1em; }
@@ -30,15 +30,15 @@
 .who { min-width: 0; display: grid; gap: 3px; }
 .who h3 { display: flex; align-items: center; gap: 7px; font-size: 1.28rem; font-weight: 800; line-height: 1.15; letter-spacing: -.01em; --profile-flag-width: 22px; }
 .who h3 > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.who small { font-size: .7rem; font-weight: 700; color: color-mix(in srgb, var(--ink) 72%, transparent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who small { font-size: .75rem; font-weight: 700; color: color-mix(in srgb, var(--ink) 72%, transparent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .who p { margin-top: 2px; font-size: .76rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 /* The favourite word, stamped like a name seal. */
 .word { display: inline-block; width: fit-content; max-width: 100%; margin-top: 2px; padding: 2px 8px 3px; border: 1.5px solid var(--seal); border-radius: 5px; color: var(--seal); font-size: .78rem; font-weight: 800; letter-spacing: .02em; rotate: -2deg; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--seal) 18%, transparent); }
 .foot { display: grid; gap: 9px; }
 .tags { display: flex; flex-wrap: wrap; gap: 5px; }
-.tags span { padding: 3px 9px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 11px; background: color-mix(in srgb, var(--paper) 78%, #fff); font-size: .68rem; font-weight: 750; white-space: nowrap; }
+.tags span { padding: 3px 9px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 11px; background: color-mix(in srgb, var(--paper) 78%, #fff); font-size: .75rem; font-weight: 750; white-space: nowrap; }
 .card[data-theme=seoul] .tags span { background: #ffffff1c; }
-.number { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-top: 7px; border-top: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent); font: 700 .62rem/1.2 ui-monospace, 'Cascadia Mono', Consolas, monospace; letter-spacing: .14em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 70%, transparent); }
+.number { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-top: 7px; border-top: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent); font: 700 .75rem/1.2 ui-monospace, 'Cascadia Mono', Consolas, monospace; letter-spacing: .14em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 70%, transparent); }
 .number b { font-size: .8rem; letter-spacing: .1em; color: var(--ink); }
 
 /* Editor */
@@ -58,7 +58,7 @@ fieldset.field { border: 0; padding: 0; margin: 0; }
 .chips button[aria-pressed=true] { border-color: #214b39; background: #214b39; color: #fff; box-shadow: 0 2px 0 #10291f; }
 .chips button:disabled { opacity: .45; }
 .themes { display: flex; flex-wrap: wrap; gap: 9px; }
-.themes button { display: grid; justify-items: center; gap: 4px; padding: 6px 8px; border: 2px solid transparent; border-radius: 13px; font-size: .72rem; font-weight: 750; }
+.themes button { display: grid; justify-items: center; gap: 4px; padding: 6px 8px; border: 2px solid transparent; border-radius: 13px; font-size: .75rem; font-weight: 750; }
 .themes button[aria-pressed=true] { border-color: #214b39; background: #fffdf6; }
 .themes i { width: 46px; height: 30px; border-radius: 9px; box-shadow: inset 0 0 0 2px #ffffff8c, 0 2px 0 #0000001f; }
 .public { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 2px solid #ddd6bb; border-radius: 14px; background: #fffdf6; font-size: .86rem; }

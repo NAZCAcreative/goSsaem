@@ -21,7 +21,7 @@ import type { SchoolStudent } from '@/lib/school-identity';
 import { formatLessonTime } from '@/lib/time';
 import { useTimeZone } from '@/lib/use-time-zone';
 import { useStudentCharacter } from './AvatarSettingsCard';
-import { ClassroomEntry, SheetDialog } from './CampusLessonCall';
+import { SheetDialog } from './CampusLessonCall';
 import { ClassCheck } from './ClassCheck';
 import { ClassRoom3D } from './ClassRoom3D';
 import { seatCount } from '@/lib/campus/classroom3d';
@@ -153,8 +153,6 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
   // The faces of the video lesson stand beside this room, so the board panel folds away to leave them the edge.
   const [callStage, setCallStage] = useState<HTMLElement | null>(null);
   const onCallLive = useCallback((on: boolean) => { setInCall(on); if (on) setOpen(false); }, []);
-  const meetingHref = lessonRoomHref(sessionId) + '/join';
-  const meetingLabel = t('Open lesson link', '수업 링크 열기');
   const chart = useMemo(() => partnerChart(room), [room]);
   const noteColors = useMemo(() => classroomNoteColors(room, student.id), [room, student.id]);
   const chalkboard = getChalkboard(room);
@@ -215,7 +213,6 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
     setWallSelection(null);
   }, [wallSelection]);
   const [cardOf, setCardOf] = useState<RoomMember | null>(null);
-  const [entering, setEntering] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const staffExit = staff?.exit;
@@ -349,7 +346,6 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
       <span className={world.spacer} />
       <CampusMusic map="classroom" className={plaza.iconButton} />
       {running && <span className={styles.inClass} data-class-running="" role="status"><Lock size={15} aria-hidden />{t('In class', '수업 중')}</span>}
-      {canJoinMeeting && <button type="button" className={world.back + ' ' + styles.enter} onClick={() => setEntering(true)} data-class-enter=""><Sparkles size={17} aria-hidden />{t('Join the lesson', '수업 입장')}</button>}
       {/* A student may step out to their own room between lessons; the room keeps the way back. */}
       {!locked && !teaching && !staff && <button type="button" className={world.back + ' ' + styles.myRoom + ' ' + styles.slim} onClick={() => router.push('/student/campus/room/mine?from=' + encodeURIComponent(sessionId))} data-class-myroom=""
         aria-label={t('Go to the dorm', '기숙사 가기')}><Home size={17} aria-hidden /><span>{t('Dorm', '기숙사 가기')}</span></button>}
@@ -387,7 +383,6 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
               <div className={hud.cardFoot}><span translate="no">{session.teacherName}</span>
                 <b className={styles.when} data-phase={cancelled ? 'cancelled' : phase}>{cancelled ? t('Cancelled', '취소됨') : phase === 'ended' ? t('Finished', '수업 끝')
                   : phase === 'live' ? t('In class now', '지금 수업 중') : t('Starts in ' + timeLeft(startsAt - now, t), timeLeft(startsAt - now, t) + ' 후 시작')}</b></div>
-              {canJoinMeeting && <a className={hud.primary + ' ' + styles.wide} href={meetingHref} target="_blank" rel="noopener noreferrer"><ExternalLink size={15} aria-hidden />{meetingLabel}</a>}
             </article>
             {(chalkboard || canWriteBoard) && <button type="button" className={styles.chalkboardLink} onClick={openChalkboard} aria-haspopup="dialog">
               <Presentation size={17} aria-hidden />{canWriteBoard ? t('Write on the chalkboard', '칠판 쓰기') : t('Read the chalkboard', '선생님 칠판 읽기')}
@@ -475,8 +470,6 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
           : <p>{t('The chalkboard is empty.', '칠판이 비었어요.')}</p>}
       </div>}
     </SheetDialog>}
-    {entering && canJoinMeeting && <SheetDialog centered title={t('Join lesson', '수업 참여')} onClose={() => setEntering(false)}>
-      <ClassroomEntry lesson={{ sessionId, title: session.title, teacherName: session.teacherName }} /></SheetDialog>}
     {cardOf && <SheetDialog title="학생증" onClose={() => setCardOf(null)}>
       <StudentCardView studentId={cardOf.id} name={cardOf.name} flag={cardOf.flag} character={cardOf.id === student.id ? character : undefined} /></SheetDialog>}
     {leaving ? <div className={world.travel} role="status"><span><DoorOpen size={20} aria-hidden />{t('On the way…', '이동하는 중…')}</span></div> : <div className={world.arriving} aria-hidden="true" />}

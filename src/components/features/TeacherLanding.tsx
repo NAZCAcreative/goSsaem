@@ -118,7 +118,7 @@ export function TeacherLanding() {
                 <span>관리자 콘솔</span>
               </Link>
             )}
-            <Link href="/student" className="hidden lg:inline-flex items-center gap-1 rounded-xl border border-primary/20 bg-primary/5 px-3 py-1.5 text-xs font-bold text-on-surface transition-all hover:bg-primary/10 mr-1">
+            <Link href="/student" className="hidden lg:inline-flex min-h-10 items-center gap-1 rounded-xl border border-primary/20 bg-primary/5 px-3 py-1.5 text-xs font-bold text-on-surface transition-all hover:bg-primary/10 mr-1">
               <span>🎒 학생 페이지로</span>
               <ArrowRight size={13} />
             </Link>

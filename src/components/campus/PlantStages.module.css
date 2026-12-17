@@ -14,7 +14,7 @@
 .step p { display: grid; justify-items: center; gap: 2px; margin: 0; }
 .step b { font-size: 1.35rem; }
 .step span { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; color: #5f5540; font-size: .9rem; }
-.step em { padding: 1px 9px; border-radius: 999px; background: #1f513e; color: #fff; font-size: .74rem; font-style: normal; font-weight: 800; }
+.step em { padding: 1px 9px; border-radius: 999px; background: #1f513e; color: #fff; font-size: .75rem; font-style: normal; font-weight: 800; }
 .how { margin: 0; color: #5f5540; font-size: .92rem; line-height: 1.55; text-align: center; }
 .all { display: grid; gap: 20px; min-width: 0; }
 .all h2 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 8px; font-size: 1.15rem; font-weight: 800; }

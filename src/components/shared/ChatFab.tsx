@@ -9,7 +9,8 @@ import { countUnreadChatMessages } from '@/lib/queries/chat';
 import { useAuthStore } from '@/stores/auth-store';
 import { isSchoolWorkspacePath } from '@/lib/school-flags';
 
-const HIDDEN_PREFIXES = ['/student/chat', '/teacher/chat', '/onboarding', '/signup', '/login', '/register'];
+// The classroom and the teachers' rooms fill the screen and have their own buttons in that corner.
+const HIDDEN_PREFIXES = ['/student/chat', '/teacher/chat', '/teacher/classroom', '/teacher/world', '/onboarding', '/signup', '/login', '/register'];
 
 export function ChatFab() {
   const pathname = usePathname();

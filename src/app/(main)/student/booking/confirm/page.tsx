@@ -365,7 +365,7 @@ function BookingConfirmContent() {
                           }`}
                         >
                           {slot.label}
-                          {zone !== 'Asia/Seoul' && <small className="mt-1 block text-[10px]">{formatLessonTime(slot.start,zone)}</small>}
+                          {zone !== 'Asia/Seoul' && <small className="mt-1 block text-xs">{formatLessonTime(slot.start,zone)}</small>}
                         </button>
                       );
                     })}

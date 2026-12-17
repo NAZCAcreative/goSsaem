@@ -270,9 +270,9 @@ export function NotificationCenterContent({ compact = false, onNavigate }: Notif
                 key={alert.id}
                 type="button"
                 onClick={() => moveTo(index)}
-                className={`h-2.5 rounded-lg transition-all ${activeIndex === index ? 'w-7 bg-primary' : 'w-2.5 bg-outline-variant'}`}
+                className="grid h-9 min-w-9 place-items-center"
                 aria-label={`${index + 1}번째 알림으로 이동`}
-              />
+              ><span aria-hidden="true" className={`block h-2.5 rounded-lg transition-all ${activeIndex === index ? 'w-7 bg-primary' : 'w-2.5 bg-outline-variant'}`} /></button>
             ))}
           </div>
           <button

@@ -40,12 +40,14 @@ const SOUND = { echoCancellation: true, noiseSuppression: true, autoGainControl:
 /** How much of a second a voice may use on the way out: about twice what a browser sends by default, for clearer speech. */
 const VOICE_BITRATE = 64_000;
 const PICTURE = { width: { ideal: 640 }, height: { ideal: 480 } };
+/** A lesson's teacher is shown across most of each student's screen, so that one picture is taken and sent sharper. */
+const SHARP = { width: { ideal: 960 }, height: { ideal: 540 } };
 const NO_GEAR = { mics: [] as CallDevice[], cams: [] as CallDevice[], micId: '', camId: '' };
 
-async function openDevices() {
+async function openDevices(picture: typeof PICTURE = PICTURE) {
   const devices = navigator.mediaDevices;
   if (!devices?.getUserMedia) return null;
-  try { return forSpeech(await devices.getUserMedia({ audio: SOUND, video: { ...PICTURE, facingMode: 'user' } })); } catch { /* No camera, or it was refused: try the microphone alone. */ }
+  try { return forSpeech(await devices.getUserMedia({ audio: SOUND, video: { ...picture, facingMode: 'user' } })); } catch { /* No camera, or it was refused: try the microphone alone. */ }
   try { return forSpeech(await devices.getUserMedia({ audio: SOUND })); } catch { return null; }
 }
 const lineOf = (pc: RTCPeerConnection, kind: 'audio' | 'video') => pc.getTransceivers().find(item => (item.sender.track ?? item.receiver.track).kind === kind);
@@ -67,6 +69,7 @@ const forSpeech = (stream: MediaStream | null) => { stream?.getAudioTracks().for
  */
 export function useRoomCall(topic: string, name: string, owner: string, seats = CALL_SEATS, role: 'teacher' | 'student' = 'teacher') {
   const lesson = topic.startsWith('lesson-call-');
+  const sharp = lesson && role === 'teacher';
   const [phase, setPhase] = useState<'off' | 'joining' | 'on'>('off');
   /** What the others see of this teacher: the camera, or the camera with its effects. */
   const [own, setOwn] = useState<MediaStream | null>(null);
@@ -172,7 +175,7 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
     // With more people each picture is sent smaller, so eight faces need about what three did.
     const tune = () => {
       const others = Math.max(1, links.size);
-      const maxBitrate = Math.round(900_000 / Math.min(others, 4) / (others > 4 ? 1.6 : 1));
+      const maxBitrate = sharp ? Math.max(700_000, Math.round(2_000_000 / Math.min(others, 4))) : Math.round(900_000 / Math.min(others, 4) / (others > 4 ? 1.6 : 1));
       links.forEach(link => {
         const sender = videoOf(link.pc)?.sender;
         if (!sender?.track) return;
@@ -331,7 +334,7 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
         if (!navigator.mediaDevices?.getUserMedia || now.blurring) return;
         setNotice('');
         try {
-          const got = await navigator.mediaDevices.getUserMedia(kind === 'mic' ? { audio: { ...SOUND, deviceId: { exact: id } } } : { video: { ...PICTURE, deviceId: { exact: id } } });
+          const got = await navigator.mediaDevices.getUserMedia(kind === 'mic' ? { audio: { ...SOUND, deviceId: { exact: id } } } : { video: { ...(sharp ? SHARP : PICTURE), deviceId: { exact: id } } });
           const track = got.getTracks()[0];
           if (gone) { track.stop(); return; }
           const old = kind === 'mic' ? devices?.getAudioTracks()[0] : devices?.getVideoTracks()[0];
@@ -368,7 +371,7 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
     call.current = controls;
     window.addEventListener('pagehide', controls.leave);
 
-    [devices, mark] = await Promise.all([openDevices(), gateId('call:' + owner).catch(() => '')]);
+    [devices, mark] = await Promise.all([openDevices(sharp ? SHARP : PICTURE), gateId('call:' + owner).catch(() => '')]);
     if (gone) { devices?.getTracks().forEach(track => track.stop()); return; }
     now.hasMic = now.mic = !!devices?.getAudioTracks().length;
     now.hasCam = now.cam = !!devices?.getVideoTracks().length;
@@ -410,6 +413,43 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
     };
     const drop = (id: string) => { links.get(id)?.pc.close(); links.delete(id); listen(id, null); };
 
+    // A call that arrives before this side has heard that its sender came in is kept, and answered once it has.
+    // (Dropped, the two would wait on each other for good: the sender does not ask twice.)
+    const early = new Map<string, { offer?: Signal; ice: RTCIceCandidateInit[] }>();
+    const signal = async (payload: unknown) => {
+      const { from, to, kind, data } = (payload ?? {}) as Signal;
+      if (to !== me || typeof from !== 'string' || !UUID.test(from) || !data || typeof data !== 'object') return;
+      let link = links.get(from);
+      try {
+        if (kind === 'offer' || kind === 'answer') {
+          const fresh = !link;
+          if (!link) {
+            if (kind !== 'offer' || links.size >= seats - 1) return;
+            if (!cards.has(from)) { early.set(from, { offer: payload as Signal, ice: early.get(from)?.ice ?? [] }); return; }
+            link = connect(from, false);
+            link.waiting.push(...(early.get(from)?.ice ?? [])); early.delete(from);
+          }
+          const clash = kind === 'offer' && (link.making || link.pc.signalingState !== 'stable');
+          link.ignoring = !link.polite && clash;
+          if (link.ignoring) return;
+          await link.pc.setRemoteDescription(data as RTCSessionDescriptionInit);
+          for (const candidate of link.waiting.splice(0)) await link.pc.addIceCandidate(candidate).catch(() => {});
+          if (kind === 'offer') {
+            if (fresh) attach(link.pc, false);
+            await link.pc.setLocalDescription();
+            send(from, 'answer', link.pc.localDescription);
+          }
+          show();
+        } else if (kind === 'ice' && link) {
+          if (link.pc.remoteDescription) await link.pc.addIceCandidate(data as RTCIceCandidateInit); else link.waiting.push(data as RTCIceCandidateInit);
+        } else if (kind === 'ice') {
+          const held = early.get(from) ?? { ice: [] };
+          if (held.ice.length < 40) held.ice.push(data as RTCIceCandidateInit);
+          early.set(from, held);
+        }
+      } catch { /* A message for a connection that has since closed, or one set aside on purpose: the call goes on without it. */ }
+    };
+
     room.on('presence', { event: 'sync' }, () => {
       const present = room.presenceState<{ name?: unknown; mic?: unknown; cam?: unknown; screen?: unknown; hand?: unknown; at?: unknown; who?: unknown; role?: unknown }>();
       const others = Object.entries(present).filter(([key]) => key !== me && key !== skip && UUID.test(key));
@@ -443,6 +483,8 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
       for (const key of Array.from(links.keys())) if (!cards.has(key)) drop(key);
       // Of any two people, the one with the smaller id calls the other.
       for (const [key] of seated) if (!links.has(key) && me < key) connect(key, true);
+      for (const key of Array.from(early.keys())) if (!present[key]) early.delete(key);
+      for (const [key] of seated) { const held = early.get(key)?.offer; if (held && !links.has(key)) void signal(held); }
       tune(); show();
     }).on('broadcast', { event: 'yield' }, ({ payload }) => {
       // Only the same account, in the room right now, may take this tab's seat.
@@ -464,35 +506,13 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
       if (typeof from !== 'string' || typeof kind !== 'string' || !cards.has(from) || (to !== undefined && to !== null && to !== me)) return;
       const card = cards.get(from), shown = card?.teacher ? teacherNickname(card.name) : card?.name;
       heard.current.get(kind)?.forEach(handle => handle(data, from, shown || 'Guest'));
-    }).on('broadcast', { event: 'signal' }, async ({ payload }) => {
-      const { from, to, kind, data } = (payload ?? {}) as Signal;
-      if (to !== me || typeof from !== 'string' || !UUID.test(from) || !data || typeof data !== 'object') return;
-      let link = links.get(from);
-      try {
-        if (kind === 'offer' || kind === 'answer') {
-          const fresh = !link;
-          if (!link) { if (kind !== 'offer' || links.size >= seats - 1 || !cards.has(from)) return; link = connect(from, false); }
-          const clash = kind === 'offer' && (link.making || link.pc.signalingState !== 'stable');
-          link.ignoring = !link.polite && clash;
-          if (link.ignoring) return;
-          await link.pc.setRemoteDescription(data as RTCSessionDescriptionInit);
-          for (const candidate of link.waiting.splice(0)) await link.pc.addIceCandidate(candidate).catch(() => {});
-          if (kind === 'offer') {
-            if (fresh) attach(link.pc, false);
-            await link.pc.setLocalDescription();
-            send(from, 'answer', link.pc.localDescription);
-          }
-          show();
-        } else if (kind === 'ice' && link) {
-          if (link.pc.remoteDescription) await link.pc.addIceCandidate(data as RTCIceCandidateInit); else link.waiting.push(data as RTCIceCandidateInit);
-        }
-      } catch { /* A message for a connection that has since closed, or one set aside on purpose: the call goes on without it. */ }
-    }).subscribe(status => {
+    }).on('broadcast', { event: 'signal' }, ({ payload }) => { void signal(payload); }
+    ).subscribe(status => {
       if (gone) return;
       if (status === 'SUBSCRIBED') { setPhase('on'); announce(); }
       else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') { controls.leave(); setNotice('offline'); }
     });
-  }, [topic, owner, seats, role, lesson]);
+  }, [topic, owner, seats, role, lesson, sharp]);
 
   useEffect(() => { again.current = join; }, [join]);
   const leave = useCallback(() => { call.current?.leave(); }, []);

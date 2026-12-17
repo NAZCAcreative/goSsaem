@@ -25,7 +25,7 @@
 .boardButton, .notes button { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 12px; border: 2px solid #cdb17a; border-radius: 13px; background: rgb(255 252 244 / 95%); color: var(--ink); font: inherit; font-size: .78rem; font-weight: 800; box-shadow: 0 3px 0 #ab8f55; cursor: pointer; }
 .boardButton { translate: -50% -50%; }
 .notes { display: inline-flex; gap: 4px; translate: -50% 0; }
-.notes b { padding: 0 6px; border-radius: 999px; background: #c4573d; color: #fff; font-size: .7rem; }
+.notes b { padding: 0 6px; border-radius: 999px; background: #c4573d; color: #fff; font-size: .75rem; }
 .boardButton:hover, .notes button:hover { background: #fff; }
 
 .signs { position: absolute; z-index: 1; left: 50%; top: calc(var(--hud-top, 76px) + 6px); translate: -50% 0; display: grid; justify-items: center; pointer-events: none; }
@@ -40,7 +40,7 @@ a.sign, button.sign { font-family: inherit; cursor: pointer; background: linear-
 .styles button { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 10px; min-height: 52px; padding: 6px 10px; border: 2px solid transparent; border-radius: 11px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .styles button:hover { background: #f4ead2; }
 .styles button[aria-pressed=true] { border-color: #1f513e; background: #e6efdc; }
-.styles b { font-size: .9rem; } .styles small { grid-column: 2; color: #6c6455; font-size: .74rem; }
+.styles b { font-size: .9rem; } .styles small { grid-column: 2; color: #6c6455; font-size: .75rem; }
 .chips { grid-row: span 2; display: inline-flex; overflow: hidden; border-radius: 8px; box-shadow: 0 0 0 1px #0002; }
 .chips i { width: 14px; height: 36px; }
 .stage[data-room-style=dalbit] { background: radial-gradient(120% 90% at 50% 30%, #2c3558, #141a33); }

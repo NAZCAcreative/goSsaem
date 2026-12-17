@@ -51,12 +51,12 @@ export function TeacherImage({ name, avatarUrl, className = '', avatarIsGenerate
             // eslint-disable-next-line @next/next/no-img-element
             <img src={avatarUrl!} alt={portraitLabel} translate="no" className="h-full w-full object-cover object-top" loading="lazy" onError={() => setFailedUrl(avatarUrl!)} />
           )}
-          {avatarIsGenerated && <span className="absolute bottom-1 left-1 rounded bg-white/90 px-1.5 py-0.5 text-[9px] font-medium text-on-surface">AI 생성 이미지</span>}
+          {avatarIsGenerated && <span className="absolute bottom-1 left-1 rounded bg-white/90 px-1.5 py-0.5 text-xs font-medium text-on-surface">AI 생성 이미지</span>}
         </>
       ) : (
         <>
           <span role="img" aria-label={t(name + ' · character picture', `${name} 쌤 · 캐릭터 그림`)} className="block h-full w-full"><TeacherCharacter name={name} /></span>
-          <span className="absolute bottom-1 left-1 rounded bg-white/90 px-1.5 py-0.5 text-[9px] font-medium text-on-surface">{t('Character', '캐릭터')}</span>
+          <span className="absolute bottom-1 left-1 rounded bg-white/90 px-1.5 py-0.5 text-xs font-medium text-on-surface">{t('Character', '캐릭터')}</span>
         </>
       )}
     </div></UiCopy>

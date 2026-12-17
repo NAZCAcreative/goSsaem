@@ -73,7 +73,7 @@
 .directoryHero { background: #ecefdc; }
 .directoryHero > div:first-child { gap: 10px; }
 .directoryHero p:last-child { max-width: 45ch; color: var(--workspace-muted); line-height: 1.5; font-size: .94rem; }
-.eyebrow { display: flex; align-items: center; gap: 5px; font-weight: 650; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--workspace-leaf); }
+.eyebrow { display: flex; align-items: center; gap: 5px; font-weight: 650; font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--workspace-leaf); }
 .roomGrid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
 .roomCard { display: flex; flex-direction: column; min-width: 0; overflow: hidden; background: var(--workspace-tile); border: 1px solid var(--workspace-line); border-radius: 12px; }
 .roomArt { position: relative; width: 100%; aspect-ratio: 1.9; background: #e4ead6; }

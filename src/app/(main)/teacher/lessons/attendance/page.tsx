@@ -168,7 +168,7 @@ function TeacherAttendanceContent() {
               type="button"
               onClick={() => setSessionIndex((prev) => Math.max(0, prev - 1))}
               disabled={saving || sessionIndex === 0}
-              className="flex items-center justify-center rounded-lg p-1 transition-transform hover:bg-surface-container-highest active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-30"
+              className="flex min-h-10 min-w-10 items-center justify-center rounded-lg p-1 transition-transform hover:bg-surface-container-highest active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-30"
               aria-label="이전 일정"
             >
               <span className="material-symbols-outlined text-xl">chevron_left</span>
@@ -181,7 +181,7 @@ function TeacherAttendanceContent() {
               type="button"
               onClick={() => setSessionIndex((prev) => Math.min(sessions.length - 1, prev + 1))}
               disabled={saving || sessionIndex === sessions.length - 1}
-              className="flex items-center justify-center rounded-lg p-1 transition-transform hover:bg-surface-container-highest active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-30"
+              className="flex min-h-10 min-w-10 items-center justify-center rounded-lg p-1 transition-transform hover:bg-surface-container-highest active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-30"
               aria-label="다음 일정"
             >
               <span className="material-symbols-outlined text-xl">chevron_right</span>
@@ -279,7 +279,7 @@ function TeacherAttendanceContent() {
 }
 
 function getStatusClass(current: AttendanceStatus | null, value: AttendanceStatus) {
-  const base = 'rounded-lg border border-outline-variant px-3 py-1.5 text-sm font-semibold transition-all';
+  const base = 'min-h-11 rounded-lg border border-outline-variant px-3 py-2 text-sm font-semibold transition-all';
   if (current !== value) {
     return `${base} text-on-surface-variant hover:bg-surface-container-high`;
   }

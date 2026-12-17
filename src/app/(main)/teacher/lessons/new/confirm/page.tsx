@@ -156,7 +156,7 @@ export default function LessonCreationConfirmPage() {
                 <span className="material-symbols-outlined text-sm text-primary">image</span>
                 수업 대표 이미지
               </span>
-              <span className="text-[11px] text-emerald-600 font-bold">등록 완료</span>
+              <span className="text-xs text-emerald-600 font-bold">등록 완료</span>
             </div>
           </div>
         )}
@@ -189,7 +189,7 @@ export default function LessonCreationConfirmPage() {
                   </span>
                   <span className="inline-flex items-center gap-1 rounded bg-blue-50 px-2 py-1 font-label-sm text-label-sm text-blue-700 font-bold">
                     <span className="material-symbols-outlined text-[14px]">groups</span>
-                    정원: {capacity}명 (기본 2인 그룹)
+                    정원: {capacity}명
                   </span>
                   {draft.videoUrl && (
                     <span className="inline-flex items-center gap-1 rounded bg-red-50 px-2 py-1 font-label-sm text-label-sm text-red-600 font-semibold">
@@ -215,7 +215,7 @@ export default function LessonCreationConfirmPage() {
               <div className="flex-grow">
                 <span className="mb-1 block font-label-sm text-label-sm text-on-surface-variant">수업 정원 (인원)</span>
                 <p className="font-body-lg text-body-lg text-on-background font-semibold">
-                  {capacity}명 ({capacity === 2 ? '기본 정원 2인 소규모 그룹' : `${capacity}인 그룹`})
+                  {capacity}명 ({`${capacity}인 그룹`})
                 </p>
               </div>
             </div>

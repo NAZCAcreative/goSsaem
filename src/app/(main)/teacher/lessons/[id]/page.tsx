@@ -12,7 +12,7 @@ import { createClient } from '@/lib/supabase/client';
 import { useAuthStore } from '@/stores/auth-store';
 import { useParams } from 'next/navigation';
 
-type Session = { id: string; scheduled_at: string; duration_minutes: number; enrolled_count: number; capacity: number; status: string; meeting_link: string | null };
+type Session = { id: string; scheduled_at: string; duration_minutes: number; enrolled_count: number; capacity: number; status: string };
 
 export default function LessonDetailPage() {
   const { lang, t } = useUiLanguage();
@@ -39,7 +39,7 @@ export default function LessonDetailPage() {
     let active = true;
     Promise.all([
       getTeacherLesson(params.id),
-      createClient().from('lesson_sessions').select('id, scheduled_at, duration_minutes, enrolled_count, capacity, status, meeting_link').eq('teacher_lesson_id', params.id).eq('teacher_id', user.id).order('scheduled_at'),
+      createClient().from('lesson_sessions').select('id, scheduled_at, duration_minutes, enrolled_count, capacity, status').eq('teacher_lesson_id', params.id).eq('teacher_id', user.id).order('scheduled_at'),
     ])
       .then(([row, result]) => {
         if (!active) return;
@@ -100,7 +100,8 @@ export default function LessonDetailPage() {
           <p className="font-semibold text-slate-900">{new Date(session.scheduled_at).toLocaleString(lang, { timeZone: 'Asia/Seoul' })} {t(`(Korea time) · ${session.duration_minutes} min`, `(한국 시간) · ${session.duration_minutes}분 수업`)}</p>
           <p className="text-sm text-on-surface-variant">{t(`${session.enrolled_count}/${session.capacity} seats booked`, `${session.enrolled_count}/${session.capacity}명 예약`)} · {session.status === 'scheduled' ? '예정' : session.status}</p>
           <Link className="mt-2 inline-block text-sm text-primary font-bold hover:underline" href={`/teacher/lessons/attendance?session=${session.id}`}>예약 학생 및 출석 확인</Link>
-          <Link href={`/sessions/${session.id}`} className="inline-flex min-h-11 items-center text-primary underline">수업방·자료 관리</Link>
+          <Link href={`/sessions/${session.id}`} className="ml-4 inline-flex min-h-11 items-center text-primary underline">{t('Materials', '수업 자료')}</Link>
+          {(session.status === 'scheduled' || session.status === 'ongoing') && <Link href={`/teacher/classroom/${session.id}`} data-lesson-enter-classroom="" className="mt-2 flex min-h-11 w-full items-center justify-center rounded-lg bg-primary px-5 text-[15px] font-bold text-on-primary sm:w-auto sm:inline-flex">{t('Enter classroom', '교실 입장')}</Link>}
         </article>)}
       </section>
     </>}

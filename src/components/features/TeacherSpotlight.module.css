@@ -12,7 +12,7 @@
   margin-bottom: 24px;
 }
 .heading p {
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.15em;
   font-weight: 700;
   color: rgb(var(--color-on-surface-variant));
@@ -96,7 +96,7 @@
   min-height: 24px;
 }
 .tags span {
-  font-size: 9px;
+  font-size: 12px;
   background: rgb(var(--color-surface-container));
   color: rgb(var(--color-on-surface-variant));
   padding: 3px 9px;
@@ -110,7 +110,7 @@
   margin-top: 13px;
   padding-top: 12px;
   border-top: 1px solid rgb(var(--color-surface-container));
-  font-size: 10px;
+  font-size: 12px;
 }
 .meta > span {
   display: flex;
@@ -122,11 +122,11 @@
   fill: #d6a563;
 }
 .meta small {
-  font-size: 9px;
+  font-size: 12px;
   color: rgb(var(--color-on-surface-variant));
 }
 .meta strong {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   color: rgb(var(--color-on-surface-variant));
 }
@@ -172,7 +172,7 @@
     gap: 6px;
   }
   .heading > a {
-    font-size: 11px;
+    font-size: 12px;
   }
   .grid {
     gap: 12px;

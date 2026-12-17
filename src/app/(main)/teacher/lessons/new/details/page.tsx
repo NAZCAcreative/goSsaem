@@ -8,7 +8,8 @@ import { UiCopy } from '@/lib/i18n/UiCopy';
 import { showWarning } from '@/components/shared/AlertDialog';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ChangeEvent, ReactNode, useEffect, useRef } from 'react';
+import { ChangeEvent, ReactNode, useEffect, useRef, useState } from 'react';
+import { createClient } from '@/lib/supabase/client';
 import { useLessonDraftStore } from '@/stores/lesson-draft-store';
 import { useLessonConfigStore, DEFAULT_SUPPORTED_LANGUAGES } from '@/stores/lesson-config-store';
 import {
@@ -51,6 +52,19 @@ export default function LessonCreationDetailsPage() {
   const { lang, t } = useUiLanguage();
   const router = useRouter();
   const draft = useLessonDraftStore();
+  // The administrators decide how many students a group lesson may take; a new lesson starts at that number.
+  const [capacityLimit, setCapacityLimit] = useState<number | null>(null);
+  const setDraftField = draft.setField, draftCapacity = draft.capacity;
+  useEffect(() => {
+    let live = true;
+    void createClient().rpc('lesson_capacity_limit').then(({ data }) => { if (live) setCapacityLimit(typeof data === 'number' && data >= 2 ? data : 2); });
+    return () => { live = false; };
+  }, []);
+  const capacityChosen = useRef(false);
+  useEffect(() => {
+    if (capacityLimit === null) return;
+    if (!capacityChosen.current || draftCapacity < 2 || draftCapacity > capacityLimit) { capacityChosen.current = true; setDraftField('capacity', capacityLimit); }
+  }, [capacityLimit, draftCapacity, setDraftField]);
   const config = useLessonConfigStore();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const timeSlotsRef = useRef<HTMLDivElement>(null);
@@ -125,10 +139,6 @@ export default function LessonCreationDetailsPage() {
     }
     if (draft.hasTargetAudience && !draft.level) {
       draft.setField('level', '누구나');
-    }
-    // 수업인원은 기본 2명으로 신청
-    if (!draft.capacity || draft.capacity !== 2) {
-      draft.setField('capacity', 2);
     }
     // 기본 시작 시간 설정 (비어있으면 14:00으로 설정)
     if (!draft.startTime) {
@@ -222,9 +232,8 @@ export default function LessonCreationDetailsPage() {
       showWarning('쌤 대응 가능 언어를 1개 이상 선택해주세요');
       return;
     }
-    // 수업인원은 기본 2명으로 신청, 3명 4명은 관리자의 승인이 있어야 등록가능
-    if (draft.capacity > 2) {
-      showWarning('수업 인원은 기본 2명으로 신청됩니다. 3명 및 4명은 관리자의 승인이 있어야 등록 가능합니다.');
+    if (capacityLimit !== null && (draft.capacity < 2 || draft.capacity > capacityLimit)) {
+      showWarning(`수업 인원은 2명부터 ${capacityLimit}명까지 선택할 수 있습니다.`);
       return;
     }
     if ((draft.schedulingMode === 'fixed' && !draft.date) || !draft.startTime || !draft.endTime) {
@@ -298,7 +307,7 @@ export default function LessonCreationDetailsPage() {
                   <span className="material-symbols-outlined text-base text-primary">image</span>
                   대표 이미지 등록
                 </span>
-                <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-on-surface-variant">
+                <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-on-surface-variant">
                   선택 사항
                 </span>
               </div>
@@ -365,7 +374,7 @@ export default function LessonCreationDetailsPage() {
                   <span className="material-symbols-outlined text-base text-red-500">smart_display</span>
                   수업 소개 영상 링크
                 </label>
-                <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-on-surface-variant">
+                <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-on-surface-variant">
                   선택 사항
                 </span>
               </div>
@@ -377,7 +386,7 @@ export default function LessonCreationDetailsPage() {
                 onChange={(e) => draft.setField('videoUrl', e.target.value)}
                 className="w-full rounded-md border border-outline-variant bg-surface-container-lowest px-4 py-2.5 text-xs text-on-surface transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary"
               />
-              <p className="mt-1 text-[11px] text-on-surface-variant">
+              <p className="mt-1 text-xs text-on-surface-variant">
                 YouTube 또는 영상 링크를 등록하면 수업 상세 페이지에 영상이 연결됩니다.
               </p>
             </div>
@@ -438,61 +447,27 @@ export default function LessonCreationDetailsPage() {
           </p>
         </FieldCard>
 
-        {/* 5. 수업 정원 (인원 설정): 기본 2명, 3명/4명은 관리자 승인 필요 */}
+        {/* 5. 수업 정원: 관리자가 정한 인원까지 고를 수 있다 */}
         <FieldCard label="수업 정원 (인원 설정)">
-          <div className="space-y-3">
+          <div className="space-y-3" data-lesson-capacity-choice="">
             <div className="flex flex-wrap gap-2.5">
-              {/* 2명 (기본) */}
-              <button
-                type="button"
-                onClick={() => draft.setField('capacity', 2)}
-                className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition-all ${
-                  draft.capacity === 2
-                    ? 'border-2 border-primary bg-primary text-white shadow-xs ring-2 ring-primary/20'
-                    : 'border border-outline-variant bg-surface-container-lowest text-on-surface hover:border-primary/50'
-                }`}
-              >
-                <span className="material-symbols-outlined text-lg">group</span>
-                <span>2명 (기본 정원)</span>
-                {draft.capacity === 2 && <span className="material-symbols-outlined text-base">check</span>}
-              </button>
-
-              {/* 3명 (관리자 승인 필요) */}
-              <button
-                type="button"
-                onClick={() => {
-                  showWarning('3명 수업은 관리자의 승인이 있어야 등록 가능합니다. 기본 2명 수업으로 개설해주세요.');
-                }}
-                className="relative flex items-center gap-2 rounded-xl border border-outline-variant/30 bg-slate-100/70 px-4 py-3 text-sm font-semibold text-outline opacity-70 hover:opacity-90 transition-all cursor-not-allowed"
-                title="관리자 승인 필요"
-              >
-                <span className="material-symbols-outlined text-lg text-outline">lock</span>
-                <span>3명</span>
-                <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[11px] font-bold text-on-surface-variant">
-                  관리자 승인 필요
-                </span>
-              </button>
-
-              {/* 4명 (관리자 승인 필요) */}
-              <button
-                type="button"
-                onClick={() => {
-                  showWarning('4명 수업은 관리자의 승인이 있어야 등록 가능합니다. 기본 2명 수업으로 개설해주세요.');
-                }}
-                className="relative flex items-center gap-2 rounded-xl border border-outline-variant/30 bg-slate-100/70 px-4 py-3 text-sm font-semibold text-outline opacity-70 hover:opacity-90 transition-all cursor-not-allowed"
-                title="관리자 승인 필요"
-              >
-                <span className="material-symbols-outlined text-lg text-outline">lock</span>
-                <span>4명</span>
-                <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[11px] font-bold text-on-surface-variant">
-                  관리자 승인 필요
-                </span>
-              </button>
+              {capacityLimit === null ? <p role="status" className="text-sm text-on-surface-variant">수업 정원을 불러오는 중...</p>
+                : Array.from({ length: capacityLimit - 1 }, (_, index) => index + 2).map(size => (
+                <button key={size} type="button" aria-pressed={draft.capacity === size} onClick={() => draft.setField('capacity', size)}
+                  className={`flex min-h-11 items-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition-all ${
+                    draft.capacity === size
+                      ? 'border-2 border-primary bg-primary text-white shadow-xs ring-2 ring-primary/20'
+                      : 'border border-outline-variant bg-surface-container-lowest text-on-surface hover:border-primary/50'
+                  }`}>
+                  <span className="material-symbols-outlined text-lg">group</span>
+                  <span>{t(`${size} students`, `${size}명`)}</span>
+                  {draft.capacity === size && <span className="material-symbols-outlined text-base">check</span>}
+                </button>
+              ))}
             </div>
-            <p className="text-xs text-on-surface-variant">
-              수업 개설은 <span className="font-semibold text-primary">무조건 기본 2명 그룹</span>으로 시작됩니다. 3명
-              또는 4명 수업 개설은 관리자 승인 후 가능합니다.
-            </p>
+            {capacityLimit !== null && <p className="text-xs text-on-surface-variant">
+              {t(`You can open a group lesson with up to ${capacityLimit} students. The administrators set this number.`, `그룹 수업은 최대 ${capacityLimit}명까지 열 수 있습니다. 이 인원은 관리자가 정합니다.`)}
+            </p>}
           </div>
         </FieldCard>
 
@@ -502,7 +477,7 @@ export default function LessonCreationDetailsPage() {
             <div className="flex items-center justify-between border-b border-outline-variant/30 pb-2.5">
               <div>
                 <span className="text-xs font-bold text-on-surface">수업 대상 설정 여부</span>
-                <p className="text-[11px] text-on-surface-variant">
+                <p className="text-xs text-on-surface-variant">
                   {draft.hasTargetAudience
                     ? '수업 대상을 지정하여 학생 맞춤형 레벨로 개설합니다.'
                     : '수업 대상을 별도로 지정하지 않아 누구나 수강할 수 있습니다.'}
@@ -548,7 +523,7 @@ export default function LessonCreationDetailsPage() {
                   <span className="text-xs font-semibold text-on-surface-variant">
                     권장 대상 레벨 선택 ({draft.level || '누구나'})
                   </span>
-                  <span className="rounded bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary">
+                  <span className="rounded bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">
                     &apos;누구나&apos; 버튼 포함
                   </span>
                 </div>
@@ -733,11 +708,11 @@ export default function LessonCreationDetailsPage() {
               {/* 2. 스크롤 박스로 바로 클릭하여 선택 (빠른 스크롤 슬롯 컨테이너) */}
               <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-2.5">
                 <div className="mb-1.5 flex items-center justify-between px-1">
-                  <span className="text-[11px] font-bold text-on-surface-variant flex items-center gap-1">
+                  <span className="text-xs font-bold text-on-surface-variant flex items-center gap-1">
                     <span className="material-symbols-outlined text-xs text-primary">swap_vert</span>
                     전체 시간 스크롤 목록에서 바로 선택
                   </span>
-                  <span className="text-[11px] text-outline">48개 슬롯 (00:00 ~ 23:30)</span>
+                  <span className="text-xs text-outline">48개 슬롯 (00:00 ~ 23:30)</span>
                 </div>
                 <div
                   id="time-slot-scroll-container"
@@ -759,7 +734,7 @@ export default function LessonCreationDetailsPage() {
                         }`}
                       >
                         <span className="text-xs font-bold">{slot.value}</span>
-                        <span className={`text-[10px] ${isSelected ? 'text-white/80' : 'text-outline'}`}>
+                        <span className={`text-xs ${isSelected ? 'text-white/80' : 'text-outline'}`}>
                           {t(slot.period === '오전' ? 'AM' : 'PM', slot.period)}
                         </span>
                       </button>

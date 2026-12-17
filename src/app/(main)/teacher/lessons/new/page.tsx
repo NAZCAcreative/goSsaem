@@ -23,9 +23,9 @@ const LESSON_TYPES: LessonTypeOption[] = [
   {
     value: 'group',
     icon: 'groups',
-    title: '소규모 그룹 클래스 (2명)',
-    description: '기본 2명의 학생과 함께 소통하며 배우는 그룹 수업입니다. (3~4명은 관리자 승인 필요)',
-    badge: '기본 개설 · 2인 그룹',
+    title: '소규모 그룹 클래스',
+    description: '여러 학생과 함께 소통하며 배우는 그룹 수업입니다. 인원은 다음 단계에서 고릅니다.',
+    badge: '기본 개설 · 그룹',
     badgeClassName: 'bg-primary/10 text-primary border border-primary/20',
     iconClassName: 'bg-primary-fixed text-primary',
     disabled: false,
@@ -51,7 +51,7 @@ export default function LessonCreationPage() {
 
   const handleSelect = (type: LessonTypeOption) => {
     if (type.disabled) {
-      showWarning('1:1 프리미엄 레슨은 관리자 승인이 있어야 개설할 수 있습니다. 기본 소규모 그룹 클래스(2명)로 개설해주세요.');
+      showWarning('1:1 프리미엄 레슨은 관리자 승인이 있어야 개설할 수 있습니다. 소규모 그룹 클래스로 개설해주세요.');
       return;
     }
     setSelected(type.value);
@@ -104,7 +104,7 @@ export default function LessonCreationPage() {
           수업 유형 선택
         </h2>
         <p className="mb-section-gap font-body-md text-body-md text-on-surface-variant">
-          수업 개설은 <span className="font-bold text-primary">기본 2명 소규모 그룹</span>으로 시작됩니다.
+          수업 개설은 <span className="font-bold text-primary">소규모 그룹</span>으로 시작됩니다.
         </p>
 
         <div className="grid gap-stack-md">
@@ -183,7 +183,7 @@ export default function LessonCreationPage() {
           onClick={handleNext}
           className="h-14 w-full rounded-xl primary-gradient-btn font-label-lg text-white shadow-md transition-all active:scale-[0.98]"
         >
-          다음 단계로 (기본 2명 소규모 그룹)
+          다음 단계로
         </button>
       </div>
     </main></UiCopy>

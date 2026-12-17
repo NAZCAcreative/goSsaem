@@ -25,7 +25,7 @@
 .minimap[data-left] { right: auto; left: var(--hud-gap); }
 .minimapView { position: relative; display: block; width: 100%; border-radius: 7px; overflow: hidden; cursor: crosshair; background-size: 100% 100%; }
 .minimapView::after { content: ''; position: absolute; inset: 0; background: #0d1a1238; pointer-events: none; }
-.minimapTitle { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 1px 4px 4px; color: #e8f0df; font-size: .64rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.minimapTitle { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 1px 4px 4px; color: #e8f0df; font-size: .75rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
 .minimapTitle span { color: #9fc2a3; font-weight: 700; text-transform: none; letter-spacing: 0; }
 .frame { position: absolute; z-index: 2; border: 1.5px solid #fff; box-shadow: 0 0 0 1px #0006; pointer-events: none; }
 .dot { position: absolute; z-index: 3; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: #7bd88f; box-shadow: 0 0 0 1px #0b1a10; pointer-events: none; }
@@ -39,10 +39,10 @@
   .minimapTitle { display: none; }
 }
 
-.worldButton { display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%; min-height: 30px; margin-top: 4px; border-radius: 7px; background: #2b4a39; color: #f3f7ea; font-size: .7rem; font-weight: 800; }
+.worldButton { display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%; min-height: 40px; margin-top: 4px; border-radius: 7px; background: #2b4a39; color: #f3f7ea; font-size: .75rem; font-weight: 800; }
 .worldButton:hover { background: #376049; }
 .worldButton kbd { padding: 0 5px; border-radius: 4px; background: #16261d; color: #9fc2a3; font: 700 .62rem/1.5 ui-monospace, monospace; }
-@container plaza (max-width: 860px) { .worldButton { min-height: 32px; font-size: .66rem; } .worldButton kbd { display: none; } }
+@container plaza (max-width: 860px) { .worldButton { min-height: 40px; font-size: .8rem; } .worldButton kbd { display: none; } }
 
 /* The whole campus, unfolded over the scene. */
 .worldScrim { position: absolute; z-index: 40; inset: 0; display: grid; place-items: center; padding: 14px; background: #0e1a13d9; backdrop-filter: blur(3px); animation: travelIn .2s ease-out both; }
@@ -56,7 +56,7 @@
 .worldMap { position: relative; width: 100%; min-width: 700px; background-size: 100% 100%; }
 .fog { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, #10201799 0%, #10201780 55%, transparent 100%); pointer-events: none; }
 .pin { position: absolute; z-index: 1; translate: -50% -50%; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 4px 11px; border: 2px solid #2b4a39; border-radius: 16px; background: #fffaf0; color: #1f3f31; font-size: .8rem; font-weight: 800; white-space: nowrap; box-shadow: 0 4px 10px #0b1a1066; transition: scale .15s; }
-.pin small { padding: 0 6px; border-radius: 8px; background: #1f3f311f; font-size: .62rem; font-weight: 800; }
+.pin small { padding: 0 6px; border-radius: 8px; background: #1f3f311f; font-size: .75rem; font-weight: 800; }
 .pin[data-visit=go]:hover, .pin[data-visit=go]:focus-visible { scale: 1.1; background: #fff; border-color: #c99a2e; }
 .pin[data-visit=here] { z-index: 2; border-color: #fff; background: #ffd75e; color: #3d2f08; box-shadow: 0 0 0 3px #ffd75e66, 0 4px 12px #0b1a1088; }
 .pin[data-visit=student], .pin[data-visit=enrol], .pin[data-visit=inside] { border-color: #6d766c; background: #e9e9df; color: #4d554c; }
@@ -65,7 +65,7 @@
 .worldFoot { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 9px 14px; color: #e8f0df; font-size: .8rem; }
 .worldFoot p { flex: 1; min-width: 180px; font-weight: 700; }
 .worldFoot ul { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.worldFoot li { display: inline-flex; align-items: center; gap: 3px; padding: 2px 9px; border-radius: 10px; font-size: .66rem; font-weight: 800; white-space: nowrap; }
+.worldFoot li { display: inline-flex; align-items: center; gap: 3px; padding: 2px 9px; border-radius: 10px; font-size: .75rem; font-weight: 800; white-space: nowrap; }
 .worldFoot li[data-key=open] { background: #fffaf0; color: #1f3f31; }
 .worldFoot li[data-key=locked] { background: #e9e9df; color: #4d554c; }
 .worldFoot li[data-key=soon] { border: 1px solid #ffffff59; color: #dfe8d6; }
@@ -93,7 +93,7 @@
 /* A door at the bottom centre needs that spot: the card moves to the corner. */
 .phrase[data-side=left] { left: var(--hud-gap); translate: none; }
 .phrase[data-side=right] { left: auto; right: var(--hud-gap); translate: none; }
-.phrase small { color: #a0702a; font-size: .68rem; font-weight: 800; }
+.phrase small { color: #a0702a; font-size: .75rem; font-weight: 800; }
 .phrase b { font-size: 1.05rem; font-weight: 800; }
 .phrase span { color: var(--muted); font-size: .8rem; }
 .roomChatDock { display: contents; }

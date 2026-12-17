@@ -2455,6 +2455,9 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "platform_terms": {Args: Record<PropertyKey, never>; Returns: Json};
 "admin_platform_settings_set": {Args: {"p_fee": number;"p_test": boolean;"p_rules": Json}; Returns: Json};
 "admin_run_test_settlement": {Args: Record<PropertyKey, never>; Returns: number};
+"lesson_capacity_limit": {Args: {"p_teacher"?: string}; Returns: number};
+"admin_lesson_capacity": {Args: {"p_teacher": string | null}; Returns: Json};
+"admin_lesson_capacity_set": {Args: {"p_teacher": string | null;"p_capacity": number | null}; Returns: Json};
 "lesson_class_checkin": {Args: {"p_session": string | null}; Returns: string};
 "lesson_class_role": {Args: {"p_session": string | null}; Returns: string};
 "lesson_class_set": {Args: {"p_session": string | null;"p_on": boolean | null}; Returns: Json};

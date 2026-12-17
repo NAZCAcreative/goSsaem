@@ -150,7 +150,6 @@ test('login resumes a matching session only after hydration and preserves role e
     'next/navigation': { useRouter: () => ({ replace: url => destinations.push(url) }), useSearchParams: () => params },
     '@/lib/auth-redirect': redirects,
     '@/lib/school-flags': flags,
-    '@/components/school/AuthPanel': { AuthPanel: () => null },
     '@/stores/auth-store': { useAuthStore: selector => selector(state) },
     '@/components/shared/PageLoading': { PageLoading: () => null },
     '@/components/shared/GoogleAuthButton': { GoogleAuthButton: () => null },
@@ -183,12 +182,19 @@ test('login resumes a matching session only after hydration and preserves role e
   state.user = { role: 'student' };
   destinations = [];
   params = new URLSearchParams('role=student');
-  const campus = render();
-  assert.equal(campus.props.next, '/student');
+  render();
   assert.deepEqual(destinations, ['/student']);
   params = new URLSearchParams({ next: '/student/booking/confirm?lesson=a&teacher=b' });
-  assert.equal(render().props.next, params.get('next'));
+  render();
   assert.equal(destinations.at(-1), params.get('next'));
+  // A signed-out student has no login screen of their own: they are sent to the gate, where the login layer opens.
+  state.user = null;
+  destinations = [];
+  render();
+  assert.deepEqual(destinations, ['/student?' + new URLSearchParams({ auth: 'login', next: params.get('next') })]);
+  params = new URLSearchParams('role=student&error=student_account_required');
+  render();
+  assert.equal(destinations.at(-1), '/student?auth=login&error=student_account_required');
   params = new URLSearchParams('role=teacher');
   state.user = { role: 'teacher' };
   render();

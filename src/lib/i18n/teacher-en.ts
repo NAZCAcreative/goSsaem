@@ -1062,6 +1062,13 @@ const teacherEnglish: Record<string, string> = {
   "신분증 제출 상태를 불러오지 못했습니다. 다시 시도해주세요.": "Your ID status could not be loaded. Please try again.",
   "신분증을 저장하지 못했습니다. 다시 시도해주세요.": "Your ID could not be saved. Please try again.",
   "확인 항목을 불러오지 못했습니다.": "The checks could not be loaded.",
+  "여러 학생과 함께 소통하며 배우는 그룹 수업입니다. 인원은 다음 단계에서 고릅니다.": "A group class where several students learn together. You choose the size in the next step.",
+  "기본 개설 · 그룹": "Standard · Group",
+  "1:1 프리미엄 레슨은 관리자 승인이 있어야 개설할 수 있습니다. 소규모 그룹 클래스로 개설해주세요.": "One-to-one premium lessons need administrator approval. Please open a small group class.",
+  "소규모 그룹": "a small group",
+  "다음 단계로": "Next step",
+  "수업 인원은 2명부터 {0}명까지 선택할 수 있습니다.": "Choose a class size from 2 to {0} students.",
+  "수업 정원을 불러오는 중...": "Loading the class size…",
 };
 
 export default teacherEnglish;

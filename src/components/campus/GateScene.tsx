@@ -33,8 +33,8 @@ import styles from './Gate.module.css';
 const guestLook = defaultLook();
 
 /** `student` is set when someone signed in is standing outside: they keep their name, character and the whole school menu. */
-export function GateScene({ next, season, auth: initialAuth = null, student = null, initialCharacter }: {
-  next: string; season: Season; auth?: GateAuthMode | null; student?: SchoolStudent | null; initialCharacter?: CharacterLook | null;
+export function GateScene({ next, season, auth: initialAuth = null, authProblem, student = null, initialCharacter }: {
+  next: string; season: Season; auth?: GateAuthMode | null; /** Why an earlier try at logging in did not work, as the code in the address. */ authProblem?: string; student?: SchoolStudent | null; initialCharacter?: CharacterLook | null;
 }) {
   const { t } = useSchoolLanguage();
   const scene = gateScene(season);
@@ -174,6 +174,6 @@ export function GateScene({ next, season, auth: initialAuth = null, student = nu
         onOpenChat={showCard && !wide ? closeGateCard : undefined} />
     </div>}
 
-    {auth && <GateAuth mode={auth} next={next} onMode={setAuth} onClose={closeAuth} />}
+    {auth && <GateAuth mode={auth} next={next} onMode={setAuth} onClose={closeAuth} problem={authProblem} />}
   </main></UiCopy>;
 }

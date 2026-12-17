@@ -66,7 +66,7 @@ export function BottomNavigation() {
             >
               {item.icon}
             </span>
-            <span className="mt-1 whitespace-nowrap text-[11px] font-semibold leading-none">{item.label}</span>
+            <span className="mt-1 whitespace-nowrap text-xs font-semibold leading-none">{item.label}</span>
           </Link>
         );
       })}

@@ -105,7 +105,7 @@ export function TeacherEarningsChart({
           >
             {months.map((month, index) => (
               <li key={month.month} className="min-w-0 text-center">
-                <p className="break-words text-[10px] font-semibold tabular-nums text-slate-600 sm:text-xs">
+                <p className="break-words text-xs font-semibold tabular-nums text-slate-600 sm:text-xs">
                   {formatWon(month.amount, lang)}
                 </p>
                 <div
@@ -117,7 +117,7 @@ export function TeacherEarningsChart({
                     style={{ height: `${(month.amount / max) * 100}%` }}
                   />
                 </div>
-                <p className="mt-2 text-[10px] text-slate-500 sm:text-xs">
+                <p className="mt-2 text-xs text-slate-500 sm:text-xs">
                   {month.month.replace("-", ".")}
                 </p>
               </li>

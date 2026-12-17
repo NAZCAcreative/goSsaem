@@ -15,7 +15,7 @@
 .note { color: #506454; font-size: 13px; }
 .action:disabled { opacity: .6; }
 .action[data-new] { background: #264c38; color: #fff; }
-.action[data-new] b { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #e5484d; font-size: 11px; }
+.action[data-new] b { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #e5484d; font-size: 12px; }
 .callFull { position: absolute; z-index: 7; top: 14px; left: 50%; transform: translateX(-50%); }
 .callFull:empty { display: none; }
 .callProblem { position: absolute; z-index: 5; top: 10px; left: 50%; transform: translateX(-50%); margin: 0; padding: 9px 14px; border-radius: 12px; background: #14261ce6; color: #fff; font-size: 13px; font-weight: 600; }
@@ -53,12 +53,12 @@
 .guide button:hover { background: #1d3d2c; }
 .guide button kbd {
   display: grid; place-items: center; min-width: 20px; height: 20px; border-radius: 6px; background: #ffffff2e; color: #fff;
-  font: 700 11px/1 ui-sans-serif, system-ui, sans-serif;
+  font: 700 12px/1 ui-sans-serif, system-ui, sans-serif;
 }
 .mark { display: inline-flex; align-items: center; gap: 3px; color: #437648; }
 .mark kbd {
   display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border: 1px solid #c3d1bd; border-bottom-width: 3px;
-  border-radius: 6px; background: #f7faf4; color: #294f34; font: 700 11px/1 ui-sans-serif, system-ui, sans-serif;
+  border-radius: 6px; background: #f7faf4; color: #294f34; font: 700 12px/1 ui-sans-serif, system-ui, sans-serif;
 }
 /* A touch screen has no keys: it gets the tapping and dragging moves instead. */
 @media (hover: none), (pointer: coarse) {
@@ -202,5 +202,5 @@
   .places button { flex-direction: column; justify-content: center; gap: 3px; min-height: 52px; padding: 4px 2px; font-size: 12px; text-align: center; }
   .action, .avatar { min-height: 40px; padding: 0 11px; font-size: 12px; }
   .guide { gap: 5px; padding: 7px 8px; }
-  .hint, .guide button { min-height: 34px; padding: 0 11px 0 8px; font-size: 12px; }
+  .hint, .guide button { min-height: 40px; padding: 0 12px 0 9px; font-size: 13px; }
 }

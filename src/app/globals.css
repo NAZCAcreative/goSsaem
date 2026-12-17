@@ -490,7 +490,7 @@ html[data-design="classic"] {
 .design-mode-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .design-mode-switch button { min-height: 136px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; border: 2px solid rgb(var(--color-outline-variant) / .6); border-radius: 16px; font-size: 14px; text-align: left; background: rgb(var(--color-surface-container-lowest)); color: rgb(var(--color-on-surface)); }
 .design-mode-switch button[aria-pressed='true'] { border-color: rgb(var(--color-primary)); background: rgb(var(--color-primary) / .05); }
-.design-mode-description { font-size: 10px; color: rgb(var(--color-on-surface-variant)); }
+.design-mode-description { font-size: 12px; color: rgb(var(--color-on-surface-variant)); }
 .design-mode-preview { display: flex; width: 100%; height: 40px; overflow: hidden; border-radius: 8px; }
 .design-mode-preview i { flex: 1; }
 .design-mode-preview-classic i:nth-child(1) { background: #5e39e0; }
@@ -519,7 +519,7 @@ html[data-design="classic"] {
 .cheek-left { left: 15%; } .cheek-right { right: 15%; }
 .hello-sticker { position: absolute; top: 8%; left: 10%; padding: 9px 20px; border: 2px solid #fff; border-radius: 18px 18px 18px 3px; background: #ffffff; color: #bd306b; font-size: clamp(20px, 4vw, 32px); font-weight: 800; rotate: -8deg; box-shadow: 0 6px 20px rgb(196 86 139 / .09); z-index: 4; }
 .hello-sticker span { color: #e79748; margin-left: 10px; }
-.word-sticker { position: absolute; top: 21%; right: 1%; padding: 8px 12px; background: #fff0d9; color: #9b662f; font-size: 11px; font-weight: 600; border: 2px solid white; border-radius: 12px; rotate: 9deg; z-index: 4; }
+.word-sticker { position: absolute; top: 21%; right: 1%; padding: 8px 12px; background: #fff0d9; color: #9b662f; font-size: 12px; font-weight: 600; border: 2px solid white; border-radius: 12px; rotate: 9deg; z-index: 4; }
 .playground-label { position: absolute; bottom: 0; left: 50%; translate: -50% 0; white-space: nowrap; border-radius: 999px; padding: 10px 17px; background: #ffffff; color: #a16081; border: 1px solid #f2dce6; font-size: 12px; font-weight: 600; }
 .playground-label span { color: #c83e7c; margin-right: 5px; }
 .playground-spark { position: absolute; color: #ef91bb; font-size: 38px; animation: joy-twinkle 4s ease-in-out infinite; }
@@ -533,7 +533,7 @@ html[data-design="classic"] {
 
 @media (max-width: 639px) {
   .learning-playground { max-width: 320px; }
-  .word-sticker { font-size: 9px; padding: 6px 8px; }
+  .word-sticker { font-size: 12px; padding: 6px 8px; }
   .friend-eyes i { width: 8px; height: 12px; }
   
 }
@@ -576,3 +576,6 @@ html[data-embedded] .global-bottom-nav { display: none !important; }
 html[data-embedded] body { padding-bottom: 0 !important; }
 html[data-embedded] .teacher-workspace-frame { padding-left: 0; }
 html[data-embedded]:has(.teacher-workspace-frame) :is([data-teacher-nav], .global-top-nav, [data-chat-fab]) { display: none !important; }
+
+/* Unstyled <small> would shrink to 80% of its parent; nothing on screen goes under 12px. */
+small { font-size: max(12px, .85em); }

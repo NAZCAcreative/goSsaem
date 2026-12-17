@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { BellRing, Clock3, Copy, DoorOpen, ExternalLink, X } from 'lucide-react';
+import { BellRing, Clock3, DoorOpen, X } from 'lucide-react';
 import { UiCopy } from '@/lib/i18n/UiCopy';
 import { useSchoolLanguage } from '@/components/school/SchoolUI';
 import { classroomDestination, ENTRY_LEAD_MINUTES } from '@/lib/campus/classroom';
@@ -46,8 +46,7 @@ function millisecondsUntilEntry(session?: SessionAccess) {
 }
 
 /**
- * Where to join a lesson. The link the teacher registered for this session comes first;
- * the shared classroom is used only when the teacher has not registered one.
+ * Where to join a lesson: its own classroom, where the video lesson is held.
  */
 export function ClassroomEntry({ lesson, onClose }: { lesson: Pick<TimedLesson, 'sessionId' | 'title' | 'teacherName'>; onClose?: () => void }) {
   const { t } = useSchoolLanguage();
@@ -65,18 +64,12 @@ export function ClassroomEntry({ lesson, onClose }: { lesson: Pick<TimedLesson, 
   });
   const link = access.data && classroomDestination(access.data);
   const opensAt = millisecondsUntilEntry(access.data) > 0 ? access.data?.opensAt : undefined;
-  const [copied, setCopied] = useState(false);
-  useEffect(() => { setCopied(false); }, [lesson.sessionId, link?.url]);
-  async function copyLink() {
-    if (!link) return;
-    try { await navigator.clipboard.writeText(link.url); setCopied(true); } catch { setCopied(false); }
-  }
-  return <div className={hud.entry} data-classroom-entry={access.isError ? 'failed' : access.isPending ? 'checking' : opensAt ? 'upcoming' : !link ? 'closed' : link.own ? 'teacher' : 'shared'}>
+  return <div className={hud.entry} data-classroom-entry={access.isError ? 'failed' : access.isPending ? 'checking' : opensAt ? 'upcoming' : !link ? 'closed' : 'open'}>
     <p><b translate="no">{lesson.title}</b>{lesson.teacherName && <> · <span translate="no">{lesson.teacherName}</span></>}</p>
     {access.isError ? <>
       <p role="alert">{t('Could not confirm access to this lesson.', '이 수업에 입장할 수 있는지 확인하지 못했어요.')}</p>
       <button type="button" className={hud.ghost} onClick={() => void access.refetch()}>{t('Try again', '다시 시도')}</button>
-    </> : access.isPending ? <p role="status">{t('Checking the classroom link…', '교실 링크를 확인하는 중…')}</p>
+    </> : access.isPending ? <p role="status">{t('Checking the classroom…', '교실을 확인하는 중…')}</p>
     : opensAt ? <>
       <div className={hud.entryTiming} role="status">
         <p>{t('Lesson entry opens ' + ENTRY_LEAD_MINUTES + ' minutes before class.', '수업 시작 ' + ENTRY_LEAD_MINUTES + '분 전부터 참여할 수 있어요.')}</p>
@@ -84,12 +77,9 @@ export function ClassroomEntry({ lesson, onClose }: { lesson: Pick<TimedLesson, 
       </div>
       {onClose && <button type="button" className={hud.primary} onClick={onClose}>{t('OK', '확인')}</button>}
     </> : !link ? <p role="status">{t('This lesson is closed for entry.', '지금은 이 수업에 입장할 수 없어요.')}</p> : <>
-      <p>{link.own ? t('Open the classroom link your teacher registered to join your lesson.', '선생님이 등록한 교실 링크를 열어 수업에 참여하세요.')
-        : t('Open the classroom link below to join your lesson. This is a temporary shared classroom.', '아래 교실 링크를 열어 수업에 참여하세요. 지금은 임시 공용 교실로 연결돼요.')}</p>
-      <a className={hud.entryLink} href={link.url} target="_blank" rel="noopener noreferrer" translate="no">{link.url}</a>
+      <p>{t('The lesson is held by video in its own classroom. Go in and press “Join video lesson”.', '수업은 이 수업의 교실에서 화상으로 진행돼요. 교실에 들어가 “화상 수업 입장”을 눌러 주세요.')}</p>
       <div className={hud.entryActions}>
-        <a className={hud.primary} href={link.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={15} aria-hidden />{t('Open classroom', '교실 열기')}</a>
-        <button type="button" className={hud.ghost} onClick={() => void copyLink()}><Copy size={15} aria-hidden />{copied ? t('Copied', '복사했어요') : t('Copy link', '링크 복사')}</button>
+        <a className={hud.primary} href={link.url} data-classroom-go=""><DoorOpen size={15} aria-hidden />{t('Go to classroom', '교실 가기')}</a>
       </div>
     </>}
   </div>;

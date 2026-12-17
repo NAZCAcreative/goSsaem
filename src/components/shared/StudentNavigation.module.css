@@ -29,7 +29,7 @@
   height: auto;
 }
 .brand > span {
-  font-size: 10px;
+  font-size: 12px;
   color: rgb(var(--color-on-surface-variant));
   letter-spacing: 0.035em;
 }
@@ -210,7 +210,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.02em;
   color: rgb(var(--color-on-surface-variant));
@@ -238,7 +238,7 @@
 }
 .discovery small {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   color: rgb(var(--color-on-surface-variant));
   margin-top: 3px;
 }
@@ -264,7 +264,7 @@
   align-items: center;
   gap: 7px;
   color: #9da990;
-  font-size: 11px;
+  font-size: 12px;
 }
 .menuFooter a {
   display: inline-flex;
@@ -331,7 +331,7 @@
     width: 110px;
   }
   .brand > span {
-    font-size: 9px;
+    font-size: 12px;
   }
   .navPill > a {
     gap: 6px;
@@ -370,7 +370,7 @@
     color: rgb(var(--color-on-surface-variant));
   }
   .brand > span {
-    font-size: 9px;
+    font-size: 12px;
   }
   .accountName {
     display: none;
@@ -402,7 +402,7 @@
     padding: 0 4px;
   }
   .brand > span {
-    font-size: 8px;
+    font-size: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -207,7 +207,8 @@ function SessionCard({ session }: { session: MySessionRow }) {
         <Link href={attendanceHref} className="flex-1 rounded-lg border border-outline px-6 py-2.5 text-center text-[15px] font-bold text-on-surface transition-all hover:bg-surface-container md:flex-none">
           출석 관리
         </Link>
-        <Link href={`/sessions/${session.id}`} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary">수업방·자료 관리</Link></div>
+        <Link href={`/sessions/${session.id}`} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg border border-outline px-4 text-sm font-semibold text-on-surface hover:bg-surface-container">{t('Materials', '수업 자료')}</Link>
+        {(session.status === 'scheduled' || session.status === 'ongoing') && <Link href={`/teacher/classroom/${session.id}`} data-lesson-enter-classroom="" className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-primary px-5 text-[15px] font-bold text-on-primary">{t('Enter classroom', '교실 입장')}</Link>}</div>
     </article></UiCopy>
   );
 }

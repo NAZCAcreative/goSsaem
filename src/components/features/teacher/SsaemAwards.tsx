@@ -58,7 +58,7 @@ export function GateAwards() {
   const latest = useAwards();
   const names = [...new Set(latest.data?.winners.map(w => lang === 'ko' ? teacherNickname(w.name) : w.name))].join(' · ');
   return <Link href="/awards" aria-label={t('Monthly Teacher Awards', '월간 쌤 Awards')}
-    className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-1 text-sm font-bold text-[#77541c] max-[430px]:flex-col max-[430px]:gap-0 max-[430px]:text-[10px]">
+    className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-1 text-sm font-bold text-[#77541c] max-[430px]:flex-col max-[430px]:gap-0 max-[430px]:text-xs">
     <Trophy size={18} aria-hidden /><span className="text-left leading-tight">Awards
       {names && <strong translate="no" title={names} className="hidden max-w-32 truncate text-xs xl:block">{names}</strong>}</span></Link>;
 }

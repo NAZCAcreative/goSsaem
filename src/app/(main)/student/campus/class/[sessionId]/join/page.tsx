@@ -42,13 +42,13 @@ export default async function JoinLessonPage({ params }: { params: Promise<{ ses
   const t = (en: string, ko: string) => language === 'ko' ? ko : en;
   const room = lessonRoomHref(sessionId);
   const messages = {
-    denied: t('You need a confirmed booking to open this lesson link.', '이 수업 링크는 예약이 확정된 후에 열 수 있어요.'),
-    closed: t('The lesson link opens ten minutes before class and closes when class ends.', '수업 링크는 시작 10분 전부터 수업이 끝날 때까지 열 수 있어요.'),
-    failed: t('We couldn’t check the lesson link. Please try again.', '수업 링크를 확인하지 못했어요. 다시 시도해 주세요.'),
+    denied: t('You need a confirmed booking to enter this lesson.', '이 수업은 예약이 확정된 후에 들어갈 수 있어요.'),
+    closed: t('The classroom opens ten minutes before class and closes when class ends.', '수업 교실은 시작 10분 전부터 수업이 끝날 때까지 들어갈 수 있어요.'),
+    failed: t('We couldn’t check the classroom. Please try again.', '수업 교실을 확인하지 못했어요. 다시 시도해 주세요.'),
   };
 
   return <main className="school-v2 grid min-h-dvh place-content-center gap-4 px-6" data-class-meeting-state={result}>
-    <h1 className="font-headline text-xl font-bold">{t('Lesson link', '수업 링크')}</h1>
+    <h1 className="font-headline text-xl font-bold">{t('Lesson classroom', '수업 교실')}</h1>
     <p role="status">{messages[result]}</p>
     <div className="flex flex-wrap gap-2">
       <a href={room + '/join'} className="school-button">{t('Try again', '다시 시도')}</a>

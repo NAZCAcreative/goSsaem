@@ -19,8 +19,17 @@ import styles from './Gate.module.css';
 export type GateAuthMode = 'login' | 'signup';
 
 /** Log in or enrol without leaving the gate: the map keeps moving behind this layer. */
-export function GateAuth({ mode, next, onMode, onClose }: { mode: GateAuthMode; next: string; onMode: (mode: GateAuthMode) => void; onClose: () => void }) {
+const CARRIED = '\u0000carried';
+export function GateAuth({ mode, next, onMode, onClose, problem }: { mode: GateAuthMode; next: string; onMode: (mode: GateAuthMode) => void; onClose: () => void;
+  /** Why an earlier try did not work (a cancelled Google login, a teacher's account at the students' gate…). */ problem?: string }) {
   const { lang, t } = useSchoolLanguage();
+  // Errors are kept in Korean and put into English where they are shown; this one is already in the reader's language, so the state only marks it.
+  const carried = !problem ? null : problem === 'auth_cancelled' ? t('The Google login was cancelled. Please try again.', 'Google 로그인이 취소되었어요. 다시 시도해 주세요.')
+    : problem === 'student_account_required' ? t('That is a teacher’s account. Please use “Teacher sign in” below, or log in with a student account.', '쌤 계정이에요. 아래 "쌤 로그인"으로 들어가거나, 학생 계정으로 로그인해 주세요.')
+    : t('The login could not be completed. Please try again.', '로그인을 완료하지 못했어요. 다시 시도해 주세요.');
+  // Until the page is ready the form cannot be used: a press sent too early would otherwise go nowhere.
+  const [live, setLive] = useState(false);
+  useEffect(() => { setLive(true); }, []);
   const login = useAuthStore(state => state.login);
   const register = useAuthStore(state => state.register);
   const logout = useAuthStore(state => state.logout);
@@ -29,12 +38,12 @@ export function GateAuth({ mode, next, onMode, onClose }: { mode: GateAuthMode; 
   const guessed = useCountryGuess(country, setCountry);
   const [email, setEmail] = useState(''), [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(carried ? CARRIED : null);
   const [sent, setSent] = useState(false);
   const [entering, setEntering] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   const signup = mode === 'signup';
-  const disabled = busy || entering;
+  const disabled = busy || entering || !live;
 
   useEffect(() => { panel.current?.querySelector<HTMLElement>('input, select')?.focus({ preventScroll: true }); }, [mode]);
   useEffect(() => {
@@ -87,9 +96,9 @@ export function GateAuth({ mode, next, onMode, onClose }: { mode: GateAuthMode; 
           <button type="button" role="tab" aria-selected={!signup} onClick={() => { setError(null); onMode('login'); }}>{t('Log in', '로그인')}</button>
           <button type="button" role="tab" aria-selected={signup} onClick={() => { setError(null); onMode('signup'); }}>{t('Enrol', '입학하기')}</button>
         </div>
-        {error && <p className={styles.error} role="alert">{lang === 'ko' ? error : englishAuthError(error)}</p>}
+        {error && <p className={styles.error} role="alert">{error === CARRIED ? carried : lang === 'ko' ? error : englishAuthError(error)}</p>}
         {entering && <p className={styles.entering} role="status">{t('The gate is opening…', '교문이 열리고 있어요…')}</p>}
-        <form className={styles.form} noValidate aria-busy={disabled} onSubmit={event => {
+        <form className={styles.form} method="post" noValidate aria-busy={disabled} onSubmit={event => {
           event.preventDefault();
           const field = event.currentTarget.elements.namedItem('email');
           if (field instanceof HTMLInputElement && field.validity.typeMismatch) { setError('이메일 주소 형식이 올바르지 않습니다.'); field.focus(); return; }

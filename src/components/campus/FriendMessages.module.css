@@ -24,7 +24,7 @@
 .log li[data-mine] { flex-direction: row-reverse; justify-self: end; }
 .log p { margin: 0; padding: 8px 12px; border-radius: 4px 16px 16px 16px; background: #fff; color: #203f32; font-size: 1rem; line-height: 1.45; overflow-wrap: anywhere; box-shadow: 0 1px 2px #0000001a; }
 .log li[data-mine] p { border-radius: 16px 4px 16px 16px; background: #1f513e; color: #fff; }
-.log time { flex: none; color: #7d8a7d; font-size: .74rem; }
+.log time { flex: none; color: #7d8a7d; font-size: .75rem; }
 .write { display: flex; flex-wrap: wrap; gap: 8px; }
 .write input { flex: 1; min-width: 0; min-height: 46px; padding: 0 14px; border: 1px solid #cfd6c2; border-radius: 14px; background: #fff; color: #203f32; font: inherit; font-size: 1rem; }
 .write input:focus-visible { outline: 3px solid #1f513e55; }
