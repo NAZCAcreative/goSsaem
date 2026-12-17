@@ -51,8 +51,14 @@ export function RoomPageLayer({ page, onClose, warm = [] }: { /** The page to sh
   // from somewhere else (a lesson from the news) is let go.
   useEffect(() => {
     const left = wasShown.current;
+    // A page that was walked away from inside the layer (search → booking → payment) starts again from its own first
+    // screen: opened later, it would otherwise still show the step it was left on, which may no longer exist.
+    const strayed = (href: string) => {
+      try { const at = frames.current.get(href)?.contentWindow?.location; return !!at && at.pathname !== 'blank' && at.pathname + at.search !== href && at.pathname !== href.split('?')[0]; }
+      catch { return true; }
+    };
     if (left && !shown) setKept(list => list.filter(item => warmList.current.some(page => page.href === item.href))
-      .map(item => item.href === BOOKINGS && left !== BOOKINGS && left !== CHAT ? { ...item, turn: item.turn + 1, ready: false } : item));
+      .map(item => (item.href === BOOKINGS && left !== BOOKINGS && left !== CHAT) || (item.href === left && strayed(item.href)) ? { ...item, turn: item.turn + 1, ready: false } : item));
     wasShown.current = shown;
   }, [shown]);
   const waiting = kept.some(item => !item.ready), [settled, setSettled] = useState(false);

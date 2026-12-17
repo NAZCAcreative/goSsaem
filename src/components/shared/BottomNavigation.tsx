@@ -54,7 +54,7 @@ export function BottomNavigation() {
             key={item.id || item.label}
             href={user && item.href === `/${currentRole}` ? `/${currentRole}/home` : item.href}
             aria-current={active ? 'page' : undefined}
-            className={`flex h-14 flex-1 max-w-20 flex-col items-center justify-center rounded-xl px-2 py-1.5 transition-all active:scale-[0.98] ${
+            className={`flex h-14 min-w-0 flex-1 max-w-20 flex-col items-center justify-center rounded-xl px-0.5 py-1.5 transition-all active:scale-[0.98] ${
               active
                 ? 'bg-primary-container font-bold text-on-primary-container'
                 : 'text-on-surface-variant hover:bg-surface-container-low hover:text-primary'
@@ -66,7 +66,7 @@ export function BottomNavigation() {
             >
               {item.icon}
             </span>
-            <span className="mt-1 whitespace-nowrap text-xs font-semibold leading-none">{item.label}</span>
+            <span className="mt-1 max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold leading-tight tracking-tight">{item.label}</span>
           </Link>
         );
       })}

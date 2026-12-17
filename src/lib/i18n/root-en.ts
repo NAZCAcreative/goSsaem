@@ -277,7 +277,7 @@ const messages: Record<string, string> = {
   "30분 체험": "30-minute trial",
   "90분 심화": "90-minute intensive",
   "마이페이지": "My profile",
-  "수업·학생": "Classes and students",
+  "수업·학생": "Classes",
   "자주 묻는 질문 | GoSsaem": "Frequently asked questions | GoSsaem",
   "자주 묻는 질문": "Frequently asked questions",
   "인증 메일이 오지 않아요.": "I haven’t received my verification email.",

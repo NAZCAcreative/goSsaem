@@ -79,7 +79,7 @@ export async function getEnrollmentDetail(enrollmentId: string): Promise<Enrollm
   const { data, error } = await supabase
     .from('enrollments')
     .select(
-      'id, status, session_id, reserved_price, reserved_currency, expires_at, lesson_sessions(status, scheduled_at, duration_minutes, title, teacher_id, teacher_lesson_id, teacher_lessons(price, currency), profiles(name))',
+      'id, status, session_id, reserved_price, reserved_currency, expires_at, lesson_sessions(status, scheduled_at, duration_minutes, title, teacher_id, teacher_lesson_id, teacher_lessons(price, currency), profiles!lesson_sessions_teacher_id_fkey(name))',
     )
     .eq('id', enrollmentId)
     .maybeSingle();
