@@ -9,7 +9,7 @@ export type CatalogLesson = {
   duration_minutes: number; capacity: number; image_url: string | null; scheduling_mode: 'fixed' | 'request';
   supported_languages: string[]; sessions: CatalogSession[]; next_start: string | null;
   /** The language the lesson is taught in, the languages its teacher shows, and the teacher's introduction video. */
-  language?: string | null; teacher_languages?: { language: string; level: string }[]; teacher_video?: string | null;
+  language?: string | null; teacher_languages?: { language: string; level: string }[]; teacher_video?: string | null; /** The video linked to this lesson by its teacher (https only). */ lesson_video?: string | null;
 };
 export type CatalogFilters = { q: string; type: string; category: string; level: string; price: string; day: string; scheduled: boolean; sort: string; page: number };
 export type CatalogResult = { items: CatalogLesson[]; total: number; categories: string[]; levels: string[] };

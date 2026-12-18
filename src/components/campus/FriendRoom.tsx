@@ -30,14 +30,16 @@ const MINE = '/student/campus/room/mine';
  * Another student's room, visited. The owner sits on their own cushion; the visitor walks about, may sit on a
  * friends' cushion, reads the plate by the door and rides on to other rooms. Nothing in the room can be changed.
  */
-export function FriendRoom({ student, ownerId, initialCharacter }: { student: SchoolStudent; ownerId: string; initialCharacter?: CharacterLook | null }) {
+export function FriendRoom({ student, ownerId, initialCharacter, teacher }: { student: SchoolStudent; ownerId: string; initialCharacter?: CharacterLook | null;
+  /** The visitor is a teacher: they come in their own costume, read the guestbook without writing in it, and go back to where they came from. */ teacher?: { look: CharacterLook; back: string } }) {
   const { t } = useSchoolLanguage();
   const visit = useQuery({ queryKey: roomOfKey(ownerId), queryFn: () => loadRoomOf(ownerId), staleTime: 60_000, retry: 1 });
   const room = visit.data;
   // The visitor comes as themselves; the owner, without a character of their own, as the room's plain figure.
   const { data: saved } = useStudentCharacter(student.id, initialCharacter), welcome = useStudentWelcome(student.id);
   const plain = useMemo(() => plainCharacterLook(), []);
-  const me = saved ?? (welcome.data?.gender ? genderCharacterLook(welcome.data.gender) : plain);
+  const me = teacher?.look ?? saved ?? (welcome.data?.gender ? genderCharacterLook(welcome.data.gender) : plain);
+  const home = teacher?.back ?? MINE, homeWord = teacher ? t('Back', '돌아가기') : t('Back to the dorm', '기숙사로');
   const hostLook = useMemo(() => room ? room.look ?? (room.gender ? genderCharacterLook(room.gender) : plainCharacterLook()) : null, [room]);
   const things = useMemo(() => ({
     look: me, books: Array.from({ length: room?.attended ?? 0 }, (_, index) => 'lesson ' + index % 7),
@@ -100,7 +102,7 @@ export function FriendRoom({ student, ownerId, initialCharacter }: { student: Sc
     return () => { drop(); window.removeEventListener('keydown', press); window.removeEventListener('keyup', press); window.removeEventListener('blur', drop); };
   }, []);
 
-  const title = room ? t(room.owner.name + '’s room', room.owner.name + '님의 방') : t('A friend’s room', '친구의 방');
+  const title = room ? t(room.owner.name + '’s room', room.owner.name + '님의 방') : teacher ? t('A student’s room', '학생의 방') : t('A friend’s room', '친구의 방');
   return <UiCopy><main className={'school-v2 ' + plaza.app} data-campus-plaza="" data-campus-friendroom={ownerId}>
     <section className={plaza.mapCard} aria-label={title}>
       {room ? <div ref={stage} className={styles.stage} data-my-room="" data-ready={shown || undefined}>
@@ -121,14 +123,14 @@ export function FriendRoom({ student, ownerId, initialCharacter }: { student: Sc
           {shown && seated === null && <button type="button" ref={anchor('me', { kind: 'me' })} className={styles.me} data-room-me="" onClick={() => scene.current?.wave()} aria-label={t('Wave', '인사하기')} />}
         </div>
         <RoomDoor visit={room} look={hostLook} />
-        <RoomBoard roomId={ownerId} mine={false} ownerName={room.owner.name} />
+        <RoomBoard roomId={ownerId} mine={false} ownerName={room.owner.name} readOnly={!!teacher} />
       </div> : <div className={styles.stage} data-room-closed={visit.isPending ? undefined : ''}>
         <div className={hud.panel + ' ' + styles.closed} role={visit.isPending ? 'status' : 'alert'}>
           {visit.isPending ? <p>{t('Knocking on the door…', '문을 두드리는 중…')}</p> : <>
             <h2><DoorOpen size={20} aria-hidden />{visit.isError ? t('The room could not be opened.', '방을 열지 못했어요.') : t('This room is closed.', '이 방은 닫혀 있어요.')}</h2>
             <p>{visit.isError ? t('Please try again in a moment.', '잠시 후 다시 시도해 주세요.') : t('Its owner has not shared their student card, so the room cannot be visited yet. The guestbook below can still be read.', '방 주인이 학생증을 공개하지 않아 아직 놀러 갈 수 없어요. 방명록은 아래에서 볼 수 있어요.')}</p>
             <div>{visit.isError && <button type="button" className={hud.ghost} onClick={() => void visit.refetch()}>{t('Try again', '다시 시도')}</button>}
-              <Link href={MINE} prefetch={false} className={hud.primary}><Home size={16} aria-hidden />{t('Back to the dorm', '기숙사로')}</Link></div>
+              <Link href={home} prefetch={false} className={hud.primary} data-room-closed-back="">{teacher ? <DoorOpen size={16} aria-hidden /> : <Home size={16} aria-hidden />}{homeWord}</Link></div>
           </>}
         </div>
         {!visit.isPending && !visit.isError && <RoomBoard roomId={ownerId} mine={false} readOnly />}
@@ -137,12 +139,12 @@ export function FriendRoom({ student, ownerId, initialCharacter }: { student: Sc
 
     {plant && room && <PlantSheet attended={room.attended} mine={false} ownerName={room.owner.name} onClose={() => setPlant(false)} />}
     <header className={plaza.top}>
-      <div className={plaza.brandGroup}><SchoolBrand href={STUDENT_HOME} />
+      <div className={plaza.brandGroup}><SchoolBrand href={teacher?.back ?? STUDENT_HOME} />
         <span className={world.roomName}><Home size={15} aria-hidden /><h1 translate={room ? 'no' : undefined}>{title}</h1></span></div>
       <span className={styles.gap} />
       {room && <RoomGuide mine={false} closer={closer} className={styles.tool} />}
       {closer && <button type="button" className={world.back + ' ' + styles.tool} onClick={() => setWhole(now => !now)} aria-pressed={whole} data-room-whole="" aria-label={whole ? t('Closer view', '가까이 보기') : t('Whole room', '방 전체 보기')}>{whole ? <Maximize2 size={17} aria-hidden /> : <Minimize2 size={17} aria-hidden />}<span>{whole ? t('Closer', '가까이') : t('Whole room', '전체 보기')}</span></button>}
-      <Link href={MINE} prefetch={false} className={world.back + ' ' + styles.tool} data-room-home="" aria-label={t('Back to the dorm', '기숙사로')}><Home size={17} aria-hidden /><span>{t('Dorm', '기숙사로')}</span></Link>
+      <Link href={home} prefetch={false} className={world.back + ' ' + styles.tool} data-room-home="" aria-label={homeWord}>{teacher ? <DoorOpen size={17} aria-hidden /> : <Home size={17} aria-hidden />}<span>{teacher ? t('Back', '돌아가기') : t('Dorm', '기숙사로')}</span></Link>
     </header>
     <div className={world.arriving} aria-hidden="true" />
   </main></UiCopy>;

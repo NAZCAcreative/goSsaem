@@ -6,6 +6,7 @@ import { translateUi } from '@/lib/i18n/messages';
 import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { showWarning } from '@/components/shared/AlertDialog';
+import { lessonVideoLink } from '@/lib/lesson-video';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChangeEvent, ReactNode, useEffect, useRef, useState } from 'react';
@@ -255,6 +256,10 @@ export default function LessonCreationDetailsPage() {
       showWarning('수강료를 입력해주세요');
       return;
     }
+    if (Number(draft.price) > 10_000_000) return showWarning('수강료는 1,000만 원 이하로 입력해 주세요.');
+    const video = lessonVideoLink(draft.videoUrl);
+    if (video === null) return showWarning('영상 주소를 확인해 주세요. https://로 시작하는 링크만 넣을 수 있어요. (예: https://youtu.be/…)');
+    if (video !== draft.videoUrl) draft.setField('videoUrl', video);
     if (!categoryOptions.includes(draft.category)) return showWarning('카테고리를 선택해주세요');
     const minutes = (value: string) => Number(value.split(':')[0]) * 60 + Number(value.split(':')[1]);
     const windowMinutes = minutes(draft.endTime) - minutes(draft.startTime);
@@ -266,6 +271,12 @@ export default function LessonCreationDetailsPage() {
         new Date(draft.date + 'T' + draft.startTime + ':00+09:00').getTime() <= Date.now())
     )
       return showWarning('미래의 날짜와 10~240분의 수업 시간을 선택해주세요');
+    if (draft.schedulingMode === 'request') {
+      const length = Number(draft.duration);
+      if (!draft.weekdays.length) return showWarning('수업 가능한 요일을 하루 이상 골라 주세요.');
+      if (!Number.isFinite(length) || length < 10 || length > 240) return showWarning('수업 시간은 10~240분으로 정해 주세요.');
+      if (length > windowMinutes) return showWarning(`수업 시간(${length}분)이 가능 시간대보다 길어요. 시간대를 넓혀 주세요.`);
+    }
 
     router.push('/teacher/lessons/new/confirm');
   };

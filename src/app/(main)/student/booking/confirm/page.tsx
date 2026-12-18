@@ -2,13 +2,14 @@
 import { useUiLanguage } from '@/lib/i18n/language';
 import { UiCopy } from '@/lib/i18n/UiCopy';
 
+import Link from 'next/link';
 import { useAlertState, showError, showWarning } from '@/components/shared/AlertDialog';
 
 import { PageLoading } from '@/components/shared/PageLoading';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { getTeacherDetail, type TeacherDetail } from '@/lib/queries/teachers';
-import { createBookingDraft, hasUsedFreeTrial, listTeacherLessons, type TeacherLesson } from '@/lib/queries/bookings';
+import { ALREADY_BOOKED, createBookingDraft, hasUsedFreeTrial, listMyBookedStarts, listTeacherLessons, type TeacherLesson } from '@/lib/queries/bookings';
 import { createClient } from '@/lib/supabase/client';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTimeZone } from '@/lib/use-time-zone';
@@ -154,10 +155,15 @@ function BookingConfirmContent() {
       .catch(() => { if (active) setPaidOpen(true); });
     return () => { active = false; };
   }, []);
+  // A time of this lesson the student already holds: said before the press, not after it.
+  const [held, setHeld] = useState<Map<number, string>>(new Map());
+  useEffect(() => { let cancelled = false; setHeld(new Map()); if (selectedLessonId && user) listMyBookedStarts(selectedLessonId).then(value => { if (!cancelled) setHeld(value); }).catch(() => {}); return () => { cancelled = true; }; }, [selectedLessonId, user]);
+  const heldBooking = selectedSlot ? held.get(Date.parse(selectedSlot.start)) : undefined;
   const paidClosed = !!selectedLesson && selectedLesson.price > 0 && paidOpen === false;
 
   const handleSubmit = async () => {
     if (paidClosed) return;
+    if (heldBooking) { showWarning(ALREADY_BOOKED); return; }
     if (!user) {
       showWarning('로그인 후 예약할 수 있습니다');
       router.push('/signup');
@@ -387,13 +393,14 @@ function BookingConfirmContent() {
       <div className="desktop-inline-action fixed bottom-20 left-0 z-50 w-full bg-gradient-to-t from-background via-background to-transparent px-container-margin pb-3 pt-4">
         <div className="mx-auto flex max-w-xl flex-col gap-2">
           {paidClosed && <p role="status" className="rounded-lg bg-surface-container-low px-4 py-3 text-center text-sm text-on-surface">유료 수업 결제는 준비 중입니다. 지금은 무료 수업만 예약할 수 있습니다.</p>}
+          {heldBooking && <p role="alert" data-booking-held="" className="rounded-lg bg-primary/10 px-4 py-3 text-center text-sm font-semibold text-primary"><span>{ALREADY_BOOKED}</span> <Link href={'/student/bookings/' + heldBooking} className="underline">내 예약 보기</Link></p>}
           <button
             type="button"
             onClick={() => void handleSubmit()}
-            disabled={submitting || !selectedLesson || !selectedSlot || slotsLoading || paidClosed}
+            disabled={submitting || !selectedLesson || !selectedSlot || slotsLoading || paidClosed || !!heldBooking}
             className="flex h-12 w-full items-center justify-center gap-2 rounded-lg primary-gradient-btn font-headline-md text-white shadow-sm transition-all active:scale-[0.98] disabled:opacity-60"
           >
-            {submitting ? '예약 처리 중...' : paidClosed ? '유료 결제 준비 중' : selectedLesson && selectedLesson.price === 0 ? '예약 확인 단계로 계속하기' : '결제 단계로 계속하기'}
+            {submitting ? '예약 처리 중...' : heldBooking ? '이미 신청한 수업' : paidClosed ? '유료 결제 준비 중' : selectedLesson && selectedLesson.price === 0 ? '예약 확인 단계로 계속하기' : '결제 단계로 계속하기'}
             <span className="material-symbols-outlined">arrow_forward</span>
           </button>
         </div>

@@ -103,13 +103,13 @@ export default function Page() {
         <section className="space-y-4">
           <h2 className="text-xl font-bold">로그인·보안</h2>
           <Link
-            className="inline-flex min-h-11 items-center text-primary"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-outline-variant px-4 text-sm font-semibold text-primary w-full"
             href="/forgot-password"
           >
             비밀번호 재설정 메일 받기
           </Link>
           <Link
-            className="flex min-h-11 items-center text-primary"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-outline-variant px-4 text-sm font-semibold text-primary w-full"
             href="/account/security"
           >
             2단계 인증 설정·확인
@@ -181,7 +181,7 @@ export default function Page() {
           </datalist>
           <button
             type="button"
-            className="min-h-11 text-primary"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-outline-variant px-4 text-sm font-semibold text-primary"
             onClick={() =>
               setZone(Intl.DateTimeFormat().resolvedOptions().timeZone)
             }

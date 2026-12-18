@@ -14,7 +14,8 @@ import styles from './Gate.module.css';
  * Talk with the other people standing outside the gate. A guest picks a name and a random look;
  * a signed-in student (`member`) talks under their own name and character.
  */
-export function GateChat({ room, startOpen, member = false, sound, classroom = false, roomTitle, onOpenChat }: {
+export function GateChat({ room, startOpen, member = false, sound, classroom = false, teacher = false, roomTitle, onOpenChat }: {
+  /** The classroom's teacher: the people in the room are students, not classmates. */ teacher?: boolean;
   room: GateRoom; startOpen: boolean; member?: boolean; sound: { enabled: boolean; toggle: () => void };
   /** A lesson's classroom: one room for the class, so there is no server to pick. */
   classroom?: boolean; roomTitle?: string; onOpenChat?: () => void;
@@ -129,7 +130,8 @@ export function GateChat({ room, startOpen, member = false, sound, classroom = f
   const [counts, setCounts] = useState<Record<number, number>>({});
   const countServers = room.countServers;
   const lookUp = () => { void countServers().then(setCounts); };
-  const phrases: [string, string][] = classroom ? [['안녕하세요!', 'Hello!'], ['잘 부탁해요!', 'Glad to study with you!'], ['수업 기대돼요!', 'I can’t wait for class!']]
+  const phrases: [string, string][] = classroom && teacher ? [['안녕하세요!', 'Hello!'], ['잘 들리나요?', 'Can you hear me?'], ['곧 시작할게요!', 'We’ll start soon!']]
+    : classroom ? [['안녕하세요!', 'Hello!'], ['잘 부탁해요!', 'Glad to study with you!'], ['수업 기대돼요!', 'I can’t wait for class!']]
     : roomTitle ? [['안녕하세요!', 'Hello!'], ['반가워요!', 'Nice to meet you!'], ['같이 걸을까요?', 'Shall we walk together?']]
     : [['안녕하세요!', 'Hello!'], ['반가워요!', 'Nice to meet you!'], ['같이 입학해요!', 'Let’s enrol together!']];
   const title = roomTitle ? t(roomTitle + ' chat', roomTitle + ' 대화') : classroom ? t('Class chat', '교실 대화') : t('Gate chat', '교문 앞 대화');
@@ -193,7 +195,7 @@ export function GateChat({ room, startOpen, member = false, sound, classroom = f
       </label>}
       </div>
       <ol ref={log} className={styles.log} aria-live="polite" aria-relevant="additions">
-        {!room.lines.length && <li className={styles.empty}>{!ready ? t('Connecting…', '연결 중…') : classroom ? t('Say hello to your classmates.', '같은 반 친구에게 먼저 인사해 보세요.') : roomTitle ? t('Say hello to someone nearby.', '이곳에 있는 친구에게 인사해 보세요.') : t('Say hello to the visitors around you.', '주변 방문객에게 먼저 인사해 보세요.')}</li>}
+        {!room.lines.length && <li className={styles.empty}>{!ready ? t('Connecting…', '연결 중…') : classroom && teacher ? t('Say hello to your students.', '학생들에게 먼저 인사해 보세요.') : classroom ? t('Say hello to your classmates.', '같은 반 친구에게 먼저 인사해 보세요.') : roomTitle ? t('Say hello to someone nearby.', '이곳에 있는 친구에게 인사해 보세요.') : t('Say hello to the visitors around you.', '주변 방문객에게 먼저 인사해 보세요.')}</li>}
         {room.lines.map(line => <li key={line.id} data-own={line.own || undefined} data-gate-line="">
           <b translate="no">{line.own ? t('Me', '나') : line.name}</b><p translate="no" dir="auto">{line.text}</p></li>)}
       </ol>
@@ -205,7 +207,7 @@ export function GateChat({ room, startOpen, member = false, sound, classroom = f
       </form>
       <div className={styles.phrases}>{phrases.map(([ko, en]) => <button key={ko} type="button" disabled={!ready} title={en} onClick={() => send(ko, false)}><span lang="ko" translate="no">{ko}</span></button>)}</div>
       {(slow || !atGate) && <p className={styles.note} role="status">{slow ? t('One moment — a line every couple of seconds.', '잠시만요. 메시지는 2초에 한 번 보낼 수 있어요.')
-        : classroom ? t('Only classmates in the room right now see this. Nothing is saved.', '지금 교실에 있는 친구에게만 보이고, 저장되지 않아요.')
+        : classroom && teacher ? t('Only the students in the room right now see this. Nothing is saved.', '지금 교실에 있는 학생에게만 보이고, 저장되지 않아요.') : classroom ? t('Only classmates in the room right now see this. Nothing is saved.', '지금 교실에 있는 친구에게만 보이고, 저장되지 않아요.')
         : t('Only people here can see the chat.', '지금 이곳에 있는 사람에게만 보여요.')}</p>}
     </div>}
   </section>;

@@ -1,6 +1,7 @@
 "use client";
 import { UiCopy } from '@/lib/i18n/UiCopy';
 import { useRouter } from "next/navigation";
+import { Copy } from "lucide-react";
 import { useLessonDraftStore } from "@/stores/lesson-draft-store";
 import type { TeacherLessonRow } from "@/lib/queries/teacherLessons";
 export function CopyLessonButton({ lesson }: { lesson: TeacherLessonRow }) {
@@ -29,9 +30,10 @@ export function CopyLessonButton({ lesson }: { lesson: TeacherLessonRow }) {
     <UiCopy><button
       type="button"
       onClick={copy}
-      className="min-h-11 px-3 text-sm font-semibold text-primary"
+      data-copy-lesson=""
+      className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-outline-variant px-3 text-sm font-semibold text-primary hover:bg-primary/5"
     >
-      내용 복사해 새 수업 개설
+      <Copy size={16} aria-hidden="true" />내용 복사해 새 수업 개설
     </button></UiCopy>
   );
 }

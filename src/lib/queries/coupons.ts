@@ -1,3 +1,4 @@
+import { explain } from './errors';
 import { createClient } from '@/lib/supabase/client';
 
 export type MyCouponRow = {
@@ -41,8 +42,8 @@ export async function registerCouponByCode(_userId: string, code: string): Promi
   const { error } = await supabase.rpc('register_coupon', { p_code: code.trim() });
   if (error) {
     if (error.code === '23505') throw new Error('이미 등록된 쿠폰입니다');
-    if (error.code === '22023') throw new Error('유효하지 않은 쿠폰 코드입니다');
-    throw new Error(error.message);
+    if (error.code === '22023') throw new Error('코드가 틀렸거나 사용 기간이 끝난 쿠폰이에요. 코드를 다시 확인해 주세요.');
+    throw new Error(explain(error, [[/Login required/, '로그인한 뒤 쿠폰을 등록해 주세요.']], '쿠폰을 등록하지 못했어요. 잠시 후 다시 시도해 주세요.'));
   }
 }
 

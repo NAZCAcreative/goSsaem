@@ -1,3 +1,4 @@
+import { explain } from "./errors";
 import { createClient } from "@/lib/supabase/client";
 
 export type WrittenReviewRow = {
@@ -65,7 +66,7 @@ export async function updateReviewText(
     .select("id")
     .single();
   if (error || !data)
-    throw new Error(error?.message || "수정할 후기를 찾을 수 없습니다.");
+    throw new Error(error ? explain(error, [], "후기를 수정하지 못했어요. 새로고침한 뒤 다시 시도해 주세요.") : "수정할 후기를 찾을 수 없습니다.");
 }
 
 export type PendingReviewTarget = {
@@ -120,13 +121,10 @@ export async function createReview(input: CreateReviewInput): Promise<void> {
     tags: input.tags ?? [],
   });
   if (error)
-    throw new Error(
-      error.code === "23505"
-        ? "이미 작성한 후기입니다. 작성한 후기 목록을 확인해주세요."
-        : error.code === "42501"
-          ? "수강 완료된 본인 수업에만 후기를 작성할 수 있습니다."
-          : "후기를 등록하지 못했습니다. 입력 내용을 확인하고 다시 시도해주세요.",
-    );
+    throw new Error(explain(error, [
+      ["23505", "이미 작성한 후기입니다. 작성한 후기 목록을 확인해주세요."],
+      ["42501", "수업이 끝나고 출석이 확인된 뒤에 후기를 쓸 수 있어요."],
+    ], "후기를 등록하지 못했습니다. 입력 내용을 확인하고 다시 시도해주세요."));
 }
 
 export type TeacherReviewRow = {
@@ -197,7 +195,7 @@ export async function updateTeacherReply(
     .select("id")
     .single();
   if (error || !data)
-    throw new Error(error?.message || "답변할 후기를 찾을 수 없습니다.");
+    throw new Error(error ? explain(error, [], "답변을 등록하지 못했어요. 새로고침한 뒤 다시 시도해 주세요.") : "답변할 후기를 찾을 수 없습니다.");
 }
 
 export const reviewTags: Record<string, string> = {

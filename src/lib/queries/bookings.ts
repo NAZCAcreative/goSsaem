@@ -1,3 +1,4 @@
+import { explain } from './errors';
 import { createClient } from '@/lib/supabase/client';
 import type { ClassroomBooking } from '@/lib/campus/classroom';
 
@@ -53,11 +54,34 @@ export type CreateBookingInput = {
   durationMinutes: number;
 };
 
+export const ALREADY_BOOKED = '이미 신청한 수업이에요. 같은 수업은 한 번만 신청할 수 있어요.';
+
+/** The times of this lesson the signed-in student already holds a booking for (start in ms → the booking). */
+export async function listMyBookedStarts(lessonId: string): Promise<Map<number, string>> {
+  const supabase = createClient();
+  const { data: auth } = await supabase.auth.getSession();
+  const me = auth.session?.user.id, held = new Map<number, string>();
+  if (!me) return held;
+  const { data, error } = await supabase.from('enrollments').select('id, lesson_sessions!inner(scheduled_at, teacher_lesson_id)')
+    .eq('student_id', me).in('status', ['confirmed', 'completed']).eq('lesson_sessions.teacher_lesson_id', lessonId);
+  if (error) throw new Error(error.message);
+  for (const row of data ?? []) { const session = Array.isArray(row.lesson_sessions) ? row.lesson_sessions[0] : row.lesson_sessions; if (session) held.set(Date.parse(session.scheduled_at), row.id); }
+  return held;
+}
+
 export async function createBookingDraft(input: CreateBookingInput): Promise<{ enrollmentId: string }> {
   const supabase = createClient();
 
   const { data, error } = await supabase.rpc('reserve_lesson', { p_lesson: input.teacherLessonId, p_start: input.scheduledAt });
-  if (error) throw new Error(error.message.includes('full') ? '예약 정원이 마감되었습니다.' : error.message.includes('unavailable') || error.code === '23P01' ? '쌤이 예약 가능한 시간이 아닙니다. 다른 시간을 선택해주세요.' : error.message.includes('expired') ? '예약 시간이 만료되었습니다.' : '예약할 수 없습니다. 수업 시간과 무료 체험 이용 여부를 확인해주세요.');
+  if (error) throw new Error(explain(error, [
+    [/Already booked/, ALREADY_BOOKED],
+    [/full/i, '그사이 자리가 모두 찼어요. 다른 시간을 골라 주세요.'],
+    [/Free trial already used/, '이 쌤의 무료 체험은 이미 이용했어요. 다른 수업을 골라 주세요.'],
+    [/Choose a future lesson/, '이미 시작했거나 지난 시간이에요. 다른 시간을 골라 주세요.'],
+    [/Lesson unavailable|not available for sale/, '지금은 신청할 수 없는 수업이에요. 다른 수업을 둘러봐 주세요.'],
+    [/Login required/, '로그인한 뒤 다시 신청해 주세요.'],
+    [/unavailable/i, '쌤이 수업할 수 없는 시간이에요. 다른 시간을 골라 주세요.'], ['23P01', '쌤이 수업할 수 없는 시간이에요. 다른 시간을 골라 주세요.'],
+  ], '신청하지 못했어요. 잠시 후 다시 시도해 주세요.'));
   return data as { enrollmentId: string };
 }
 
@@ -150,7 +174,13 @@ export async function confirmPayment(input: ConfirmPaymentInput): Promise<void> 
   const supabase = createClient();
 
   const { error } = await supabase.rpc('checkout_free_booking', { p_enrollment: input.enrollmentId, p_coupon: input.userCouponId || null });
-  if (error) throw new Error(error.code === 'P0003' ? '유료 결제는 준비 중입니다. 결제가 진행되지 않았습니다.' : '예약이 만료되었거나 쿠폰을 사용할 수 없습니다. 예약을 다시 확인해주세요.');
+  if (error) throw new Error(explain(error, [
+    ['P0003', '유료 결제는 준비 중입니다. 결제가 진행되지 않았습니다.'],
+    [/Reservation expired/, '예약 대기 시간(15분)이 지났어요. 수업 시간을 다시 골라 주세요.'],
+    [/Coupon unavailable/, '선택한 쿠폰을 쓸 수 없어요. 쿠폰 없이 진행하거나 다른 쿠폰을 골라 주세요.'],
+    [/full/i, '그사이 자리가 모두 찼어요. 다른 시간을 골라 주세요.'],
+    [/Login required/, '로그인한 뒤 다시 시도해 주세요.'],
+  ], '예약을 확정하지 못했어요. 내 수업에서 예약 상태를 확인해 주세요.'));
 }
 
 export type MyEnrollment = ClassroomBooking & {

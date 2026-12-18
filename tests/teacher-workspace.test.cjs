@@ -18,7 +18,7 @@ test('Korean day range includes midnight correctly regardless of execution timez
 });
 test('review errors remain errors and cannot fall back to demo approval', async () => {
   let error = { message: 'offline' };
-  const api = compile('src/lib/queries/teacherApplications.ts', { '@/lib/supabase/client': { createClient: () => ({ rpc: async () => ({ data: null, error }) }) } });
+  const api = compile('src/lib/queries/teacherApplications.ts', { './errors': compile('src/lib/queries/errors.ts', {}), '@/lib/supabase/client': { createClient: () => ({ rpc: async () => ({ data: null, error }) }) } });
   await assert.rejects(api.getMyTeacherApplication());
   error = null;
   await assert.rejects(api.getMyTeacherApplication(), /신청 준비 정보를 만들지 못했습니다/);

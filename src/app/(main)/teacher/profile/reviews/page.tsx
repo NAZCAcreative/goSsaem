@@ -69,8 +69,8 @@ export default function TeacherReviewRepliesPage() {
       setReviews((prev) => prev.map((review) => (review.id === reviewId ? { ...review, teacherReply: answer.trim() } : review)));
       setEditingId(null);
       showToast('답변이 등록되었습니다');
-    } catch {
-      showError('답변 등록에 실패했습니다');
+    } catch (cause) {
+      showError(cause instanceof Error && /[가-힣]/.test(cause.message) ? cause.message : '답변 등록에 실패했습니다');
     } finally { lock.current = false; setBusy(false); }
   };
 

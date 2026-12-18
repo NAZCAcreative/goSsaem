@@ -56,7 +56,7 @@ export function StudentIdCard({ studentId, card, facts, name, flag, character }:
 }
 
 /** Another student's card, as they chose to share it. */
-export function StudentCardView({ studentId, name, flag, character }: { studentId: string; name: string; flag?: string | null; character?: CharacterLook | null }) {
+export function StudentCardView({ studentId, name, flag, character, from }: { studentId: string; name: string; flag?: string | null; character?: CharacterLook | null; /** The classroom this card was opened in, so a teacher's visit to the room leads back to it. */ from?: string }) {
   const { t } = useSchoolLanguage();
   const [state, setState] = useState<{ card: StudentCard | null; facts: CardFacts } | 'error' | null>(null);
   useEffect(() => {
@@ -72,7 +72,7 @@ export function StudentCardView({ studentId, name, flag, character }: { studentI
     <StudentIdCard studentId={studentId} card={state.card ?? emptyCard} facts={state.facts} name={name} flag={flag} character={character} />
     {!state.card && <p className={styles.notice}>{t('This student has not shared a profile yet.', '아직 프로필을 공개하지 않은 학생이에요.')}</p>}
     {/* A shared card opens the door: the room behind it can be visited. */}
-    {state.card?.isPublic && <Link href={roomHref(studentId)} prefetch={false} className={styles.visit} data-card-visit=""><Home size={16} aria-hidden />{t('Visit their room', '방에 놀러 가기')}</Link>}
+    {state.card?.isPublic && <Link href={roomHref(studentId) + (from ? '?from=' + encodeURIComponent(from) : '')} prefetch={false} className={styles.visit} data-card-visit=""><Home size={16} aria-hidden />{t('Visit their room', '방에 놀러 가기')}</Link>}
   </div>;
 }
 

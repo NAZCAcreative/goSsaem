@@ -164,7 +164,7 @@ test('aggregate page collector preserves rows beyond the server response limit',
   assert.equal(calls, 4);
 });
 test('client discount preview rejects expired and malformed coupons', () => {
-  const { computeDiscount } = compile('src/lib/queries/coupons.ts', { '@/lib/supabase/client': {} });
+  const { computeDiscount } = compile('src/lib/queries/coupons.ts', { './errors': compile('src/lib/queries/errors.ts', {}), '@/lib/supabase/client': {} });
   const coupon = { minOrderAmount: 0, discountType: 'percent', discountValue: 100, expiresAt: '2000-01-01' };
   assert.equal(computeDiscount(coupon, 10000), 0);
   assert.equal(computeDiscount({ ...coupon, expiresAt: null, discountValue: 101 }, 10000), 0);

@@ -11,7 +11,8 @@ import styles from './RoomGuide.module.css';
  * The question mark at the top of a room: a sheet that says what each button does and how to move one's character.
  * It lists only what this room shows: one's own room has more buttons than a friend's.
  */
-export function RoomGuide({ mine, closer, classroom, className }: {
+export function RoomGuide({ mine, closer, classroom, className, caption }: {
+  /** A word shown under the picture where the button has no room for its name. */ caption?: string;
   /** One's own room, or a friend's. */ mine: boolean;
   /** Whether this screen has the near and whole views (a phone). */ closer: boolean;
   /** Whether the room was reached from a classroom. */ classroom?: boolean; className?: string;
@@ -21,7 +22,7 @@ export function RoomGuide({ mine, closer, classroom, className }: {
   const buttons: [ReactNode, string, string][] = [
     ...(closer ? [[<Maximize2 key="i" size={18} aria-hidden />, t('Whole room / closer', '방 전체 보기 · 가까이 보기'), t('Switches between seeing the whole room and a close view that follows your character.', '방 전체를 보거나, 캐릭터를 따라가는 가까운 화면으로 바꿔요.')] as [ReactNode, string, string]] : []),
     ...(mine ? [
-      ...(classroom ? [[<Presentation key="i" size={18} aria-hidden />, t('Back to class', '교실로 돌아가기'), t('Returns to the classroom you came from.', '들어왔던 교실로 돌아가요.')] as [ReactNode, string, string]] : []),
+      ...(classroom ? [[<Presentation key="i" size={18} aria-hidden />, t('To the classroom', '교실로 가기'), t('Goes to your lesson’s classroom. With several lessons you choose which one.', '내 수업의 교실로 가요. 수업이 여러 개면 어느 교실로 갈지 골라요.')] as [ReactNode, string, string]] : []),
       [<Move key="i" size={18} aria-hidden />, t('Arrange', '배치 바꾸기'), t('Move and turn the furniture, and make the rug larger or smaller. Save when you are done.', '가구를 옮기고 돌리고, 러그 크기를 바꿔요. 다 되면 저장해요.')],
       [<Shirt key="i" size={18} aria-hidden />, t('Dress up', '아바타 꾸미기'), t('Change your character’s hair, face and clothes.', '캐릭터의 머리, 얼굴, 옷을 바꿔요.')],
       [<UserRound key="i" size={18} aria-hidden />, t('My things', '내 정보·기록'), t('Your lesson record, profile, coupons and settings.', '수업 기록, 내 정보, 쿠폰, 설정으로 가요.')],
@@ -43,7 +44,7 @@ export function RoomGuide({ mine, closer, classroom, className }: {
   ];
   const title = t('How this room works', '방 사용법');
   return <>
-    <button type="button" className={world.back + (className ? ' ' + className : '')} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={title} data-room-guide=""><CircleHelp size={17} aria-hidden /></button>
+    <button type="button" className={world.back + (className ? ' ' + className : '')} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={title} title={title} data-cap={caption} data-room-guide=""><CircleHelp size={17} aria-hidden /></button>
     {open && <SheetDialog title={title} onClose={() => setOpen(false)}>
       <div className={styles.guide} data-room-guide-sheet="">
         <section aria-labelledby="room-guide-moves">

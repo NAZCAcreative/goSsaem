@@ -13,7 +13,7 @@ export async function POST(request: Request) {
     const result = !admin.error && admin.data === true
       ? await client.rpc("admin_mock_checkout", { p_enrollment: input.enrollmentId, p_coupon: input.couponId || null })
       : await paymentAdmin().rpc("test_mock_checkout", { p_student: user.id, p_enrollment: input.enrollmentId, p_coupon: input.couponId || null });
-    if (result.error) throw new HttpError(409, result.error.code === "PGRST202" || result.error.code === "42883" ? "모의 결제 DB 업데이트가 필요합니다. 0050 마이그레이션과 선행 SQL을 적용해주세요." : "예약이 만료됐거나 결제가 이미 시작되었습니다. 새 예약으로 모의 결제를 진행해주세요.");
+    if (result.error) throw new HttpError(409, result.error.code === "PGRST202" || result.error.code === "42883" ? "지금은 테스트 결제를 할 수 없어요. 잠시 후 다시 시도해 주세요." : "예약이 만료됐거나 결제가 이미 시작되었습니다. 새 예약으로 모의 결제를 진행해주세요.");
     return privateJson(result.data);
   } catch (error) { return apiError(error); }
 }

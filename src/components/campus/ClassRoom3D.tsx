@@ -1,8 +1,9 @@
 'use client';
+import { createPortal } from 'react-dom';
 
 import Image from 'next/image';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Armchair, BookHeart, Footprints, Paintbrush, PencilLine, Plus, Presentation } from 'lucide-react';
+import { Armchair, BookHeart, Paintbrush, PencilLine, Plus, Presentation } from 'lucide-react';
 import { useSchoolLanguage } from '@/components/school/SchoolUI';
 import { ProfileFlag } from '@/components/shared/ProfileFlag';
 import type { CharacterLook } from '@/lib/campus/character-look';
@@ -25,6 +26,10 @@ type Props = {
   name: string; displayFlag: string; character?: CharacterLook | null; speech: string; speechId?: string;
   peers: PlazaPeer[]; onPose: (pose: PlazaPose) => void;
   /** What the teacher wrote; the board is pressed to read it in full. */
+  /** Where the stand-up and sit-down buttons are put (the room's top row), and how they look there. */
+  actsSlot?: HTMLElement | null; actClass?: string;
+  /** Someone else's name is pressed: their card, or a message to them. */
+  onPerson?: (id: string) => void;
   board?: string; onBoard?: () => void; /** The teacher's board button writes instead of reads. */ writeBoard?: boolean;
   /** How the room is furnished, and what choosing another does: only the teacher is given that. */
   roomStyle?: ClassroomStyle; onRoomStyle?: (next: ClassroomStyle) => void;
@@ -40,7 +45,7 @@ type Props = {
  * The classroom in 3D, seen from the back row. Pressing the floor walks there, pressing a free desk sits at it,
  * and everyone else in the lesson sees it. While the class runs, students stay at their desks.
  */
-export function ClassRoom3D({ roomKey, seats, name, displayFlag, character, speech, speechId, peers, onPose, board, onBoard, writeBoard, roomStyle = 'seodang', onRoomStyle, noteColors, onNotes, onCompose, label, children, selfId, teacher, locked }: Props) {
+export function ClassRoom3D({ roomKey, seats, name, displayFlag, character, speech, speechId, peers, onPose, onPerson, actsSlot, actClass, board, onBoard, writeBoard, roomStyle = 'seodang', onRoomStyle, noteColors, onNotes, onCompose, label, children, selfId, teacher, locked }: Props) {
   const { t } = useSchoolLanguage();
   const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<HTMLDivElement>(null), room = useRef<Classroom3D>();
   const nodes = useRef(new Map<string, { place: Place; el: HTMLElement }>());
@@ -193,16 +198,18 @@ export function ClassRoom3D({ roomKey, seats, name, displayFlag, character, spee
           return <span key={person.id} ref={anchor('p' + person.id, { kind: 'person', id: person.id })} className={styles.person} data-me={mine || undefined} data-class-person={mine ? 'me' : person.id}
             data-sitting={person.seat !== null || undefined}>
             {said && <span key={(mine ? speechId : peer?.speechId) ?? said} className={styles.bubble} translate="no" dir="auto">{said}</span>}
-            <span className={styles.tag}><ProfileFlag flag={mine ? displayFlag : peer?.displayFlag} symbolOnly /><span translate="no">{mine ? name : peer?.name}</span></span>
+            {!mine && onPerson ? <button type="button" className={styles.tag} data-class-person-name="" onClick={() => onPerson(person.id)}><ProfileFlag flag={peer?.displayFlag} symbolOnly /><span translate="no">{peer?.name}</span></button>
+              : <span className={styles.tag}><ProfileFlag flag={mine ? displayFlag : peer?.displayFlag} symbolOnly /><span translate="no">{mine ? name : peer?.name}</span></span>}
           </span>;
         })}
       </>}
     </div>
+    {/* Sitting down sits in the room's top row (standing up is the C key or a double press on the room), beside the way out: nothing in the room covers them there. */}
+    {actsSlot && createPortal(<>
+      {teacher && mySpot && <button type="button" className={actClass} onClick={() => setSpot(null)} data-class-to-board="" title={t('Sit down', '자리에 앉기')}><Armchair size={17} aria-hidden /><span>{t('Sit down', '자리에 앉기')}</span></button>}
+    </>, actsSlot)}
     {children && <div className={styles.signs}>{children}</div>}
     <div className={styles.tools}>
-      {mySeat !== null && !locked && <button type="button" className={styles.stand} onClick={() => sit(null)} data-class-stand=""><Footprints size={18} aria-hidden />{t('Stand up', '일어나기')}</button>}
-      {teacher && mySpot && <button type="button" className={styles.stand} onClick={() => setSpot(null)} data-class-to-board=""><Armchair size={18} aria-hidden />{t('Sit down', '자리에 앉기')}</button>}
-      {teacher && !mySpot && <button type="button" className={styles.stand} onClick={() => standUp.current()} data-class-teacher-stand=""><Footprints size={18} aria-hidden />{t('Stand up', '일어나기')}</button>}
       {onRoomStyle && <>
         <button type="button" className={styles.decor} onClick={() => setDecorating(open => !open)} aria-expanded={decorating} data-class-decor=""><Paintbrush size={17} aria-hidden />{t('Change room style', '교실 스타일 변경')}</button>
         {decorating && <div className={styles.styles} role="group" aria-label={t('Classroom style', '교실 스타일')}>

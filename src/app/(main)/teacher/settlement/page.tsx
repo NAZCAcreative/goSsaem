@@ -53,7 +53,7 @@ export default function WithdrawPage() {
       await requestWithdrawal(user.id, amount, request.current.id);
       request.current = undefined; setWithdrawalPage(1); setRefresh(value => value + 1);
       showToast('출금 신청이 접수되었습니다. 실제 송금 완료 후 상태가 변경됩니다.');
-    } catch { setError('출금 신청을 확인하지 못했습니다. 잔액과 연결 상태를 확인하고 다시 시도해주세요.'); }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : '출금 신청을 확인하지 못했습니다. 잔액과 연결 상태를 확인하고 다시 시도해주세요.'); }
     finally { submitting.current = false; setSaving(false); }
   };
 

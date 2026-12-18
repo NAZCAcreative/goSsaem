@@ -81,7 +81,7 @@ export function LearningGoal() {
       <button
         disabled={!ready || busy || !goal.trim()}
         onClick={() => void save()}
-        className="min-h-11 px-3 text-primary"
+        className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary disabled:opacity-50"
       >
         {busy ? "저장 중…" : "목표 저장"}
       </button>

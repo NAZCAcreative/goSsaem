@@ -80,11 +80,19 @@
 /* The bottom bar shows up to 1023px: the arranging bar with its save button sits above it. */
 @media (max-width: 1023px) { .arrange { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); width: calc(100% - 24px); } }
 /* Six labelled tools and the menu need about 1480px. Below that the tools keep their pictures, so the last one is never cut off. */
-@media (max-width: 1480px) { .tool span { display: none; } .tool { padding: 0 14px !important; } }
+@media (max-width: 1480px) {
+  .tool span { display: none; } .tool { padding: 0 14px !important; }
+  /* A picture alone does not say what it does: each keeps a short word under it. */
+  .tool[data-cap] { flex-direction: column; justify-content: center; gap: 3px; min-width: 52px; padding: 0 7px !important; }
+  .tool[data-cap]::after { content: attr(data-cap); font-size: 11px; font-weight: 800; line-height: 1; white-space: nowrap; }
+}
 /* The bottom bar carries the menu up to 1023px, so the header does not repeat it. */
 @media (max-width: 1023px) { .menu { display: none !important; } }
 /* A folded phone's cover screen: six tools beside the logo. */
-@media (max-width: 400px) { .tool { width: 38px; padding: 0 !important; justify-content: center; margin-left: -5px; } }
+@media (max-width: 400px) { .tool { width: 38px; padding: 0 !important; justify-content: center; margin-left: -5px; }
+  .tool[data-cap] { width: auto; } }
+/* On a phone the six share the row evenly, so the last is never pushed off the edge. */
+@media (max-width: 520px) { .gap { flex: 0 1 4px; } .tool[data-cap] { flex: 1 1 0; min-width: 0; max-width: 56px; padding: 0 1px !important; overflow: hidden; } .tool[data-cap]::after { font-size: 10px; letter-spacing: -.02em; } }
 /* A cushion is pressed on the floor itself to sit on it; these lie on the cushions for the keyboard, and show a ring when reached. */
 .seat { width: 44px; height: 36px; translate: -50% -50%; border: 2px solid transparent; border-radius: 50%; background: none; pointer-events: none !important; }
 .seat:focus-visible { border-color: #fff; background: rgb(255 255 255 / 22%); outline: none; box-shadow: 0 0 0 2px #1f513e; }

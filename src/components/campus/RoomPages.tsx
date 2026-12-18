@@ -32,7 +32,8 @@ export function useRoomPage() {
  * A page takes a moment to start, so the ones in `warm` are started quietly once the room has settled, one after
  * another, and they are kept. Opening the layer then shows a page that is already there.
  */
-export function RoomPageLayer({ page, onClose, warm = [] }: { /** The page to show; null while the layer is down. */ page: RoomPage | null; onClose: () => void; /** Pages to have ready before they are asked for. */ warm?: RoomPage[] }) {
+export function RoomPageLayer({ page, onClose, warm = [], closeLabel }: { /** The page to show; null while the layer is down. */ page: RoomPage | null; onClose: () => void; /** Pages to have ready before they are asked for. */ warm?: RoomPage[];
+  /** What closing leads back to, when it is not the dorm. */ closeLabel?: string }) {
   const { t } = useSchoolLanguage();
   const dialog = useRef<HTMLDialogElement>(null), frames = useRef(new Map<string, HTMLIFrameElement>());
   const [kept, setKept] = useState<{ href: string; title: string; turn: number; ready: boolean }[]>([]);
@@ -80,7 +81,7 @@ export function RoomPageLayer({ page, onClose, warm = [] }: { /** The page to sh
   return <dialog ref={dialog} className={styles.layer} aria-label={page?.title} onCancel={event => { event.preventDefault(); onClose(); }} onClick={event => { if (event.target === dialog.current) onClose(); }} data-room-page={shown ?? undefined}>
     <div className={styles.sheet}>
       <header><i aria-hidden="true" /><h2>{page?.title}</h2>
-        <button type="button" onClick={onClose} aria-label={t('Close and return to the dorm', '닫고 기숙사로 돌아가기')} data-room-page-close=""><X size={20} aria-hidden /></button></header>
+        <button type="button" onClick={onClose} aria-label={closeLabel ?? t('Close and return to the dorm', '닫고 기숙사로 돌아가기')} title={closeLabel} data-room-page-close=""><X size={20} aria-hidden /></button></header>
       <div className={styles.body}>
         {shown && !ready && <p className={styles.wait} role="status">{t('Opening…', '여는 중…')}</p>}
         {kept.map(item => <iframe key={item.href + ' ' + item.turn} ref={el => { if (el) frames.current.set(item.href, el); }} name={FRAME} title={item.title} src={item.href} hidden={item.href !== shown}

@@ -267,7 +267,7 @@ function Reviews() {
                         </p>
                         <button
                           disabled={busy}
-                          className="min-h-11 text-primary"
+                          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-outline-variant px-4 text-sm font-semibold text-primary mt-3 disabled:opacity-50"
                           onClick={() => {
                             setEditing(review.id);
                             setEditDraft(review.text);
@@ -392,7 +392,7 @@ function Reviews() {
                       ) : (
                         <button
                           disabled={busy}
-                          className="min-h-11 text-primary"
+                          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-outline-variant px-4 text-sm font-semibold text-primary mt-3 disabled:opacity-50"
                           onClick={() => {
                             setWriting(item.sessionId);
                             setDraft("");

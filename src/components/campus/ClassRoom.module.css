@@ -1,10 +1,18 @@
 /* The board of one lesson's classroom: a floating panel on the right, a bottom sheet on a phone. */
 .board { position: absolute; z-index: 5; right: var(--hud-gap); top: var(--hud-top); width: min(340px, calc(100% - 2 * var(--hud-gap))); max-height: calc(100% - var(--hud-top) - var(--hud-gap) - 70px); }
 .board.board { background: rgb(255 252 244 / 90%); }
-.board[data-open=false] {
-  inset: auto var(--hud-gap) calc(var(--hud-gap) + env(safe-area-inset-bottom, 0px)) auto;
-  width: auto; max-width: min(300px, calc(100% - 2 * var(--hud-gap)));
-}
+/* Shut, the panel is not on the screen at all: the count in the top row opens it. */
+.board[data-open=false] { display: none; }
+.acts { display: contents; }
+/* The teacher's row has one more button, and the teacher's own menu above already carries the logo: on a narrow phone the logo here gives way. */
+@media (max-width: 400px) { .teachTop > div:first-child { display: none; } }
+@media (max-width: 1190px) { .teachTop .exit span { display: none; } .teachTop .exit { padding-inline: 13px !important; } }
+/* On a phone the top row keeps every button by showing the way out as its door alone. */
+@media (max-width: 520px) { .exit span { display: none; } .exit { padding-inline: 13px !important; } }
+.actButton { border-color: #e7b3a6 !important; color: #a23c26 !important; }
+.hereChip { gap: 5px; padding-inline: 12px !important; }
+.hereChip b { font-weight: 800; font-variant-numeric: tabular-nums; }
+.hereChip[aria-expanded=true] { border-color: #cdb17a; background: #fff3cf; }
 .boardHead { display: flex; align-items: stretch; flex: none; }
 .boardHead > button:first-child { flex: 1; width: auto; min-width: 0; }
 .writeNote {
@@ -14,7 +22,8 @@
 .writeNote:hover { background: #ffecb9; }
 .writeNote:focus-visible { outline: 2px solid var(--pine); outline-offset: -4px; }
 .count { flex: none !important; padding: 2px 8px; border-radius: 12px; background: #ffffff24; font-size: .75rem; font-weight: 800; }
-.tabs { grid-template-columns: repeat(3, 1fr); }
+.tabs { grid-template-columns: repeat(2, 1fr); }
+.notesSheet { display: grid; gap: 12px; min-width: 0; }
 .tabs button { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 54px; padding: 5px 3px; font-size: .75rem; line-height: 1.15; }
 .tabs button span { max-width: 100%; white-space: normal; word-break: keep-all; text-align: center; }
 .tabs button svg { color: #8b9a80; }
@@ -250,3 +259,24 @@ a.meetingSign:focus-visible, button.meetingSign:focus-visible { outline: 4px sol
 .callCta[data-early] { cursor: not-allowed; opacity: .78; filter: grayscale(.55); }
 .callCta[data-early]::before, .callCta[data-early] > svg { animation: none; }
 .callCta small { font-size: .82rem; font-weight: 700; opacity: .9; }
+/* Never wider than the screen: on a phone the words go onto two lines instead of off the edge. */
+.callDock > * { max-width: 100%; }
+.callCta { max-width: 100%; }
+.callCta > span { min-width: 0; }
+@media (max-width: 520px) { .callCta > span { white-space: normal; text-align: left; line-height: 1.2; } .callCta small { display: block; } }
+/* On a wide screen the class panel opens where its button is: the button stays at the bottom right and the panel grows
+   upwards from it, so the button does not jump to the top under the pointer. */
+@container plaza (min-width: 861px) {
+  /* The open panel takes the right edge for itself: the video buttons and the faces move into what is left, so it covers none of them. */
+  [data-campus-class]:has(.board[data-open=true]) .callDock { left: calc((100% - 356px) / 2); max-width: calc(100% - 380px); }
+  [data-campus-class]:has(.board[data-open=true]) [data-lesson-faces] { right: 356px; }
+  /* During the video the top right belongs to the picture: the panel then opens from the bottom right instead. */
+  .board[data-open=true][data-call] { top: auto; bottom: calc(var(--hud-gap) + env(safe-area-inset-bottom, 0px)); max-height: calc(100% - var(--hud-top) - 2 * var(--hud-gap)); }
+}
+
+/* Pressed during a class, the way out stays shut and says why, under the buttons at the top right. */
+.stayNote { position: fixed; z-index: 40; top: 150px; right: 16px; width: max-content; max-width: min(320px, calc(100vw - 24px)); margin: 0; padding: 10px 14px; border: 2px solid #8c1d18; border-radius: 14px; background: #fff4f1; color: #7a1a12; font-size: .86rem; font-weight: 700; line-height: 1.45; box-shadow: 0 8px 22px rgb(44 29 16 / 25%); }
+.held { opacity: .72; }
+/* Being held in the class is said in the middle of the screen, over the video and the room. */
+.stayNote[data-class-stay] { top: 50%; left: 50%; right: auto; translate: -50% -50%; z-index: 90; display: flex; align-items: center; gap: 10px; width: max-content; max-width: min(360px, calc(100vw - 32px)); padding: 16px 18px; border-radius: 18px; font-size: 1rem; text-align: left; box-shadow: 0 14px 40px rgb(44 29 16 / 38%); }
+.stayNote[data-class-stay] svg { flex: none; }

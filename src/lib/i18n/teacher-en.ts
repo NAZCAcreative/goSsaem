@@ -500,6 +500,8 @@ const teacherEnglish: Record<string, string> = {
   "관리": "Manage",
   "자료 목록을 불러오지 못했습니다.": "Couldn't load the materials list.",
   "검색 결과가 없습니다.": "No search results.",
+  "수업 이름으로 검색": "Search by lesson name",
+  "등록한 수업이 없습니다.": "No lessons registered yet.",
   "이 폴더에 파일이 없습니다.": "This folder is empty.",
   "{0} 다운로드": "Download {0}",
   "쌤 | GoSsaem": "Teacher · GoSsaem",
@@ -1069,6 +1071,10 @@ const teacherEnglish: Record<string, string> = {
   "다음 단계로": "Next step",
   "수업 인원은 2명부터 {0}명까지 선택할 수 있습니다.": "Choose a class size from 2 to {0} students.",
   "수업 정원을 불러오는 중...": "Loading the class size…",
+  "진행 중 수업": "Current lessons",
+  "끝난 수업": "Past lessons",
+  "끝난 수업이 없습니다.": "No past lessons.",
+  "수업 일정 구분": "Lesson schedule sections",
 };
 
 export default teacherEnglish;

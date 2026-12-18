@@ -136,10 +136,10 @@ function TeacherCard({
       </div>
 
       {lessons.length > 0 && <section className="relative z-20 mt-4 border-t border-surface-container pt-4" aria-label="열린 수업" data-teacher-lessons="">
-        <h4 className="mb-2 flex items-center gap-2 text-sm font-bold text-on-surface">열린 수업<span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">{lessons.length}</span></h4>
+        <h4 className="mb-2 flex items-center gap-2 text-sm font-bold text-on-surface">열린 수업<span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">{lessons.length}</span>{lessons.length > 1 && <span className="ml-auto text-xs font-medium text-on-surface-variant">수업을 누르면 자세한 내용을 볼 수 있어요</span>}</h4>
         <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
           {shownLessons.map(lesson => <li key={lesson.id}>
-            <Link href={`/student/booking/confirm?teacher=${teacher.id}&lesson=${lesson.id}`} data-teacher-lesson={lesson.id}
+            <Link href={`/lessons/${lesson.id}${lesson.nextStart ? `?start=${encodeURIComponent(lesson.nextStart)}` : ''}`} data-teacher-lesson={lesson.id}
               className="flex min-h-12 min-w-0 items-center gap-2 rounded-xl border border-outline-variant/40 bg-surface-container-lowest px-3 py-2 transition-colors hover:border-primary hover:bg-primary/5 active:scale-[0.99]">
               <span className="shrink-0 rounded-md bg-secondary/10 px-2 py-1 text-xs font-bold text-secondary">{lesson.type === '1on1' ? '1:1' : lesson.type === 'free_trial' ? '무료 체험' : '그룹'}</span>
               <span className="min-w-0 flex-1">
@@ -175,12 +175,13 @@ function TeacherCard({
           >
             프로필 보기
           </Link>
-          <Link
-            href={`/student/booking/confirm?teacher=${teacher.id}${lessons.length === 1 ? `&lesson=${lessons[0].id}` : ''}`}
+          {/* One lesson: its page (what it is, when it meets) comes before booking. Several: the list above is where one is chosen. */}
+          {lessons.length === 1 && <Link
+            href={`/lessons/${lessons[0].id}`} data-teacher-lesson-info=""
             className="flex min-h-11 flex-1 items-center justify-center rounded-lg bg-gradient-to-r from-primary to-secondary px-3 py-2 text-center font-label-lg text-white shadow-md transition-transform active:scale-[0.98]"
           >
-            {lessons.length > 1 ? '수업 고르기' : '예약하기'}
-          </Link>
+            수업 정보 보기
+          </Link>}
         </div>
       </div>
     </article></UiCopy>

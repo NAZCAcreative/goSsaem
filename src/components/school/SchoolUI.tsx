@@ -28,7 +28,7 @@ export function SchoolLanguageSelect() {
 export function SchoolTopBar({ compact = false }: { compact?: boolean }) {
   const { t } = useSchoolLanguage();
   const path = usePathname();
-  const student = useAuthStore(s => s.isHydrated && s.user?.role === 'student');
+  const student = useAuthStore(s => s.isHydrated && s.user?.role === 'student'), known = useAuthStore(s => s.isHydrated);
   return <UiCopy><header className="school-bar"><div className="school-bar-inner">
     <SchoolBrand href="/student" />
     {!compact && <nav aria-label={t('School navigation', '학교 메뉴')} className="school-links">
@@ -37,7 +37,7 @@ export function SchoolTopBar({ compact = false }: { compact?: boolean }) {
       <Link href="/student/campus" aria-current={path === '/student/campus' ? 'page' : undefined}>{t('Virtual campus', '가상 캠퍼스')}</Link>
     </nav>}
     <div className="school-bar-end"><SchoolLanguageSelect />
-      {!compact && <Link className="school-bar-login" href={student ? '/student' : '/login?role=student'}>{student ? t('My school', '나의 학교') : t('Log in', '로그인')}</Link>}
+      {!compact && known && <Link className="school-bar-login" href={student ? '/student' : '/login?role=student'}>{student ? t('My school', '나의 학교') : t('Log in', '로그인')}</Link>}
     </div>
   </div></header></UiCopy>;
 }

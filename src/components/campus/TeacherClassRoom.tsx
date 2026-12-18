@@ -14,7 +14,7 @@ export function TeacherClassRoom({ sessionId, owner, name, initial }: { sessionI
   const saved = useTeacherAvatar(owner);
   const person = useMemo(() => ({ id: owner, name, accountName: name, avatarUrl: null, displayFlag: '', updatedAt: '' }), [owner, name]);
   const look = useMemo(() => defaultLook(), []);
-  const staff = useMemo(() => ({ exit: '/teacher/lessons/attendance', character: saved.data ?? startingTeacherLook }), [saved.data]);
+  const staff = useMemo(() => ({ exit: '/teacher/lessons', character: saved.data ?? startingTeacherLook }), [saved.data]);
   if (saved.isPending) return <UiCopy><SchoolLoadingState>{t('Opening the classroom…', '교실을 여는 중…')}</SchoolLoadingState></UiCopy>;
   return <ClassRoomScene sessionId={sessionId} student={person} look={look} initial={initial} staff={staff} />;
 }

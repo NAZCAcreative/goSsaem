@@ -7,15 +7,20 @@ import type { ReactNode } from "react";
 export function ServicePage({
   title,
   description,
+  back,
   children,
 }: {
   title: ReactNode;
   description?: string;
+  /** The page this one was opened from, shown as the way back above the title. */
+  back?: { href: string; label: string };
   children: ReactNode;
 }) {
   return (
     <UiCopy><main className="mx-auto w-full max-w-5xl space-y-6 px-container-margin pb-32 pt-8 text-on-surface">
       <div>
+        {back && <Link href={back.href} data-page-back="" className="-ml-2 mb-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-primary hover:bg-surface-container">
+          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_left</span>{back.label}</Link>}
         <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
         {description && (
           <p className="mt-3 leading-relaxed text-on-surface-variant">

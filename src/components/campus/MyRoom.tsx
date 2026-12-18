@@ -21,6 +21,7 @@ import { lettersKey, loadLetters, loadRoomOf, roomOfKey } from '@/lib/campus/roo
 import { useStudentCharacter } from './AvatarSettingsCard';
 import { RoomBoard, RoomDoor, RoomLetters } from './RoomDoor';
 import { SheetDialog } from './CampusLessonCall';
+import { useCampusLessons } from './CampusLessonPanel';
 import { RoomGuide } from './RoomGuide';
 import { ROOM_PAGE_KEYS, RoomPageLayer, useRoomPage } from './RoomPages';
 import { BlockedFriends } from './BlockedFriends';
@@ -42,6 +43,9 @@ type Seen = { frames: string[]; books: number };
 export function MyRoom({ student, initialCharacter, classroom }: { student: SchoolStudent; initialCharacter?: CharacterLook | null; /** The lesson whose classroom the student came from, if any. */ classroom?: string }) {
   const { t } = useSchoolLanguage();
   const zone = useTimeZone(), menu = useStudentMenu(true), [page, setPage] = useRoomPage();
+  // The classrooms the student can go to: one for each booked lesson that has not ended. The one they came from stays reachable even after it has.
+  const booked = useCampusLessons(student.id), rooms = booked.lessons, [roomsOpen, setRoomsOpen] = useState(false);
+  const goTo = rooms.length === 1 ? rooms[0].sessionId : rooms.length ? undefined : classroom;
   // Messages first: it is the page most often opened in a hurry.
   // One's own pages (record, info, avatar, coupons, settings) follow, so whichever is pressed is there already.
   const warm = useMemo(() => [...['chat', 'lessons', 'find'].flatMap(key => menu.filter(item => item.key === key).map(item => ({ href: item.href, title: item.label }))),
@@ -286,12 +290,14 @@ export function MyRoom({ student, initialCharacter, classroom }: { student: Scho
       <nav className={plaza.menuBar + ' ' + styles.menu} aria-label={t('Student menu', '학생 메뉴')}>{menu.filter(item => item.key !== 'me').map(item => <Link key={item.key} href={item.href} prefetch={false} aria-current={item.active ? 'page' : undefined}
         onClick={(ROOM_PAGE_KEYS as readonly string[]).includes(item.key) ? event => { if (event.metaKey || event.ctrlKey || event.shiftKey) return; event.preventDefault(); setPage({ href: item.href, title: item.label }); } : undefined}>{item.label}</Link>)}</nav>
       <span className={styles.gap} />
-      {!arranging && <RoomGuide mine closer={closer} classroom={Boolean(classroom)} className={styles.tool} />}
-      {closer && !arranging && <button type="button" className={world.back + ' ' + styles.tool} onClick={() => setWhole(now => !now)} aria-pressed={whole} data-room-whole="" aria-label={whole ? t('Closer view', '가까이 보기') : t('Whole room', '방 전체 보기')}>{whole ? <Maximize2 size={17} aria-hidden /> : <Minimize2 size={17} aria-hidden />}<span>{whole ? t('Closer', '가까이') : t('Whole room', '전체 보기')}</span></button>}
-      {classroom && !arranging && <Link href={'/student/campus/class/' + classroom} prefetch={false} className={world.back + ' ' + styles.tool} data-room-classroom="" aria-label={t('Back to class', '교실로 돌아가기')}><Presentation size={17} aria-hidden /><span>{t('Back to class', '교실로 돌아가기')}</span></Link>}
-      {!arranging && <button type="button" className={world.back + ' ' + styles.tool} onClick={() => { readRug(); setArranging(true); }} disabled={!shown} data-room-arrange-open="" aria-label={t('Arrange', '배치 바꾸기')}><Move size={17} aria-hidden /><span>{t('Arrange', '배치 바꾸기')}</span></button>}
-      <button type="button" className={world.back + ' ' + styles.tool} onClick={() => setOpen({ kind: 'avatar' })} data-room-avatar="" aria-haspopup="dialog" aria-label={t('Dress up', '아바타 꾸미기')}><Shirt size={17} aria-hidden /><span>{t('Dress up', '아바타 꾸미기')}</span></button>
-      <button type="button" className={world.back + ' ' + styles.tool} onClick={() => setOpen({ kind: 'mine' })} data-room-mine="" aria-haspopup="dialog" aria-label={t('My things', '내 정보·기록')}><UserRound size={17} aria-hidden /><span>{t('My things', '내 정보·기록')}</span></button>
+      {!arranging && <RoomGuide mine closer={closer} classroom={rooms.length > 0 || Boolean(classroom)} className={styles.tool} caption={t('Guide', '안내')} />}
+      {closer && !arranging && <button type="button" className={world.back + ' ' + styles.tool} onClick={() => setWhole(now => !now)} aria-pressed={whole} data-room-whole="" data-cap={whole ? t('Near', '가까이') : t('All', '전체')} aria-label={whole ? t('Closer view', '가까이 보기') : t('Whole room', '방 전체 보기')}>{whole ? <Maximize2 size={17} aria-hidden /> : <Minimize2 size={17} aria-hidden />}<span>{whole ? t('Closer', '가까이') : t('Whole room', '전체 보기')}</span></button>}
+      {/* Each lesson has a classroom of its own: with several, the student chooses which one to go to. */}
+      {rooms.length > 1 && !arranging ? <button type="button" className={world.back + ' ' + styles.tool} data-room-classroom="list" data-cap={t('Class', '교실로')} aria-haspopup="dialog" onClick={() => setRoomsOpen(true)} aria-label={t('Choose a classroom', '교실 고르기')}><Presentation size={17} aria-hidden /><span>{t('Classrooms', '교실 고르기')}</span></button>
+        : goTo && !arranging && <Link href={'/student/campus/class/' + goTo} prefetch={false} className={world.back + ' ' + styles.tool} data-room-classroom="" data-cap={t('Class', '교실로')} aria-label={t('Go to the classroom', '교실로 가기')}><Presentation size={17} aria-hidden /><span>{t('To the classroom', '교실로 가기')}</span></Link>}
+      {!arranging && <button type="button" className={world.back + ' ' + styles.tool} onClick={() => { readRug(); setArranging(true); }} disabled={!shown} data-room-arrange-open="" data-cap={t('Move', '배치')} aria-label={t('Arrange', '배치 바꾸기')}><Move size={17} aria-hidden /><span>{t('Arrange', '배치 바꾸기')}</span></button>}
+      <button type="button" className={world.back + ' ' + styles.tool} onClick={() => setOpen({ kind: 'avatar' })} data-room-avatar="" data-cap={t('Dress', '꾸미기')} aria-haspopup="dialog" aria-label={t('Dress up', '아바타 꾸미기')}><Shirt size={17} aria-hidden /><span>{t('Dress up', '아바타 꾸미기')}</span></button>
+      <button type="button" className={world.back + ' ' + styles.tool} onClick={() => setOpen({ kind: 'mine' })} data-room-mine="" data-cap={t('Me', '내 정보')} aria-haspopup="dialog" aria-label={t('My things', '내 정보·기록')}><UserRound size={17} aria-hidden /><span>{t('My things', '내 정보·기록')}</span></button>
     </header>
 
     {open?.kind === 'frame' && <SheetDialog centered title={t('A line from your teacher', '쌤이 남긴 한 줄')} onClose={() => setOpen(null)}>
@@ -300,6 +306,13 @@ export function MyRoom({ student, initialCharacter, classroom }: { student: Scho
         <figcaption><b translate="no">{t(open.frame.teacherName, open.frame.teacherName + ' 쌤')}</b>
           <span><span translate="no">{open.frame.title}</span> · {when(open.frame.at)}</span></figcaption>
       </figure>
+    </SheetDialog>}
+    {roomsOpen && <SheetDialog title={t('Which classroom?', '어느 교실로 갈까요?')} onClose={() => setRoomsOpen(false)}>
+      <div className={hud.list + ' ' + styles.list} data-room-classrooms="">{rooms.map(lesson => <article key={lesson.sessionId} className={hud.card} data-here={lesson.sessionId === classroom || undefined}>
+        <h4 translate="no">{lesson.title}</h4><p><span translate="no">{lesson.teacherName}</span> · {when(lesson.scheduledAt)}</p>
+        <div className={hud.cardFoot}><span>{lesson.sessionId === classroom ? t('You came from here', '방금 있던 교실') : lesson.phase === 'live' ? t('In class now', '지금 수업 중') : ''}</span>
+          <Link href={'/student/campus/class/' + lesson.sessionId} prefetch={false} className={hud.primary} data-room-classroom-go={lesson.sessionId} onClick={() => setRoomsOpen(false)}><Presentation size={15} aria-hidden />{t('Go to classroom', '교실 가기')}</Link></div>
+      </article>)}</div>
     </SheetDialog>}
     {open?.kind === 'shelf' && <SheetDialog title={t('Lessons on your shelf', '책장에 꽂힌 수업')} onClose={() => setOpen(null)}>
       {data?.lessons.length ? <div className={hud.list + ' ' + styles.list}>{data.lessons.map(lesson => <article key={lesson.sessionId} className={hud.card}>

@@ -171,6 +171,10 @@
 .instructions p { display: flex; gap: 10px; font-size: .9rem; }
 .instructions svg { flex: none; color: #687b60; width: 19px; }
 .instructions small { display: block; margin-top: 3px; color: var(--muted); }
+/* The wardrobe scrolls its own list of options: the sheet around it stands still, or the wheel is caught between two scrolling boxes. */
+.dialog:has(.wardrobe) { height: min(860px, 88dvh); overflow: hidden; }
+.dialog:has(.wardrobe) .dialogInner { height: 100%; display: flex; flex-direction: column; }
+.dialog:has(.wardrobe) .dialogHead { flex: none; }
 .dialog[data-sheet="내 아바타"] { width: min(860px,calc(100% - 28px)); height: min(590px,91dvh); max-height: 91dvh; overflow: hidden; }
 .dialog[data-sheet="내 아바타"] .dialogInner { height: 100%; display: flex; flex-direction: column; }
 .dialog[data-sheet="내 아바타"] .dialogHead { flex: none; margin-bottom: 10px; }

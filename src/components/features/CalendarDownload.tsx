@@ -31,11 +31,11 @@ export function CalendarDownload({
       <button
         type="button"
         onClick={download}
-        className="min-h-11 text-sm text-primary"
+        className="inline-flex min-h-11 items-center justify-center rounded-lg border border-outline-variant px-4 text-sm font-semibold text-primary w-full"
       >
         캘린더에 일정 저장
       </button>
-      <p className="text-xs text-slate-500">
+      <p className="mt-2 text-xs text-slate-500">
         자동 동기화되지 않습니다. 예약 변경·취소 시 캘린더 일정도 수정해주세요.
       </p>
     </div></UiCopy>

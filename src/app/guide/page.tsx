@@ -48,9 +48,8 @@ export default function Page() {
       <section className="space-y-3">
         <h2 className="text-xl font-bold">수업 준비</h2>
         <p>
-          안정적인 인터넷과 카메라·마이크를 준비해주세요. 쌤이 안내하는
-          Google Meet·Zoom·Teams에서 수업을 진행하며, 링크를 다른 사람에게
-          공유하지 마세요.
+          안정적인 인터넷과 카메라·마이크를 준비해주세요. 수업은 고쌤의 화상
+          교실에서 진행하며, 내 수업의 “교실 가기”로 들어갑니다.
         </p>
         <p>
           취소·일정 변경·접속 문제는 예약 상세에서 요청할 수 있습니다. 요청
@@ -63,13 +62,13 @@ export default function Page() {
         </Link>
         <Link
           href="/faq"
-          className="inline-flex min-h-12 items-center px-5 text-primary"
+          className="inline-flex min-h-12 items-center justify-center rounded-lg border border-outline-variant px-5 font-semibold text-primary"
         >
           자주 묻는 질문
         </Link>
         <Link
           href="/teach"
-          className="inline-flex min-h-12 items-center px-5 text-primary"
+          className="inline-flex min-h-12 items-center justify-center rounded-lg border border-outline-variant px-5 font-semibold text-primary"
         >
           쌤으로 참여하기
         </Link>

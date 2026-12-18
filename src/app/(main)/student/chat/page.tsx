@@ -130,7 +130,7 @@ export default function ChatListPage() {
         </div>
 
         <div className="flex flex-col space-y-2 px-container-margin">
-          {!user && <p className="py-10 text-center font-body-md text-on-surface-variant">로그인 후 채팅을 이용할 수 있습니다.</p>}
+          {isHydrated && !user && <p className="py-10 text-center font-body-md text-on-surface-variant">로그인 후 채팅을 이용할 수 있습니다.</p>}
           {user && loading && <p className="py-10 text-center font-body-md text-on-surface-variant">불러오는 중...</p>}
           {user && !loading && filteredChats.length === 0 && (
             <div className="flex flex-col items-center gap-4 py-10 text-center">

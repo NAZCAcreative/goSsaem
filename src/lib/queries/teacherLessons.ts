@@ -1,3 +1,4 @@
+import { explain } from './errors';
 import { createClient } from '@/lib/supabase/client';
 import type { Database, Json } from '@/types/database.generated';
 import { z } from 'zod';
@@ -74,10 +75,12 @@ export async function getTeacherLesson(id: string): Promise<TeacherLessonRow | n
   return data ? toLessonRow(data) : null;
 }
 
-export async function listMyLessons(teacherId: string, page = 1, type = ''): Promise<TeacherLessonRow[]> {
-  const { data, error } = await createClient().from('teacher_lessons').select(LESSON_SELECT)
-    .eq('teacher_id', teacherId).in('type', type ? [type as TeacherLessonRow['type']] : ['group', '1on1', 'free_trial'])
-    .order('created_at', { ascending: false }).order('id').range((page - 1) * 20, page * 20 - 1);
+export async function listMyLessons(teacherId: string, page = 1, type = '', /** Part of a lesson's name. */ search = '', size = 20): Promise<TeacherLessonRow[]> {
+  let query = createClient().from('teacher_lessons').select(LESSON_SELECT)
+    .eq('teacher_id', teacherId).in('type', type ? [type as TeacherLessonRow['type']] : ['group', '1on1', 'free_trial']);
+  const word = search.trim().replace(/[\\%_]/g, '\\$&');
+  if (word) query = query.ilike('title', `%${word}%`);
+  const { data, error } = await query.order('created_at', { ascending: false }).order('id').range((page - 1) * size, page * size - 1);
   if (error) throw new Error(error.message);
   return (data ?? []).map(toLessonRow);
 }
@@ -101,11 +104,25 @@ export type CreateTeacherLessonInput = {
   durationMinutes: number;
 };
 
+/** What the database refuses about a lesson, in the teacher's words. */
+const LESSON_CAUSES: [RegExp | string, string][] = [
+  [/may take up to/, '수업 정원이 허용 인원을 넘었어요. 정원을 줄여 주세요.'],
+  [/subject is not open/, '아직 승인되지 않은 과목이에요. 다른 과목을 골라 주세요.'],
+  [/Availability required/, '수업 가능한 요일을 하루 이상 골라 주세요.'],
+  [/Availability too short/, '수업 시간이 가능 시간대보다 길어요. 시간대를 넓혀 주세요.'],
+  [/Invalid lesson settings/, '수업 시간은 10~240분으로 정해 주세요.'],
+  [/Invalid lesson/, '수강료는 0원~1,000만 원 사이로, 무료 체험은 0원으로 입력해 주세요.'],
+];
+
 export async function createTeacherLessonWithSession(input: CreateTeacherLessonInput): Promise<{ lessonId: string; sessionId: string | null }> {
   const supabase = createClient();
 
   const { data, error } = await supabase.rpc('create_teacher_lesson', { p_data: input });
-  if (error) throw new Error(error.code === '42501' ? '쌤 심사 승인 후 수업을 개설할 수 있습니다. 심사 상태를 확인해주세요.' : error.code === '23P01' ? '기존 수업과 시간이 겹칩니다.' : '수업을 저장하지 못했습니다. 날짜·가격·정원을 확인해주세요.');
+  if (error) throw new Error(explain(error, [
+    ...LESSON_CAUSES,
+    ['42501', '쌤 심사 승인 후 수업을 개설할 수 있습니다. 심사 상태를 확인해주세요.'],
+    ['23P01', '같은 시간에 이미 다른 수업이 있어요. 시간을 바꿔 주세요.'],
+  ], '수업을 저장하지 못했습니다. 날짜·가격·정원을 확인해주세요.'));
   return data as { lessonId: string; sessionId: string | null };
 }
 
@@ -139,13 +156,13 @@ export async function updateTeacherLesson(id: string, input: UpdateTeacherLesson
     .from('teacher_lessons')
     .update(updatePayload)
     .eq('id', id);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(explain(error, LESSON_CAUSES, '수업 정보를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.'));
 }
 
 export async function deleteTeacherLesson(id: string): Promise<void> {
   const supabase = createClient();
   const { error } = await supabase.rpc('delete_teacher_lesson', { p_lesson_id: id });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(explain(error, [[/Booked lesson cannot be deleted/, '예약 기록이 있는 수업은 삭제할 수 없어요. 더 이상 열지 않으려면 고객센터로 문의해 주세요.']], '수업을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.'));
 }
 
 
@@ -168,7 +185,9 @@ export async function listMySessions(
   teacherId: string,
   page = 1,
   type = '',
-  onlyUpcoming = false
+  onlyUpcoming = false,
+  /** 'open': still to be taught or being taught now. 'done': completed, cancelled, or its time is over. */
+  phase?: 'open' | 'done'
 ): Promise<MySessionRow[]> {
   const supabase = createClient();
   let query = supabase
@@ -183,8 +202,14 @@ export async function listMySessions(
     query = query.gte('scheduled_at', new Date().toISOString());
   }
 
+  // A lesson that was never closed by hand counts as over two hours after its start; the classroom itself shuts half an hour after the end.
+  const over = new Date(Date.now() - 2 * 60 * 60_000).toISOString();
+  if (phase === 'open') query = query.in('status', ['scheduled', 'ongoing']).gt('scheduled_at', over);
+  if (phase === 'done') query = query.or(`status.in.(completed,cancelled),scheduled_at.lte.${over}`);
+
+  // Lessons to come: the nearest first. Lessons that are over: the latest first.
   const { data, error } = await query
-    .order('scheduled_at', { ascending: true })
+    .order('scheduled_at', { ascending: phase !== 'done' })
     .range((page - 1) * 20, page * 20 - 1);
 
   if (error) throw new Error(error.message);

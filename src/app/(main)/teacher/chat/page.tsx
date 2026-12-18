@@ -88,7 +88,7 @@ export default function TeacherChatPage() {
       </section>
 
       <ul className="space-y-stack-sm">
-        {!user && <li className="py-10 text-center font-body-md text-on-surface-variant">로그인 후 채팅을 이용할 수 있습니다.</li>}
+        {isHydrated && !user && <li className="py-10 text-center font-body-md text-on-surface-variant">로그인 후 채팅을 이용할 수 있습니다.</li>}
         {user && loading && <li className="py-10 text-center font-body-md text-on-surface-variant">불러오는 중...</li>}
         {user && !loading && filteredRooms.length === 0 && (
           <li className="py-10 text-center font-body-md text-on-surface-variant">

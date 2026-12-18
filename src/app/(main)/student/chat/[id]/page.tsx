@@ -104,10 +104,10 @@ export default function ChatDetailPage() {
       // Realtime 구독이 웹소켓 연결을 맺기 전에 보낸 메시지는 이벤트를 못 받을 수 있어(레이스 컨디션),
       // 응답으로 받은 실제 row를 바로 반영한다. 나중에 realtime 이벤트가 와도 id로 중복을 걸러낸다.
       setMessages((prev) => (prev.some((m) => m.id === sent.id) ? prev : [...prev, sent]));
-    } catch {
+    } catch (cause) {
       // Keep what the student typed so a failed send can be retried.
       setDraft((current) => current || text);
-      showToast('메시지 전송에 실패했습니다');
+      showToast(cause instanceof Error && /[가-힣]/.test(cause.message) ? cause.message : '메시지 전송에 실패했습니다');
     }
   };
 
@@ -204,7 +204,7 @@ export default function ChatDetailPage() {
         )}
         <div className="flex items-center gap-stack-sm">
           <div className="flex flex-1 items-center rounded-full bg-surface-container-low px-4 py-2 transition-all focus-within:ring-2 focus-within:ring-primary-container">
-            <input
+            <input maxLength={4000}
               className="flex-1 border-none bg-transparent font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant focus:ring-0"
               placeholder={blocked ? '차단한 상대에게는 메시지를 보낼 수 없습니다.' : '메시지를 입력하세요...'}
               disabled={blocked}

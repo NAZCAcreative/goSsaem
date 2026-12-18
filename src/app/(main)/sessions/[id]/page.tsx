@@ -91,7 +91,7 @@ export default function Page() {
         </>
       )}
       <Link
-        className="inline-flex min-h-11 items-center text-primary"
+        className="inline-flex min-h-11 items-center justify-center rounded-lg border border-outline-variant px-4 text-sm font-semibold text-primary"
         href="/support"
       >
         접속 문제 문의

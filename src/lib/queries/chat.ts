@@ -1,3 +1,4 @@
+import { explain } from './errors';
 import { createClient } from '@/lib/supabase/client';
 
 export type ChatRoomSummary = {
@@ -107,7 +108,11 @@ export async function sendMessage(roomId: string, senderId: string, text: string
     .insert({ room_id: roomId, sender_id: senderId, type: 'text', text })
     .select('id, room_id, sender_id, type, text, file_name, file_url, file_size, created_at')
     .single();
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(explain(error, [
+    [/Chat blocked/, '상대방과 대화할 수 없는 상태예요.'],
+    [/rate limit/i, '메시지를 너무 빨리 보내고 있어요. 잠시 후 다시 보내 주세요.'],
+    ['23514', '메시지는 4,000자까지 보낼 수 있어요.'],
+  ], '메시지를 보내지 못했어요. 연결을 확인하고 다시 보내 주세요.'));
 
   return {
     id: data.id,

@@ -6,6 +6,7 @@ import { translateUi } from '@/lib/i18n/messages';
 import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { showConfirm, showError } from '@/components/shared/AlertDialog';
+import { lessonVideoLink } from '@/lib/lesson-video';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState, useRef, ChangeEvent } from 'react';
@@ -145,8 +146,8 @@ export default function LessonEditPage() {
       await deleteTeacherLesson(lessonId);
       showToast('수업 정보가 삭제되었습니다');
       router.push('/teacher/lessons');
-    } catch {
-      showError('수업 삭제에 실패했습니다');
+    } catch (cause) {
+      showError(cause instanceof Error ? cause.message : '수업 삭제에 실패했습니다');
     }
   }
 
@@ -160,6 +161,16 @@ export default function LessonEditPage() {
       showError('대응 가능 언어를 최소 1개 이상 선택해주세요');
       return;
     }
+    // An emptied price is not quietly saved as a free lesson, and a link that could not be shown is not saved at all.
+    if (price.trim() === '' || !Number.isFinite(Number(price)) || Number(price) < 0 || Number(price) > 10_000_000) {
+      showError('수강료를 0원~1,000만 원 사이로 입력해 주세요.');
+      return;
+    }
+    const video = lessonVideoLink(videoUrl);
+    if (video === null) {
+      showError('영상 주소를 확인해 주세요. https://로 시작하는 링크만 넣을 수 있어요. (예: https://youtu.be/…)');
+      return;
+    }
     setSaving(true);
     try {
       await updateTeacherLesson(lessonId, {
@@ -169,14 +180,14 @@ export default function LessonEditPage() {
         language,
         supportedLanguages,
         imageUrl: imageUrl || null,
-        videoUrl: videoUrl || null,
-        price: Number(price) || 0,
+        videoUrl: video || null,
+        price: Number(price),
         description: description || null,
       });
       showToast('수업 정보가 저장되었습니다');
       router.push('/teacher/lessons');
-    } catch {
-      showError('수업 정보 저장에 실패했습니다');
+    } catch (cause) {
+      showError(cause instanceof Error ? cause.message : '수업 정보 저장에 실패했습니다');
     } finally {
       setSaving(false);
     }

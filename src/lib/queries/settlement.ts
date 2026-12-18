@@ -1,3 +1,4 @@
+import { explain } from './errors';
 import { createClient } from '@/lib/supabase/client';
 
 export type SettlementAccount = {
@@ -102,5 +103,10 @@ export async function getBalanceSummary(teacherId: string): Promise<BalanceSumma
 export async function requestWithdrawal(teacherId: string, amount: number, requestId: string): Promise<void> {
   const supabase = createClient();
   const { error } = await supabase.rpc('request_withdrawal', { p_amount: amount, p_request_id: requestId });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(explain(error, [
+    [/reconciliation required/, '확인 중인 결제가 있어 지금은 출금할 수 없어요. 확인이 끝나면 다시 신청해 주세요.'],
+    [/Insufficient available balance/, '출금 가능 금액이 바뀌었어요. 새로고침한 뒤 다시 신청해 주세요.'],
+    [/Settlement account required/, '출금 계좌를 먼저 등록해 주세요.'],
+    [/Request ID already used/, '이미 접수된 출금 신청이에요. 출금 내역을 확인해 주세요.'],
+  ], '출금 신청을 확인하지 못했습니다. 잔액과 연결 상태를 확인하고 다시 시도해주세요.'));
 }

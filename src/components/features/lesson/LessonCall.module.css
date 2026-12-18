@@ -25,12 +25,9 @@
   .strip { bottom: calc(var(--hud-gap, 12px) + 124px + env(safe-area-inset-bottom, 0px)); }
   .strip [role=toolbar] { flex-wrap: nowrap; }
 }
-/* A teacher has more buttons, so their names go sooner. */
+/* Eight buttons with their names need a wide room: below that the names go and the icons stay, each with its name on hover. */
 @container classcall (max-width: 1260px) {
-  .strip [role=toolbar]:has([data-class-view]) { flex-wrap: nowrap; }
-  .strip [role=toolbar]:has([data-class-view]) button > span { display: none; }
-}
-@container classcall (max-width: 960px) {
+  .strip [role=toolbar] { flex-wrap: nowrap; }
   .strip [role=toolbar] button > span { display: none; }
 }
 @container classcall (max-width: 480px) {

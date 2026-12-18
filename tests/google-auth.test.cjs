@@ -315,11 +315,12 @@ test('an unresponsive session lookup stops blocking the UI after eight seconds',
   store.getState = () => state;
   store.setState = patch => Object.assign(state, patch);
   const { Providers } = compile('src/app/providers.tsx', {
-    react: { ...React, useMemo: factory => factory(), useEffect: effect => effect() },
+    react: { ...React, useMemo: factory => factory(), useEffect: effect => effect(), useRef: value => ({ current: value }) },
     '@tanstack/react-query': { QueryClient: class {}, QueryClientProvider: () => null },
     '@/stores/auth-store': { useAuthStore: store },
     '@/lib/supabase/client': { createClient: () => ({ auth: {
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+      getSession: () => new Promise(() => {}),
       getUser: () => new Promise(() => {}),
     } }) },
   }, { setTimeout: (callback, delay) => { timers.set(++nextTimer, { callback, delay }); return nextTimer; }, clearTimeout: timer => timers.delete(timer) });
@@ -461,7 +462,7 @@ test('shared navigation follows account role and admin hides participant navigat
     './SchoolUI': schoolUi,
     './SchoolMobileNavigation.module.css': { default: { nav: 'school-mobile' } },
     'next/navigation': { usePathname: () => pathname }, '@/lib/campus/campus-menu': campusMenu,
-    '@/components/campus/RoomPages': { openOverRoom() {}, ROOM_PAGE_KEYS: ['find', 'lessons', 'chat'] },
+    '@/hooks/useUnreadMessages': { useUnreadMessages: () => 0 }, '@/components/campus/RoomPages': { openOverRoom() {}, ROOM_PAGE_KEYS: ['find', 'lessons', 'chat'] },
     '@/components/shared/StudentMenu': compile('src/components/shared/StudentMenu.tsx', {
       'next/navigation': { usePathname: () => pathname }, '@/components/school/SchoolUI': schoolUi, '@/lib/campus/campus-menu': campusMenu,
       '@/stores/auth-store': { useAuthStore: selector => selector({ user: role ? { role } : null }) },
@@ -472,8 +473,9 @@ test('shared navigation follows account role and admin hides participant navigat
     '@/lib/campus/campus-menu': campusMenu,
     'next/link': link,
     'next/dynamic': { default: () => SchoolMobileNavigation },
+    '@/hooks/useUnreadMessages': { useUnreadMessages: () => 0 }, '@/components/campus/RoomPages': { openOverRoom() {} },
     'next/navigation': { usePathname: () => pathname },
-    '@/stores/auth-store': { useAuthStore: selector => selector({ user: role ? { role } : null }) },
+    '@/stores/auth-store': { useAuthStore: selector => selector({ user: role ? { role } : null, isHydrated: true }) },
     '@/stores/navigation-store': navigation,
   });
   assert.match(renderToStaticMarkup(React.createElement(BottomNavigation)), /href="\/teacher\/profile"/);
@@ -783,6 +785,7 @@ function sessionHarness() {
   const client = {
     auth: {
       onAuthStateChange: callback => { authEvent = callback; return { data: { subscription: { unsubscribe() {} } } }; },
+      getSession: () => new Promise(() => {}),
       getUser: () => new Promise(() => {}),
     },
     from: () => ({ select: () => ({ eq: () => ({ single: () => {
@@ -799,7 +802,7 @@ function sessionHarness() {
   selector.getState = store.getState;
   selector.setState = store.setState;
   const { Providers } = compile('src/app/providers.tsx', {
-    react: { ...React, useMemo: factory => factory(), useEffect: effect => effect() },
+    react: { ...React, useMemo: factory => factory(), useEffect: effect => effect(), useRef: value => ({ current: value }) },
     '@tanstack/react-query': { QueryClient: class {}, QueryClientProvider: () => null },
     '@/stores/auth-store': { useAuthStore: selector },
     '@/lib/supabase/client': { createClient: () => client },

@@ -22,6 +22,7 @@ import { formatLessonTime } from '@/lib/time';
 import { useTimeZone } from '@/lib/use-time-zone';
 import { useStudentCharacter } from './AvatarSettingsCard';
 import { SheetDialog } from './CampusLessonCall';
+import { getOrCreateRoom } from '@/lib/queries/chat';
 import { ClassCheck } from './ClassCheck';
 import { ClassRoom3D } from './ClassRoom3D';
 import { seatCount } from '@/lib/campus/classroom3d';
@@ -30,6 +31,10 @@ import { ClassroomWallNotes } from './ClassroomWallNotes';
 import { LessonCall } from '@/components/features/lesson/LessonCall';
 import { ClosedClassRoom } from './ClosedClassRoom';
 import { GateChat } from './GateChat';
+import { RoomPageLayer, useRoomPage } from './RoomPages';
+import { ClassEndCheer, LeaveReview } from './ClassEnd';
+import { getPendingReviewTarget } from '@/lib/queries/reviews';
+import { useQuery } from '@tanstack/react-query';
 import { ClassCard } from './ClassCard';
 import type { PlazaController } from './plaza-controller';
 import { PlazaStage, type PlazaPeer } from './PlazaStage';
@@ -75,9 +80,9 @@ type ClassRoomProps = { sessionId: string; student: SchoolStudent; look: AvatarL
  * leave a guestbook line, say what they want to learn and find out who their partner is.
  */
 export function ClassRoomScene({ sessionId, student, look, initialCharacter, initial, staff }: ClassRoomProps & { initial: LessonRoom }) {
-  const { data: room = initial, refetch } = useLessonRoom(sessionId, initial);
+  const { data: room = initial, reload } = useLessonRoom(sessionId, initial);
   if (!room) return <ClosedClassRoom />;
-  return <ActiveClassRoom room={room} reload={refetch} student={student} look={look} initialCharacter={initialCharacter} sessionId={sessionId} staff={staff} />;
+  return <ActiveClassRoom room={room} reload={reload} student={student} look={look} initialCharacter={initialCharacter} sessionId={sessionId} staff={staff} />;
 }
 
 function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, reload, staff }: ClassRoomProps & {
@@ -139,16 +144,34 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
   }, [locked, booked, inCall, sessionId]);
   const callControl = useRef<{ muteAll: () => void } | null>(null);
   // Which of the booked students are in the room: the room knows people by a digest of their id.
-  const memberIds = room.members.map(member => member.id).join(',');
+  const memberIds = [...room.members.map(member => member.id), ...(session.teacherId ? [session.teacherId] : [])].join(',');
   const [digests, setDigests] = useState<Record<string, string>>({});
   useEffect(() => {
     let alive = true;
-    if (!teaching || !memberIds || !crypto.subtle) return;
+    if (!memberIds || !crypto.subtle) return;
     const ids = memberIds.split(',');
     void Promise.all(ids.map(gateId)).then(made => { if (alive) setDigests(Object.fromEntries(ids.map((id, at) => [id, 'guest-' + made[at]]))); }).catch(() => {});
     return () => { alive = false; };
-  }, [teaching, memberIds]);
+  }, [memberIds]);
   const here = useMemo(() => new Set(Object.keys(digests).filter(id => live.peers.some(peer => peer.id === digests[id]))), [digests, live.peers]);
+  // A name pressed, in the list or over a character. Messages run between a teacher and a student: a student pressing
+  // the teacher, or the teacher pressing a student, can write to them. A classmate's name shows their student card.
+  const [writing, setWriting] = useState(false), [peopleOpen, setPeopleOpen] = useState(false), [actsSlot, setActsSlot] = useState<HTMLElement | null>(null);
+  const message = async (teacherId: string, studentId: string) => {
+    if (writing) return;
+    setWriting(true);
+    try { const id = await getOrCreateRoom(teacherId, studentId); setCardOf(null); setMenuPage({ href: (teaching ? '/teacher/chat/' : '/student/chat/') + id, title: t('Messages', '메시지') }); }
+    catch { /* The room could not be opened: the name can be pressed again. */ }
+    setWriting(false);
+  };
+  const pressPerson = (peerId: string) => {
+    const account = Object.keys(digests).find(id => digests[id] === peerId);
+    if (!account) return;
+    setPeopleOpen(false);
+    if (!teaching && account === session.teacherId) { void message(account, student.id); return; }
+    const member = room.members.find(item => item.id === account);
+    if (member) setCardOf(member);
+  };
   const joinCall = useRef<(() => void) | null>(null);
   // The faces of the video lesson stand beside this room, so the board panel folds away to leave them the edge.
   const [callStage, setCallStage] = useState<HTMLElement | null>(null);
@@ -202,14 +225,21 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
   // of it, least of all its buttons at the bottom, is below the fold.
   const [headroom, setHeadroom] = useState(0);
   useEffect(() => {
-    const measure = () => { const el = classroom.current; if (el) setHeadroom(Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY))); };
+    const measure = () => {
+      const el = classroom.current; if (!el) return;
+      // The bar of menus fixed along the bottom of a narrow window takes its height away too: the room ends above it.
+      const nav = document.querySelector<HTMLElement>('.global-bottom-nav'), foot = nav && getComputedStyle(nav).display !== 'none' ? nav.getBoundingClientRect().height : 0;
+      setHeadroom(Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY + foot)));
+    };
     measure(); window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
   }); // After every drawing: the room is not in the page while it loads, and the same number changes nothing.
   const makeRoomForChat = useCallback(() => {
     if (classroom.current && classroom.current.clientWidth <= 860) setOpen(false);
   }, []);
-  useCampusKeyboardInset(classroom, open && tab === 'guestbook');
+  // The class notes open in a sheet of their own, over the room: the corner panel keeps only the lesson.
+  const [notesOpen, setNotesOpen] = useState(false);
+  useCampusKeyboardInset(classroom, false);
   const [wallPage, setWallPage] = useState(0);
   const guestbookInput = useRef<HTMLTextAreaElement>(null);
   const [wallSelection, setWallSelection] = useState<string | null>(null);
@@ -224,15 +254,47 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
   const [leaving, setLeaving] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const staffExit = staff?.exit;
+  // While the class is running nobody leaves the classroom, the teacher neither: the way out says so and stays shut.
+  const inClass = useRef(false);
+  inClass.current = running;
+  const [held, setHeld] = useState(false);
+  const hold = useCallback(() => { setHeld(true); window.setTimeout(() => setHeld(false), 4000); }, []);
+  // The class ending while one is in the room is cheered: fireworks and one line.
+  const [cheer, setCheer] = useState(false), wasRunning = useRef(false), endCheer = useCallback(() => setCheer(false), []);
+  const classEnded = !!lessonClass.run?.endedAt;
+  useEffect(() => { if (wasRunning.current && !running && classEnded) setCheer(true); wasRunning.current = running; }, [running, classEnded]);
+  // A student leaving a finished class is asked for stars and a few words, once. Whether a review is still owed is
+  // read ahead of the press, so the way out answers at once.
+  const reviewDue = useQuery({ queryKey: ['class-review-due', sessionId, student.id], queryFn: () => getPendingReviewTarget(sessionId), enabled: !teaching && !staff && !running && (classEnded || phase === 'ended'), staleTime: 0, refetchInterval: query => query.state.data ? false : 8000 });
+  const [reviewThen, setReviewThen] = useState<(() => void) | null>(null), reviewAsked = useRef(false);
+  const leaveAfterReview = (go: () => void) => { if (reviewDue.data && !reviewAsked.current) { reviewAsked.current = true; setReviewThen(() => go); } else go(); };
+  // "End lesson" under the teacher's picture: once half of the lesson time has run, the running class ends with it
+  // (attendance is written); before that only the video goes off and the class is ended by hand in the class panel.
+  const [kept, setKept] = useState(false), [lessonOpened, setLessonOpened] = useState(false), [menuPage, setMenuPage] = useRoomPage();
+  const changeClass = lessonClass.change, classStartedAt = lessonClass.run?.startedAt;
+  const endLesson = useCallback(() => {
+    if (!inClass.current || !classStartedAt) return;
+    if (Date.now() - Date.parse(classStartedAt) >= session.durationMinutes * 30_000) { void changeClass(false); return; }
+    setKept(true); window.setTimeout(() => setKept(false), 7000);
+  }, [classStartedAt, session.durationMinutes, changeClass]);
+  // A running class holds every way out, also a link in a page opened over the room: that page asks here before it takes the window away.
+  useEffect(() => {
+    if (!running) return;
+    document.documentElement.dataset.classHeld = '';
+    const asked = (event: MessageEvent) => { if (event.origin === window.location.origin && event.data?.source === 'class-hold') { setMenuPage(null); hold(); } };
+    window.addEventListener('message', asked);
+    return () => { delete document.documentElement.dataset.classHeld; window.removeEventListener('message', asked); };
+  }, [running, hold]); // eslint-disable-line react-hooks/exhaustive-deps -- the layer's setter is stable
   const onEntrance = useCallback((door: RoomDoorId | null) => {
     if (door !== 'exit') return;
+    if (inClass.current) { hold(); return; }
     controller.current?.suspend();
     setLeaving(true);
     window.setTimeout(() => router.push(staffExit ?? (PLAZA_OPEN ? roomDoorRoute('classroom', door) : STUDENT_HOME)), 420);
-  }, [router, staffExit]);
+  }, [router, staffExit, hold]);
   const onBlocked = useCallback(() => { setBlocked(true); window.setTimeout(() => setBlocked(false), 1800); }, []);
   // In the walking room the figure goes to the door; in the 3D room there is no walking, so the way out is taken at once.
-  const leave = () => { if (locked) return; if (!seatView && controller.current) controller.current.walkTo(exit); else onEntrance('exit'); };
+  const leave = () => { if (running) { hold(); return; } leaveAfterReview(() => { if (!seatView && controller.current) controller.current.walkTo(exit); else onEntrance('exit'); }); };
 
   // Writing: one draft per board. The wish starts from what the student wrote before.
   const myWish = room.notes.find(note => note.kind === 'wish' && note.author === student.id)?.body ?? '';
@@ -242,7 +304,7 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
   function composeGuestbook() {
     controller.current?.suspend();
     // Mount and focus during the tap so a phone can open its keyboard.
-    flushSync(() => { setTab('guestbook'); setOpen(true); });
+    flushSync(() => setNotesOpen(true));
     guestbookInput.current?.focus();
   }
   // The sheet for the next note, remembered on this device; null is the colour the room gives this writer.
@@ -288,10 +350,8 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
     setBusy(false);
   }
   const guestbook = room.notes.filter(note => note.kind === 'guestbook'), wishes = room.notes.filter(note => note.kind === 'wish');
-  const tabs: [Tab, string, typeof Heart][] = teaching ? [['check', t('Class check', '수업 체크'), ClipboardCheck], ['class', t('Class', '수업'), CalendarClock],
-      ['guestbook', t('Class notes', '교실 메모'), BookHeart]]
-    : [['class', t('Class', '수업'), CalendarClock], ['partner', t('Partner', '짝꿍'), Heart],
-      ['guestbook', t('Class notes', '교실 메모'), BookHeart]];
+  const tabs: [Tab, string, typeof Heart][] = teaching ? [['check', t('Class check', '수업 체크'), ClipboardCheck], ['class', t('Class', '수업'), CalendarClock]]
+    : [['class', t('Class', '수업'), CalendarClock], ['partner', t('Partner', '짝꿍'), Heart]];
   /** A row of sheets to choose from; the first is the colour the room gives this writer. */
   const swatches = (chosen: number | null, choose: (next: number | null) => void, label: string) => <span className={styles.swatches} role="group" aria-label={label}>
     {[null, ...notePaper.map((_, index) => index)].map(index => <button key={index ?? 'auto'} type="button" className={styles.swatch} aria-pressed={chosen === index} disabled={busy}
@@ -319,9 +379,9 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
     <section ref={setCallStage} className={plaza.mapCard} aria-label={title + ' · ' + session.title}>
       {seatView ? <ClassRoom3D roomKey={sessionId} selfId={live.self?.id} teacher={teaching} locked={locked} seats={seatCount(room.members.length)} name={student.name} displayFlag={student.displayFlag} character={playerCharacter}
         speech={live.bubble?.text ?? ''} speechId={live.bubble?.id} peers={peers} onPose={live.publishPose}
-        board={chalkboard?.body} onBoard={chalkboard || canWriteBoard ? openChalkboard : undefined} writeBoard={canWriteBoard}
+        onPerson={pressPerson} actsSlot={actsSlot} actClass={world.back + ' ' + styles.slim + ' ' + styles.actButton} board={chalkboard?.body} onBoard={chalkboard || canWriteBoard ? openChalkboard : undefined} writeBoard={canWriteBoard}
         roomStyle={roomStyle} onRoomStyle={teaching ? chooseRoomStyle : undefined}
-        noteColors={wallColors} onNotes={() => { setTab('guestbook'); setOpen(true); }} onCompose={cancelled ? undefined : composeGuestbook}
+        noteColors={wallColors} onNotes={() => setNotesOpen(true)} onCompose={cancelled ? undefined : composeGuestbook}
         label={teaching ? t('Classroom seen from the back row. You stand by the board.', '뒷줄에서 본 교실. 선생님은 칠판 앞에 서 있어요.') : t('Classroom seen from the back row. Press a free desk to sit down.', '뒷줄에서 본 교실. 빈 책상을 눌러 앉으세요.')}>
       </ClassRoom3D> : <>
         <PlazaStage<RoomDoorId> controller={controller} map={scene} look={look} character={playerCharacter} characterPending={!playerCharacter} name={student.name} displayFlag={student.displayFlag} fitting={false}
@@ -334,7 +394,7 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
           </button>}
           <ClassroomWallNotes notes={studentNotes} colors={noteColors} page={wallPage} onPageChange={setWallPage}
             onCompose={cancelled ? undefined : composeGuestbook} onOpen={note => {
-            setTab('guestbook'); setOpen(true); setWallSelection(note.id);
+            setNotesOpen(true); setWallSelection(note.id);
           }} />
         </PlazaStage>
       </>}
@@ -348,43 +408,53 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
 
     {/* In a call the faces take the top left corner, and the teacher's own face is among them: the card becomes one line above them. */}
     {!staff && <ClassCard session={session} members={room.members.length} zone={zone} running={running} slim={inCall} />}
-    <header className={plaza.top}>
-      <div className={plaza.brandGroup}><SchoolBrand href={staff?.exit ?? STUDENT_HOME} />
+    <header className={plaza.top + (teaching ? ' ' + styles.teachTop : '')}>
+      <div className={plaza.brandGroup} onClickCapture={event => { if (running) { event.preventDefault(); event.stopPropagation(); hold(); } }}><SchoolBrand href={staff?.exit ?? STUDENT_HOME} />
         <span className={world.roomName}><MapPin size={15} aria-hidden /><h1><span>{title}</span> · <span translate="no">{session.title}</span></h1></span></div>
       <span className={world.spacer} />
+      <span className={styles.acts} ref={setActsSlot} data-class-acts="" />
+      {/* The teacher's class panel (attendance, the lesson) has a button of its own. */}
+      {teaching && <button type="button" className={world.back + ' ' + styles.hereChip + ' ' + styles.slim} aria-expanded={open} data-class-panel="" onClick={() => setOpen(value => !value)}
+        title={t('Class panel', '수업 패널')} aria-label={t('Class panel', '수업 패널')}><ClipboardCheck size={17} aria-hidden /><span>{t('Class', '수업')}</span></button>}
+      {/* Who is in the classroom now: a count in the top row, beside the way out. Pressing it opens the list, a sheet of its own. */}
+      <button type="button" className={world.back + ' ' + styles.hereChip} aria-haspopup="dialog" data-class-here="" onClick={() => setPeopleOpen(true)}
+        title={t('In the classroom now', '지금 교실에 있는 사람')} aria-label={t('In the classroom now: ' + (live.peers.length + 1), '지금 교실에 있는 사람 ' + (live.peers.length + 1) + '명')}>
+        <UsersRound size={17} aria-hidden /><b>{live.peers.length + 1}</b></button>
       <CampusMusic map="classroom" className={plaza.iconButton} />
       {running && <span className={styles.inClass} data-class-running="" role="status"><Lock size={15} aria-hidden />{t('In class', '수업 중')}</span>}
       {/* A student may step out to their own room between lessons; the room keeps the way back. */}
-      {!locked && !teaching && !staff && <button type="button" className={world.back + ' ' + styles.myRoom + ' ' + styles.slim} onClick={() => router.push('/student/campus/room/mine?from=' + encodeURIComponent(sessionId))} data-class-myroom=""
-        aria-label={t('Go to the dorm', '기숙사 가기')}><Home size={17} aria-hidden /><span>{t('Dorm', '기숙사 가기')}</span></button>}
+      {!teaching && !staff && <button type="button" className={world.back + ' ' + styles.myRoom + ' ' + styles.slim + (running ? ' ' + styles.held : '')} onClick={() => { if (running) hold(); else leaveAfterReview(() => router.push('/student/campus/room/mine?from=' + encodeURIComponent(sessionId))); }} data-class-myroom="" data-held={running || undefined}
+        aria-label={t('Leave the classroom', '교실 나가기')}><DoorOpen size={17} aria-hidden /><span>{t('Leave classroom', '교실 나가기')}</span></button>}
       {/* With the plaza put away a student's way out is their room, and the button before this one already leads there. */}
-      {!locked && (PLAZA_OPEN || teaching || staff) && <button type="button" className={world.back} onClick={leave} data-room-exit=""><DoorOpen size={17} aria-hidden />{staff ? t('Leave', '나가기') : !PLAZA_OPEN ? t('To the dorm', '기숙사로') : t(exit.en, exit.ko)}</button>}
+      {kept && !held && <p className={styles.stayNote} role="status" data-class-kept="">{t('Less than half of the lesson time has passed, so the class is still running. End it in the class panel when you are done.', '수업 시간의 절반이 지나지 않아 수업은 아직 진행 중이에요. 끝내려면 수업 패널에서 수업 끝내기를 눌러 주세요.')}</p>}
+      {held && <p className={styles.stayNote} role="alert" data-class-stay=""><Lock size={18} aria-hidden />{teaching ? t('You cannot leave during the class. End the class in the class panel first.', '수업 중에는 나갈 수 없어요. 수업 패널에서 수업을 끝낸 뒤 나가 주세요.') : t('You cannot leave during the class. The way out opens when the class ends.', '수업 중에는 나갈 수 없어요. 수업이 끝나면 나갈 수 있어요.')}</p>}
+      {(!locked || staff) && (PLAZA_OPEN || teaching || staff) && <button type="button" className={world.back + ' ' + styles.exit + (running ? ' ' + styles.held : '')} onClick={leave} data-room-exit="" data-held={running || undefined} title={staff ? t('Leave classroom', '교실 나가기') : undefined}><DoorOpen size={17} aria-hidden /><span>{staff ? t('Leave classroom', '교실 나가기') : !PLAZA_OPEN ? t('To the dorm', '기숙사로') : t(exit.en, exit.ko)}</span></button>}
     </header>
 
     {/* Joining the video lesson is what the classroom is for: one large button, low in the middle of the room. */}
-    {(mine || teaching) && <div className={styles.callDock} data-class-call-dock=""><LessonCall sessionId={sessionId} owner={student.id} name={student.name} role={teaching ? 'teacher' : 'student'} controlRef={callControl} title={session.title} open={callOpen} startsAt={startsAt} joinRef={joinCall} stage={callStage} onLive={onCallLive} onSolo={() => setOpen(false)} className={styles.callCta} />
-      {mine && !teaching && callOpen && !inCall && <p className={styles.callNote} data-class-call-note="" data-running={running || undefined}>
-        {running ? t('Class has started. Join the video lesson now: only time in the video lesson counts as attendance.', '수업이 시작됐어요. 지금 화상 수업에 들어오세요. 화상 수업에 참여한 시간만 출석으로 인정돼요.')
-          : t('You are marked present only when you join the video lesson.', '화상 수업에 들어와야 출석이 인정돼요.')}</p>}
+    {(mine || teaching) && <div className={styles.callDock} data-class-call-dock=""><LessonCall sessionId={sessionId} owner={student.id} name={student.name} role={teaching ? 'teacher' : 'student'} controlRef={callControl} title={session.title} open={callOpen} startsAt={startsAt} joinRef={joinCall} stage={callStage} onLive={onCallLive} onSolo={() => setOpen(false)} onEndLesson={teaching ? endLesson : undefined} onTeacherLesson={setLessonOpened} className={styles.callCta} />
+      {/* Said only once the teacher has opened the lesson: before that there is nothing to come into. */}
+      {mine && !teaching && callOpen && !inCall && lessonOpened && <p className={styles.callNote} data-class-call-note="" data-running={running || undefined}>
+        {t('You are marked present only when you join the video lesson.', '화상 수업에 들어와야 출석이 인정돼요.')}</p>}
     </div>}
 
-    <aside className={hud.panel + ' ' + styles.board} data-class-board="" data-open={open} aria-label={t('Class board', '우리 반 게시판')}>
+    {teaching && <aside className={hud.panel + ' ' + styles.board} data-class-board="" data-open={open} data-call={inCall || undefined} aria-label={t('Class board', '우리 반 게시판')}>
       <div className={styles.boardHead}>
-        <button type="button" className={hud.panelHead} aria-expanded={open} onClick={() => setOpen(value => !value)}>
-          <span><UsersRound size={16} aria-hidden /><span translate="no">{session.title}</span></span>
-          <span className={styles.count}>{t(room.members.length + ' in class', room.members.length + '명')}</span><ChevronDown size={16} aria-hidden />
+        {/* A student's corner of the room says one thing: who is in the classroom now. The teacher's keeps the lesson's controls. */}
+        <button type="button" className={hud.panelHead} aria-expanded={open} data-class-here-head="" onClick={() => setOpen(false)}>
+          <span><ClipboardCheck size={16} aria-hidden /><span translate="no">{session.title}</span></span><ChevronDown size={16} aria-hidden />
         </button>
         {!cancelled && <button type="button" className={styles.writeNote} data-board-compose="" onClick={composeGuestbook}
           title={t('Add a note', '교실 메모 붙이기')} aria-label={t('Add a note', '교실 메모 붙이기')}><SquarePen size={19} aria-hidden /></button>}
       </div>
       {open && <>
-        <div className={hud.tabs + ' ' + styles.tabs} role="tablist">{tabs.map(([key, label, Icon]) =>
+        {teaching && <div className={hud.tabs + ' ' + styles.tabs} role="tablist">{tabs.map(([key, label, Icon]) =>
           <button key={key} type="button" role="tab" aria-selected={tab === key} data-class-tab={key} onClick={() => setTab(key)}><Icon size={15} aria-hidden /><span>{label}</span>
-            {key === 'partner' && room.partners === 'open' && partners.length > 0 && <i className={hud.dot} aria-hidden="true" />}</button>)}</div>
-        <div className={hud.list + ' ' + styles.body} role="tabpanel">
+            {key === 'partner' && room.partners === 'open' && partners.length > 0 && <i className={hud.dot} aria-hidden="true" />}</button>)}</div>}
+        <div className={hud.list + ' ' + styles.body} role={teaching ? 'tabpanel' : undefined}>
           {tab === 'check' && teaching && <ClassCheck sessionId={sessionId} teacherId={student.id} running={running} canRun={meetingScheduled && phase !== 'ended'}
             busy={lessonClass.busy} onRun={lessonClass.change} here={here} muteAll={inCall ? () => callControl.current?.muteAll() : undefined} />}
-          {tab === 'class' && <>
+          {tab === 'class' && teaching && <>
             <article className={hud.card} data-phase={canJoinMeeting ? phase : undefined}>
               <h4 translate="no">{session.title}</h4>
               <p>{formatLessonTime(session.scheduledAt, zone)} · {t(session.durationMinutes + ' min', session.durationMinutes + '분')}</p>
@@ -395,16 +465,11 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
             {(chalkboard || canWriteBoard) && <button type="button" className={styles.chalkboardLink} onClick={openChalkboard} aria-haspopup="dialog">
               <Presentation size={17} aria-hidden />{canWriteBoard ? t('Write on the chalkboard', '칠판 쓰기') : t('Read the chalkboard', '선생님 칠판 읽기')}
             </button>}
-            <section className={styles.block}>
-              <h3><UsersRound size={14} aria-hidden />{t('Classmates', '같은 반 친구')} <small>{room.members.length}</small></h3>
-              <div className={styles.members}>{room.members.map(memberChip)}</div>
-              <p className={styles.tip}>{t('Tap a name to see their student card.', '이름을 누르면 학생증을 볼 수 있어요.')}</p>
-            </section>
-            {!teaching && !wishes.some(note => note.author === student.id) && !cancelled && phase !== 'ended' && <button type="button" className={styles.nudge} onClick={() => setTab('guestbook')}>
+            {!teaching && !wishes.some(note => note.author === student.id) && !cancelled && phase !== 'ended' && <button type="button" className={styles.nudge} onClick={() => setNotesOpen(true)}>
               <NotebookPen size={15} aria-hidden />{t('Tell your teacher what you want to learn', '배우고 싶은 것을 선생님께 알려 주세요')}</button>}
           </>}
 
-          {tab === 'partner' && (room.partners === 'none' ? <div className={hud.state}><HeartHandshake size={26} aria-hidden />
+          {tab === 'partner' && teaching && (room.partners === 'none' ? <div className={hud.state}><HeartHandshake size={26} aria-hidden />
               <p>{t('This is a one-to-one lesson, so your partner is your teacher.', '1:1 수업이라 짝꿍은 선생님이에요.')}</p></div>
             : room.partners === 'soon' ? <div className={styles.sealed} data-partner="sealed">
               <span className={styles.envelope} aria-hidden="true"><Lock size={20} /></span>
@@ -436,8 +501,27 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
               </section>}
             </>)}
 
-          {tab === 'guestbook' && <>
-            {composer('guestbook', t('Class note', '교실 메모에 남길 말'), t('What would you like to tell your class?', '친구들에게 남기고 싶은 말을 적어 보세요.'), t('Pin note', '교실 메모 붙이기'))}
+        </div>
+      </>}
+    </aside>}
+
+    <GateChat room={live} startOpen={false} member sound={sound} classroom teacher={teaching} onOpenChat={makeRoomForChat} />
+    {readingChalkboard && <SheetDialog title={chalkboardTitle} onClose={() => setReadingChalkboard(false)}>
+      {canWriteBoard ? <form className={styles.chalkboardDetail} data-class-chalkboard-write="" onSubmit={event => { event.preventDefault(); void saveBoard(boardDraft); }}>
+        <textarea className={styles.chalkboardInput} value={boardDraft} maxLength={ROOM_NOTE_LENGTH} rows={5} autoFocus dir="auto" readOnly={boardBusy}
+          aria-label={t('What to write on the board', '칠판에 쓸 내용')} placeholder={t('Today’s goal, a key sentence, homework…', '오늘의 목표, 핵심 문장, 숙제…')} onChange={event => setBoardDraft(event.target.value)} />
+        <div className={styles.chalkboardActions}><small>{boardDraft.length}/{ROOM_NOTE_LENGTH}</small>
+          {chalkboard && <button type="button" className={hud.ghost} disabled={boardBusy} onClick={() => void saveBoard('')}><Trash2 size={14} aria-hidden />{t('Wipe the board', '칠판 지우기')}</button>}
+          <button type="submit" className={hud.primary} disabled={boardBusy || !boardDraft.trim() || boardDraft.trim() === (chalkboard?.body ?? '')}>{t('Write it on the board', '칠판에 쓰기')}</button></div>
+        {boardNote && <p className={styles.notice} data-bad="" role="alert">{boardNote}</p>}
+      </form> : <div className={styles.chalkboardDetail} data-class-chalkboard-detail="">
+        {chalkboard ? <><p dir="auto" translate="no">{chalkboard.body}</p><span dir="auto" translate="no">{session.teacherName}</span></>
+          : <p>{t('The chalkboard is empty.', '칠판이 비었어요.')}</p>}
+      </div>}
+    </SheetDialog>}
+    {notesOpen && <SheetDialog title={t('Class notes', '교실 메모')} onClose={() => setNotesOpen(false)}>
+      <div className={styles.notesSheet} data-class-notes-sheet="">
+            {composer('guestbook', t('Class note', '교실 메모에 남길 말'), teaching ? t('What would you like to tell your students?', '학생들에게 남기고 싶은 말을 적어 보세요.') : t('What would you like to tell your class?', '친구들에게 남기고 싶은 말을 적어 보세요.'), t('Pin note', '교실 메모 붙이기'))}
             {guestbook.length > 0 && <ol className={noteBoardClass}>{[...guestbook].reverse().map(note =>
                 <ClassroomNote key={note.id} note={note} color={noteColor(note, noteColors)} action={
                   note.author === student.id && <>
@@ -459,27 +543,38 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
               <ClassroomNote key={note.id} note={note} color={noteColor(note, noteColors)} />
             )}</ol>}
             </section>
-          </>}
-        </div>
-      </>}
-    </aside>
-
-    <GateChat room={live} startOpen={false} member sound={sound} classroom onOpenChat={makeRoomForChat} />
-    {readingChalkboard && <SheetDialog title={chalkboardTitle} onClose={() => setReadingChalkboard(false)}>
-      {canWriteBoard ? <form className={styles.chalkboardDetail} data-class-chalkboard-write="" onSubmit={event => { event.preventDefault(); void saveBoard(boardDraft); }}>
-        <textarea className={styles.chalkboardInput} value={boardDraft} maxLength={ROOM_NOTE_LENGTH} rows={5} autoFocus dir="auto" readOnly={boardBusy}
-          aria-label={t('What to write on the board', '칠판에 쓸 내용')} placeholder={t('Today’s goal, a key sentence, homework…', '오늘의 목표, 핵심 문장, 숙제…')} onChange={event => setBoardDraft(event.target.value)} />
-        <div className={styles.chalkboardActions}><small>{boardDraft.length}/{ROOM_NOTE_LENGTH}</small>
-          {chalkboard && <button type="button" className={hud.ghost} disabled={boardBusy} onClick={() => void saveBoard('')}><Trash2 size={14} aria-hidden />{t('Wipe the board', '칠판 지우기')}</button>}
-          <button type="submit" className={hud.primary} disabled={boardBusy || !boardDraft.trim() || boardDraft.trim() === (chalkboard?.body ?? '')}>{t('Write it on the board', '칠판에 쓰기')}</button></div>
-        {boardNote && <p className={styles.notice} data-bad="" role="alert">{boardNote}</p>}
-      </form> : <div className={styles.chalkboardDetail} data-class-chalkboard-detail="">
-        {chalkboard ? <><p dir="auto" translate="no">{chalkboard.body}</p><span dir="auto" translate="no">{session.teacherName}</span></>
-          : <p>{t('The chalkboard is empty.', '칠판이 비었어요.')}</p>}
-      </div>}
+      </div>
+    </SheetDialog>}
+    {cheer && <ClassEndCheer onDone={endCheer} />}
+    {reviewThen && reviewDue.data && <LeaveReview target={reviewDue.data} studentId={student.id} onLeave={() => { const go = reviewThen; setReviewThen(null); go(); }} onClose={() => setReviewThen(null)} />}
+    {peopleOpen && <SheetDialog title={t('In the classroom now', '지금 교실에 있는 사람')} onClose={() => setPeopleOpen(false)}>
+      <div className={styles.notesSheet} data-class-here-list="">
+        <section className={styles.block}>
+          <h3><UsersRound size={14} aria-hidden />{t('Here now', '지금 있어요')} <small>{live.peers.length + 1}</small></h3>
+          <div className={styles.members}>
+            <span className={styles.member} data-me=""><b translate="no">{student.name}</b><ProfileFlag flag={student.displayFlag} symbolOnly /><small>{t('me', '나')}</small></span>
+            {live.peers.map(peer => { const toTeacher = !teaching && !!session.teacherId && digests[session.teacherId] === peer.id;
+              return <button key={peer.id} type="button" className={styles.member} data-here-person={toTeacher ? 'teacher' : ''} disabled={writing} onClick={() => pressPerson(peer.id)}
+                title={toTeacher ? t('Send a message', '메시지 보내기') : t('See the student card', '학생증 보기')}>
+                <b translate="no">{peer.name}</b><ProfileFlag flag={peer.displayFlag} symbolOnly />{toTeacher && <Send size={13} aria-hidden />}</button>; })}
+          </div>
+          <p className={styles.tip}>{live.peers.length === 0 ? t('No one else has come in yet.', '아직 다른 사람은 들어오지 않았어요.')
+            : teaching ? t('Press a name to see the student card and send a message.', '이름을 누르면 학생증을 보고 메시지를 보낼 수 있어요.')
+            : t('Press your teacher’s name to send a message, a classmate’s to see their student card.', '선생님 이름을 누르면 메시지를 보내고, 친구 이름을 누르면 학생증을 볼 수 있어요.')}</p>
+        </section>
+        {/* The teacher also sees who has booked but is not in the room yet. */}
+        {teaching && room.members.some(member => member.id !== student.id && !here.has(member.id)) && <section className={styles.block} data-class-away="">
+          <h3><UsersRound size={14} aria-hidden />{t('Not here yet', '아직 안 온 학생')} <small>{room.members.filter(member => member.id !== student.id && !here.has(member.id)).length}</small></h3>
+          <div className={styles.members}>{room.members.filter(member => member.id !== student.id && !here.has(member.id)).map(member => <button key={member.id} type="button" className={styles.member}
+            onClick={() => { setPeopleOpen(false); setCardOf(member); }} title={t('See the student card', '학생증 보기')}><b translate="no">{member.name}</b><ProfileFlag flag={member.flag} symbolOnly /></button>)}</div>
+        </section>}
+      </div>
     </SheetDialog>}
     {cardOf && <SheetDialog title="학생증" onClose={() => setCardOf(null)}>
-      <StudentCardView studentId={cardOf.id} name={cardOf.name} flag={cardOf.flag} character={cardOf.id === student.id ? character : undefined} /></SheetDialog>}
+      <StudentCardView studentId={cardOf.id} name={cardOf.name} flag={cardOf.flag} character={cardOf.id === student.id ? character : undefined} from={teaching ? sessionId : undefined} />
+      {teaching && <button type="button" className={hud.primary} disabled={writing} data-card-message="" onClick={() => void message(student.id, cardOf.id)}><Send size={15} aria-hidden />{t('Send a message', '메시지 보내기')}</button>}</SheetDialog>}
     {leaving ? <div className={world.travel} role="status"><span><DoorOpen size={20} aria-hidden />{t('On the way…', '이동하는 중…')}</span></div> : <div className={world.arriving} aria-hidden="true" />}
+    {/* The teacher's own menus, pressed from the bar along the bottom of a narrow window, open over the classroom: the room and its video stay as they are behind. */}
+    <RoomPageLayer page={menuPage} onClose={() => setMenuPage(null)} closeLabel={t('Close and return to the classroom', '닫고 교실로 돌아가기')} />
   </main></UiCopy>;
 }

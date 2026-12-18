@@ -101,7 +101,9 @@ export const useAuthStore = create<AuthState>()(
         if (!id) { set({ isHydrated: true, authError: null }); return null; }
         try {
           const profile = await loadProfile(id);
-          if (revision === authRevision) set({ user: profile, isAuthenticated: true, isHydrated: true, authError: null });
+          // The same profile as the one already in use (read again to confirm it) keeps its identity, so no page starts over.
+          const same = JSON.stringify(get().user) === JSON.stringify(profile);
+          if (revision === authRevision) set(same ? { isAuthenticated: true, isHydrated: true, authError: null } : { user: profile, isAuthenticated: true, isHydrated: true, authError: null });
           return profile;
         } catch (error) {
           // Account changes clear the old profile above; preserve a verified same-account profile.

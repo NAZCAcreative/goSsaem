@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronRight, Focus, Gauge, GripHorizontal, Lock, LockOpen, ChevronLeft, ChevronUp, Ellipsis, Hand, Maximize2, Mic, Minus, Plus, MicOff, MonitorUp, PenLine, PhoneOff, ScanFace, Scaling, Smile, Sparkles, Video, VideoOff, Volume2, VolumeX, Wand2 } from 'lucide-react';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { Check, ChevronDown, ChevronRight, Focus, Gauge, GripHorizontal, Lock, LockOpen, ChevronLeft, ChevronUp, Ellipsis, Hand, Maximize2, Mic, Minus, Plus, MicOff, MonitorUp, PenLine, PhoneOff, Presentation, ScanFace, Scaling, Smile, Sparkles, Video, VideoOff, Volume2, VolumeX, Wand2 } from 'lucide-react';
 import { useUiLanguage } from '@/lib/i18n/language';
 import { MicGauge, useMicGauge } from '@/components/features/lesson/MicGauge';
 import { teacherNickname } from '@/lib/i18n/teacher-format';
@@ -66,7 +66,8 @@ function Tile({ face, call, large, fill, onPick, onExpand, step, onStep }: { fac
   const body = <>
     {/* The teacher's own camera is silent here and mirrored, like a mirror. A shared screen is shown as it is. */}
     <video ref={video} autoPlay playsInline muted={quiet} hidden={!seen} data-mirror={own && !face.screen ? '' : undefined} data-whole={face.screen || (large && !fill) ? '' : undefined} data-close={fill === 'close' && !face.screen ? '' : undefined} />
-    {!seen && <span className={css.face} aria-hidden>{Array.from(face.name)[0] ?? '쌤'}</span>}
+    {/* With the camera off the picture is black and carries the person's nickname, whole. */}
+    {!seen && <span className={css.face} data-face-name="" aria-hidden translate="no"><span>{face.name.trim() || '쌤'}</span></span>}
     {reaction && <span key={reaction.key} className={css.reaction} aria-hidden>{reaction.emoji}</span>}
     {face.hand && <span className={css.hand} role="img" aria-label={t('Hand raised', '손 들었어요')}>✋</span>}
     <span className={css.label}>
@@ -95,9 +96,10 @@ function Tile({ face, call, large, fill, onPick, onExpand, step, onStep }: { fac
  * The buttons of a call: microphone and camera (each with a choice of device), screen sharing, the whiteboard, the
  * beauty filter, reactions, and under "more" the other picture effects, the raised hand and the large view. Then leaving.
  */
-function Controls({ call, extras, onWiden }: { call: RoomCall; extras: CallExtras; onWiden?: () => void }) {
+function Controls({ call, extras, onWiden, bare }: { call: RoomCall; extras: CallExtras; onWiden?: () => void;
+  /** The own picture carries the microphone, the camera and the rest that belongs to the pictures: the bar leaves them out. */ bare?: boolean }) {
   const { t } = useUiLanguage();
-  const [menu, setMenu] = useState<'' | 'mic' | 'cam' | 'react' | 'more'>('');
+  const [menu, setMenu] = useState<'' | 'mic' | 'cam' | 'react'>('');
   const flip = (name: typeof menu) => setMenu(now => now === name ? '' : name);
   const devices = (kind: 'mic' | 'cam') => {
     const list = kind === 'mic' ? call.gear.mics : call.gear.cams, used = kind === 'mic' ? call.gear.micId : call.gear.camId;
@@ -110,26 +112,24 @@ function Controls({ call, extras, onWiden }: { call: RoomCall; extras: CallExtra
       </span>}
     </span>;
   };
-  const boardShown = extras.boardOn, effects = call.blur || call.slim || call.hand;
+  const boardShown = extras.boardOn;
   return <div className={css.controls} role="toolbar" data-lesson-bar={call.lesson ? '' : undefined} aria-label={t('Call controls', '화상 대화 조작')}>
-    <span className={css.pair}>
+    {!bare && <span className={css.pair}>
       <button type="button" onClick={() => call.toggle('mic')} aria-pressed={call.mic} data-bar-mic="" data-missing={call.hasMic ? undefined : ''} title={!call.hasMic ? t('No microphone was found. Press to look for it again', '마이크를 찾지 못했어요. 누르면 다시 찾아요') : call.mic ? t('Mute', '마이크 끄기') : t('Unmute', '마이크 켜기')}>
         {call.mic ? <Mic size={19} aria-hidden /> : <MicOff size={19} aria-hidden />}<span>{t('Mic', '마이크')}</span></button>
       {devices('mic')}
-    </span>
-    <span className={css.pair}>
+    </span>}
+    {!bare && <span className={css.pair}>
       <button type="button" onClick={() => call.toggle('cam')} aria-pressed={call.cam} data-bar-cam="" data-missing={call.hasCam ? undefined : ''} title={!call.hasCam ? t('No camera was found. Press to look for it again', '카메라를 찾지 못했어요. 누르면 다시 찾아요') : call.cam ? t('Camera off', '카메라 끄기') : t('Camera on', '카메라 켜기')}>
         {call.cam ? <Video size={19} aria-hidden /> : <VideoOff size={19} aria-hidden />}<span>{t('Camera', '카메라')}</span></button>
       {devices('cam')}
-    </span>
+    </span>}
     {/* Ending the call sits right beside the camera, in red and always with its words, so it is never looked for. */}
-    <button type="button" className={css.leave} data-call-leave="" onClick={call.leave} title={call.lesson ? t('Leave the video lesson', '화상 수업에서 나가기') : t('End the video call', '화상 대화 끝내기')}>
-      <PhoneOff size={19} aria-hidden /><span>{call.lesson ? t('Leave video', '화상 나가기') : t('End call', '통화 끝내기')}</span></button>
-    {extras.teach && (() => {
-      const { view, lock, setView, setLock } = extras.teach, names = { room: t('Teacher on top', '선생님 위·학생 아래'), side: t('Faces at the sides', '얼굴 양옆으로'), teacher: t('Teacher full screen', '선생님 전체 화면'), close: t('Teacher close-up', '선생님 아주 크게') };
+    {!(bare && extras.teach) && <button type="button" className={css.leave} data-call-leave="" onClick={call.leave} title={call.lesson ? t('Leave the video lesson', '화상 수업에서 나가기') : t('End the video call', '화상 대화 끝내기')}>
+      <PhoneOff size={19} aria-hidden /><span>{call.lesson ? t('Leave video', '화상 나가기') : t('End call', '통화 끝내기')}</span></button>}
+    {extras.teach && !bare && (() => {
+      const { lock, setLock } = extras.teach;
       return <>
-        <button type="button" data-quiet="" data-class-view={view} aria-pressed={view !== 'room'} onClick={() => setView(CLASS_VIEWS[(CLASS_VIEWS.indexOf(view) + 1) % CLASS_VIEWS.length])}
-          title={t('How the students see you: ' + names[view] + '. Press to change', '학생에게 보이는 화면: ' + names[view] + '. 누르면 바뀌어요')}><Focus size={19} aria-hidden /><span>{names[view]}</span></button>
         <button type="button" data-quiet="" data-class-lock="" aria-pressed={lock} onClick={() => setLock(!lock)}
           title={lock ? t('Students cannot enlarge each other. Press to allow it', '학생끼리 크게 볼 수 없어요. 누르면 허용해요') : t('Students can enlarge each other. Press to lock', '학생끼리 크게 볼 수 있어요. 누르면 잠가요')}>
           {lock ? <Lock size={19} aria-hidden /> : <LockOpen size={19} aria-hidden />}<span>{lock ? t('Zoom locked', '확대 잠금') : t('Zoom open', '확대 허용')}</span></button>
@@ -137,9 +137,10 @@ function Controls({ call, extras, onWiden }: { call: RoomCall; extras: CallExtra
     })()}
     {call.canShare && <button type="button" onClick={() => call.toggle('screen')} aria-pressed={call.screen} data-quiet="" title={call.screen ? t('Stop sharing', '화면 공유 끝내기') : t('Share my screen', '내 화면 공유')}>
       <MonitorUp size={19} aria-hidden /><span>{call.screen ? t('Sharing', '공유 중') : t('Share', '화면 공유')}</span></button>}
-    <button type="button" onClick={() => extras.showBoard(!extras.boardOn)} aria-pressed={boardShown} data-quiet=""
+    {/* In a lesson the whiteboard is the teacher's to open; everyone sees it once it is. */}
+    {(!call.lesson || extras.teach) && <button type="button" onClick={() => extras.showBoard(!extras.boardOn)} aria-pressed={boardShown} data-quiet="" data-bar-board=""
       title={boardShown ? t('Close the whiteboard', '화이트보드 닫기') : t('Open the whiteboard for everyone', '모두 함께 보는 화이트보드 열기')}>
-      <PenLine size={19} aria-hidden /><span>{t('Whiteboard', '화이트보드')}</span></button>
+      <Presentation size={19} aria-hidden /><span>{t('Whiteboard', '화이트보드')}</span></button>}
     <button type="button" onClick={() => call.toggle('glow')} disabled={!call.hasCam || call.blurring} aria-pressed={call.glow > 0} data-quiet="" title={t('Beauty filter: smoother skin and a brighter face. Press to change its strength', '뷰티 필터: 피부를 곱게, 얼굴을 화사하게. 누를 때마다 세기가 바뀌어요')}>
       <Wand2 size={19} aria-hidden /><span>{call.glow ? t('Beauty ' + call.glow, '뷰티 ' + ['', '약', '중', '강'][call.glow]) : t('Beauty', '뷰티')}</span></button>
     <span className={css.reactions}>
@@ -149,19 +150,14 @@ function Controls({ call, extras, onWiden }: { call: RoomCall; extras: CallExtra
         {CALL_REACTIONS.map(emoji => <button key={emoji} type="button" onClick={() => { call.react(emoji); setMenu(''); }}>{emoji}</button>)}
       </span>}
     </span>
-    <span className={css.reactions}>
-      <button type="button" onClick={() => flip('more')} aria-expanded={menu === 'more'} data-quiet="" aria-pressed={effects} title={t('More: background blur, slimmer face, raised hand', '더보기: 배경 흐림, 얼굴 갸름하게, 손 들기')}>
-        <Ellipsis size={19} aria-hidden /><span>{t('More', '더보기')}</span></button>
-      {menu === 'more' && <span className={css.menu} data-pairs="" role="group" aria-label={t('More', '더보기')}>
-        <button type="button" onClick={() => call.toggle('blur')} disabled={!call.hasCam || call.blurring} aria-pressed={call.blur} data-quiet="" title={t('Blur my background', '내 배경 흐리게')}>
-          <Sparkles size={18} aria-hidden /><span>{call.blurring ? t('Preparing…', '준비 중…') : t('Background blur', '배경 흐림')}</span></button>
-        <button type="button" onClick={() => call.toggle('slim')} disabled={!call.hasCam || call.blurring} aria-pressed={call.slim} data-quiet="" title={t('Draw my cheeks and jaw a little slimmer', '볼과 턱선을 조금 갸름하게')}>
-          <ScanFace size={18} aria-hidden /><span>{t('Slimmer face', '얼굴 갸름하게')}</span></button>
-        <button type="button" onClick={() => call.toggle('hand')} aria-pressed={call.hand} data-quiet="" title={call.hand ? t('Lower hand', '손 내리기') : t('Raise hand', '손 들기')}>
-          <Hand size={18} aria-hidden /><span>{t('Raise hand', '손 들기')}</span></button>
-        {onWiden && <button type="button" onClick={() => { setMenu(''); onWiden(); }} data-quiet="" aria-pressed={false}><Maximize2 size={17} aria-hidden /><span>{t('Large view', '크게 보기')}</span></button>}
-      </span>}
-    </span>
+    {/* Nothing is folded away behind "more": every button stands in the bar under its own name. */}
+    <button type="button" onClick={() => call.toggle('blur')} disabled={!call.hasCam || call.blurring} aria-pressed={call.blur} data-quiet="" data-bar-blur="" title={t('Blur my background', '내 배경 흐리게')}>
+      <Sparkles size={19} aria-hidden /><span>{call.blurring ? t('Preparing…', '준비 중…') : t('Background blur', '배경 흐림')}</span></button>
+    <button type="button" onClick={() => call.toggle('slim')} disabled={!call.hasCam || call.blurring} aria-pressed={call.slim} data-quiet="" data-bar-slim="" title={t('Draw my cheeks and jaw a little slimmer', '볼과 턱선을 조금 갸름하게')}>
+      <ScanFace size={19} aria-hidden /><span>{t('Slimmer face', '얼굴 갸름하게')}</span></button>
+    <button type="button" onClick={() => call.toggle('hand')} aria-pressed={call.hand} data-quiet="" data-bar-hand="" title={call.hand ? t('Lower hand', '손 내리기') : t('Raise hand', '손 들기')}>
+      <Hand size={19} aria-hidden /><span>{t('Raise hand', '손 들기')}</span></button>
+    {onWiden && <button type="button" onClick={onWiden} data-quiet="" aria-pressed={false} data-bar-wide="" title={t('Show the video large, over the whole window', '화상을 창 가득 크게 보기')}><Maximize2 size={18} aria-hidden /><span>{t('Large view', '크게 보기')}</span></button>}
   </div>;
 }
 
@@ -174,7 +170,7 @@ function Notes({ call }: { call: RoomCall }) {
     : call.notice === 'no-blur' ? t('That effect could not start on this device.', '이 기기에서는 그 효과를 켤 수 없어요.')
     : call.howling ? t('A feedback whistle was heard, so the others are quieter for a moment. Earphones stop it; if someone in this call sits in the same room, switch their sound off here.', '하울링이 들려서 잠시 다른 사람들의 소리를 줄였어요. 이어폰을 쓰면 사라져요. 같은 방에 있는 사람이 통화에 있다면 그 사람의 소리를 여기서 꺼 주세요.')
     : call.parties.some(party => party.twin) ? t('You are also in this call from another tab or device. Its sound is off here so it does not echo.', '다른 탭이나 기기에서도 이 통화에 들어와 있어요. 울리지 않도록 그쪽 소리는 여기서 꺼 두었어요.')
-    : !call.parties.length ? (call.lesson ? t('Nobody else is here yet. The others appear as they join.', '아직 아무도 없어요. 선생님과 친구들이 들어오면 여기에 보여요.') : call.seats === 2 ? t('Waiting for another teacher. This room is for two.', '다른 선생님을 기다리고 있어요. 이 방은 둘이서 이야기하는 곳이에요.')
+    : !call.parties.length ? (call.lesson ? t('Nobody else is here yet. The others appear as they join.', '아직 아무도 없어요. 다른 사람이 들어오면 여기에 보여요.') : call.seats === 2 ? t('Waiting for another teacher. This room is for two.', '다른 선생님을 기다리고 있어요. 이 방은 둘이서 이야기하는 곳이에요.')
       : t('Waiting for another teacher. Up to ' + call.seats + ' can talk here.', '다른 선생님을 기다리고 있어요. ' + call.seats + '명까지 함께할 수 있어요.')) : '';
   return text ? <p className={css.note} role="status">{text}</p> : null;
 }
@@ -220,32 +216,53 @@ export function TeacherCallDock({ call, me, extras, onPick, onUsed, balanced, lo
  * A lesson's faces over the classroom: the teacher large at the top, the students small in a row under it. A shared
  * screen or the whiteboard takes the large place, and the teacher then joins the row.
  */
-export function ClassCallStack({ call, me, extras, onPick, locked, teaching, sizes }: { call: RoomCall; me: string; extras: CallExtras; onPick: (id: string) => void;
+export function ClassCallStack({ call, me, extras, onPick, locked, teaching, sizes, opened, onEndLesson }: { call: RoomCall; me: string; extras: CallExtras; onPick: (id: string) => void;
+  /** The teacher opened the lesson, and did not only start their video: the red button ends "the lesson". */ opened?: boolean;
+  /** Told when the teacher presses "end lesson", before the video is left. */ onEndLesson?: () => void;
   /** The size the teacher gave each box, a step of `CLASS_STEPS`: `main` is the box at the top right, the others go by the person's key in the call. */ sizes?: Record<string, number>;
   /** Only the teacher and a shared screen can be opened large. */ locked?: boolean; /** This is the teacher's own screen. */ teaching?: boolean }) {
   const { t } = useUiLanguage();
   // The block stands at the top right and can be dragged anywhere over the room by its handle; where it was left is
   // kept. A double press on the handle sends it back to its corner.
-  const block = useRef<HTMLElement>(null), [at, setAt] = useState({ x: 0, y: 0 }), drag = useRef<{ x: number; y: number; from: { x: number; y: number } } | null>(null);
-  useEffect(() => { try { const kept = JSON.parse(window.localStorage.getItem(STACK_AT_KEY) ?? 'null') as { x?: unknown; y?: unknown } | null; if (kept && typeof kept.x === 'number' && typeof kept.y === 'number') setAt({ x: kept.x, y: kept.y }); } catch { /* Nothing kept: the corner. */ } }, []);
+  const block = useRef<HTMLElement>(null), [at, setAt] = useState({ x: 0, y: 0 }), drag = useRef<{ x: number; y: number; from: { x: number; y: number }; id: number; moved: boolean } | null>(null), placed = useRef(false);
+  useEffect(() => { try { const kept = JSON.parse(window.localStorage.getItem(STACK_AT_KEY) ?? 'null') as { x?: unknown; y?: unknown } | null; if (kept && typeof kept.x === 'number' && typeof kept.y === 'number') { placed.current = true; setAt({ x: kept.x, y: kept.y }); } } catch { /* Nothing kept: the corner. */ } }, []);
   // Never further than the room's own edges, also after the window was made smaller.
   const within = (next: { x: number; y: number }) => {
     const el = block.current, room = el?.parentElement;
     if (!el || !room) return next;
     // Upwards it may go to the top of the whole classroom, over the strip kept free under the header.
     const box = el.getBoundingClientRect(), outer = room.getBoundingClientRect(), ceiling = (room.parentElement?.parentElement ?? room).getBoundingClientRect().top + 4, left = box.left - at.x, top = box.top - at.y;
-    return { x: Math.min(outer.right - box.width - left, Math.max(outer.left - left, next.x)), y: Math.max(ceiling - top, Math.min(outer.bottom - Math.max(60, floor + 8) - box.height - top, next.y)) };
+    const x = Math.min(outer.right - box.width - left, Math.max(outer.left - left, next.x));
+    // Under the room's own buttons at the top right it stops below them, so neither covers the other.
+    const way = document.querySelector('[data-room-exit], [data-class-myroom]')?.parentElement;
+    const over = way ? [...way.children, ...way.querySelectorAll('[data-class-acts] > *'), ...document.querySelectorAll('[data-class-card=slim]')].map(item => item.getBoundingClientRect()).filter(item => item.width && item.height && item.top < outer.top + 120 && item.left < left + x + box.width && item.right > left + x) : [];
+    const roof = over.length ? Math.max(ceiling, Math.max(...over.map(item => item.bottom)) + 6) : ceiling;
+    return { x, y: Math.max(roof - top, Math.min(outer.bottom - Math.max(60, floor + 8) - box.height - top, next.y)) };
   };
-  const move = (event: React.PointerEvent) => { if (drag.current) setAt(within({ x: drag.current.from.x + event.clientX - drag.current.x, y: drag.current.from.y + event.clientY - drag.current.y })); };
-  const drop = () => { if (!drag.current) return; drag.current = null; setAt(now => { window.localStorage.setItem(STACK_AT_KEY, JSON.stringify(now)); return now; }); };
+  const fit = useRef(within); fit.current = within;
+  // The picture itself is the handle: pressed and pulled it moves; a press that does not travel stays a press, and the
+  // buttons on the picture keep their own.
+  const grab = (event: React.PointerEvent) => { if (event.button > 0 || (event.target as HTMLElement).closest('button, a, input, select')) return; drag.current = { x: event.clientX, y: event.clientY, from: at, id: event.pointerId, moved: false }; };
+  const move = (event: React.PointerEvent) => {
+    const held = drag.current;
+    if (!held) return;
+    const dx = event.clientX - held.x, dy = event.clientY - held.y;
+    if (!held.moved) { if (Math.hypot(dx, dy) < 5) return; held.moved = true; event.currentTarget.setPointerCapture(held.id); }
+    setAt(within({ x: held.from.x + dx, y: held.from.y + dy }));
+  };
+  const grab0 = (event: React.PointerEvent) => { drag.current = { x: event.clientX, y: event.clientY, from: at, id: event.pointerId, moved: false }; };
+  // Its own corner is the top right, as high as the room's buttons leave free.
+  const home = () => { placed.current = false; setAt(within({ x: 0, y: -9999 })); window.localStorage.removeItem(STACK_AT_KEY); };
+  const drop = () => { const held = drag.current; drag.current = null; if (held?.moved) setAt(now => { placed.current = true; window.localStorage.setItem(STACK_AT_KEY, JSON.stringify(now)); return now; }); };
   const setSize = extras.teach?.setSize, mainStep = sizes?.main ?? CLASS_STEP, scale = CLASS_STEPS[mainStep] ?? 1;
-  useEffect(() => { setAt(now => { const next = within(now); return next.x === now.x && next.y === now.y ? now : next; }); }, [mainStep]); // eslint-disable-line react-hooks/exhaustive-deps -- only a new size can push the box out of the room
   // The boxes stay clear of the call's own buttons: the students' row stands above them, and the teacher's box cannot be dragged over them.
   const wrap = useRef<HTMLElement>(null), [floor, setFloor] = useState(0), on = call.phase === 'on';
-  const [gaugeShown, flipGauge] = useMicGauge();
+  const [gaugeShown, flipGauge] = useMicGauge(), [picking, setPicking] = useState<'' | 'mic' | 'cam' | 'all'>('');
+  useEffect(() => { setAt(now => { const next = within(placed.current ? now : { x: 0, y: -9999 }); return next.x === now.x && next.y === now.y ? now : next; }); }, [mainStep, floor]); // eslint-disable-line react-hooks/exhaustive-deps -- a new size, or the room being laid out, can leave the box out of place
   useEffect(() => {
     if (!on) return;
-    const measure = () => { const room = wrap.current?.getBoundingClientRect(), bar = document.querySelector('[data-call-leave]')?.closest('[role=toolbar]')?.getBoundingClientRect(); if (room && bar && bar.height) setFloor(Math.max(0, Math.round(room.bottom - bar.top))); };
+    const measure = () => { const room = wrap.current?.getBoundingClientRect(), bar = document.querySelector('[role=toolbar][data-lesson-bar]')?.getBoundingClientRect(); if (room && bar && bar.height) setFloor(Math.max(0, Math.round(room.bottom - bar.top)));
+      if (!drag.current) setAt(now => { const next = fit.current(placed.current ? now : { x: 0, y: -9999 }); return next.x === now.x && next.y === now.y ? now : next; }); };
     measure(); const timer = window.setInterval(measure, 1500); window.addEventListener('resize', measure);
     return () => { window.clearInterval(timer); window.removeEventListener('resize', measure); };
   }, [on]);
@@ -258,11 +275,29 @@ export function ClassCallStack({ call, me, extras, onPick, locked, teaching, siz
   // The own picture is the large one (the teacher's screen): its gauge hangs at its left and its buttons stand right under it.
   const ownMain = !extras.boardOn && main?.id === OWN;
   // The own picture's buttons, right under it: the gauge's switch, microphone, camera, and leaving the video.
-  const strip = <div className={css.stackUnder} data-stack-under="">
-        <button type="button" onClick={flipGauge} aria-pressed={gaugeShown} data-mic-gauge-toggle=""><Gauge size={16} aria-hidden /><span>{gaugeShown ? t('Gauge on', '게이지 켜짐') : t('Gauge off', '게이지 꺼짐')}</span></button>
-        <button type="button" onClick={() => call.toggle('mic')} aria-pressed={call.mic} data-self-mic="">{call.mic ? <Mic size={16} aria-hidden /> : <MicOff size={16} aria-hidden />}<span>{call.mic ? t('Mic on', '마이크 켜짐') : t('Mic off', '마이크 꺼짐')}</span></button>
-        <button type="button" onClick={() => call.toggle('cam')} aria-pressed={call.cam} data-self-cam="">{call.cam ? <Video size={16} aria-hidden /> : <VideoOff size={16} aria-hidden />}<span>{call.cam ? t('Camera on', '카메라 켜짐') : t('Camera off', '카메라 꺼짐')}</span></button>
-        <button type="button" onClick={call.leave} data-end="" data-stack-end="" title={t('Leave the video lesson. The class itself is ended in the class panel, where attendance is written', '화상 수업에서 나가요. 수업 자체는 출석이 기록되는 수업 패널에서 끝내요')}><PhoneOff size={16} aria-hidden /><span>{t('End video lesson', '화상 수업 끝내기')}</span></button>
+  const teach = extras.teach;
+  const gear = (kind: 'mic' | 'cam') => { const title = kind === 'mic' ? t('Choose a microphone', '마이크 고르기') : t('Choose a camera', '카메라 고르기');
+    return (kind === 'mic' ? call.gear.mics : call.gear.cams).length > 0 && <button type="button" className={css.underPick} onClick={() => setPicking(now => now === kind ? '' : kind)} aria-expanded={picking === kind} aria-label={title} title={title} data-self-gear={kind}><ChevronDown size={15} aria-hidden /></button>; };
+  const strip = <div className={css.stackUnder} data-stack-under="" data-teach={teaching ? '' : undefined}>
+        <button type="button" onClick={flipGauge} aria-pressed={gaugeShown} data-mic-gauge-toggle="" title={t('Show or hide the microphone level', '마이크 음량 게이지 보이기·숨기기')}><Gauge size={16} aria-hidden /><span>{gaugeShown ? t('Gauge on', '게이지 켜짐') : t('Gauge off', '게이지 꺼짐')}</span></button>
+        <span className={css.underPair}><button type="button" onClick={() => call.toggle('mic')} aria-pressed={call.mic} data-self-mic="" title={call.mic ? t('Mute', '마이크 끄기') : t('Unmute', '마이크 켜기')}>{call.mic ? <Mic size={16} aria-hidden /> : <MicOff size={16} aria-hidden />}<span>{call.mic ? t('Mic on', '마이크 켜짐') : t('Mic off', '마이크 꺼짐')}</span></button>{gear('mic')}</span>
+        <span className={css.underPair}><button type="button" onClick={() => call.toggle('cam')} aria-pressed={call.cam} data-self-cam="" title={call.cam ? t('Camera off', '카메라 끄기') : t('Camera on', '카메라 켜기')}>{call.cam ? <Video size={16} aria-hidden /> : <VideoOff size={16} aria-hidden />}<span>{call.cam ? t('Camera on', '카메라 켜짐') : t('Camera off', '카메라 꺼짐')}</span></button>{gear('cam')}</span>
+        {/* A small box (a phone) has no room for the gauge's switch and two arrows: one button opens all of them as a list. */}
+        <button type="button" className={css.underMore} onClick={() => setPicking(now => now === 'all' ? '' : 'all')} aria-expanded={picking === 'all'} data-self-more="" aria-label={t('Choose a microphone or camera, show the gauge', '마이크·카메라 기기 고르기, 게이지 보기')} title={t('Choose a microphone or camera, show the gauge', '마이크·카메라 기기 고르기, 게이지 보기')}><span>{t('Setup', '설정')}</span></button>
+        {/* The teacher's say over the pictures: whether the students may enlarge each other. */}
+        {teach && <button type="button" data-class-lock="" aria-pressed={teach.lock} onClick={() => teach.setLock(!teach.lock)}
+          title={teach.lock ? t('Students cannot enlarge each other. Press to allow it', '학생끼리 크게 볼 수 없어요. 누르면 허용해요') : t('Students can enlarge each other. Press to lock', '학생끼리 크게 볼 수 있어요. 누르면 잠가요')}>
+          {teach.lock ? <Lock size={16} aria-hidden /> : <LockOpen size={16} aria-hidden />}<span>{teach.lock ? t('Zoom locked', '확대 잠금') : t('Zoom open', '확대 허용')}</span></button>}
+        {/* The teacher ends the video here; a student leaves by the call's own red button below. */}
+        {teaching && <button type="button" onClick={() => onPick('')} data-stack-wide="" title={t('Show only the video, everyone at once', '화상만 크게, 모두 한눈에 보기')}><Maximize2 size={16} aria-hidden /><span>{t('Video only', '화상만 보기')}</span></button>}
+        {teaching && <button type="button" onClick={() => { if (opened) onEndLesson?.(); call.leave(); }} data-end="" data-stack-end="" title={opened ? t('Turns your video off. A running class ends with it once half of the lesson time has passed; before that it is ended in the class panel', '내 화상을 꺼요. 수업 시간의 절반이 지났으면 진행 중인 수업도 함께 끝나고, 그 전에는 수업 패널에서 끝내요') : t('Turns your video off. The class itself is ended in the class panel, where attendance is written', '내 화상을 꺼요. 수업 자체는 출석이 기록되는 수업 패널에서 끝내요')}><PhoneOff size={16} aria-hidden /><span>{opened ? t('End lesson', '수업 끝내기') : t('End video', '화상 끝내기')}</span></button>}
+        {picking && <div className={css.underMenu} role="menu" aria-label={picking === 'mic' ? t('Choose a microphone', '마이크 고르기') : picking === 'cam' ? t('Choose a camera', '카메라 고르기') : t('Microphone, camera and gauge settings', '마이크·카메라·게이지 설정')} data-self-gear-list="" data-all={picking === 'all' ? '' : undefined}>
+          {picking === 'all' && <button type="button" role="menuitemcheckbox" aria-checked={gaugeShown} onClick={flipGauge} data-self-more-gauge="">{gaugeShown ? <Check size={15} aria-hidden /> : <i />}<span>{t('Show the microphone level', '마이크 음량 게이지 보기')}</span></button>}
+          {(picking === 'all' ? ['mic', 'cam'] as const : [picking]).map(kind => { const list = kind === 'mic' ? call.gear.mics : call.gear.cams;
+            return !!list.length && <Fragment key={kind}>{picking === 'all' && <p>{kind === 'mic' ? t('Microphone', '마이크') : t('Camera', '카메라')}</p>}
+              {list.map(item => { const used = item.id === (kind === 'mic' ? call.gear.micId : call.gear.camId);
+                return <button key={item.id} type="button" role="menuitemradio" aria-checked={used} onClick={() => { call.pick(kind, item.id); setPicking(''); }}>{used ? <Check size={15} aria-hidden /> : <i />}<span translate="no">{item.label}</span></button>; })}</Fragment>; })}
+        </div>}
   </div>;
   // A student's own picture stands first at the bottom left, with the same gauge and buttons as the teacher's.
   const mine = ownMain ? undefined : rest.find(face => face.id === OWN), others = rest.filter(face => face !== mine);
@@ -270,20 +305,21 @@ export function ClassCallStack({ call, me, extras, onPick, locked, teaching, siz
   // The teacher's box stands at the top right and is the one that moves; the students' boxes line up from the bottom left.
   return <section ref={wrap} className={css.stackWrap} data-class-stack="" data-count={faces.length} aria-label={t('Video call', '화상 대화')} data-scale={scale} style={{ '--scale': scale, ...(floor ? { '--floor': floor + 'px' } : {}) } as React.CSSProperties}>
     {(extras.boardOn || main) && <div ref={block as React.RefObject<HTMLDivElement>} className={css.stack} data-stack-box="" style={{ translate: at.x + 'px ' + at.y + 'px' }}>
-      <button type="button" className={css.stackGrip} data-stack-grip="" title={t('Drag to move the video. Double press to put it back', '끌어서 영상 옮기기 · 두 번 누르면 제자리로')} aria-label={t('Move the video', '영상 옮기기')}
-        onPointerDown={event => { drag.current = { x: event.clientX, y: event.clientY, from: at }; event.currentTarget.setPointerCapture(event.pointerId); }} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop}
-        onDoubleClick={() => { setAt({ x: 0, y: 0 }); window.localStorage.removeItem(STACK_AT_KEY); }}><GripHorizontal size={18} aria-hidden /><span>{t('Move', '이동')}</span></button>
+      {/* The whiteboard is drawn on, so there the box keeps a handle of its own. */}
+      {extras.boardOn && <button type="button" className={css.stackGrip} data-stack-grip="" title={t('Drag to move. Double press to put it back', '끌어서 옮기기 · 두 번 누르면 제자리로')} aria-label={t('Move', '옮기기')}
+        onPointerDown={grab0} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop} onDoubleClick={home}><GripHorizontal size={18} aria-hidden /><span>{t('Move', '이동')}</span></button>}
       {extras.boardOn ? <div className={css.stackBoard}><CallBoard board={extras.board} onClose={() => extras.showBoard(false)} /></div>
-        : main && <div className={css.stackHold}>{ownMain && <MicGauge stream={call.own} on={call.mic} beside />}<ul className={css.stackMain} data-stack-main="">
+        : main && <div className={css.stackHold} data-stack-drag="" title={t('Drag the picture to move it. Double press to put it back', '영상을 끌어서 옮겨요 · 두 번 누르면 제자리로')} onPointerDown={grab} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop} onDoubleClick={event => { if (!(event.target as HTMLElement).closest('button')) home(); }}>{ownMain && <MicGauge stream={call.own} on={call.mic} beside />}<ul className={css.stackMain} data-stack-main="">
           <Tile key={main.id} face={main} call={call} large onExpand={onPick} step={mainStep} onStep={setSize && (step => setSize('main', step))} /></ul></div>}
       {ownMain && strip}
     </div>}
-    {(mine || !!others.length) && <div className={css.stackLow} data-stack-low="">
-      {mine && <div className={css.ownCell} data-own-cell="" data-gauge={gaugeShown ? '' : undefined} style={{ '--scale': CLASS_STEPS[mineStep] ?? 1 } as React.CSSProperties}>
-        <div className={css.stackHold}><MicGauge stream={call.own} on={call.mic} beside />
-          <ul className={css.ownTile}><Tile face={mine} call={call} onExpand={onPick} step={mineStep} onStep={setSize && call.self ? step => setSize(call.self, step) : undefined} /></ul></div>
-        {strip}
-      </div>}
+    {/* A student's own picture stands at the top left; the others' pictures line up from the bottom left. */}
+    {mine && <div className={css.ownCell} data-own-cell="" data-gauge={gaugeShown ? '' : undefined} style={{ '--scale': CLASS_STEPS[mineStep] ?? 1 } as React.CSSProperties}>
+      <div className={css.stackHold}><MicGauge stream={call.own} on={call.mic} beside />
+        <ul className={css.ownTile}><Tile face={mine} call={call} onExpand={onPick} step={mineStep} onStep={setSize && call.self ? step => setSize(call.self, step) : undefined} /></ul></div>
+      {strip}
+    </div>}
+    {!!others.length && <div className={css.stackLow} data-stack-low="" data-mates={mine ? '' : undefined} data-crowd={others.length > 5 ? 'many' : others.length > 3 ? 'some' : undefined}>
       {!!others.length && <ul className={css.stackRow} data-stack-row="">{others.map(face => { const sized = !face.screen;
         return <Tile key={face.id} face={face} call={call} onExpand={!locked || face.teacher || face.screen ? onPick : undefined}
           step={sized ? sizes?.[face.id] ?? CLASS_STEP : CLASS_STEP} onStep={setSize && sized ? step => setSize(face.id, step) : undefined} />; })}</ul>}
@@ -292,16 +328,17 @@ export function ClassCallStack({ call, me, extras, onPick, locked, teaching, siz
 }
 
 /** The call's own strip of buttons, kept apart from the room and the character's controls. */
-export function TeacherCallBar({ call, extras, onWiden, onUsed }: { call: RoomCall; extras: CallExtras; onWiden: () => void; onUsed?: () => void }) {
+export function TeacherCallBar({ call, extras, onWiden, onUsed, bare }: { call: RoomCall; extras: CallExtras; onWiden: () => void; onUsed?: () => void; bare?: boolean }) {
   const { t } = useUiLanguage();
   if (call.phase !== 'on') return null;
   return <div className={css.strip} role="group" aria-label={t('Video call', '화상 대화')} onClick={event => { if (event.detail) onUsed?.(); }}>
-    <Notes call={call} /><Controls call={call} extras={extras} onWiden={onWiden} />
+    <Notes call={call} /><Controls call={call} extras={extras} onWiden={onWiden} bare={bare} />
   </div>;
 }
 
 /** The call filling a layer popup: on a narrow screen the whiteboard, or one face or shared screen large, with the others down the side. */
-export function TeacherCallStage({ call, me, extras, featured, onPick, locked, focus }: { call: RoomCall; me: string; extras: CallExtras; featured?: string; onPick: (id: string) => void;
+export function TeacherCallStage({ call, me, extras, featured, onPick, locked, focus, gallery }: { call: RoomCall; me: string; extras: CallExtras; featured?: string; onPick: (id: string) => void;
+  /** The teacher's view: with no one picked, everyone is shown in one even grid. */ gallery?: boolean;
   /** Only the teacher and a shared screen can be opened large. */ locked?: boolean; /** The teacher chose to be shown large to the class. */ focus?: 'teacher' | 'close' }) {
   const { t } = useUiLanguage();
   if (call.phase !== 'on') return null;
@@ -310,11 +347,19 @@ export function TeacherCallStage({ call, me, extras, featured, onPick, locked, f
   const main = faces.find(face => face.id === featured) ?? faces.find(face => face.screen && face.id !== screenTile(OWN)) ?? faces[1] ?? faces[0];
   const rest = extras.boardOn ? faces : faces.filter(face => face !== main);
   const fill = focus && !main.screen ? focus : undefined;
+  // Everyone at once, in the camera's own shape: the students first and the own picture last. Pressing a face shows it large.
+  if (gallery && !extras.boardOn && !faces.some(face => face.id === featured) && !faces.some(face => face.screen)) {
+    const all = [...faces.filter(face => face.id !== OWN), ...faces.filter(face => face.id === OWN)], cols = Math.ceil(Math.sqrt(all.length)), rows = Math.ceil(all.length / cols);
+    return <section className={css.stage} data-gallery="" aria-label={t('Video call', '화상 대화')}>
+      <ul className={css.gallery} data-call-gallery="" style={{ '--cols': cols, '--rows': rows, '--tall-cols': all.length <= 4 ? 1 : 2, '--tall-rows': all.length <= 4 ? all.length : Math.ceil(all.length / 2) } as React.CSSProperties}>{all.map(face => <Tile key={face.id} face={face} call={call} onPick={face.id === OWN ? undefined : onPick} />)}</ul>
+      <div className={css.bar}><Notes call={call} /><Controls call={call} extras={extras} /></div>
+    </section>;
+  }
   return <section className={css.stage} data-focus={fill} aria-label={t('Video call', '화상 대화')}>
     <div className={css.view}>
       {extras.boardOn ? <CallBoard board={extras.board} onClose={() => extras.showBoard(false)} />
         : <ul className={css.main}><Tile key={main.id} face={main} call={call} large fill={fill} /></ul>}
-      {!!rest.length && <ul className={css.column}>{rest.map(face => <Tile key={face.id} face={face} call={call} onPick={extras.boardOn || focus || (locked && !face.teacher && !face.screen && face.id !== OWN) ? undefined : onPick} />)}</ul>}
+      {!!rest.length && <ul className={css.column} data-many={rest.length > 2 ? '' : undefined} style={{ '--cols': rest.length <= 4 ? rest.length : Math.ceil(rest.length / 2) } as React.CSSProperties}>{rest.map(face => <Tile key={face.id} face={face} call={call} onPick={extras.boardOn || focus || (locked && !face.teacher && !face.screen && face.id !== OWN) ? undefined : onPick} />)}</ul>}
     </div>
     <div className={css.bar}><Notes call={call} /><Controls call={call} extras={extras} /></div>
   </section>;

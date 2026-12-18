@@ -19,9 +19,12 @@
 .tile[data-speaking] { outline-color: #7be08f; }
 .tile video { display: block; width: 100%; height: 100%; object-fit: cover; background: #14261c; }
 .tile video[data-whole] { object-fit: contain; }
+/* A camera that is off shows nothing of its last picture. */
+.tile video[hidden] { display: none; }
 .tile video[data-mirror] { transform: scaleX(-1); }
 .pick { display: block; width: 100%; height: 100%; padding: 0; color: inherit; cursor: zoom-in; }
-.face { position: absolute; inset: 0; display: grid; place-items: center; font-size: 34px; font-weight: 700; color: #e2eddb; }
+.face { position: absolute; inset: 0; display: grid; place-items: center; padding: 8px 10px; background: #0a0f0c; font-size: clamp(15px, 1.9vw, 30px); font-weight: 700; line-height: 1.25; color: #e2eddb; text-align: center; }
+.face > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 100%; overflow-wrap: anywhere; }
 .label {
   position: absolute; left: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 5px; max-width: calc(100% - 12px); overflow: hidden;
   padding: 3px 8px; border-radius: 999px; background: #0009; font-size: 12px; font-weight: 650; white-space: nowrap;
@@ -40,7 +43,7 @@
 .controls button[data-missing] { opacity: .6; }
 /* Three or four in a column: the faces are smaller so the column fits the height of the room. */
 .column[data-many] { width: calc(140px * var(--face, 1)); gap: 6px; }
-.column[data-many] .face { font-size: 26px; }
+.column[data-many] .face { font-size: 17px; }
 .hand { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #ffd75e; font-size: 16px; }
 .reaction { position: absolute; left: 50%; top: 50%; font-size: 44px; animation: react 3.5s ease-out both; pointer-events: none; }
 @keyframes react { 0% { transform: translate(-50%, 20%) scale(.4); opacity: 0; } 12% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; } 80% { transform: translate(-50%, -60%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -110%) scale(.9); opacity: 0; } }
@@ -95,14 +98,23 @@
 /* In the layer popup: one face or a shared screen large, the others down the side. */
 .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px; background: #14261c; color: #fff; }
 .view { flex: 1; min-height: 0; display: flex; gap: 10px; }
-.main { flex: 1; min-width: 0; display: flex; margin: 0; padding: 0; list-style: none; }
-.main .tile { flex: 1; aspect-ratio: auto; border-radius: 14px; box-shadow: none; }
-.main .face { font-size: 88px; }
+/* The large picture keeps the camera's own shape (4:3 until it is known), as large as its place allows; nothing of it is cut and no empty box stands around it. */
+.main { flex: 1; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0; list-style: none; container-type: size; }
+.main .tile { flex: none; width: min(100cqw, calc(100cqh * var(--shape, 1.3333))); aspect-ratio: var(--shape, 1.3333); border-radius: 14px; box-shadow: none; }
+.main .face { font-size: clamp(24px, 3.4vw, 48px); }
 .main .label { left: 12px; bottom: 12px; padding: 5px 12px; font-size: 14px; }
 .main .hand { top: 12px; right: 12px; width: 40px; height: 40px; font-size: 22px; }
 .main .reaction { font-size: 88px; }
-.stage .column { width: 210px; }
+.stage .column { width: clamp(210px, 33%, 460px); }
+/* Three or more beside the large picture stand two abreast, so all of them are seen without scrolling for longer. */
+.stage .column[data-many] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
 .stage .bar { position: static; }
+/* The teacher's view of the class: everyone in one even grid, each in a 4:3 box as large as the grid allows. */
+.gallery { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 2), minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.gallery .tile { width: auto; height: auto; min-width: 0; min-height: 0; aspect-ratio: auto; }
+.gallery .tile video { object-fit: contain; background: #0c1711; }
+/* An upright screen: one column up to four people, two from five, so the boxes stay near the camera's shape. */
+@media (max-aspect-ratio: 1/1) { .gallery { grid-template-columns: repeat(var(--tall-cols, 2), minmax(0, 1fr)); grid-template-rows: repeat(var(--tall-rows, 2), minmax(0, 1fr)); } }
 
 /* On a narrow screen the labels go and the icons stay; faces sit in a row across the top. */
 @media (max-width: 760px) {
@@ -117,8 +129,12 @@
   .controls button { min-height: 40px; padding: 0 11px; }
   .controls button > span { display: none; }
   .view { flex-direction: column; }
-  .stage .column { flex-direction: row; width: auto; overflow-x: auto; overflow-y: hidden; }
-  .stage .column .tile { width: 120px; }
+  /* The large picture takes two thirds of the height, the others the last third. */
+  .view > .main, .view > :first-child { flex: 2 1 0; }
+  .stage .column { flex: 1 1 0; min-height: 0; flex-direction: row; width: auto; overflow-x: auto; overflow-y: hidden; }
+  .stage .column .tile { flex: 0 1 auto; width: auto; height: 100%; min-width: 30%; max-width: 100%; }
+  .stage .column[data-many] { grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); align-content: stretch; overflow: hidden; }
+  .stage .column[data-many] .tile { width: auto; height: auto; min-width: 0; aspect-ratio: auto; }
   .stage { padding: 8px; gap: 8px; }
   .strip { padding: 6px 4px; }
   .pair > button:first-child:not(:last-child) { padding-right: 7px; }
@@ -139,14 +155,15 @@
 
 /* The teacher shown large to the class: the picture is cut to fill its place, so the teacher takes about half the screen and more; in close-up it is drawn nearer still. */
 .stage[data-focus] .column { width: 132px; }
+.stage[data-focus] .main .tile { width: 100cqw; height: 100cqh; aspect-ratio: auto; }
 .stage[data-focus] .main .tile video { object-fit: cover; }
 .stage[data-focus] .main .tile video[data-close] { scale: 1.5; }
-@media (max-width: 760px) { .stage[data-focus] .column { width: auto; } }
+@media (max-width: 760px) { .stage[data-focus] .column { width: auto; flex: 0 0 22%; } }
 
 /* A lesson over its classroom: the teacher's picture at the top right in the camera's own shape, dragged by its handle to
    wherever it is wanted; the students' boxes line up from the bottom left. The teacher alone chooses how large they are. */
 .stackWrap { position: absolute; inset: 0; z-index: 5; pointer-events: none; color: #fff; }
-.stack { position: absolute; top: 6px; right: 12px; width: min(calc(42% * var(--scale, 1)), calc(460px * var(--scale, 1)), calc(100% - 24px)); min-width: min(200px, calc(100% - 24px)); display: grid; gap: 6px; pointer-events: none; }
+.stack { position: absolute; top: 2px; right: 12px; width: min(calc(42% * var(--scale, 1)), calc(460px * var(--scale, 1)), calc(100% - 24px)); min-width: min(200px, calc(100% - 24px)); display: grid; gap: 6px; pointer-events: none; }
 .stackGrip { justify-self: center; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 14px; border-radius: 999px; background: #14261ce6; color: #fff; font: inherit; font-size: 12px; font-weight: 700; cursor: grab; pointer-events: auto; touch-action: none; box-shadow: 0 3px 10px #0005; }
 .stackGrip:active { cursor: grabbing; }
 .stackGrip:focus-visible { outline: 3px solid #7be08f; outline-offset: 2px; }
@@ -160,6 +177,9 @@
 @media (hover: none) { .sizer { opacity: 1; } }
 /* The own picture's holder, for the gauge hung at its left; and the row of its buttons right under it. */
 .stackHold { position: relative; }
+/* The teacher's picture is moved by itself: pressed and pulled. */
+.stackHold[data-stack-drag] { cursor: grab; touch-action: none; pointer-events: auto; border-radius: 16px; }
+.stackHold[data-stack-drag]:active { cursor: grabbing; }
 .stackUnder { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 6px; border-radius: 16px; background: #14261cf2; box-shadow: 0 6px 20px #0006; pointer-events: auto; container-type: inline-size; }
 .stackUnder button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; min-height: 42px; padding: 0 6px; border-radius: 11px; background: #fff; color: #14261c; font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .stackUnder button > span { overflow: hidden; text-overflow: ellipsis; }
@@ -169,28 +189,67 @@
 /* A small box: the buttons keep their icons and lose their words. */
 @container (max-width: 330px) { .stackUnder button > span { display: none; } }
 .stackUnder button[data-end] { grid-column: 1 / -1; background: #d8452f; color: #fff; }
+/* Microphone and camera each with the small arrow that chooses the device; the list opens as a row of its own. */
+.underPair { display: flex; gap: 2px; min-width: 0; }
+.underPair > button:first-child { flex: 1; }
+.underPair > button:first-child:not(:last-child) { border-radius: 11px 5px 5px 11px; }
+.stackUnder .underPick { flex: none; width: 28px; padding: 0; border-radius: 5px 11px 11px 5px; background: #ffffff1f; color: #fff; }
+.stackUnder .underPick[aria-expanded=true] { background: #7be08f; color: #12301d; }
+.underMenu { grid-column: 1 / -1; display: grid; gap: 3px; }
+.stackUnder .underMenu button { justify-content: flex-start; gap: 8px; padding: 0 10px; background: #ffffff14; color: #fff; font-weight: 600; }
+.stackUnder .underMenu button[aria-checked=true] { background: #7be08f; color: #12301d; }
+.underMenu button > i { width: 15px; flex: none; }
+.underMenu button > span { display: inline !important; flex: 1; text-align: left; }
+.underMenu > p { margin: 2px 4px; color: #cfe3d6; font-size: 12px; font-weight: 700; }
+/* A small box (a phone): microphone, camera, and one button for the rest. The arrows and the gauge's switch go into its list, which may be wider than the box. */
+.stackUnder .underMore { display: none; }
+@container (max-width: 330px) {
+  .stackUnder .underPick, .stackUnder [data-mic-gauge-toggle] { display: none; }
+  .stackUnder .underMore { display: inline-flex; gap: 1px; padding: 0 3px; }
+  .stackUnder .underMore > span { display: inline; overflow: visible; }
+  .underPair > button:first-child:not(:last-child) { border-radius: 11px; }
+  .underMenu { width: max(100%, 232px); padding: 6px; margin: 0 -6px -6px; border-radius: 14px; background: #14261c; box-shadow: 0 6px 20px #0006; }
+  .stackUnder[data-teach] .underMenu { justify-self: end; }
+}
+.stackUnder button[aria-expanded=true] { background: #7be08f; color: #12301d; }
+.stackUnder button[aria-expanded=false] { background: #ffffff1f; color: #fff; }
+/* The teacher's strip is two rows: the zoom lock and ending the video share the second. */
+.stackUnder[data-teach] button[data-end] { grid-column: span 1; }
+@container (max-width: 330px) { .stackUnder[data-teach] button[data-end] > span { display: none; } }
 @container (max-width: 330px) { .stackUnder button[data-end] > span { display: inline; } }
 .stackMain, .stackRow { margin: 0; padding: 0; list-style: none; }
 .stackMain { display: flex; justify-content: center; }
 /* The camera's own shape, never cut; a tall picture is held to the height of the room. */
 .stackMain .tile { width: min(100%, calc(62vh * var(--shape, 1.3333))); aspect-ratio: var(--shape, 1.3333); pointer-events: auto; border-radius: 16px; box-shadow: 0 8px 30px #0007; }
-.stackMain .tile .face { font-size: 64px; }
+.stackMain .tile .face { font-size: clamp(20px, 2.6vw, 40px); }
 .stackBoard { display: flex; height: min(56vh, 420px); pointer-events: auto; border-radius: 14px; box-shadow: 0 8px 30px #0006; }
 /* From the bottom left corner, to the right and then upwards; above the chat's button and the call's buttons. */
-/* A student's own picture first, with its gauge at its left and its buttons under it, then the others' pictures. */
-.stackLow { position: absolute; left: 12px; bottom: calc(var(--floor, 140px) + 10px); max-width: calc(100% - 24px); display: flex; align-items: flex-end; gap: 8px; pointer-events: none; }
-.ownCell { flex: none; display: grid; gap: 6px; width: min(calc(264px * var(--scale, 1)), 46vw); }
+/* A student's own picture at the top left, with its gauge at its left and its buttons under it; the others' pictures from the bottom left. */
+.stackLow { position: absolute; left: 12px; bottom: calc(var(--floor, 140px) + 10px); max-width: min(calc(100% - 24px), 62%); display: flex; align-items: flex-end; gap: 8px; pointer-events: none; }
+.ownCell { position: absolute; left: 12px; top: 8px; display: grid; gap: 6px; width: min(calc(264px * var(--scale, 1)), 46vw); pointer-events: none; }
 .ownCell[data-gauge] { margin-left: 36px; }
+/* An open list of devices lies over the other pictures, not under them. */
+.ownCell:has(.underMenu) { z-index: 3; }
 .ownTile { margin: 0; padding: 0; list-style: none; }
 .ownTile .tile { width: 100%; pointer-events: auto; }
-.stackRow { flex: 0 1 auto; min-width: 0; max-width: 62%; display: flex; flex-wrap: wrap-reverse; align-items: flex-end; align-content: flex-start; gap: 8px; }
-.stackRow .tile { width: min(calc(264px * var(--scale, 1)), 46vw); pointer-events: auto; }
+.stackRow { flex: 0 1 auto; min-width: 0; max-width: 100%; display: flex; flex-wrap: wrap-reverse; align-items: flex-end; align-content: flex-start; gap: 8px; }
+.stackRow .tile { width: min(calc(264px * var(--scale, 1) * var(--crowd, 1)), calc(46vw * var(--crowd, 1))); pointer-events: auto; }
+/* A full class: the boxes shrink so the row does not climb over the room and its top row of buttons. */
+.stackLow[data-crowd=some] { --crowd: .72; }
+.stackLow[data-crowd=many] { --crowd: .54; }
+/* On a student's screen the classmates are two thirds of the own picture's size. */
+.stackLow[data-mates] .stackRow .tile { width: min(calc(176px * var(--scale, 1) * var(--crowd, 1)), calc(31vw * var(--crowd, 1))); }
 @media (max-width: 760px) {
-  .stack { top: 4px; right: 8px; width: min(calc(62% * var(--scale, 1)), calc(100% - 16px)); min-width: 0; }
+  .stack { top: 4px; right: 8px; width: min(calc(50% * var(--scale, 1)), calc(100% - 16px)); min-width: 0; }
   .stackMain .tile { width: min(100%, calc(34vh * var(--shape, 1.3333))); }
   .stackLow { left: 8px; bottom: calc(var(--floor, 180px) + 8px); gap: 6px; max-width: calc(100% - 16px); }
-  .ownCell { width: min(calc(184px * var(--scale, 1)), 42vw); }
+  .stackRow .tile { width: min(calc(184px * var(--scale, 1) * var(--crowd, 1)), calc(46vw * var(--crowd, 1))); }
+  .stackLow[data-mates] .stackRow .tile { width: min(calc(100px * var(--scale, 1) * var(--crowd, 1)), calc(24vw * var(--crowd, 1))); }
+  /* As wide as the space left of the teacher's picture allows (that one takes the right half). */
+  .ownCell { left: 8px; top: 42px; width: min(calc(200px * var(--scale, 1)), calc(50vw - 58px)); }
   .ownCell[data-gauge] { margin-left: 34px; }
+  /* The buttons may be wider than a small picture, so each stays large enough to press: under the gauge at the left, or out to the right. */
+  .ownCell .stackUnder { min-width: 150px; }
+  .ownCell[data-gauge] .stackUnder { margin-left: -34px; }
   .stackRow { gap: 6px; max-width: none; }
-  .stackRow .tile { width: min(calc(184px * var(--scale, 1)), 42vw); }
 }

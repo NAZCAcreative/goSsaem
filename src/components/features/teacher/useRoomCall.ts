@@ -133,6 +133,38 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
         ears.set(id, { node, meter, of: stream });
       } catch { /* Without it nobody is marked as speaking; the call itself is unaffected. */ }
     };
+    // What is sent of the microphone is the band a voice lives in, about 110 Hz to 7 kHz: the hum of a computer and
+    // its fan below, and the hiss above, are cut away, and loud and quiet speech are evened out a little. The browser's
+    // own echo and noise handling comes before this. While the sound engine is not running (a browser may hold it
+    // until the page is pressed) the plain microphone is sent, so nobody goes silent because of it.
+    let voice: { raw: MediaStreamTrack; node: MediaStreamAudioSourceNode; out: MediaStreamTrack } | undefined, watched = false;
+    const dropVoice = () => { voice?.node.disconnect(); voice?.out.stop(); voice = undefined; };
+    const spoken = (): MediaStreamTrack | undefined => {
+      const raw = devices?.getAudioTracks()[0];
+      if (!raw) { dropVoice(); return undefined; }
+      if (voice?.raw !== raw) {
+        dropVoice();
+        try {
+          const engine = audio ??= new AudioContext();
+          const band = (type: BiquadFilterType, at: number) => { const filter = engine.createBiquadFilter(); filter.type = type; filter.frequency.value = at; filter.Q.value = .707; return filter; };
+          const node = engine.createMediaStreamSource(new MediaStream([raw])), even = engine.createDynamicsCompressor(), out = engine.createMediaStreamDestination();
+          even.threshold.value = -24; even.knee.value = 20; even.ratio.value = 3; even.attack.value = .004; even.release.value = .2;
+          // Two of each: the edges of the band fall away steeply.
+          [band('highpass', 110), band('highpass', 110), band('lowpass', 7000), band('lowpass', 7000), even, out].reduce<AudioNode>((from, to) => { from.connect(to); return to; }, node);
+          const track = out.stream.getAudioTracks()[0];
+          try { track.contentHint = 'speech'; } catch { /* An older browser. */ }
+          voice = { raw, node, out: track };
+          if (!watched) { watched = true; engine.addEventListener('statechange', () => { if (!gone) sendSound(); }); }
+          if (engine.state === 'suspended') void engine.resume().catch(() => {});
+        } catch { return raw; }
+      }
+      return voice && audio?.state === 'running' ? voice.out : raw;
+    };
+    const sendSound = () => {
+      const track = spoken();
+      if (!track) return;
+      links.forEach(link => { const line = lineOf(link.pc, 'audio'); if (line?.sender.track && line.sender.track !== track) void line.sender.replaceTrack(track).catch(() => {}); });
+    };
     const wave = new Uint8Array(512), tones = new Uint8Array(256);
     // A loudspeaker feeding a microphone makes one steady, narrow tone. Speech never does: its sound is spread over many pitches.
     let whistle = 0, hushedUntil = 0;
@@ -172,7 +204,11 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
         micId: devices?.getAudioTracks()[0]?.getSettings().deviceId ?? '', camId: devices?.getVideoTracks()[0]?.getSettings().deviceId ?? '' });
     };
     const announce = () => {
-      if (room.state === 'joined') void room.track({ name: cleanGateName(title.current), mic: now.mic, cam: now.cam, screen: now.screen, hand: now.hand, at: since, who: mark, role });
+      if (room.state !== 'joined') return;
+      void room.track({ name: cleanGateName(title.current), mic: now.mic, cam: now.cam, screen: now.screen, hand: now.hand, at: since, who: mark, role });
+      // The list of who is here takes a moment to go round; a camera or microphone switched on or off is said straight
+      // away as well, so the others' screens follow the press at once.
+      void room.send({ type: 'broadcast', event: 'state', payload: { from: me, mic: now.mic, cam: now.cam, screen: now.screen, hand: now.hand } });
     };
     const show = () => { if (!gone) setParties(Array.from(links, ([id, link]) => ({ id, name: cards.get(id)?.name || 'Teacher', mic: cards.get(id)?.mic ?? false,
       cam: cards.get(id)?.cam ?? false, screen: cards.get(id)?.screen ?? false, hand: cards.get(id)?.hand ?? false, twin: cards.get(id)?.twin ?? false, teacher: cards.get(id)?.teacher ?? !lesson, stream: link.stream, screenStream: cards.get(id)?.screen ? link.screen : undefined, state: link.pc.connectionState }))); };
@@ -270,12 +306,13 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
         call.current = undefined;
         window.removeEventListener('pagehide', controls.leave);
         navigator.mediaDevices?.removeEventListener?.('devicechange', scan);
-        clearInterval(hearing); timers.forEach(clearTimeout);
+        clearInterval(hearing); clearInterval(mending); timers.forEach(clearTimeout);
         links.forEach(link => link.pc.close());
         links.clear();
         effects?.stop();
         shared?.getTracks().forEach(track => track.stop());
         devices?.getTracks().forEach(track => track.stop());
+        dropVoice();
         void audio?.close().catch(() => {});
         void supabase.removeChannel(room);
         setOwn(null); setOwnScreen(null); setParties([]); setSpeaking([]); setReactions({}); setSilenced([]); setHowling(false); setGear(NO_GEAR); setPhase('off');
@@ -356,7 +393,7 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
             links.forEach(link => {
               const line = lineOf(link.pc, 'audio');
               if (!line) return;
-              void line.sender.replaceTrack(track).catch(() => {});
+              void line.sender.replaceTrack(spoken() ?? track).catch(() => {});
               if (line.direction === 'recvonly') line.direction = 'sendrecv';
             });
             listen(OWN, devices);
@@ -421,11 +458,31 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
       return link;
     };
     const attach = (pc: RTCPeerConnection, ask: boolean) => {
-      const stream = devices ?? new MediaStream(), sound = devices?.getAudioTracks()[0], seen = picture();
+      const stream = devices ?? new MediaStream(), sound = spoken(), seen = picture();
       if (sound) pc.addTrack(sound, stream); else if (ask) pc.addTransceiver('audio', { direction: 'recvonly' });
       if (seen) pc.addTrack(seen, stream); else if (ask) pc.addTransceiver('video', { direction: 'recvonly' });
     };
     const drop = (id: string) => { links.get(id)?.pc.close(); links.delete(id); listen(id, null); };
+    // A first call can be lost on the way (the line of one side dropped for a moment just then): the two would then
+    // wait on each other for good, one seeing an empty picture and the other nobody at all. So every few seconds each
+    // pair that has not come together is looked at: the one whose turn it is to call calls again from a clean start,
+    // and the one who waits asks for it.
+    const waitingSince = new Map<string, number>();
+    const recall = (id: string) => { waitingSince.set(id, Date.now()); send(id, 'reset', { again: true }); drop(id); connect(id, true); show(); };
+    const mending = setInterval(() => {
+      if (gone || room.state !== 'joined') return;
+      const time = Date.now();
+      for (const id of cards.keys()) {
+        const pc = links.get(id)?.pc;
+        if (pc && (pc.connectionState === 'connected' || (pc.connectionState === 'connecting' && pc.remoteDescription))) { waitingSince.delete(id); continue; }
+        const from = waitingSince.get(id);
+        if (from === undefined) { waitingSince.set(id, time); continue; }
+        if (time - from < 12_000) continue;
+        console.warn('[call] no connection with', id.slice(0, 8), pc ? pc.connectionState : 'none', me < id ? '→ calling again' : '→ asking to be called');
+        if (me < id) recall(id); else { waitingSince.set(id, time); send(id, 'again', { ask: true }); }
+      }
+      for (const id of Array.from(waitingSince.keys())) if (!cards.has(id)) waitingSince.delete(id);
+    }, 4000);
 
     // A call that arrives before this side has heard that its sender came in is kept, and answered once it has.
     // (Dropped, the two would wait on each other for good: the sender does not ask twice.)
@@ -435,6 +492,10 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
       if (to !== me || typeof from !== 'string' || !UUID.test(from) || !data || typeof data !== 'object') return;
       let link = links.get(from);
       try {
+        // The caller starts over: whatever is left here of the earlier try is put away, so its new call is taken afresh.
+        if (kind === 'reset') { if (from < me && link) { drop(from); show(); } return; }
+        // The one who waits for a call that never came asks for it again.
+        if (kind === 'again') { if (me < from && cards.has(from) && link?.pc.connectionState !== 'connected') recall(from); return; }
         if (kind === 'offer' || kind === 'answer') {
           const fresh = !link;
           if (!link) {
@@ -512,6 +573,11 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
       if (payload?.to !== me || !asked || payload?.from !== asked) return;
       const freed = asked;
       controls.leave(); setTimeout(() => again.current?.(false, freed), 700);
+    }).on('broadcast', { event: 'state' }, ({ payload }) => {
+      const card = typeof payload?.from === 'string' ? cards.get(payload.from) : undefined;
+      if (!card) return;
+      card.mic = payload.mic === true; card.cam = payload.cam === true; card.screen = payload.screen === true; card.hand = payload.hand === true;
+      show();
     }).on('broadcast', { event: 'react' }, ({ payload }) => {
       const from = payload?.from, emoji = CALL_REACTIONS.find(item => item === payload?.emoji);
       if (typeof from === 'string' && links.has(from) && emoji) react(from, emoji);
@@ -558,6 +624,12 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
     return () => { events.forEach(name => window.removeEventListener(name, touch)); document.removeEventListener('visibilitychange', shown); window.clearInterval(timer); };
   }, [phase]);
   const leave = useCallback(() => { call.current?.leave(); }, []);
+  // A note about a device that could not be used is read once and goes by itself; pressing the button again brings it back.
+  useEffect(() => {
+    if (!notice.startsWith('no-')) return;
+    const timer = window.setTimeout(() => setNotice(now => now === notice ? '' : now), 7000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
   const dismiss = useCallback(() => { setNotice(''); setCrowd([]); }, []);
   /** Turns the microphone, camera, background blur, screen sharing or raised hand on and off. The others are told what they need to know. */
   const toggle = useCallback((kind: 'mic' | 'cam' | 'blur' | 'glow' | 'slim' | 'screen' | 'hand') => { call.current?.flip(kind); }, []);

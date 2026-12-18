@@ -112,7 +112,7 @@ function TeacherAttendanceContent() {
       showToast('출석 정보가 저장되었습니다');
       router.push('/teacher/lessons');
     } catch (error) {
-      showError(error instanceof Error && error.message.includes('locked after settlement') ? '이미 정산된 수업은 출석과 결석을 서로 바꿀 수 없습니다. 고객센터에 문의해주세요.' : '출석 정보 저장에 실패했습니다');
+      showError(error instanceof Error && error.message.includes('locked after settlement') ? '이미 정산된 수업은 출석과 결석을 서로 바꿀 수 없습니다. 고객센터에 문의해주세요.' : error instanceof Error && error.message.includes('valid enrollment required') ? '그사이 예약이 취소된 학생이 있어요. 새로고침한 뒤 다시 저장해 주세요.' : '출석 정보 저장에 실패했습니다');
     } finally {
       setSaving(false);
     }

@@ -45,18 +45,34 @@ export async function cameraEffects(camera: MediaStreamTrack): Promise<CameraEff
   source.muted = true; source.playsInline = true;
   source.srcObject = new MediaStream([camera]);
   await source.play();
-  const width = source.videoWidth || 640, height = source.videoHeight || 480;
-  const sheet = () => { const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height; return canvas; };
+  // A camera that is switched off sends tiny black frames (2 by 2), and a lesson is entered with the camera off: the
+  // size is then taken from the camera's own settings, and followed again as soon as real frames arrive.
+  const real = (w: number, h: number) => w >= 16 && h >= 16;
+  const told = camera.getSettings();
+  let width = real(source.videoWidth, source.videoHeight) ? source.videoWidth : told.width && real(told.width, told.height ?? 0) ? told.width : 640;
+  let height = real(source.videoWidth, source.videoHeight) ? source.videoHeight : told.width && real(told.width, told.height ?? 0) ? told.height! : 480;
+  const sheets: HTMLCanvasElement[] = [];
+  const sheet = () => { const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height; sheets.push(canvas); return canvas; };
   const out = sheet(), frame = sheet(), cut = sheet(), shape = document.createElement('canvas'), slimmed = sheet(), soft = sheet();
   const paper = out.getContext('2d')!, base = frame.getContext('2d')!, person = cut.getContext('2d')!, mask = shape.getContext('2d')!;
   const narrow = slimmed.getContext('2d')!, smooth = soft.getContext('2d')!;
   // Skin is looked for on a small copy of the frame: fast, and its coarse edge is feathered when it is laid back.
   const small = document.createElement('canvas'), skin = document.createElement('canvas');
   small.width = skin.width = 160; small.height = skin.height = Math.round(160 * height / width);
+  /** The drawing follows the camera's real picture size: it differs from the first guess when the camera was off, or was turned. */
+  const fit = () => {
+    const w = source.videoWidth, h = source.videoHeight;
+    if (!real(w, h) || (w === width && h === height)) return;
+    width = w; height = h;
+    sheets.forEach(canvas => { canvas.width = w; canvas.height = h; });
+    small.height = skin.height = Math.round(160 * h / w);
+    face = undefined;
+  };
   const sample = small.getContext('2d', { willReadFrequently: true })!, skinned = skin.getContext('2d')!;
   let pixels: ImageData | undefined, last = -1, segmenter: Segmenter | undefined, loading: Promise<Segmenter> | undefined;
   let finder: Finder | undefined, finding: Promise<Finder> | undefined, face: { x: number; y: number; w: number; h: number } | undefined, unseen = 0, turn = 0;
   const now = { blur: false, glow: 0, slim: false };
+  let dark = false;
 
   /** Where the face is, looked up on every other frame and eased so the slimming does not tremble. */
   const findFace = () => {
@@ -135,7 +151,11 @@ export async function cameraEffects(camera: MediaStreamTrack): Promise<CameraEff
     return done;
   };
   const draw = () => {
-    if (source.readyState < 2 || !camera.enabled) return;
+    // A camera that is switched off goes black at once: its last picture is neither kept on screen nor sent on.
+    if (!camera.enabled) { if (!dark) { dark = true; paper.filter = 'none'; paper.globalAlpha = 1; paper.globalCompositeOperation = 'source-over'; paper.fillStyle = '#000'; paper.fillRect(0, 0, width, height); } return; }
+    if (source.readyState < 2) return;
+    dark = false;
+    fit();
     if (!(now.blur && segmenter && blurBehind())) base.drawImage(source, 0, 0, width, height);
     let shot = frame;
     if (now.slim && finder) { findFace(); slim(frame); shot = slimmed; }

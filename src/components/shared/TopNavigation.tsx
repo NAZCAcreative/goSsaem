@@ -28,6 +28,8 @@ export function TopNavigation({ workspace = false }: { workspace?: boolean }) {
 function NavigationBar({ workspace }: { workspace: boolean }) {
   const pathname = usePathname();
   const user = useAuthStore((s) => s.user);
+  // Until it is known whether someone is signed in, nothing that belongs to a visitor alone (log in, sign up) is shown: a member's page would flash it first.
+  const known = useAuthStore((s) => s.isHydrated);
   const getItems = useNavigationStore((s) => s.getItems);
 
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -109,7 +111,7 @@ function NavigationBar({ workspace }: { workspace: boolean }) {
   // 비로그인 상태 헤더 (웹 데스크톱 메뉴 + 모바일 대응)
   if (!user || (studentArea && user.role !== 'student')) {
     return (
-      <UiCopy><header className="global-top-nav sticky top-0 z-[70] flex h-16 w-full items-center justify-between border-b border-surface-container-high/80 bg-background/90 px-container-margin backdrop-blur-md">
+      <UiCopy><header data-guest-header="" className="global-top-nav sticky top-0 z-[70] flex h-16 w-full items-center justify-between border-b border-surface-container-high/80 bg-background/90 px-container-margin backdrop-blur-md">
         {/* Left: Brand Logo */}
         <SchoolBrand href={homeHref} label="홈으로 이동" />
 
@@ -150,8 +152,8 @@ function NavigationBar({ workspace }: { workspace: boolean }) {
               <span aria-hidden="true">→</span>
             </Link>
           ) : null}
-          <Link href={isTeacher ? '/login?role=teacher&next=%2Fteacher%2Fhome' : '/login?role=student&next=%2Fstudent%2Fhome'} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-sm font-semibold text-on-surface hover:bg-surface-container-low">로그인</Link>
-          <Link href={isTeacher ? '/signup/teacher' : '/signup/student'} className="primary-gradient-btn inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3.5 text-sm font-bold text-white shadow-xs">회원가입</Link>
+          {(known || user) && <><Link href={isTeacher ? '/login?role=teacher&next=%2Fteacher%2Fhome' : '/login?role=student&next=%2Fstudent%2Fhome'} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-sm font-semibold text-on-surface hover:bg-surface-container-low">로그인</Link>
+          <Link href={isTeacher ? '/signup/teacher' : '/signup/student'} className="primary-gradient-btn inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3.5 text-sm font-bold text-white shadow-xs">회원가입</Link></>}
         </div>
       </header></UiCopy>
     );

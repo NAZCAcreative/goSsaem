@@ -308,6 +308,7 @@ const messages: Record<string, string> = {
   "내 예약의 상세 화면에서 입장하세요. 확정된 예약은 시작 10분 전부터 종료 30분 후까지 입장할 수 있습니다.": "Join from My bookings. For confirmed bookings, the room opens 10 minutes before class and closes 30 minutes after it ends.",
   "수업 준비": "Before class",
   "안정적인 인터넷과 카메라·마이크를 준비해주세요. 쌤이 안내하는 Google Meet·Zoom·Teams에서 수업을 진행하며, 링크를 다른 사람에게 공유하지 마세요.": "Check your internet connection, camera, and microphone. Use the Google Meet, Zoom, or Teams link from your teacher and keep it private.",
+  "안정적인 인터넷과 카메라·마이크를 준비해주세요. 수업은 고쌤의 화상 교실에서 진행하며, 내 수업의 “교실 가기”로 들어갑니다.": "Check your internet connection, camera, and microphone. Lessons take place in GO SSAEM’s own video classroom: enter with “Go to classroom” under My Lessons.",
   "취소·일정 변경·접속 문제는 예약 상세에서 요청할 수 있습니다. 요청 접수만으로 일정 변경이나 환불이 확정되지는 않습니다.": "Use your booking details to request a cancellation, a schedule change, or help joining. Rescheduling and refunds are confirmed after review.",
   "쌤으로 참여하기": "Become a teacher",
   "운영 정보": "Operator information",

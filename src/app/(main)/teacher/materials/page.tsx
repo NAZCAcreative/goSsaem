@@ -75,8 +75,8 @@ export default function TeacherMaterialsPage() {
       const created = await uploadMaterial(user.id, file, folder);
       setFiles((prev) => [created, ...prev]);
       showToast(`${file.name} 업로드가 완료되었습니다`);
-    } catch {
-      showError('파일 업로드에 실패했습니다');
+    } catch (cause) {
+      showError(cause instanceof Error && /[가-힣]/.test(cause.message) ? cause.message : '파일을 올리지 못했어요. PDF·이미지·텍스트·DOCX·PPTX 파일을 10MB 이하로 올려 주세요.');
     } finally {
       setUploading(false);
     }
@@ -106,7 +106,7 @@ export default function TeacherMaterialsPage() {
   return (
     <UiCopy><PageContent loading={loading}>
     <main className="mx-auto min-h-screen w-full max-w-[1200px] bg-background px-container-margin pb-32 pt-stack-lg font-body-md text-on-background">
-      <input ref={fileInputRef} type="file" className="hidden" onChange={(event) => void handleUploadChange(event)} />
+      <input ref={fileInputRef} type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.txt,.docx,.pptx" className="hidden" onChange={(event) => void handleUploadChange(event)} />
 
       <section className="mb-8 flex items-center gap-3">
         <Link href="/teacher/profile" className="flex h-10 w-10 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container" aria-label="뒤로가기">

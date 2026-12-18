@@ -1,3 +1,4 @@
+import { explain } from "./errors";
 import { createClient } from "@/lib/supabase/client";
 
 export type SessionAccess = {
@@ -59,9 +60,11 @@ export async function requestBookingAction(
     p_reason: reason,
   });
   if (error)
-    throw new Error(
-      "요청을 접수하지 못했습니다. 예약 상태를 확인하거나 고객센터를 이용해주세요.",
-    );
+    throw new Error(explain(error, [
+      [/Contact support for this booking/, "지난 수업이나 취소된 예약은 여기서 바꿀 수 없어요. 고객센터로 문의해 주세요."],
+      [/Invalid request/, "사유를 10자 이상 2,000자 이하로 적어 주세요."],
+      [/Too many requests/, "요청이 너무 많아요. 1시간 뒤에 다시 시도해 주세요."],
+    ], "요청을 접수하지 못했습니다. 예약 상태를 확인하거나 고객센터를 이용해주세요."));
 }
 export async function listBookingRequests(
   enrollmentId: string,

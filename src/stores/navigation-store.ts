@@ -87,7 +87,7 @@ export const DEFAULT_STUDENT_ITEMS: NavItem[] = [
   {
     id: 's-profile',
     icon: 'person',
-    label: '마이페이지',
+    label: '내 정보',
     href: '/student/profile',
     match: [
       '/student/profile',
@@ -115,10 +115,11 @@ export const GUEST_STUDENT_ITEMS: NavItem[] = [
 
 export const DEFAULT_TEACHER_ITEMS: NavItem[] = [
   { id: 't-home', icon: 'home', label: '홈', href: '/teacher/home', match: ['/teacher/home'], isActive: true, order: 1, role: 'teacher' },
-  { id: 't-profile', icon: 'badge', label: '내 페이지', href: '/teacher/profile', match: ['/teacher/profile'], isActive: true, order: 2, role: 'teacher' },
-  { id: 't-lessons', icon: 'menu_book', label: '수업·학생', href: '/teacher/lessons', match: ['/teacher/lessons', '/teacher/settlement'], isActive: true, order: 3, role: 'teacher' },
-  { id: 't-materials', icon: 'folder_open', label: '자료실', href: '/teacher/materials', match: ['/teacher/materials'], isActive: true, order: 4, role: 'teacher' },
-  { id: 't-chat', icon: 'chat_bubble', label: '메시지', href: '/teacher/chat', match: ['/teacher/chat'], isActive: true, order: 5, role: 'teacher' },
+  { id: 't-lessons', icon: 'menu_book', label: '수업 관리', href: '/teacher/lessons', match: ['/teacher/lessons', '/teacher/settlement'], isActive: true, order: 2, role: 'teacher' },
+  { id: 't-materials', icon: 'folder_open', label: '자료실', href: '/teacher/materials', match: ['/teacher/materials'], isActive: true, order: 3, role: 'teacher' },
+  { id: 't-chat', icon: 'chat_bubble', label: '메시지', href: '/teacher/chat', match: ['/teacher/chat'], isActive: true, order: 4, role: 'teacher' },
+  // My page sits at the far right, where a phone's thumb expects the account.
+  { id: 't-profile', icon: 'badge', label: '내 페이지', href: '/teacher/profile', match: ['/teacher/profile'], isActive: true, order: 5, role: 'teacher' },
 ];
 
 interface NavigationState {
@@ -213,14 +214,17 @@ export const useNavigationStore = create<NavigationState>()(
     }),
     {
       name: 'gossaem-navigation-menu-storage-v1',
-      version: 4,
+      version: 5,
       migrate: (persisted, version) => {
         const old = persisted as Partial<NavigationState>;
         // Replace retired core teacher menus; retain custom links and student settings.
         const custom = (old.teacherItems ?? []).filter(item => !['t-home', 't-profile', 't-lessons', 't-new-lesson', 't-chat', 't-materials'].includes(item.id));
+        // My page moved to the far right: a menu saved before that keeps its own order otherwise.
+        const named = (list: NavItem[], id: string, was: string, now: string) => version < 5 && list.some(item => item.id === id && item.label === was) ? list.map(item => item.id === id && item.label === was ? { ...item, label: now } : item) : list;
+        const lastProfile = (list: NavItem[]) => { const mine = list.find(item => item.id === 't-profile'), top = Math.max(0, ...list.map(item => item.order)); return version >= 5 || !mine || !list.some(item => item !== mine && item.order >= mine.order) ? list : list.map(item => item === mine ? { ...item, order: top + 1 } : item); };
         return { ...old,
-          studentItems: (old.studentItems || DEFAULT_STUDENT_ITEMS).map(item => item.id === 's-search' ? { ...item, label: '수업 찾기', href: '/student/search', match: ['/student/search', '/student/teachers', '/lessons', '/teachers'] } : item.id === 's-bookings' ? { ...item, label: '내 수업' } : item.id==='s-profile'?{...item,match:Array.from(new Set([...item.match,'/student/report']))}:item),
-          teacherItems: version < 2 ? [...DEFAULT_TEACHER_ITEMS, ...custom.map((item, index) => ({ ...item, order: 6 + index }))] : old.teacherItems || DEFAULT_TEACHER_ITEMS };
+          studentItems: named(old.studentItems || DEFAULT_STUDENT_ITEMS, 's-profile', '마이페이지', '내 정보').map(item => item.id === 's-search' ? { ...item, label: '수업 찾기', href: '/student/search', match: ['/student/search', '/student/teachers', '/lessons', '/teachers'] } : item.id === 's-bookings' ? { ...item, label: '내 수업' } : item.id==='s-profile'?{...item,match:Array.from(new Set([...item.match,'/student/report']))}:item),
+          teacherItems: version < 2 ? [...DEFAULT_TEACHER_ITEMS, ...custom.map((item, index) => ({ ...item, order: 6 + index }))] : lastProfile(named(old.teacherItems || DEFAULT_TEACHER_ITEMS, 't-lessons', '수업·학생', '수업 관리')) };
       },
     }
   )

@@ -100,8 +100,10 @@ export default function TeacherChatDetailPage() {
       // Realtime 구독이 웹소켓 연결을 맺기 전에 보낸 메시지는 이벤트를 못 받을 수 있어(레이스 컨디션),
       // 응답으로 받은 실제 row를 바로 반영한다. 나중에 realtime 이벤트가 와도 id로 중복을 걸러낸다.
       setMessages((prev) => (prev.some((m) => m.id === sent.id) ? prev : [...prev, sent]));
-    } catch {
-      showToast('메시지 전송에 실패했습니다');
+    } catch (cause) {
+      // What was typed comes back, so a refused message can be sent again.
+      setDraft(current => current || text);
+      showToast(cause instanceof Error && /[가-힣]/.test(cause.message) ? cause.message : '메시지 전송에 실패했습니다');
     }
   };
 
@@ -161,7 +163,7 @@ export default function TeacherChatDetailPage() {
 
       <section className="chat-composer fixed bottom-20 left-0 z-[80] w-full border-t border-surface-variant bg-surface-container-lowest px-container-margin py-3 shadow-[0_-4px_20px_rgba(0,0,0,0.04)] md:left-1/2 md:max-w-4xl md:-translate-x-1/2">
         <div className="flex items-end gap-2 rounded-xl border border-surface-variant bg-surface-container p-1 transition-all focus-within:border-primary focus-within:ring-1 focus-within:ring-primary md:p-2">
-          <textarea
+          <textarea maxLength={4000}
             className="max-h-24 min-w-0 flex-1 w-full resize-none self-center border-none bg-transparent px-2 py-2.5 font-body-md text-body-md text-on-surface placeholder:text-outline focus:ring-0"
             placeholder="메시지를 입력하세요..."
             rows={1}

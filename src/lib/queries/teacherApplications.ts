@@ -1,3 +1,4 @@
+import { explain } from './errors';
 import { createClient } from '@/lib/supabase/client';
 
 export type TeacherApplicationStatus = 'not_applied' | 'review_pending' | 'needs_changes' | 'approved' | 'review_rejected';
@@ -24,7 +25,8 @@ export async function submitTeacherApplication(expectedUpdatedAt: string): Promi
     p_expected: expectedUpdatedAt,
   });
   if (error) {
-    throw new Error(error.message || '심사 신청에 실패했습니다.');
+    // The database's own refusals for this form are written in Korean; anything else is not shown as it is.
+    throw new Error(/[가-힣]/.test(error.message ?? '') ? error.message : explain(error, [], '신청을 보내지 못했어요. 새로고침한 뒤 다시 시도해 주세요.'));
   }
   return data as TeacherApplicationData;
 }
