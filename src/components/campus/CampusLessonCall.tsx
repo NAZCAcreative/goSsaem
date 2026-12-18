@@ -77,7 +77,7 @@ export function ClassroomEntry({ lesson, onClose }: { lesson: Pick<TimedLesson, 
       </div>
       {onClose && <button type="button" className={hud.primary} onClick={onClose}>{t('OK', '확인')}</button>}
     </> : !link ? <p role="status">{t('This lesson is closed for entry.', '지금은 이 수업에 입장할 수 없어요.')}</p> : <>
-      <p>{t('The lesson is held by video in its own classroom. Go in and press “Join video lesson”.', '수업은 이 수업의 교실에서 화상으로 진행돼요. 교실에 들어가 “화상 수업 입장”을 눌러 주세요.')}</p>
+      <p>{t('The lesson is held by video in its own classroom. Go in and press “Enter lesson” once your teacher opens it.', '수업은 이 수업의 교실에서 화상으로 진행돼요. 교실에 들어가 선생님이 수업을 열면 “수업 들어가기”를 눌러 주세요.')}</p>
       <div className={hud.entryActions}>
         <a className={hud.primary} href={link.url} data-classroom-go=""><DoorOpen size={15} aria-hidden />{t('Go to classroom', '교실 가기')}</a>
       </div>

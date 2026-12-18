@@ -432,7 +432,7 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
     </header>
 
     {/* Joining the video lesson is what the classroom is for: one large button, low in the middle of the room. */}
-    {(mine || teaching) && <div className={styles.callDock} data-class-call-dock=""><LessonCall sessionId={sessionId} owner={student.id} name={student.name} role={teaching ? 'teacher' : 'student'} controlRef={callControl} title={session.title} open={callOpen} startsAt={startsAt} joinRef={joinCall} stage={callStage} onLive={onCallLive} onSolo={() => setOpen(false)} onEndLesson={teaching ? endLesson : undefined} onTeacherLesson={setLessonOpened} className={styles.callCta} />
+    {(mine || teaching) && <div className={styles.callDock} data-class-call-dock=""><LessonCall sessionId={sessionId} owner={student.id} name={student.name} role={teaching ? 'teacher' : 'student'} controlRef={callControl} title={session.title} open={callOpen} startsAt={startsAt} joinRef={joinCall} stage={callStage} onLive={onCallLive} onSolo={() => setOpen(false)} onEndLesson={teaching ? endLesson : undefined} classOver={classEnded} onTeacherLesson={setLessonOpened} className={styles.callCta} />
       {/* Said only once the teacher has opened the lesson: before that there is nothing to come into. */}
       {mine && !teaching && callOpen && !inCall && lessonOpened && <p className={styles.callNote} data-class-call-note="" data-running={running || undefined}>
         {t('You are marked present only when you join the video lesson.', '화상 수업에 들어와야 출석이 인정돼요.')}</p>}

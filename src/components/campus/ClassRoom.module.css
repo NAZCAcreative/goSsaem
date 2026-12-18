@@ -256,8 +256,8 @@ a.meetingSign:focus-visible, button.meetingSign:focus-visible { outline: 4px sol
   .praise { font-size: .86rem; }
 }
 /* Before the lesson's own button wakes, ten minutes ahead: plainly asleep, with when it opens written in it. */
-.callCta[data-early] { cursor: not-allowed; opacity: .78; filter: grayscale(.55); }
-.callCta[data-early]::before, .callCta[data-early] > svg { animation: none; }
+.callCta:is([data-early], [data-waiting]) { cursor: not-allowed; opacity: .78; filter: grayscale(.55); }
+.callCta:is([data-early], [data-waiting])::before, .callCta:is([data-early], [data-waiting]) > svg { animation: none; }
 .callCta small { font-size: .82rem; font-weight: 700; opacity: .9; }
 /* Never wider than the screen: on a phone the words go onto two lines instead of off the edge. */
 .callDock > * { max-width: 100%; }

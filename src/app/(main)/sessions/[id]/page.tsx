@@ -70,7 +70,7 @@ export default function Page() {
               <p className="text-sm text-on-surface-variant">
                 {session.isTeacher
                   ? t("The lesson is taught by video in this classroom. Start the class, check attendance and teach there.", "수업은 이 교실에서 화상으로 진행해요. 교실에서 수업을 시작하고, 출석을 확인하고, 화상으로 가르쳐요.")
-                  : t("The lesson is held by video in this classroom. Go in and press “Join video lesson”.", "수업은 이 교실에서 화상으로 진행돼요. 교실에 들어가 “화상 수업 입장”을 눌러 주세요.")}
+                  : t("The lesson is held by video in this classroom. Go in and press “Enter lesson” once your teacher opens it.", "수업은 이 교실에서 화상으로 진행돼요. 교실에 들어가 선생님이 수업을 열면 “수업 들어가기”를 눌러 주세요.")}
               </p>
             </div>
           ) : (

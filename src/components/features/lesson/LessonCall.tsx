@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { FlaskConical, LayoutGrid, ScanFace, Minimize2, Video } from 'lucide-react';
+import { FlaskConical, LayoutGrid, ScanFace, Minimize2, PhoneOff, Video } from 'lucide-react';
 import { useUiLanguage } from '@/lib/i18n/language';
 import { CallFull, callNotice, CLASS_STEPS, CLASS_VIEWS, ClassCallStack, screenTile, TeacherCallBar, TeacherCallDock, TeacherCallStage, type CallExtras, type ClassView } from '@/components/features/teacher/TeacherCall';
 import { useCallBoard } from '@/components/features/teacher/useCallExtras';
@@ -21,7 +21,8 @@ import css from './LessonCall.module.css';
 /** The video lesson's own button wakes this long before the lesson starts. */
 const OPENS_BEFORE = 10 * 60_000;
 
-export function LessonCall({ sessionId, owner, name, role, title, open, startsAt, className, joinRef, stage, onLive, onSolo, onEndLesson, onTeacherLesson, controlRef }: {
+export function LessonCall({ sessionId, owner, name, role, title, open, startsAt, className, joinRef, stage, onLive, onSolo, onEndLesson, onTeacherLesson, controlRef, classOver }: {
+  /** The class itself was ended (in the class panel): the teacher's video ends with it, and so the students'. */ classOver?: boolean;
   sessionId: string; owner: string; name: string; role: 'teacher' | 'student'; title: string;
   /** Whether the lesson can be joined now. Someone already inside stays inside when this turns false. */ open: boolean; className?: string;
   /** When the lesson starts, in milliseconds: the lesson's own button wakes ten minutes before. Until then there is a test button beside it. */ startsAt?: number;
@@ -182,24 +183,23 @@ export function LessonCall({ sessionId, owner, name, role, title, open, startsAt
   useEffect(() => { if (joined) everOn.current = true; else if (call.phase === 'off' && everOn.current) { everOn.current = false; setQuiet(false); } }, [joined, call.phase]);
   // A student's room is told whether the teacher has opened the lesson (and not only started their video).
   useEffect(() => { if (role === 'student') onTeacherLesson?.(teacherOpened); }, [role, teacherOpened, onTeacherLesson]);
-  const { phase, join: bringUp } = call;
-  useEffect(() => {
-    // Once for each time the other side starts: someone who closed it is not pulled back in.
-    // (For the teacher, `teacherOn` says a student is in the video.)
-    if (!teacherOn) { shown.current = false; return; }
-    // Already in it, by their own press: leaving later is leaving, not a reason to be brought back.
-    if (phase !== 'off') { shown.current = true; return; }
-    if (!open || shown.current) return;
-    shown.current = true; brought.current = true;
-    if (role === 'teacher') { setQuiet(true); setOpened(false); carry.current = { mic: false, cam: false }; }
-    void bringUp();
-  }, [role, teacherOn, open, phase, bringUp]);
+  // Nobody is brought into the video by someone else: the teacher opens the lesson, which wakes the students' button, and each student presses it.
+  const { phase } = call;
   // A video that came up by itself goes away by itself when the teacher ends theirs. A few seconds are allowed, so a
   // teacher whose line dropped for a moment does not close it for everyone.
   const brought = useRef(false), { leave: putAway } = call;
   useEffect(() => { if (phase === 'off') brought.current = false; }, [phase]);
   // The teacher ending the video ends it for every student at once, however they came in; the teacher's own closes with the last student only when a student had brought it up.
-  closeNow.current = () => { setTeacherOn(false); if (role === 'student' ? phase !== 'off' : brought.current && broughtIn.current) putAway(); };
+  // A student is told so in words: the teacher ended it, the lesson is over, and the video closes with it.
+  const [over, setOver] = useState(false), wasOpened = useRef(false), wasOver = useRef(!!classOver), [seen, setSeen] = useState(false);
+  useEffect(() => { if (classOver && !wasOver.current && role === 'teacher' && phase === 'on') putAway(); wasOver.current = !!classOver; }, [classOver, role, phase, putAway]);
+  useEffect(() => { if (teacherOpened) { wasOpened.current = true; setOver(false); } }, [teacherOpened]);
+  useEffect(() => { if (!over) return; const timer = window.setTimeout(() => setOver(false), 6000); return () => window.clearTimeout(timer); }, [over]);
+  closeNow.current = () => {
+    setTeacherOn(false);
+    if (role === 'student' && (phase !== 'off' || wasOpened.current)) { wasOpened.current = false; setSeen(phase !== 'off'); setOver(true); }
+    if (role === 'student' ? phase !== 'off' : brought.current && broughtIn.current) putAway();
+  };
   useEffect(() => {
     if ((role === 'teacher' && !quiet) || teacherOn || phase !== 'on' || !brought.current) return;
     const timer = window.setTimeout(() => { if (brought.current) putAway(); }, 6000);
@@ -214,11 +214,13 @@ export function LessonCall({ sessionId, owner, name, role, title, open, startsAt
   // The own picture carries the same name the classmates see, not a bare "Me".
   const me = name.trim() || t('Me', '나');
   const problem = callNotice(call, t);
+  // A student comes in only once the teacher has opened the lesson, and then at any time: the hour is the teacher's to keep.
+  const waiting = role === 'student' && !teacherOpened, tooEarly = role === 'teacher' && early;
   return <>
-    {open && !on && <button type="button" className={className} onClick={() => { sayVideo(true); setOpened(true); void call.join(); }} disabled={call.phase === 'joining' || early} data-lesson-call="" data-early={early || undefined}
-      title={early ? t('Opens 10 minutes before the lesson', '수업 10분 전에 열려요') : role === 'teacher' ? t('Open video classroom', '화상 수업 열기') : t('Join video lesson', '화상 수업 입장')}>
-      <Video size={17} aria-hidden /><span>{call.phase === 'joining' ? t('Joining…', '들어가는 중…') : role === 'teacher' ? t('Open video classroom', '화상 수업 열기') : t('Join video lesson', '화상 수업 입장')}{early && <small> · {t('opens 10 min before', '10분 전에 열려요')}</small>}</span></button>}
-    {!on && (early || (role === 'teacher' && !!stage)) && <span className={css.before} data-lesson-before="">
+    {open && !on && <button type="button" className={className} onClick={() => { sayVideo(true); setOpened(true); void call.join(); }} disabled={call.phase === 'joining' || tooEarly || waiting} data-lesson-call="" data-early={tooEarly || undefined} data-waiting={waiting || undefined}
+      title={waiting ? t('You can come in once your teacher opens the lesson', '선생님이 수업을 열면 들어갈 수 있어요') : tooEarly ? t('Opens 10 minutes before the lesson', '수업 10분 전에 열려요') : role === 'teacher' ? t('Open video classroom', '화상 수업 열기') : t('Enter lesson', '수업 들어가기')}>
+      <Video size={17} aria-hidden /><span>{call.phase === 'joining' ? t('Joining…', '들어가는 중…') : role === 'teacher' ? t('Open video classroom', '화상 수업 열기') : t('Enter lesson', '수업 들어가기')}{waiting ? <small> · {t('when your teacher opens it', '선생님이 열면 들어가요')}</small> : tooEarly && <small> · {t('opens 10 min before', '10분 전에 열려요')}</small>}</span></button>}
+    {!on && role === 'teacher' && (early || !!stage) && <span className={css.before} data-lesson-before="">
       {/* For now, while the service is being checked before it opens: the same video classroom, entered ahead of time. */}
       {open && early && <button type="button" onClick={() => { sayVideo(true); setOpened(true); void call.join(); }} disabled={call.phase === 'joining'} data-lesson-call-test="">
         <FlaskConical size={16} aria-hidden />{role === 'teacher' ? t('Open test lesson', '테스트 수업 열기') : t('Join test lesson', '테스트 수업 입장')}</button>}
@@ -228,6 +230,7 @@ export function LessonCall({ sessionId, owner, name, role, title, open, startsAt
         <ScanFace size={16} aria-hidden />{role === 'teacher' ? t('Start video', '화상 시작') : t('Enter video', '화상 입장')}</button>}
     </span>}
     {problem && <p className={css.problem} role="alert">{problem}</p>}
+    {over && createPortal(<p className={css.over} role="alert" data-lesson-over=""><PhoneOff size={18} aria-hidden /><span><b>{t('The lesson has ended.', '수업이 종료되었습니다.')}</b>{seen ? t('Your teacher ended the lesson, so the video was closed.', '선생님이 수업을 끝내서 화상을 닫았어요.') : t('Your teacher ended the lesson.', '선생님이 수업을 끝냈어요.')}</span></p>, document.body)}
     {call.notice === 'full' && call.phase === 'off' && createPortal(<div className={css.fullCard}><CallFull call={call} /></div>, document.body)}
     {on && !full && stage && createPortal(<div className={css.beside} data-lesson-faces="">
       {rule.view === 'side' ? <TeacherCallDock call={call} me={me} extras={extras} onPick={widen} balanced locked={locked} />
