@@ -967,6 +967,72 @@ Update: {
 };
 Relationships: [{foreignKeyName:"learning_goals_student_id_fkey";columns:["student_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]}];
 };
+"lesson_class_checkins": {
+Row: {
+"session_id": string;
+"enrollment_id": string;
+"student_id": string;
+"status": Database['public']['Enums']["attendance_status"];
+"checked_at": string;
+"seated_seconds": number;
+"last_beat": string | null;
+};
+Insert: {
+"session_id": string;
+"enrollment_id": string;
+"student_id": string;
+"status": Database['public']['Enums']["attendance_status"];
+"checked_at"?: string;
+"seated_seconds"?: number;
+"last_beat"?: string | null;
+};
+Update: {
+"session_id"?: string;
+"enrollment_id"?: string;
+"student_id"?: string;
+"status"?: Database['public']['Enums']["attendance_status"];
+"checked_at"?: string;
+"seated_seconds"?: number;
+"last_beat"?: string | null;
+};
+Relationships: [{foreignKeyName:"lesson_class_checkins_enrollment_id_fkey";columns:["enrollment_id"];isOneToOne:false;referencedRelation:"enrollments";referencedColumns:["id"]},{foreignKeyName:"lesson_class_checkins_session_id_fkey";columns:["session_id"];isOneToOne:false;referencedRelation:"lesson_sessions";referencedColumns:["id"]},{foreignKeyName:"lesson_class_checkins_student_id_fkey";columns:["student_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]}];
+};
+"lesson_class_runs": {
+Row: {
+"session_id": string;
+"started_at": string;
+"ended_at": string | null;
+"started_by": string | null;
+};
+Insert: {
+"session_id": string;
+"started_at"?: string;
+"ended_at"?: string | null;
+"started_by"?: string | null;
+};
+Update: {
+"session_id"?: string;
+"started_at"?: string;
+"ended_at"?: string | null;
+"started_by"?: string | null;
+};
+Relationships: [{foreignKeyName:"lesson_class_runs_session_id_fkey";columns:["session_id"];isOneToOne:false;referencedRelation:"lesson_sessions";referencedColumns:["id"]},{foreignKeyName:"lesson_class_runs_started_by_fkey";columns:["started_by"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]}];
+};
+"lesson_end_reminders": {
+Row: {
+"session_id": string;
+"sent_at": string;
+};
+Insert: {
+"session_id": string;
+"sent_at"?: string;
+};
+Update: {
+"session_id"?: string;
+"sent_at"?: string;
+};
+Relationships: [{foreignKeyName:"lesson_end_reminders_session_id_fkey";columns:["session_id"];isOneToOne:false;referencedRelation:"lesson_sessions";referencedColumns:["id"]}];
+};
 "lesson_feedback": {
 Row: {
 "enrollment_id": string;
@@ -997,6 +1063,30 @@ Update: {
 };
 Relationships: [{foreignKeyName:"lesson_feedback_enrollment_id_fkey";columns:["enrollment_id"];isOneToOne:false;referencedRelation:"enrollments";referencedColumns:["id"]}];
 };
+"lesson_praises": {
+Row: {
+"session_id": string;
+"student_id": string;
+"teacher_id": string;
+"body": string;
+"created_at": string;
+};
+Insert: {
+"session_id": string;
+"student_id": string;
+"teacher_id": string;
+"body": string;
+"created_at"?: string;
+};
+Update: {
+"session_id"?: string;
+"student_id"?: string;
+"teacher_id"?: string;
+"body"?: string;
+"created_at"?: string;
+};
+Relationships: [{foreignKeyName:"lesson_praises_session_id_fkey";columns:["session_id"];isOneToOne:false;referencedRelation:"lesson_sessions";referencedColumns:["id"]},{foreignKeyName:"lesson_praises_student_id_fkey";columns:["student_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]},{foreignKeyName:"lesson_praises_teacher_id_fkey";columns:["teacher_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]}];
+};
 "lesson_reminder_deliveries": {
 Row: {
 "enrollment_id": string;
@@ -1020,6 +1110,7 @@ Row: {
 "kind": string;
 "body": string;
 "created_at": string;
+"color": number | null;
 };
 Insert: {
 "id"?: string;
@@ -1028,6 +1119,7 @@ Insert: {
 "kind": string;
 "body": string;
 "created_at"?: string;
+"color"?: number | null;
 };
 Update: {
 "id"?: string;
@@ -1036,6 +1128,7 @@ Update: {
 "kind"?: string;
 "body"?: string;
 "created_at"?: string;
+"color"?: number | null;
 };
 Relationships: [{foreignKeyName:"lesson_room_notes_author_id_fkey";columns:["author_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]},{foreignKeyName:"lesson_room_notes_session_id_fkey";columns:["session_id"];isOneToOne:false;referencedRelation:"lesson_sessions";referencedColumns:["id"]}];
 };
@@ -1447,6 +1540,36 @@ Update: {
 };
 Relationships: [{foreignKeyName:"payments_enrollment_id_fkey";columns:["enrollment_id"];isOneToOne:false;referencedRelation:"enrollments";referencedColumns:["id"]},{foreignKeyName:"payments_student_id_fkey";columns:["student_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]},{foreignKeyName:"payments_user_coupon_id_fkey";columns:["user_coupon_id"];isOneToOne:false;referencedRelation:"user_coupons";referencedColumns:["id"]}];
 };
+"platform_settings": {
+Row: {
+"id": boolean;
+"fee_percent": number;
+"settle_test_payments": boolean;
+"refund_rules": Json;
+"updated_at": string;
+"updated_by": string | null;
+"lesson_capacity": number;
+};
+Insert: {
+"id"?: boolean;
+"fee_percent"?: number;
+"settle_test_payments"?: boolean;
+"refund_rules"?: Json;
+"updated_at"?: string;
+"updated_by"?: string | null;
+"lesson_capacity"?: number;
+};
+Update: {
+"id"?: boolean;
+"fee_percent"?: number;
+"settle_test_payments"?: boolean;
+"refund_rules"?: Json;
+"updated_at"?: string;
+"updated_by"?: string | null;
+"lesson_capacity"?: number;
+};
+Relationships: [{foreignKeyName:"platform_settings_updated_by_fkey";columns:["updated_by"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]}];
+};
 "policy_acceptances": {
 Row: {
 "user_id": string;
@@ -1656,6 +1779,7 @@ Row: {
 "created_at": string;
 "currency": string;
 "verified_settlement": boolean;
+"environment": string;
 };
 Insert: {
 "id"?: string;
@@ -1670,6 +1794,7 @@ Insert: {
 "created_at"?: string;
 "currency"?: string;
 "verified_settlement"?: boolean;
+"environment"?: string;
 };
 Update: {
 "id"?: string;
@@ -1684,6 +1809,7 @@ Update: {
 "created_at"?: string;
 "currency"?: string;
 "verified_settlement"?: boolean;
+"environment"?: string;
 };
 Relationships: [{foreignKeyName:"settlements_teacher_id_fkey";columns:["teacher_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]}];
 };
@@ -1765,6 +1891,78 @@ Update: {
 };
 Relationships: [{foreignKeyName:"student_cards_student_id_fkey";columns:["student_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]}];
 };
+"student_room_notes": {
+Row: {
+"id": string;
+"room_id": string;
+"author_id": string;
+"body": string;
+"color": number;
+"created_at": string;
+"read_at": string | null;
+"private": boolean;
+};
+Insert: {
+"id"?: string;
+"room_id": string;
+"author_id": string;
+"body": string;
+"color"?: number;
+"created_at"?: string;
+"read_at"?: string | null;
+"private"?: boolean;
+};
+Update: {
+"id"?: string;
+"room_id"?: string;
+"author_id"?: string;
+"body"?: string;
+"color"?: number;
+"created_at"?: string;
+"read_at"?: string | null;
+"private"?: boolean;
+};
+Relationships: [{foreignKeyName:"student_room_notes_author_id_fkey";columns:["author_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]},{foreignKeyName:"student_room_notes_room_id_fkey";columns:["room_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]}];
+};
+"student_room_visits": {
+Row: {
+"room_id": string;
+"visitor_id": string;
+"day": string;
+"visited_at": string;
+};
+Insert: {
+"room_id": string;
+"visitor_id": string;
+"day": string;
+"visited_at"?: string;
+};
+Update: {
+"room_id"?: string;
+"visitor_id"?: string;
+"day"?: string;
+"visited_at"?: string;
+};
+Relationships: [{foreignKeyName:"student_room_visits_room_id_fkey";columns:["room_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]},{foreignKeyName:"student_room_visits_visitor_id_fkey";columns:["visitor_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]}];
+};
+"student_rooms": {
+Row: {
+"student_id": string;
+"layout": Json;
+"updated_at": string;
+};
+Insert: {
+"student_id": string;
+"layout"?: Json;
+"updated_at"?: string;
+};
+Update: {
+"student_id"?: string;
+"layout"?: Json;
+"updated_at"?: string;
+};
+Relationships: [{foreignKeyName:"student_rooms_student_id_fkey";columns:["student_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]}];
+};
 "student_teacher_votes": {
 Row: {
 "id": number;
@@ -1788,6 +1986,33 @@ Update: {
 "voted_at"?: string;
 };
 Relationships: [{foreignKeyName:"student_teacher_votes_student_id_fkey";columns:["student_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]},{foreignKeyName:"student_teacher_votes_teacher_id_fkey";columns:["teacher_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]}];
+};
+"student_welcome": {
+Row: {
+"student_id": string;
+"gender": string | null;
+"age_group": string | null;
+"welcomed_at": string;
+"reasons": (string)[];
+"methods": (string)[];
+};
+Insert: {
+"student_id": string;
+"gender"?: string | null;
+"age_group"?: string | null;
+"welcomed_at"?: string;
+"reasons"?: (string)[];
+"methods"?: (string)[];
+};
+Update: {
+"student_id"?: string;
+"gender"?: string | null;
+"age_group"?: string | null;
+"welcomed_at"?: string;
+"reasons"?: (string)[];
+"methods"?: (string)[];
+};
+Relationships: [{foreignKeyName:"student_welcome_student_id_fkey";columns:["student_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]}];
 };
 "support_tickets": {
 Row: {
@@ -1900,6 +2125,24 @@ Update: {
 };
 Relationships: [{foreignKeyName:"teacher_availability_teacher_id_fkey";columns:["teacher_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]}];
 };
+"teacher_classrooms": {
+Row: {
+"teacher_id": string;
+"style": string;
+"updated_at": string;
+};
+Insert: {
+"teacher_id": string;
+"style": string;
+"updated_at"?: string;
+};
+Update: {
+"teacher_id"?: string;
+"style"?: string;
+"updated_at"?: string;
+};
+Relationships: [{foreignKeyName:"teacher_classrooms_teacher_id_fkey";columns:["teacher_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]}];
+};
 "teacher_credentials": {
 Row: {
 "id": string;
@@ -1953,6 +2196,39 @@ Update: {
 "day"?: string;
 };
 Relationships: [{foreignKeyName:"teacher_days_off_teacher_id_fkey";columns:["teacher_id"];isOneToOne:false;referencedRelation:"teacher_profiles";referencedColumns:["profile_id"]}];
+};
+"teacher_identity_documents": {
+Row: {
+"teacher_id": string;
+"doc_type": string;
+"file_path": string;
+"status": string;
+"feedback": string;
+"reviewed_by": string | null;
+"reviewed_at": string | null;
+"created_at": string;
+};
+Insert: {
+"teacher_id": string;
+"doc_type": string;
+"file_path": string;
+"status"?: string;
+"feedback"?: string;
+"reviewed_by"?: string | null;
+"reviewed_at"?: string | null;
+"created_at"?: string;
+};
+Update: {
+"teacher_id"?: string;
+"doc_type"?: string;
+"file_path"?: string;
+"status"?: string;
+"feedback"?: string;
+"reviewed_by"?: string | null;
+"reviewed_at"?: string | null;
+"created_at"?: string;
+};
+Relationships: [{foreignKeyName:"teacher_identity_documents_reviewed_by_fkey";columns:["reviewed_by"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]},{foreignKeyName:"teacher_identity_documents_teacher_id_fkey";columns:["teacher_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]}];
 };
 "teacher_launch_flags": {
 Row: {
@@ -2163,6 +2439,8 @@ Row: {
 "preparation_avg": number;
 "featured_rank": number | null;
 "online_experience": boolean | null;
+"allowed_categories": (string)[] | null;
+"lesson_capacity": number | null;
 };
 Insert: {
 "profile_id": string;
@@ -2183,6 +2461,8 @@ Insert: {
 "preparation_avg"?: number;
 "featured_rank"?: number | null;
 "online_experience"?: boolean | null;
+"allowed_categories"?: (string)[] | null;
+"lesson_capacity"?: number | null;
 };
 Update: {
 "profile_id"?: string;
@@ -2203,6 +2483,8 @@ Update: {
 "preparation_avg"?: number;
 "featured_rank"?: number | null;
 "online_experience"?: boolean | null;
+"allowed_categories"?: (string)[] | null;
+"lesson_capacity"?: number | null;
 };
 Relationships: [{foreignKeyName:"teacher_profiles_profile_id_fkey";columns:["profile_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]}];
 };
@@ -2366,6 +2648,8 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "admin_class_list": {Args: {"p_section": string | null;"p_sort": string | null;"p_type": string | null;"p_page"?: number | null;"p_page_size"?: number | null;"p_query"?: string | null;"p_status"?: string | null;"p_from"?: string | null;"p_to"?: string | null;"p_member_id"?: string | null}; Returns: Json};
 "admin_dashboard": {Args: {}; Returns: Json};
 "admin_is_authorized": {Args: {}; Returns: boolean};
+"admin_lesson_capacity": {Args: {"p_teacher"?: string | null}; Returns: Json};
+"admin_lesson_capacity_set": {Args: {"p_teacher": string | null;"p_capacity": number | null}; Returns: Json};
 "admin_lesson_change": {Args: {"p_id": string | null;"p_expected": string | null;"p_action": string | null;"p_data": Json | null;"p_reason": string | null}; Returns: undefined};
 "admin_lesson_detail": {Args: {"p_id": string | null}; Returns: Json};
 "admin_list": {Args: {"p_section": string | null;"p_page"?: number | null;"p_page_size"?: number | null;"p_query"?: string | null;"p_status"?: string | null;"p_from"?: string | null;"p_to"?: string | null;"p_member_id"?: string | null}; Returns: Json};
@@ -2377,54 +2661,30 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "admin_mutate_legacy": {Args: {"p_action": string | null;"p_id": string | null;"p_data": Json | null;"p_reason": string | null;"p_expected": Json | null}; Returns: Json};
 "admin_mutate_legacy2": {Args: {"p_action": string | null;"p_id": string | null;"p_data": Json | null;"p_reason": string | null;"p_expected": Json | null}; Returns: Json};
 "admin_operations": {Args: {"p_page"?: number | null}; Returns: Json};
+"admin_platform_settings_set": {Args: {"p_fee": number | null;"p_test": boolean | null;"p_rules": Json | null}; Returns: Json};
 "admin_prepare_refund": {Args: {"p_order": string | null;"p_reason": string | null}; Returns: undefined};
 "admin_record_payout": {Args: {"p_id": string | null;"p_status": string | null;"p_reference": string | null;"p_reason": string | null}; Returns: undefined};
 "admin_resolve_booking": {Args: {"p_request": string | null;"p_start": string | null;"p_response": string | null}; Returns: undefined};
 "admin_review_request": {Args: {"p_id": string | null;"p_type": string | null;"p_status": string | null;"p_response": string | null}; Returns: undefined};
 "admin_review_teacher_credential": {Args: {"p_id": string | null;"p_status": string | null;"p_feedback": string | null}; Returns: Json};
+"admin_review_teacher_identity": {Args: {"p_teacher": string | null;"p_status": string | null;"p_feedback": string | null}; Returns: boolean};
+"admin_role": {Args: {"p_id": string | null}; Returns: Json};
+"admin_role_set": {Args: {"p_id": string | null;"p_on": boolean | null;"p_reason": string | null}; Returns: Json};
+"admin_run_test_settlement": {Args: {}; Returns: number};
 "admin_runtime_health": {Args: {}; Returns: Json};
 "admin_set_avatar_builds": {Args: {"p_mode": string | null}; Returns: string};
 "admin_set_gate_season": {Args: {"p_season": string | null}; Returns: string};
 "admin_set_restriction": {Args: {"p_user": string | null;"p_active": boolean | null;"p_until": string | null;"p_reason": string | null}; Returns: undefined};
+"admin_set_teacher_categories": {Args: {"p_teacher": string | null;"p_categories": (string)[] | null}; Returns: boolean};
+"admin_teacher_checks": {Args: {"p_teacher": string | null}; Returns: Json};
+"admin_welcome_totals": {Args: {}; Returns: Json};
 "avatar_market": {Args: {}; Returns: Json};
 "avatar_product_json": {Args: {"p": string | null}; Returns: Json};
 "avatar_trade": {Args: {"p_action": string | null;"p_target": string | null;"p_request": string | null;"p_price"?: number | null}; Returns: Json};
 "begin_payment_confirmation": {Args: {"p_order": string | null;"p_key": string | null}; Returns: Json};
 "campus_avatar_builds": {Args: {}; Returns: string};
-"student_welcome_get": {Args: {}; Returns: Json};
-"my_room_layout": {Args: {}; Returns: Json};
-"student_room_of": {Args: {"p_student": string | null}; Returns: Json};
-"student_room_guestbook": {Args: {"p_student": string | null}; Returns: Json};
-"student_room_guestbook_write": {Args: {"p_student": string | null;"p_body": string | null;"p_color": number | null}; Returns: boolean};
-"student_room_guestbook_remove": {Args: {"p_note": string | null}; Returns: boolean};
-"student_room_guestbook_history": {Args: {"p_student": string | null;"p_author": string | null}; Returns: Json};
-"student_room_guestbook_clear": {Args: {"p_student": string | null;"p_author": string | null}; Returns: boolean};
-"student_room_cheer": {Args: {"p_student": string | null;"p_body": string | null}; Returns: boolean};
-"student_room_letters": {Args: {}; Returns: Json};
-"student_room_letters_read": {Args: {}; Returns: boolean};
-"campus_news": {Args: {}; Returns: Json};
-"student_friend_writable": {Args: {"p_student": string | null}; Returns: boolean};
-"student_friend_send": {Args: {"p_student": string | null;"p_body": string | null}; Returns: boolean};
-"student_friend_threads": {Args: {}; Returns: Json};
-"student_friend_read": {Args: {"p_student": string | null}; Returns: boolean};
-"student_greet": {Args: {"p_student": string | null;"p_body": string | null}; Returns: boolean};
-"my_room_layout_set": {Args: {"p_layout": Json | null}; Returns: boolean};
-"my_teacher_identity": {Args: {}; Returns: Json};
-"submit_teacher_identity": {Args: {"p_type": string | null;"p_path": string | null}; Returns: Json};
-"remove_teacher_identity": {Args: {}; Returns: boolean};
-"admin_teacher_checks": {Args: {"p_teacher": string | null}; Returns: Json};
-"admin_review_teacher_identity": {Args: {"p_teacher": string | null;"p_status": string | null;"p_feedback": string | null}; Returns: boolean};
-"admin_set_teacher_categories": {Args: {"p_teacher": string | null;"p_categories": (string)[] | null}; Returns: boolean};
-"my_lesson_categories": {Args: {}; Returns: Json};
-"student_block_set": {Args: {"p_student": string | null;"p_block": boolean | null}; Returns: boolean};
-"student_block_list": {Args: {}; Returns: Json};
-"student_report": {Args: {"p_student": string | null;"p_note": string | null;"p_reason": string | null}; Returns: boolean};
-"student_welcome_more": {Args: {"p_reasons": (string)[] | null;"p_methods": (string)[] | null}; Returns: boolean};
-"admin_welcome_totals": {Args: {}; Returns: Json};
-"student_welcome_set": {Args: {"p_gender": string | null;"p_age": string | null;"p_level": string | null}; Returns: boolean};
-"classroom_style_get": {Args: Record<string, never>; Returns: string};
-"classroom_style_set": {Args: {"p_style": string | null}; Returns: boolean};
 "campus_gate_season": {Args: {}; Returns: string};
+"campus_news": {Args: {}; Returns: Json};
 "campus_plaza": {Args: {"p_client": string | null;"p_session": string | null;"p_action": Json | null}; Returns: Json};
 "campus_plaza_inside": {Args: {"x": number | null;"y": number | null;"outline": (string)[] | null}; Returns: boolean};
 "campus_plaza_message_json": {Args: {"m": string | null}; Returns: Json};
@@ -2436,6 +2696,8 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "checkout_free_booking": {Args: {"p_enrollment": string | null;"p_coupon"?: string | null}; Returns: undefined};
 "claim_mobile_push": {Args: {"p_limit"?: number | null;"p_notification"?: string | null}; Returns: Json};
 "claim_notification_emails": {Args: {"p_limit"?: number | null}; Returns: Json};
+"classroom_style_get": {Args: {}; Returns: string};
+"classroom_style_set": {Args: {"p_style": string | null}; Returns: boolean};
 "complete_oauth_registration": {Args: {"p_role": string | null}; Returns: Json};
 "consume_action_budget": {Args: {"p_action": string | null}; Returns: boolean};
 "create_support_ticket": {Args: {"p_kind": string | null;"p_category": string | null;"p_title": string | null;"p_body": string | null;"p_request_id": string | null}; Returns: string};
@@ -2450,27 +2712,21 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "lesson_booking_slots": {Args: {"p_lesson": string | null;"p_day": string | null}; Returns: Json};
 "lesson_booking_slots_base": {Args: {"p_lesson": string | null;"p_day": string | null}; Returns: Json};
 "lesson_call_member": {Args: {"p_topic": string | null}; Returns: boolean};
-"lesson_request_starts": {Args: {"p_lesson": string | null;"p_day": string | null}; Returns: string};
+"lesson_capacity_limit": {Args: {"p_teacher"?: string | null}; Returns: number};
 "lesson_class_arrivals": {Args: {"p_session": string | null}; Returns: Json};
 "lesson_class_beat": {Args: {"p_session": string | null}; Returns: Json};
-"platform_terms": {Args: Record<PropertyKey, never>; Returns: Json};
-"admin_platform_settings_set": {Args: {"p_fee": number;"p_test": boolean;"p_rules": Json}; Returns: Json};
-"admin_run_test_settlement": {Args: Record<PropertyKey, never>; Returns: number};
-"lesson_capacity_limit": {Args: {"p_teacher"?: string}; Returns: number};
-"admin_lesson_capacity": {Args: {"p_teacher": string | null}; Returns: Json};
-"admin_lesson_capacity_set": {Args: {"p_teacher": string | null;"p_capacity": number | null}; Returns: Json};
 "lesson_class_checkin": {Args: {"p_session": string | null}; Returns: string};
 "lesson_class_role": {Args: {"p_session": string | null}; Returns: string};
 "lesson_class_set": {Args: {"p_session": string | null;"p_on": boolean | null}; Returns: Json};
 "lesson_class_state": {Args: {"p_session": string | null}; Returns: Json};
 "lesson_praise_set": {Args: {"p_session": string | null;"p_student": string | null;"p_body": string | null}; Returns: boolean};
 "lesson_praises_of": {Args: {"p_session": string | null}; Returns: Json};
-"my_room": {Args: {}; Returns: Json};
+"lesson_request_starts": {Args: {"p_lesson": string | null;"p_day": string | null}; Returns: string};
 "lesson_room": {Args: {"p_session": string | null}; Returns: Json};
 "lesson_room_erase": {Args: {"p_note": string | null}; Returns: boolean};
+"lesson_room_note_color": {Args: {"p_session": string | null;"p_note": string | null;"p_color": number | null}; Returns: boolean};
 "lesson_room_pair": {Args: {"p_session": string | null}; Returns: undefined};
 "lesson_room_role": {Args: {"p_session": string | null}; Returns: string};
-"lesson_room_note_color": {Args: {"p_session": string | null;"p_note": string | null;"p_color": number | null}; Returns: boolean};
 "lesson_room_write": {Args: {"p_session": string | null;"p_kind": string | null;"p_body": string | null}; Returns: Json};
 "maintain_reservations": {Args: {}; Returns: undefined};
 "maintain_reservations_base": {Args: {}; Returns: undefined};
@@ -2483,6 +2739,7 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "my_chat_unread_count": {Args: {}; Returns: number};
 "my_checkout_order": {Args: {"p_order": string | null}; Returns: Json};
 "my_learning_report": {Args: {"p_page"?: number | null}; Returns: Json};
+"my_lesson_categories": {Args: {}; Returns: Json};
 "my_lesson_recommendations": {Args: {}; Returns: Json};
 "my_mobile_bookings": {Args: {"p_page"?: number | null}; Returns: Json};
 "my_mobile_push_diagnostics": {Args: {"p_device": string | null}; Returns: Json};
@@ -2492,16 +2749,21 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "my_pending_reviews": {Args: {"p_page"?: number | null}; Returns: Json};
 "my_profile_activity": {Args: {}; Returns: Json};
 "my_review_summary": {Args: {}; Returns: Json};
+"my_room": {Args: {}; Returns: Json};
+"my_room_layout": {Args: {}; Returns: Json};
+"my_room_layout_set": {Args: {"p_layout": Json | null}; Returns: boolean};
 "my_student_teacher_vote": {Args: {}; Returns: string};
 "my_support_tickets": {Args: {"p_page"?: number | null;"p_status"?: string | null}; Returns: Json};
 "my_teacher_application": {Args: {}; Returns: Json};
 "my_teacher_application_form": {Args: {}; Returns: Json};
+"my_teacher_identity": {Args: {}; Returns: Json};
 "my_teacher_metrics": {Args: {}; Returns: Json};
 "my_teacher_month_summary": {Args: {}; Returns: Json};
 "my_teacher_overview": {Args: {}; Returns: Json};
 "my_teacher_preparation": {Args: {}; Returns: Json};
 "my_teacher_share_token": {Args: {}; Returns: string};
 "my_teacher_students": {Args: {}; Returns: Json};
+"platform_terms": {Args: {}; Returns: Json};
 "plaza_character_looks": {Args: {"p_ids": (string)[] | null}; Returns: Json};
 "portfolio_teacher_approved": {Args: {"p_teacher": string | null}; Returns: boolean};
 "post_avatar_coins": {Args: {"p_student": string | null;"p_operation": string | null;"p_delta": number | null;"p_reason": string | null}; Returns: undefined};
@@ -2520,7 +2782,9 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "register_mobile_push_device": {Args: {"p_device": string | null;"p_token": string | null;"p_project": string | null;"p_platform": string | null;"p_version": string | null}; Returns: undefined};
 "release_empty_request_sessions": {Args: {}; Returns: undefined};
 "release_payment_confirmation": {Args: {"p_order": string | null;"p_key": string | null}; Returns: Json};
+"remind_unfinished_lessons": {Args: {}; Returns: undefined};
 "remove_teacher_credential": {Args: {"p_kind": string | null}; Returns: Json};
+"remove_teacher_identity": {Args: {}; Returns: boolean};
 "report_review": {Args: {"p_review": string | null;"p_reason": string | null;"p_request": string | null}; Returns: string};
 "request_account_closure": {Args: {"p_reason": string | null}; Returns: string};
 "request_booking_action": {Args: {"p_enrollment": string | null;"p_kind": string | null;"p_reason": string | null}; Returns: string};
@@ -2529,6 +2793,7 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "request_withdrawal_base": {Args: {"p_amount": number | null;"p_request_id": string | null}; Returns: string};
 "reserve_lesson": {Args: {"p_lesson": string | null;"p_start": string | null}; Returns: Json};
 "reserve_lesson_base": {Args: {"p_lesson": string | null;"p_start": string | null}; Returns: Json};
+"review_allowed": {Args: {"p_student": string | null;"p_session": string | null;"p_teacher": string | null}; Returns: boolean};
 "run_weekly_settlement": {Args: {"period_start": string | null;"period_end": string | null}; Returns: undefined};
 "save_account_preferences": {Args: {"p_time_zone": string | null}; Returns: undefined};
 "save_character_look": {Args: {"p_look": Json | null}; Returns: string};
@@ -2546,16 +2811,40 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "set_notification_preference": {Args: {"p_key": string | null;"p_enabled": boolean | null}; Returns: undefined};
 "set_practice_done": {Args: {"p_enrollment": string | null;"p_done": boolean | null}; Returns: undefined};
 "set_session_meeting": {Args: {"p_session": string | null;"p_url": string | null}; Returns: undefined};
+"settle_payments": {Args: {"p_start": string | null;"p_end": string | null;"p_env": string | null;"p_until": string | null}; Returns: number};
 "share_session_material": {Args: {"p_session": string | null;"p_material": string | null;"p_share": boolean | null}; Returns: undefined};
 "share_staffroom_material": {Args: {"p_material": string | null;"p_note": string | null}; Returns: undefined};
 "ssaem_award_month": {Args: {}; Returns: string};
 "ssaem_mvp_board": {Args: {}; Returns: Json};
 "staffroom_materials": {Args: {"p_page"?: number | null}; Returns: Json};
 "staffroom_member": {Args: {}; Returns: boolean};
+"student_block_list": {Args: {}; Returns: Json};
+"student_block_set": {Args: {"p_student": string | null;"p_block": boolean | null}; Returns: boolean};
 "student_card_facts": {Args: {"p_student": string | null}; Returns: string};
+"student_friend_read": {Args: {"p_student": string | null}; Returns: boolean};
+"student_friend_send": {Args: {"p_student": string | null;"p_body": string | null}; Returns: boolean};
+"student_friend_threads": {Args: {}; Returns: Json};
+"student_friend_writable": {Args: {"p_student": string | null}; Returns: boolean};
+"student_greet": {Args: {"p_student": string | null;"p_body": string | null}; Returns: boolean};
+"student_report": {Args: {"p_student": string | null;"p_note": string | null;"p_reason": string | null}; Returns: boolean};
+"student_room_cheer": {Args: {"p_student": string | null;"p_body": string | null}; Returns: boolean};
+"student_room_enterable": {Args: {"p_student": string | null}; Returns: boolean};
+"student_room_guestbook": {Args: {"p_student": string | null}; Returns: Json};
+"student_room_guestbook_clear": {Args: {"p_student": string | null;"p_author": string | null}; Returns: boolean};
+"student_room_guestbook_history": {Args: {"p_student": string | null;"p_author": string | null}; Returns: Json};
+"student_room_guestbook_remove": {Args: {"p_note": string | null}; Returns: boolean};
+"student_room_guestbook_write": {Args: {"p_student": string | null;"p_body": string | null;"p_color": number | null}; Returns: boolean};
+"student_room_letters": {Args: {}; Returns: Json};
+"student_room_letters_read": {Args: {}; Returns: boolean};
+"student_room_of": {Args: {"p_student": string | null}; Returns: Json};
 "student_wardrobe": {Args: {}; Returns: Json};
+"student_welcome_get": {Args: {}; Returns: Json};
+"student_welcome_more": {Args: {"p_reasons": (string)[] | null;"p_methods": (string)[] | null}; Returns: boolean};
+"student_welcome_set": {Args: {"p_gender": string | null;"p_age": string | null;"p_level": string | null}; Returns: boolean};
+"students_blocked": {Args: {"a": string | null;"b": string | null}; Returns: boolean};
 "submit_teacher_application": {Args: {"p_expected": string | null}; Returns: Json};
 "submit_teacher_credential": {Args: {"p_kind": string | null;"p_detail": string | null;"p_path": string | null}; Returns: Json};
+"submit_teacher_identity": {Args: {"p_type": string | null;"p_path": string | null}; Returns: Json};
 "teacher_has_student": {Args: {"p_student": string | null}; Returns: boolean};
 "teacher_note_inbox": {Args: {}; Returns: Json};
 "teacher_note_thread": {Args: {"p_with": string | null}; Returns: Json};
@@ -2567,7 +2856,7 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "valid_matching_languages": {Args: {"value": Json | null}; Returns: boolean};
 "vote_student_teacher": {Args: {"p_teacher": string | null}; Returns: undefined};
 }; Enums: {
-"attendance_status": "present" | "late" | "left_early" | "absent";
+"attendance_status": "present" | "late" | "absent" | "left_early";
 "coupon_status": "available" | "used" | "expired";
 "enrollment_status": "pending_payment" | "confirmed" | "completed" | "cancelled" | "no_show";
 "korean_level": "beginner" | "elementary" | "intermediate" | "advanced" | "topik1" | "topik2";

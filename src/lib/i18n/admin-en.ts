@@ -74,6 +74,8 @@ const adminEnglish: Record<string, string> = {
   "쿠폰 상태 변경": "Coupon status changed",
   "메인 노출 설정": "Home page placement changed",
   "메인 배너 수정": "Home page banner edited",
+  "관리자 권한 변경": "Administrator rights changed",
+  "이용 제한 변경": "Account restriction changed",
   "학생": "Student",
   "쌤": "Teacher",
   "관리자": "Administrator",

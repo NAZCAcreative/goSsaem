@@ -10,6 +10,7 @@ import { TeacherQuickApproval } from './TeacherQuickApproval';
 import { AdminTeacherChecks } from './AdminTeacherChecks';
 import { AdminTeacherCredentials } from './AdminTeacherCredentials';
 import { AdminTeacherProfile } from './AdminTeacherProfile';
+import { AdminRoleSetting } from './AdminRoleSetting';
 import { adminAuthoredFields, adminDisplay, ADMIN_SECTIONS, DETAIL_LABELS, STATUS_LABELS, type AdminAction, type AdminMember, type AdminRow, type AdminSection } from '@/lib/admin';
 
 export function AdminModal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; /** A teacher's application is read side by side: it gets a wider layer. */ wide?: boolean }) {
@@ -71,6 +72,7 @@ export function AdminDetail({ row, section, rowAction, onClose, onAction, onRela
         {member.application && <section className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-4"><h3 className="font-bold">쌤 심사 · {adminDisplay('status', member.application.status)}</h3><RecordFields row={member.application} /><TeacherQuickApproval id={row.id} application={member.application} onSaved={onSaved} /><button className={button} onClick={() => onAction({ kind: 'teacher_review', id: row.id, title: '쌤 심사', description: String(member.profile.name) + ' · 승인 시 인증 배지가 표시됩니다.', data: { status: member.application!.status, feedback: member.application!.feedback, internal_note: member.application!.internal_note }, expected: { updated_at: member.application!.updated_at } })}>심사 결과 작성</button></section>}
         {member.teacher && <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4"><h3 className="font-bold">인증 배지 심사</h3><p className="text-xs text-slate-500">쌤 승인과 따로 판단합니다. 승인한 배지만 학생에게 보입니다.</p><AdminTeacherCredentials credentials={member.credentials ?? []} onSaved={reload} /></section>}
         {member.teacher && <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4"><h3 className="font-bold">신분증·개설 분야</h3><p className="text-xs text-slate-500">신분증은 관리자만 열 수 있습니다. 쌤 승인과 따로 판단합니다.</p><AdminTeacherChecks teacherId={row.id} /></section>}
+        <AdminRoleSetting memberId={row.id} name={String(member.profile.name)} />
         <div className="flex flex-wrap gap-2">
           <button className={button} onClick={() => onAction({ kind: 'profile', id: row.id, title: '회원 정보 수정', description: String(member.profile.name), data: { name: member.profile.name, native_language: member.profile.native_language || '', korean_level: member.profile.korean_level }, expected: { updated_at: member.profile.updated_at } })}>회원 정보 수정</button>
           <button className={button} onClick={() => onAction({ kind: 'note', id: row.id, title: '관리 메모 수정', description: `${String(member.profile.name)} · 관리자만 볼 수 있는 메모`, data: { note: member.note }, expected: { updated_at: member.noteUpdatedAt } })}>관리 메모 작성</button>

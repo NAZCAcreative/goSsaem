@@ -949,3 +949,38 @@ test("chat blocks enforce both directions and invalid attachments never become m
       1,
     );
   }));
+
+test("an administrator gives administrator rights to an approved teacher only, and takes them back", () =>
+  fixture(async (db, f) => {
+    const set = (id, on, reason = "Runs teacher support with us") => db.query(`select public.admin_role_set($1,$2,$3) value`, [id, on, reason]);
+    const authorized = async () => (await db.query(`select public.admin_is_authorized() ok`)).rows[0].ok;
+    // Nobody but an administrator can give the rights, to themselves or anyone.
+    await asUser(db, f.teacher);
+    await assert.rejects(set(f.teacher, true), /Admin required/);
+    await assert.rejects(db.query(`select public.admin_role($1)`, [f.teacher]), /Admin required/);
+    assert.equal(await authorized(), false);
+    await asUser(db, f.admin);
+    await db.exec(`select set_config('request.jwt.claim.aal','aal2',false)`);
+    // A student cannot be given them; nor can the administrator change their own; a reason is required.
+    await assert.rejects(set(f.student, true), /Only an approved teacher/);
+    await assert.rejects(set(f.admin, false), /own rights/);
+    await assert.rejects(set(f.teacher, true, " "), /Invalid request/);
+    // A teacher who is not approved is not eligible, and a restricted one is not either.
+    await db.exec(`update public.teacher_applications set status='needs_changes' where profile_id='${f.teacher}'`);
+    await assert.rejects(set(f.teacher, true), /Only an approved teacher/);
+    await db.exec(`update public.teacher_applications set status='review_pending' where profile_id='${f.teacher}';update public.teacher_applications set status='approved' where profile_id='${f.teacher}'`);
+    await db.query(`select public.admin_set_restriction($1,true,null,'Under review for a report')`, [f.teacher]);
+    await assert.rejects(set(f.teacher, true), /restricted account/);
+    await db.query(`select public.admin_set_restriction($1,false,null,'Report was unfounded')`, [f.teacher]);
+    assert.deepEqual((await set(f.teacher, true)).rows[0].value, { admin: true, fixed: false, self: false, teacher: true });
+    await asUser(db, f.teacher);
+    await db.exec(`select set_config('request.jwt.claim.aal','aal2',false)`);
+    assert.equal(await authorized(), true);
+    await asUser(db, f.admin);
+    await db.exec(`select set_config('request.jwt.claim.aal','aal2',false)`);
+    assert.equal((await set(f.teacher, false, "Left the team")).rows[0].value.admin, false);
+    const log = (await db.query(`select action,reason,after_data from public.admin_audit_logs where target_id=$1 and action='admin_role' order by created_at`, [f.teacher])).rows;
+    assert.deepEqual(log.map(row => [row.reason, row.after_data.admin]), [["Runs teacher support with us", true], ["Left the team", false]]);
+    await asUser(db, f.teacher);
+    assert.equal(await authorized(), false);
+  }));
