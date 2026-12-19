@@ -1612,6 +1612,7 @@ Row: {
 "usd_krw": number;
 "call_relay": string;
 "lesson_options": Json | null;
+"one_on_one_open": boolean;
 };
 Insert: {
 "id"?: boolean;
@@ -1624,6 +1625,7 @@ Insert: {
 "usd_krw"?: number;
 "call_relay"?: string;
 "lesson_options"?: Json | null;
+"one_on_one_open"?: boolean;
 };
 Update: {
 "id"?: boolean;
@@ -1636,6 +1638,7 @@ Update: {
 "usd_krw"?: number;
 "call_relay"?: string;
 "lesson_options"?: Json | null;
+"one_on_one_open"?: boolean;
 };
 Relationships: [{foreignKeyName:"platform_settings_updated_by_fkey";columns:["updated_by"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]}];
 };
@@ -1656,6 +1659,87 @@ Update: {
 "accepted_at"?: string;
 };
 Relationships: [{foreignKeyName:"policy_acceptances_user_id_fkey";columns:["user_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]}];
+};
+"policy_documents": {
+Row: {
+"slug": string;
+"category": string;
+"title": string;
+"title_en": string;
+"consent": string;
+"audience": string;
+"purpose": string;
+"sort": number;
+"archived": boolean;
+"created_at": string;
+};
+Insert: {
+"slug": string;
+"category": string;
+"title": string;
+"title_en"?: string;
+"consent"?: string;
+"audience"?: string;
+"purpose"?: string;
+"sort"?: number;
+"archived"?: boolean;
+"created_at"?: string;
+};
+Update: {
+"slug"?: string;
+"category"?: string;
+"title"?: string;
+"title_en"?: string;
+"consent"?: string;
+"audience"?: string;
+"purpose"?: string;
+"sort"?: number;
+"archived"?: boolean;
+"created_at"?: string;
+};
+Relationships: [];
+};
+"policy_versions": {
+Row: {
+"id": string;
+"slug": string;
+"version": number;
+"sections": Json;
+"status": string;
+"effective_on": string | null;
+"change_note": string;
+"published_at": string | null;
+"published_by": string | null;
+"updated_at": string;
+"updated_by": string | null;
+};
+Insert: {
+"id"?: string;
+"slug": string;
+"version": number;
+"sections": Json;
+"status"?: string;
+"effective_on"?: string | null;
+"change_note"?: string;
+"published_at"?: string | null;
+"published_by"?: string | null;
+"updated_at"?: string;
+"updated_by"?: string | null;
+};
+Update: {
+"id"?: string;
+"slug"?: string;
+"version"?: number;
+"sections"?: Json;
+"status"?: string;
+"effective_on"?: string | null;
+"change_note"?: string;
+"published_at"?: string | null;
+"published_by"?: string | null;
+"updated_at"?: string;
+"updated_by"?: string | null;
+};
+Relationships: [{foreignKeyName:"policy_versions_published_by_fkey";columns:["published_by"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]},{foreignKeyName:"policy_versions_slug_fkey";columns:["slug"];isOneToOne:false;referencedRelation:"policy_documents";referencedColumns:["slug"]},{foreignKeyName:"policy_versions_updated_by_fkey";columns:["updated_by"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]}];
 };
 "presence_hours": {
 Row: {
@@ -2748,6 +2832,7 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "admin_checkout_orders": {Args: {"p_page"?: number | null}; Returns: Json};
 "admin_class_list": {Args: {"p_section": string | null;"p_sort": string | null;"p_type": string | null;"p_page"?: number | null;"p_page_size"?: number | null;"p_query"?: string | null;"p_status"?: string | null;"p_from"?: string | null;"p_to"?: string | null;"p_member_id"?: string | null}; Returns: Json};
 "admin_client_errors": {Args: {"p_area"?: string | null;"p_limit"?: number | null}; Returns: Json};
+"admin_coupon_create": {Args: {"p_code": string | null;"p_title": string | null;"p_type": string | null;"p_value": number | null;"p_min"?: number | null;"p_expires"?: string | null}; Returns: string};
 "admin_dashboard": {Args: {}; Returns: Json};
 "admin_is_authorized": {Args: {}; Returns: boolean};
 "admin_lesson_capacity": {Args: {"p_teacher"?: string | null}; Returns: Json};
@@ -2764,10 +2849,19 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "admin_mutate": {Args: {"p_action": string | null;"p_id": string | null;"p_data": Json | null;"p_reason": string | null;"p_expected": Json | null}; Returns: Json};
 "admin_mutate_legacy": {Args: {"p_action": string | null;"p_id": string | null;"p_data": Json | null;"p_reason": string | null;"p_expected": Json | null}; Returns: Json};
 "admin_mutate_legacy2": {Args: {"p_action": string | null;"p_id": string | null;"p_data": Json | null;"p_reason": string | null;"p_expected": Json | null}; Returns: Json};
+"admin_one_on_one_set": {Args: {"p_open": boolean | null}; Returns: boolean};
 "admin_operations": {Args: {"p_page"?: number | null}; Returns: Json};
 "admin_platform_settings_set": {Args: {"p_fee": number | null;"p_test": boolean | null;"p_rules": Json | null}; Returns: Json};
+"admin_policies": {Args: {}; Returns: Json};
+"admin_policy": {Args: {"p_slug": string | null}; Returns: Json};
+"admin_policy_archive": {Args: {"p_slug": string | null;"p_archived": boolean | null}; Returns: boolean};
+"admin_policy_draft_drop": {Args: {"p_slug": string | null}; Returns: boolean};
+"admin_policy_publish": {Args: {"p_slug": string | null;"p_effective": string | null}; Returns: number};
+"admin_policy_save": {Args: {"p_slug": string | null;"p_doc": Json | null;"p_sections": Json | null;"p_note"?: string | null}; Returns: number};
 "admin_prepare_refund": {Args: {"p_order": string | null;"p_reason": string | null}; Returns: undefined};
 "admin_presence": {Args: {"p_hours"?: number | null;"p_days"?: number | null}; Returns: Json};
+"admin_presence_daily": {Args: {"p_days"?: number | null}; Returns: Json};
+"admin_presence_of": {Args: {"p_ids": (string)[] | null}; Returns: Json};
 "admin_record_payout": {Args: {"p_id": string | null;"p_status": string | null;"p_reference": string | null;"p_reason": string | null}; Returns: undefined};
 "admin_resolve_booking": {Args: {"p_request": string | null;"p_start": string | null;"p_response": string | null}; Returns: undefined};
 "admin_review_request": {Args: {"p_id": string | null;"p_type": string | null;"p_status": string | null;"p_response": string | null}; Returns: undefined};
@@ -2876,8 +2970,10 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "my_teacher_preparation": {Args: {}; Returns: Json};
 "my_teacher_share_token": {Args: {}; Returns: string};
 "my_teacher_students": {Args: {}; Returns: Json};
+"one_on_one_open": {Args: {}; Returns: boolean};
 "platform_terms": {Args: {}; Returns: Json};
 "plaza_character_looks": {Args: {"p_ids": (string)[] | null}; Returns: Json};
+"policy_current": {Args: {"p_slug": string | null}; Returns: string};
 "portfolio_teacher_approved": {Args: {"p_teacher": string | null}; Returns: boolean};
 "post_avatar_coins": {Args: {"p_student": string | null;"p_operation": string | null;"p_delta": number | null;"p_reason": string | null}; Returns: undefined};
 "prepare_checkout": {Args: {"p_enrollment": string | null;"p_coupon"?: string | null}; Returns: Json};
@@ -2886,6 +2982,8 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "profile_visible_to_me": {Args: {"p_profile": string | null}; Returns: boolean};
 "public_booking_counts": {Args: {"p_days"?: number | null;"p_teacher"?: string | null}; Returns: Json};
 "public_lesson_catalog": {Args: {"p_filters"?: Json | null;"p_lesson"?: string | null}; Returns: Json};
+"public_policies": {Args: {}; Returns: Json};
+"public_policy": {Args: {"p_slug": string | null}; Returns: Json};
 "public_profile_lessons": {Args: {"p_teachers": (string)[] | null}; Returns: Json};
 "public_teacher_languages": {Args: {"p_teacher": string | null}; Returns: Json};
 "public_teacher_reviews": {Args: {"p_teacher": string | null;"p_page"?: number | null;"p_sort"?: string | null}; Returns: Json};

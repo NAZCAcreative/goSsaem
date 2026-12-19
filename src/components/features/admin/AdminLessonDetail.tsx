@@ -49,23 +49,48 @@ export function AdminLessonDetail({id,publish,onPublish,onSaved}:{id:string;publ
       onSaved();
     }catch{setError('연결에 실패했습니다. 다시 시도해주세요.')}finally{setSaving(false)}
   }
+  const tone=!l.is_published||!detail.visible?'bg-slate-200 text-slate-800':detail.available?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-900';
+  const seats=sessions.reduce((n,s)=>n+s.capacity,0), taken=sessions.reduce((n,s)=>n+s.students.length,0);
+  const facts:[string,string,string][]=[
+    ['payments',t('Price','가격'),adminDisplay('price',l.price,l)],
+    ['groups',t('Seats in a session','회차당 정원'),t(`${l.capacity}`,`${l.capacity}명`)],
+    ['event',t('Upcoming sessions','예정 회차'),t(`${sessions.length}`,`${sessions.length}개`)],
+    ['how_to_reg',t('Confirmed bookings','확정 예약'),t(`${confirmed}`,`${confirmed}건`)],
+  ];
   return <UiCopy><>
-    <section className="space-y-2 rounded-xl bg-slate-50 p-4">
-      <p className="text-sm font-semibold">{status} · 오늘부터 14일 기준</p>
-      <h3 translate="no" className="break-words text-xl font-bold">{l.title}</h3>
-      <p>{l.category} · {l.level} · {l.scheduling_mode==='request'?'학생 신청형':'시간 확정형'}</p>
-      <p>{adminDisplay('price',l.price,l)} · {t(`Capacity: ${l.capacity}`, `정원 ${l.capacity}명`)}</p>
-      <p translate="no" className="whitespace-pre-wrap break-words">{l.description}</p>
-      {l.is_published && detail.visible && <a className={button} target="_blank" rel="noreferrer" href={'/teachers/'+l.teacher_id+'#lesson-'+id}>학생 화면 보기 ↗</a>}
+    <section className="overflow-hidden rounded-2xl bg-gradient-to-br from-primary to-emerald-800 p-5 text-white shadow-md" data-lesson-head="">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold '+tone}><span className="h-2 w-2 rounded-full bg-current" aria-hidden="true"/>{status}</span>
+        <span className="text-xs text-white/75">오늘부터 14일 기준</span>
+      </div>
+      <h3 translate="no" className="mt-3 break-words text-2xl font-extrabold leading-tight sm:text-3xl">{l.title}</h3>
+      <p className="mt-3 flex flex-wrap gap-2 text-sm font-semibold">{[l.category,l.level,l.scheduling_mode==='request'?'학생 신청형':'시간 확정형'].filter(Boolean).map((chip,i)=><span key={i} className="rounded-full bg-white/15 px-3 py-1">{chip}</span>)}</p>
     </section>
-    <section><h3 className="mb-2 font-bold">{t(`Upcoming sessions: ${sessions.length} · Confirmed bookings: ${confirmed}`, `예정 회차 ${sessions.length}개 · 확정 예약 ${confirmed}건`)}</h3>
-      {sessions.length===0 && <p>예정된 회차가 없습니다.</p>}
-      {sessions.map(s=><details key={s.id} className="rounded-lg border p-3"><summary className="cursor-pointer">{adminDisplay('created_at',s.time)} · {t(`${s.students.length}/${s.capacity} seats`, `${s.students.length}/${s.capacity}명`)} {s.students.length>=s.capacity?'· 정원 마감':''}</summary>
-        <ul className="mt-2 text-sm">{s.students.map((p,i)=><li key={i}><span translate="no">{p.name}</span> · {adminDisplay('status',p.status)}</li>)}</ul>{!s.students.length && <p>예약자가 없습니다.</p>}</details>)}
+    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-lesson-facts="">{facts.map(([icon,label,value])=><div key={label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <dt className="flex items-center gap-1.5 text-xs font-semibold text-slate-500"><span className="material-symbols-outlined text-base text-primary" aria-hidden="true">{icon}</span>{label}</dt>
+      <dd className="mt-1 text-xl font-extrabold tabular-nums text-slate-900">{value}</dd>
+    </div>)}</dl>
+    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <h3 className="flex items-center gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3 text-base font-extrabold"><span className="material-symbols-outlined text-lg text-slate-600" aria-hidden="true">notes</span>{t('Lesson introduction','수업 소개')}</h3>
+      <p translate="no" className="whitespace-pre-wrap break-words px-4 py-3 text-sm leading-relaxed">{l.description||'—'}</p>
+      {l.is_published && detail.visible && <p className="border-t border-slate-100 px-4 py-3"><a className={button} target="_blank" rel="noreferrer" href={'/teachers/'+l.teacher_id+'#lesson-'+id}>학생 화면 보기 ↗</a></p>}
     </section>
-    <details><summary className="cursor-pointer font-bold">{t(`Change history (${history.length})`, `변경 이력 ${history.length}건`)}</summary>
-      {history.map((h,i)=><div key={i} className="border-b py-2 text-sm"><strong>{actions[h.action]||h.action}</strong> · <span translate="no">{h.actor}</span> · {adminDisplay('created_at',h.time)}<p><span translate="no">{h.reason}</span></p>
-        {Object.entries({...fields,is_published:'공개 상태'}).filter(([key])=>h.before?.[key]!==h.after?.[key]).map(([key,label])=><p key={key} className="break-words">{label} · {adminDisplay(key,h.before?.[key])} → {adminDisplay(key,h.after?.[key])}</p>)}</div>)}
+    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" data-lesson-sessions="">
+      <h3 className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-100 bg-amber-50 px-4 py-3 text-base font-extrabold text-amber-900"><span className="flex items-center gap-2"><span className="material-symbols-outlined text-lg" aria-hidden="true">event</span>{t('Upcoming sessions and bookings','예정 회차 · 예약 현황')}</span>
+        <span className="text-sm font-bold">{t(`${taken} of ${seats} seats taken`,`전체 ${seats}석 중 ${taken}석 예약`)}</span></h3>
+      {sessions.length===0 && <p className="px-4 py-6 text-center text-sm text-slate-500">예정된 회차가 없습니다.</p>}
+      <ul className="divide-y divide-slate-100">{sessions.map(s=>{const full=s.students.length>=s.capacity;return <li key={s.id} className="px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <b className="text-base">{adminDisplay('created_at',s.time)}</b>
+          <span className="flex items-center gap-2 text-sm font-bold"><span className="h-2.5 w-28 overflow-hidden rounded-full bg-slate-100" aria-hidden="true"><span className={'block h-full rounded-full '+(full?'bg-red-500':'bg-primary')} style={{width:Math.min(100,s.capacity?s.students.length/s.capacity*100:0)+'%'}}/></span>{t(`${s.students.length}/${s.capacity} seats`, `${s.students.length}/${s.capacity}명`)}{full && <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-800">정원 마감</span>}</span>
+        </div>
+        {s.students.length?<ul className="mt-2 flex flex-wrap gap-2 text-sm">{s.students.map((p,i)=><li key={i} className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1"><span translate="no" className="font-semibold">{p.name}</span> · {adminDisplay('status',p.status)}</li>)}</ul>:<p className="mt-1 text-sm text-slate-500">예약자가 없습니다.</p>}
+      </li>})}</ul>
+    </section>
+    <details className="group rounded-2xl border border-slate-200 bg-slate-50"><summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 font-bold [&::-webkit-details-marker]:hidden"><span className="flex items-center gap-2"><span className="material-symbols-outlined text-lg" aria-hidden="true">history</span>{t(`Change history (${history.length})`, `변경 이력 ${history.length}건`)}</span><span className="material-symbols-outlined text-lg transition-transform group-open:rotate-180" aria-hidden="true">expand_more</span></summary>
+      <div className="border-t border-slate-200 px-4">{history.length===0 && <p className="py-3 text-sm text-slate-500">{t('No changes yet.','변경 이력이 없습니다.')}</p>}
+      {history.map((h,i)=><div key={i} className="border-b border-slate-200 py-2 text-sm last:border-0"><strong>{actions[h.action]||h.action}</strong> · <span translate="no">{h.actor}</span> · {adminDisplay('created_at',h.time)}<p><span translate="no">{h.reason}</span></p>
+        {Object.entries({...fields,is_published:'공개 상태'}).filter(([key])=>h.before?.[key]!==h.after?.[key]).map(([key,label])=><p key={key} className="break-words">{label} · {adminDisplay(key,h.before?.[key])} → {adminDisplay(key,h.after?.[key])}</p>)}</div>)}</div>
     </details>
     {workflow && <p>최근 수정 요청 상태 · {actions[workflow]}</p>}
     {!mode?<div className="grid gap-2 border-t pt-4 sm:flex sm:flex-wrap sm:justify-end">

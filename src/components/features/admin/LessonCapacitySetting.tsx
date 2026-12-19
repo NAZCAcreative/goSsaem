@@ -5,6 +5,7 @@ import { useUiLanguage } from '@/lib/i18n/language';
 import { actionClass, fieldClass } from '@/components/shared/ServicePage';
 import { createClient } from '@/lib/supabase/client';
 import { showConfirm } from '@/components/shared/AlertDialog';
+import { noteError } from '@/lib/errorLog';
 
 const SIZES = Array.from({ length: 19 }, (_, index) => index + 2);
 /** Video seats a call has beside the teacher's (see CALL_SEATS): everyone sends their picture straight to everyone else. */
@@ -18,6 +19,8 @@ type Sizes = { everyone: number; own: number | null; /** Teachers with a number 
 export function LessonCapacitySetting({ teacherId }: { teacherId?: string }) {
   const { t } = useUiLanguage();
   const [sizes, setSizes] = useState<Sizes | null>(null), [pick, setPick] = useState(''), [busy, setBusy] = useState(false), [note, setNote] = useState(''), [bad, setBad] = useState(false);
+  /** The reason as the server gave it, so a failure says what to look at (it is also written to the error log). */
+  const why = (error: { code?: string; message?: string } | null) => error ? ' (' + [error.code === '42501' ? t('administrator access not confirmed, sign in again', '관리자 권한 확인 실패, 다시 로그인해주세요') : '', error.code, error.message].filter(Boolean).join(' · ') + ')' : '';
   const show = (now: Sizes) => { setSizes(now); setPick(teacherId ? String(now.own ?? '') : String(now.everyone)); };
   useEffect(() => {
     let live = true;
@@ -33,7 +36,7 @@ export function LessonCapacitySetting({ teacherId }: { teacherId?: string }) {
     setBusy(true); setNote(''); setBad(false);
     const { data, error } = await createClient().rpc('admin_lesson_capacity_set', { p_teacher: teacherId ?? null, p_capacity: pick ? Number(pick) : null });
     setBusy(false);
-    if (error || !data) { setBad(true); setNote(t('The setting could not be saved.', '설정을 저장하지 못했습니다.')); return; }
+    if (error || !data) { setBad(true); setNote(t('The setting could not be saved.', '설정을 저장하지 못했습니다.') + why(error)); noteError('page', 'Admin setting could not be saved: lesson_capacity', error ? { code: error.code, message: error.message, details: error.details, hint: error.hint, picked: pick } : 'no data'); return; }
     show(data as Sizes);
     setNote(t('Saved. It applies to lessons opened from now on.', '저장했습니다. 지금부터 여는 수업에 적용됩니다.'));
   }
@@ -46,7 +49,7 @@ export function LessonCapacitySetting({ teacherId }: { teacherId?: string }) {
     setBusy(true); setNote(''); setBad(false);
     const { data, error } = await createClient().rpc('admin_lesson_capacity_apply_all', { p_capacity: Number(pick) });
     setBusy(false);
-    if (error || !data) { setBad(true); setNote(t('It could not be applied.', '일괄 적용하지 못했습니다.')); return; }
+    if (error || !data) { setBad(true); setNote(t('It could not be applied.', '일괄 적용하지 못했습니다.') + why(error)); noteError('page', 'Admin setting could not be saved: lesson_capacity_all', error ? { code: error.code, message: error.message, details: error.details, hint: error.hint, picked: pick } : 'no data'); return; }
     show(data as Sizes);
     const cleared = Number((data as { cleared?: number }).cleared ?? 0);
     setNote(t('Applied to every teacher: up to ' + pick + '.' + (cleared ? ' ' + cleared + ' individual setting(s) were removed.' : ''), '모든 선생님에게 최대 ' + pick + '명을 적용했습니다.' + (cleared ? ' 개별 설정 ' + cleared + '건을 해제했습니다.' : '')));

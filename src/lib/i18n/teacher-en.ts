@@ -684,6 +684,8 @@ const teacherEnglish: Record<string, string> = {
   "학생 개인의 목표와 학습 속도에 완벽하게 맞춘 맞춤형 개인 지도 수업입니다.": "Individual instruction tailored to a student's goals and pace.",
   "🔒 현재 미지원 · 관리자 승인 필요": "🔒 Unavailable · Approval required",
   "1:1 프리미엄 레슨은 관리자 승인이 있어야 개설할 수 있습니다. 기본 소규모 그룹 클래스(2명)로 개설해주세요.": "Premium one-to-one lessons require approval. Create a standard small group class for two students instead.",
+  "1:1 개설 가능": "One-to-one can be opened",
+  "1:1 수업은 학생 한 명과 진행합니다.": "A one-to-one lesson is held with one student.",
   "1:1 프리미엄 레슨은 관리자 승인이 있어야 개설할 수 있습니다.": "Premium one-to-one lessons require approval.",
   "수업 개설 - 유형 선택": "Create a class · Select format",
   "등록 취소": "Cancel setup",

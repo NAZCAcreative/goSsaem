@@ -14,7 +14,8 @@ import experience from '@/components/shared/StudentExperience.module.css';
 export {LessonCard,LessonCover} from './LessonCard';
 import { BookOpen, MapPin, Search, SlidersHorizontal } from 'lucide-react';
 import { getLessonCatalog, readCatalogFilters, type CatalogResult } from '@/lib/queries/lessonCatalog';
-import { byPopularity, ONE_ON_ONE_OPEN } from '@/lib/lessonOptions';
+import { byPopularity } from '@/lib/lessonOptions';
+import { useOneOnOneOpen } from '@/lib/oneOnOne';
 
 export function StudentCourseHome({ plazaOpen = false }: { plazaOpen?: boolean }) {
   const [result,setResult]=useState<CatalogResult|null>(null);
@@ -38,6 +39,7 @@ const SORTS = [['fit', '나에게 맞는 순'], ['recent', '최신 등록순'], 
 
 export function LessonDiscovery({ home = false }: { home?: boolean }) {
   const router = useRouter();
+  const oneOnOne = useOneOnOneOpen();
   const params = useSearchParams();
   const queryString = params.toString();
   const filters = readCatalogFilters(new URLSearchParams(queryString));
@@ -64,7 +66,7 @@ export function LessonDiscovery({ home = false }: { home?: boolean }) {
       <form role="search" action="/student/search" className="mt-6 flex gap-2" onSubmit={event => { event.preventDefault(); update({ q: String(new FormData(event.currentTarget).get('q') || '').trim() }); }}><input key={filters.q} defaultValue={filters.q} name="q" maxLength={200} type="search" aria-label="수업명, 주제 또는 배우고 싶은 내용 검색" placeholder="예: 여행 회화, 노래 가사, 면접 준비" className="min-h-14 min-w-0 flex-1 rounded-xl border border-white bg-white px-4 text-sm shadow-sm" /><button aria-label="수업 검색" className="flex min-h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-primary text-on-primary"><Search size={22} /></button></form>
     </section>
     {guided && <LessonFinder onDone={choice => update({ ...choice, sort: filters.sort === 'fit' ? '' : filters.sort })} onSkip={() => update({ type: 'all' })} />}
-    {!guided && <><nav aria-label="수업 유형" className="my-6 flex flex-wrap gap-2">{[['group','그룹수업'],...(ONE_ON_ONE_OPEN ? [['1on1','1:1 수업']] : []),['free_trial','무료 체험'],['all','전체 수업']].map(([value,label]) => <button key={value} aria-pressed={filters.type===value} onClick={() => update({ type:value })} className={`min-h-11 rounded-full border px-5 text-sm font-semibold ${filters.type===value ? 'border-primary bg-primary text-on-primary' : 'border-outline-variant/30 bg-white text-on-surface-variant'}`}>{label}</button>)}</nav>
+    {!guided && <><nav aria-label="수업 유형" className="my-6 flex flex-wrap gap-2">{[['group','그룹수업'],...(oneOnOne ? [['1on1','1:1 수업']] : []),['free_trial','무료 체험'],['all','전체 수업']].map(([value,label]) => <button key={value} aria-pressed={filters.type===value} onClick={() => update({ type:value })} className={`min-h-11 rounded-full border px-5 text-sm font-semibold ${filters.type===value ? 'border-primary bg-primary text-on-primary' : 'border-outline-variant/30 bg-white text-on-surface-variant'}`}>{label}</button>)}</nav>
     <section aria-label="수업 필터" className="rounded-2xl border border-outline-variant/25 bg-white p-5"><div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
       <label className="text-xs font-semibold">주제<select aria-label="주제" value={filters.category} onChange={e => update({ category:e.target.value })} className={selectClass}><option value="">모든 주제</option>{Array.from(new Set([...(result?.categories || []),...(filters.category ? [filters.category] : [])])).sort(byPopularity).map(value => <option key={value}>{value}</option>)}</select></label>
       <label className="text-xs font-semibold">레벨<select aria-label="레벨" value={filters.level} onChange={e => update({ level:e.target.value })} className={selectClass}><option value="">모든 레벨</option>{Array.from(new Set([...(result?.levels || []),...(filters.level ? [filters.level] : [])])).map(value => <option key={value}>{value}</option>)}</select></label>

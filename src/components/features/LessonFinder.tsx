@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, Check, Gift, Shapes, Sparkles, User, Users } from 'lucide-react';
 import { useUiLanguage } from '@/lib/i18n/language';
 import { getLessonCatalog, readCatalogFilters } from '@/lib/queries/lessonCatalog';
-import { byPopularity, ONE_ON_ONE_OPEN } from '@/lib/lessonOptions';
+import { byPopularity } from '@/lib/lessonOptions';
+import { useOneOnOneOpen } from '@/lib/oneOnOne';
 
 export type FinderChoice = { type: string; level: string; category: string };
 const ANY = '';
@@ -18,6 +19,7 @@ const rank = (level: string) => level === '누구나' ? 99 : LEVEL_ORDER.indexOf
  */
 export function LessonFinder({ onDone, onSkip }: { /** The three answers: the lessons are shown for them. */ onDone: (choice: FinderChoice) => void; /** Straight to every lesson, with the usual filters. */ onSkip: () => void }) {
   const { t } = useUiLanguage();
+  const oneOnOne = useOneOnOneOpen();
   const [step, setStep] = useState(0), [choice, setChoice] = useState<{ type?: string; level?: string; category?: string }>({});
   // The levels and topics lessons are open for right now, whatever their kind.
   const [open, setOpen] = useState<{ levels: string[]; categories: string[] } | null>(null);
@@ -32,7 +34,7 @@ export function LessonFinder({ onDone, onSkip }: { /** The three answers: the le
     { key: 'type' as const, title: t('How would you like to learn?', '어떻게 배우고 싶나요?'), hint: t('You can change this later.', '나중에 바꿀 수 있어요.'), any: t('Either is fine', '상관없어요'),
       options: [
         { value: 'group', label: t('Group lesson', '그룹수업'), note: t('Learn together with others who share your interest', '같은 관심사인 사람들과 함께'), icon: <Users size={22} aria-hidden /> },
-        ...(ONE_ON_ONE_OPEN ? [{ value: '1on1', label: t('One-to-one', '1:1 수업'), note: t('Fitted to your own goal', '나의 목표에 맞게'), icon: <User size={22} aria-hidden /> }] : []),
+        ...(oneOnOne ? [{ value: '1on1', label: t('One-to-one', '1:1 수업'), note: t('Fitted to your own goal', '나의 목표에 맞게'), icon: <User size={22} aria-hidden /> }] : []),
         { value: 'free_trial', label: t('Free trial', '무료 체험'), note: t('A first meeting at no cost', '부담 없이 첫 만남'), icon: <Gift size={22} aria-hidden /> },
       ] },
     { key: 'level' as const, title: t('What is your Korean level?', '내 한국어 수준은 어느 정도인가요?'), hint: t('Pick the closest one. Not sure? Choose “any level”.', '가장 가까운 것을 고르세요. 잘 모르겠으면 “모든 레벨”을 고르세요.'), any: t('Any level', '모든 레벨'),

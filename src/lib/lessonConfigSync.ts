@@ -30,9 +30,12 @@ export function loadLessonConfig(again = false) {
   }, () => { asked = undefined; return 'failed' as const; });
   return asked;
 }
-/** Saves the lists as they are now for the whole site. Administrators only; false when it could not be saved. */
-export async function saveLessonConfig() {
-  try { return !(await createClient().rpc('admin_lesson_options_set', { p_options: JSON.parse(JSON.stringify(shared())) })).error; } catch { return false; }
+/** Saves the lists as they are now for the whole site. Administrators only; says why when it could not be saved. */
+export async function saveLessonConfig(): Promise<{ ok: boolean; why: string }> {
+  try {
+    const { error } = await createClient().rpc('admin_lesson_options_set', { p_options: JSON.parse(JSON.stringify(shared())) });
+    return { ok: !error, why: error ? [error.code, error.message].filter(Boolean).join(' · ') : '' };
+  } catch (thrown) { return { ok: false, why: thrown instanceof Error ? thrown.message : 'network' }; }
 }
 /** For the screens that offer the choices: true once the site's lists have been read (or could not be). */
 export function useLessonConfigLoaded() {
@@ -41,27 +44,38 @@ export function useLessonConfigLoaded() {
   return loaded;
 }
 /**
- * For the administrators' screen: after the site's lists are read, every change made there is saved for the whole
- * site a moment later. Tells whether the last save failed, so the screen can say so.
+ * For the administrators' screen: the site's lists are read, the administrator changes them, and nothing reaches the
+ * site until they press Save. 'changed' while something differs from what the site has (also when nothing has been
+ * saved for the site yet); leaving the page then asks first.
  */
 export function useLessonConfigSaved() {
-  const [state, setState] = useState<'reading' | 'saved' | 'saving' | 'failed'>('reading');
+  const [state, setState] = useState<'reading' | 'unread' | 'saved' | 'changed' | 'saving' | 'failed'>('reading'), [why, setWhy] = useState('');
+  const [kept, setKept] = useState<string | null>(null);
   useEffect(() => {
-    let live = true, timer = 0, stop = () => {};
+    let live = true, stop = () => {};
     void loadLessonConfig(true).then(result => {
       if (!live) return;
-      setState(result === 'failed' ? 'failed' : 'saved');
-      if (result === 'failed') return; // Never write over the site's lists with a browser's old ones when they could not be read.
-      let last = JSON.stringify(shared());
-      stop = useLessonConfigStore.subscribe(() => {
-        const now = JSON.stringify(shared());
-        if (now === last) return;
-        last = now; setState('saving');
-        window.clearTimeout(timer);
-        timer = window.setTimeout(() => { void saveLessonConfig().then(ok => { if (live) setState(ok ? 'saved' : 'failed'); }); }, 500);
-      });
+      if (result === 'failed') { setState('unread'); return; } // Never write over the site's lists with a browser's old ones when they could not be read.
+      const site = result === 'site' ? JSON.stringify(shared()) : '';
+      setKept(site); setState(result === 'site' ? 'saved' : 'changed');
+      stop = useLessonConfigStore.subscribe(() => setState(now => now === 'saving' ? now : JSON.stringify(shared()) === site ? 'saved' : 'changed'));
     });
-    return () => { live = false; stop(); if (timer) { window.clearTimeout(timer); void saveLessonConfig(); } };
+    return () => { live = false; stop(); };
   }, []);
-  return state;
+  useEffect(() => {
+    if (state !== 'changed' && state !== 'failed') return;
+    const ask = (event: BeforeUnloadEvent) => { event.preventDefault(); };
+    window.addEventListener('beforeunload', ask);
+    return () => window.removeEventListener('beforeunload', ask);
+  }, [state]);
+  async function save() {
+    if (state === 'reading' || state === 'unread' || state === 'saving') return false;
+    setState('saving'); setWhy('');
+    const sent = JSON.stringify(shared()), result = await saveLessonConfig();
+    if (!result.ok) { setWhy(result.why); setState('failed'); return false; }
+    // What was changed while the save was on its way is still to be saved.
+    setKept(sent); setState(JSON.stringify(shared()) === sent ? 'saved' : 'changed');
+    return true;
+  }
+  return { state, why, save, /** Whether the site holds lists at all yet. */ onSite: kept !== '' && kept !== null };
 }

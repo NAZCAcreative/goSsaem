@@ -14,6 +14,12 @@ import { showToast } from '@/components/shared/Toast';
 import { AdminRelatedList, type RelatedView } from './AdminRelatedList';
 import { AdminActionDialog, AdminDetail } from './AdminDialogs';
 import { AdminIcon } from './AdminIcon';
+import { CouponCreateForm } from './CouponCreateForm';
+import { PresencePanel } from './PresencePanel';
+import { ErrorLogPanel } from './ErrorLogPanel';
+import { OperationsPanel, SiteSettingsPanel } from './OperationsPanel';
+import { CallPathsPanel } from './CallPathsPanel';
+import { PolicyManager } from './PolicyManager';
 import { MenuManager } from './MenuManager';
 import { LessonConfigManager } from './LessonConfigManager';
 import {
@@ -35,15 +41,31 @@ function Badge({ children, positive = false }: { children: React.ReactNode; posi
   return <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${positive ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{children}</span>;
 }
 
-function Cell({ row, column }: { row: AdminRow; column: string }) {
-  const value = row[column];
+/** How active a listed member is: on the site now, came in the last week, came earlier, or never seen. */
+type Seen = { seen: string | null; days: number };
+function seenState(seen: Seen | undefined, t: (en: string, ko: string) => string): { ring: string; face: string; dot: string; line: string; tone: string } | null {
+  if (!seen) return null;
+  const ago = seen.seen ? Date.now() - new Date(seen.seen).getTime() : Infinity, days = Math.floor(ago / 86_400_000);
+  const often = seen.days > 0 ? t(' · ' + seen.days + ' of the last 30 days', ' · 최근 30일 중 ' + seen.days + '일') : '';
+  if (ago < 180_000) return { ring: 'ring-2 ring-emerald-500', face: 'bg-emerald-600 text-white', dot: 'bg-emerald-500', line: t('On the site now', '지금 접속 중') + often, tone: 'font-semibold text-emerald-700' };
+  if (ago < 7 * 86_400_000) return { ring: 'ring-2 ring-sky-400', face: 'bg-sky-100 text-sky-800', dot: 'bg-sky-500', line: (days === 0 ? t('Came today', '오늘 접속') : t('Came ' + days + ' days ago', days + '일 전 접속')) + often, tone: 'text-sky-700' };
+  if (seen.seen) return { ring: 'ring-1 ring-slate-300', face: 'bg-slate-100 text-slate-500', dot: 'bg-slate-400', line: t('Came ' + days + ' days ago', days + '일 전 접속') + often, tone: 'text-slate-500' };
+  return { ring: 'ring-1 ring-dashed ring-slate-300', face: 'bg-white text-slate-400', dot: 'bg-slate-300', line: t('Not seen yet', '접속 기록 없음'), tone: 'text-slate-400' };
+}
+
+function Cell({ row, column, seen }: { row: AdminRow; column: string; /** For a member's name: how active they are. */ seen?: Seen }) {
+  const { t } = useUiLanguage();
+  const value = row[column], state = column === 'name' ? seenState(seen, t) : null;
   if (['review_status', 'status', 'is_verified', 'is_published', 'is_active'].includes(column)) return <UiCopy><Badge positive={value === true || ['approved', 'ticket_resolved', 'confirmed', 'succeeded', 'paid', 'completed'].includes(String(value))}>{adminDisplay(column, value, row)}</Badge></UiCopy>;
   if (column === 'name') return <UiCopy><div className="flex items-center gap-3">
+    <span className="relative shrink-0" data-member-seen={state ? state.dot : undefined}>
     {row.avatar_url ? (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={String(row.avatar_url)} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded-full bg-slate-100 object-cover object-top" />
-    ) : <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-primary" aria-hidden>{(String(value).replace(/^\s*\[[^\]]*\]\s*/, '').match(/[\p{L}\p{N}]/u)?.[0] ?? String(value).match(/[\p{L}\p{N}]/u)?.[0] ?? '?').toUpperCase()}</span>}
-    <span translate="no" className="font-bold text-slate-900">{String(value)}</span>
+      <img src={String(row.avatar_url)} alt="" loading="lazy" className={'h-10 w-10 rounded-full bg-slate-100 object-cover object-top ' + (state?.ring ?? '')} />
+    ) : <span className={'flex h-10 w-10 items-center justify-center rounded-full font-bold ' + (state ? state.ring + ' ' + state.face : 'bg-primary/10 text-primary')} aria-hidden>{(String(value).replace(/^\s*\[[^\]]*\]\s*/, '').match(/[\p{L}\p{N}]/u)?.[0] ?? String(value).match(/[\p{L}\p{N}]/u)?.[0] ?? '?').toUpperCase()}</span>}
+    {state && <span className={'absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-white ' + state.dot} aria-hidden />}
+    </span>
+    <span className="min-w-0"><span translate="no" className="block font-bold text-slate-900">{String(value)}</span>{state && <span className={'block whitespace-nowrap text-xs ' + state.tone}>{state.line}</span>}</span>
   </div></UiCopy>;
   return <UiCopy><span translate={adminAuthoredFields.has(column) ? 'no' : undefined} title={adminDisplay(column, value, row)} className={`block ${['text', 'teacher_reply', 'specialties', 'title', 'reason', 'email'].includes(column) ? 'max-w-[240px] truncate' : ''}`}>{adminDisplay(column, value, row)}</span></UiCopy>;
 }
@@ -85,25 +107,16 @@ function Overview({ data, navigate }: { data: AdminDashboard; navigate: (section
 }
 
 function HomeManager({ data, onAction, navigate }: { data: HomeData; onAction: (action: AdminAction) => void; navigate: (section: AdminSection) => void }) {
-  const { banner, featured } = data;
+  const { featured } = data;
+  const { t } = useUiLanguage();
   return <UiCopy><div className="space-y-5">
+    {/* The promotional banner that used to be managed here is no longer shown anywhere on the site, so it is not offered. */}
     <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-bold">메인 화면 배너</h2>
-        <button className={buttonClass} onClick={() => onAction({ kind: 'home_banner', id: '00000000-0000-0000-0000-000000000001', title: '메인 배너 수정', description: '학생 홈 화면 상단에 노출되는 프로모션 배너입니다.', data: { tag: banner.tag, title: banner.title, cta_label: banner.cta_label, cta_href: banner.cta_href, image_scene: banner.image_scene, is_active: banner.is_active }, expected: { updated_at: banner.updated_at } })}>배너 내용 수정</button>
-      </div>
-      <div className="rounded-xl bg-slate-50 p-4">
-        <div className="mb-2 flex items-center gap-2"><Badge positive={banner.is_active}>{banner.is_active ? '노출 중' : '숨김'}</Badge>{banner.tag && <span className="text-xs font-bold text-slate-400">{banner.tag}</span>}</div>
-        <p className="whitespace-pre-line font-semibold text-slate-900">{banner.title}</p>
-        <p className="mt-2 text-sm text-slate-500">버튼 「{banner.cta_label}」 → {banner.cta_href} · 배경: {STATUS_LABELS[banner.image_scene] || banner.image_scene}</p>
-      </div>
-    </section>
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div><h2 className="font-bold">오늘의 추천 쌤 노출 목록</h2><p className="mt-1 text-sm text-slate-500">학생 홈 화면 상단에 노출 순서대로 표시됩니다.</p></div>
+        <div><h2 className="text-lg font-bold">{t('Featured teachers', '추천 쌤 노출 목록')} <span className="text-sm font-semibold text-slate-500">{t(featured.length + ' of 8', featured.length + '/8명')}</span></h2><p className="mt-1 text-sm text-slate-500">{t('Shown to students in the campus lesson guide, under “Teachers”, in this order. Up to eight.', '학생이 캠퍼스 수업 안내의 “선생님” 목록에서 보는 쌤입니다. 여기 순서대로 최대 8명까지 나옵니다.')}</p></div>
         <button className={buttonClass} onClick={() => navigate('teachers')}><AdminIcon name="school" />쌤 관리에서 추가</button>
       </div>
-      {!featured.length ? <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">노출 지정된 쌤이 없습니다. 노출되지 않으면 평점순으로 자동 표시됩니다. 쌤 관리에서 개별 쌤을 선택해 노출을 지정하세요.</p> : (
+      {!featured.length ? <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">{t('No teacher is featured, so that list is empty for students now. Open a teacher in Teachers and set them as featured.', '지정된 쌤이 없어 지금 학생에게는 그 목록이 비어 보입니다. 쌤 관리에서 쌤을 열어 노출을 지정하세요.')}</p> : (
         <ul className="divide-y divide-slate-100">
           {featured.map((teacher) => (
             <li key={teacher.profile_id} className="flex flex-wrap items-center justify-between gap-3 py-3">
@@ -138,6 +151,8 @@ export function AdminConsole() {
   const pageSize = [10, 20, 50].includes(Number(params.get('size'))) ? Number(params.get('size')) : 20;
   const [search, setSearch] = useState(q);
   const [list, setList] = useState<AdminList | null>(null);
+  // How active each listed member is (member lists only); the mark before a name is drawn from it.
+  const [seenOf, setSeenOf] = useState<Record<string, Seen>>({});
   const [dashboard, setDashboard] = useState<AdminDashboard | null>(null);
   const [home, setHome] = useState<HomeData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -151,6 +166,9 @@ export function AdminConsole() {
   const activeSection = view?.section ?? section;
   const pushView = (next:RelatedView) => setViews(previous=>[...previous,next]);
   const closeDetail = () => { if(view)setViews(previous=>previous.slice(0,-1)); else setDetail(null); };
+  // A layer opened from another has a way back to it ("이전으로") beside the way out, which closes them all.
+  const closeAll = () => { setViews([]); setDetail(null); };
+  const goBack = view && (views.length > 1 || detail) ? closeDetail : undefined;
   const openList = (target:AdminSection, status = '', member = '', name = '') => {
     if (!(target in ADMIN_COLUMNS)) return;
     pushView({kind:'list',section:target as keyof typeof ADMIN_COLUMNS,status,member,name,page:1,query:''});
@@ -167,7 +185,8 @@ export function AdminConsole() {
     : section === 'bookings' ? [['newest','최근 예약순'],['oldest','오래된 예약순'],['time_asc','이른 수업일순']] : memberSortOptions;
   const sortOption = sortOptions.find(([value]) => value === params.get('sort')) ?? sortOptions[0];
   const sort = sortOption[0];
-  const navSection = memberSection ? 'members' : classSection ? 'lessons' : section;
+  // Students and teachers are two menus of their own under 회원.
+  const navSection = classSection ? 'lessons' : section;
   const current = ADMIN_SECTIONS.find((item) => item.id === section)!;
   useEffect(() => { setSearch(q); }, [q]);
 
@@ -176,7 +195,8 @@ export function AdminConsole() {
     Object.entries(changes).forEach(([key, value]) => { if (value) next.set(key, value); else next.delete(key); });
     if (!('page' in changes)) next.delete('page');
     setDetail(null); setAction(null); setViews([]);
-    router.push(`${pathname}?${next.toString()}`, { scroll: false });
+    // Only the address changes: the page is the same one, so it is not asked of the server again (that took a second or more for every menu).
+    window.history.pushState(null, '', `${pathname}?${next.toString()}`);
   };
   const navigate = (target: AdminSection, filter = '') => update({ section: target, status: filter }, true);
 
@@ -187,7 +207,7 @@ export function AdminConsole() {
       try {
         if (from && to && from > to) throw new Error('시작일은 종료일보다 이전이어야 합니다.');
         const db = createClient();
-        if (section === 'menus' || section === 'lesson_config') {
+        if (section === 'menus' || section === 'lesson_config' || section === 'presence' || section === 'errors' || section === 'operations' || section === 'settings' || section === 'calls' || section === 'policies') {
           if (cancelled) return;
           setLoading(false);
           return;
@@ -227,8 +247,20 @@ export function AdminConsole() {
     return () => { cancelled = true; };
   }, [section, memberSection, classSection, classType, sort, requestedPage, pageSize, q, status, from, to, memberId, refresh, setError]);
 
+  const listedMembers = memberSection || section === 'teacher_pending';
+  useEffect(() => {
+    const ids = listedMembers && list ? list.rows.map(row => row.id).filter(id => /^[0-9a-f-]{36}$/i.test(id)).slice(0, 200) : [];
+    if (!ids.length) { setSeenOf({}); return; }
+    let live = true;
+    void createClient().rpc('admin_presence_of', { p_ids: ids }).then(({ data, error }) => {
+      if (!live || error || !Array.isArray(data)) return;
+      setSeenOf(Object.fromEntries((data as unknown as { id: string; seen: string | null; days: number }[]).map(one => [one.id, { seen: one.seen, days: Number(one.days) }])));
+    });
+    return () => { live = false; };
+  }, [list, listedMembers]);
+
   const exportPage = () => {
-    if (!list || section === 'dashboard' || section === 'home' || section === 'menus' || section === 'lesson_config') return;
+    if (!list || section === 'dashboard' || section === 'home' || section === 'menus' || section === 'lesson_config' || section === 'presence' || section === 'errors' || section === 'operations' || section === 'settings' || section === 'calls' || section === 'policies') return;
     const columns = ADMIN_COLUMNS[section];
     const escape = (text: string) => `"${(/^[\s]*[=+@-]/.test(text) ? "'" + text : text).replaceAll('"', '""')}"`;
     const csv = '\uFEFF' + [columns.map(([, label]) => escape(translateUi(label, lang))).join(','), ...list.rows.map((row) => columns.map(([key]) => {
@@ -253,18 +285,16 @@ export function AdminConsole() {
       </div>
       <div className="grid items-start gap-6 lg:grid-cols-[236px_minmax(0,1fr)]">
         <aside className="lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto">
-          <label className="block lg:hidden"><span className="mb-2 block text-sm font-bold">관리 메뉴</span><select className={`${fieldClass} w-full`} value={navSection} onChange={(e) => e.target.value === 'operations' ? router.push('/admin/operations') : navigate(e.target.value as AdminSection)}>{ADMIN_NAVIGATION.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}<option value="operations">예약 요청·환불·지급 운영</option></select></label>
+          <label className="block lg:hidden"><span className="mb-2 block text-sm font-bold">관리 메뉴</span><select className={`${fieldClass} w-full`} value={navSection} onChange={(e) => navigate(e.target.value as AdminSection)}>{ADMIN_NAVIGATION.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
           <nav aria-label="관리자 메뉴" className="hidden rounded-2xl border border-slate-200 bg-white p-3 lg:block">{ADMIN_NAVIGATION.map((item, index) => <div key={item.id}>
             {(!index || item.group !== ADMIN_NAVIGATION[index - 1].group) && <p className={`px-3 pb-1.5 text-xs font-extrabold uppercase tracking-[0.08em] text-slate-500 ${index ? 'mt-3 border-t border-slate-200 pt-4' : 'pt-2'}`}>{item.group}</p>}
             <button onClick={() => navigate(item.id)} aria-current={navSection === item.id ? 'page' : undefined} className={`mb-0.5 flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-semibold leading-tight transition-colors [&>:first-child]:shrink-0 ${navSection === item.id ? 'bg-primary/10 text-primary' : 'text-slate-600 hover:bg-slate-50'}`}><AdminIcon name={item.icon} />{item.label}</button>
-            {item.id === 'withdrawals' && <Link href="/admin/operations" className="mb-0.5 flex min-h-10 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold leading-tight text-slate-600 hover:bg-slate-50 [&>:first-child]:shrink-0"><AdminIcon name="payments" />예약 요청·환불·지급 운영</Link>}
           </div>)}</nav>
         </aside>
         <div className="min-w-0 space-y-5">
-          <div><h2 className="text-xl font-bold">{current.label}</h2><p className="mt-1 text-sm text-slate-500">{section === 'dashboard' ? '실시간 DB 기준 운영 현황입니다.' : section === 'home' ? '메인 화면 추천 쌤 순서와 배너를 관리합니다.' : section === 'menus' ? '웹버전 상단 네비게이션과 모바일 하단 네비게이션 메뉴를 관리합니다.' : section === 'lesson_config' ? '쌤 수업 등록 옵션(수업 언어, 50분/70분 시간, 레벨, 카테고리)을 관리합니다.' : section === 'students' ? '학생 계정으로 가입한 회원을 관리합니다.' : section === 'teacher_pending' ? '신청 정보를 확인하고 바로 승인하거나 보완·반려 처리할 수 있습니다.' : section === 'teachers' ? '쌤 프로필, 인증 상태와 수업 활동을 관리합니다.' : ['payments', 'settlements', 'withdrawals'].includes(section) ? '저장된 처리 내역을 조회합니다. 이 화면의 조회는 실제 결제·송금을 실행하지 않습니다.' : '검색과 필터로 확인할 항목을 좁혀보세요.'}</p></div>
+          <div><h2 className="text-xl font-bold">{current.label}</h2><p className="mt-1 text-sm text-slate-500">{section === 'dashboard' ? '실시간 DB 기준 운영 현황입니다.' : section === 'policies' ? t('Write, publish and keep the versions of every term and policy of the site, by kind.', '사이트의 모든 약관·정책을 종류별로 작성하고, 버전을 게시·보관합니다.') : section === 'home' ? t('Choose which teachers students are shown first, and in what order.', '학생에게 먼저 보여줄 추천 쌤과 그 순서를 정합니다.') : section === 'operations' ? '예약·탈퇴 요청, 환불, 출금 지급, 회원 조치를 처리합니다.' : section === 'settings' ? '수수료·환율·화상 연결 방식 등 사이트 전체에 적용되는 설정입니다.' : section === 'calls' ? '화상이 브라우저끼리 직접 연결됐는지, 중계 서버(TURN)를 거쳤는지 기록입니다.' : section === 'presence' ? '지금 접속 중인 회원과 시간대별·일별 접속 인원입니다. 1분마다 새로 고칩니다.' : section === 'errors' ? '로그인한 사용자의 브라우저에서 발생한 오류입니다. 60일 동안 보관합니다.' : section === 'menus' ? '웹버전 상단 네비게이션과 모바일 하단 네비게이션 메뉴를 관리합니다.' : section === 'lesson_config' ? '쌤 수업 등록 옵션(수업 언어, 50분/70분 시간, 레벨, 카테고리)을 관리합니다.' : section === 'students' ? '학생 계정으로 가입한 회원을 관리합니다.' : section === 'teacher_pending' ? '신청 정보를 확인하고 바로 승인하거나 보완·반려 처리할 수 있습니다.' : section === 'teachers' ? '쌤 프로필, 인증 상태와 수업 활동을 관리합니다.' : ['payments', 'settlements', 'withdrawals'].includes(section) ? '저장된 처리 내역을 조회합니다. 이 화면의 조회는 실제 결제·송금을 실행하지 않습니다.' : '검색과 필터로 확인할 항목을 좁혀보세요.'}</p></div>
           {classSection && <nav aria-label="수업·예약 보기" className="grid grid-cols-3 gap-1 rounded-xl border bg-white p-1.5">{(['lessons','sessions','bookings'] as const).map(tab=><button key={tab} aria-current={section===tab?'page':undefined} onClick={()=>update({section:tab,status:'',sort:'',from:'',to:''})} className={`min-h-11 rounded-lg px-2 text-sm font-bold ${section===tab?'bg-primary text-white':'text-slate-600 hover:bg-slate-50'}`}>{tab==='lessons'?'수업 상품':tab==='sessions'?'수업 일정':'예약 내역'}</button>)}</nav>}
-          {memberSection && <nav aria-label="계정 유형별 목록 필터" className="flex gap-2 rounded-xl border bg-white p-2">{(['members', 'students', 'teachers'] as const).map((tab) => <button key={tab} aria-current={section === tab ? 'page' : undefined} onClick={() => navigate(tab)} className={`min-h-11 flex-1 rounded-lg px-4 text-sm font-bold ${section === tab ? 'bg-primary text-white' : 'text-slate-500 hover:bg-slate-50'}`}>{tab === 'members' ? '전체 회원' : tab === 'students' ? '학생' : '쌤'}</button>)}</nav>}
-          {section !== 'dashboard' && section !== 'home' && section !== 'menus' && section !== 'lesson_config' && <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+          {section !== 'dashboard' && section !== 'home' && section !== 'menus' && section !== 'lesson_config' && section !== 'presence' && section !== 'errors' && section !== 'operations' && section !== 'settings' && section !== 'calls' && section !== 'policies' && <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
 
             <form onSubmit={(event) => { event.preventDefault(); update({ q: search.trim() }); }} className="flex gap-2"><label className="min-w-0 flex-1"><span className="sr-only">이름, 이메일, 제목 또는 ID 검색</span><input className={`${fieldClass} w-full`} maxLength={100} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={['members', 'students', 'teachers', 'teacher_pending'].includes(section) ? '이름, 이메일, 전문 분야 또는 ID 검색' : '이름, 제목, 내용 또는 ID 검색'} /></label><button className="min-h-11 shrink-0 rounded-lg bg-primary px-5 text-sm font-bold text-white" type="submit">검색</button></form>
             <div className="flex flex-wrap items-end gap-3">
@@ -281,9 +311,16 @@ export function AdminConsole() {
           {error && <div role="alert" className="rounded-2xl border border-red-100 bg-red-50 p-6"><p className="text-sm text-red-700">{error}</p><button className={`${buttonClass} mt-4`} onClick={() => setRefresh((value) => value + 1)}>다시 시도</button></div>}
           {!loading && dashboard && <Overview data={dashboard} navigate={openList} />}
           {!loading && home && section === 'home' && <HomeManager data={home} onAction={setAction} navigate={openList} />}
+          {section === 'coupons' && <CouponCreateForm onMade={() => setRefresh((value) => value + 1)} />}
           {!loading && section === 'menus' && <MenuManager />}
           {!loading && section === 'lesson_config' && <LessonConfigManager />}
-          {!loading && list && section !== 'dashboard' && section !== 'home' && section !== 'menus' && section !== 'lesson_config' && <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          {section === 'operations' && <OperationsPanel />}
+          {section === 'settings' && <SiteSettingsPanel />}
+          {section === 'presence' && <PresencePanel />}
+          {section === 'calls' && <CallPathsPanel />}
+          {section === 'policies' && <PolicyManager />}
+          {section === 'errors' && <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"><ErrorLogPanel limit={200} bare /></section>}
+          {!loading && list && section !== 'dashboard' && section !== 'home' && section !== 'menus' && section !== 'lesson_config' && section !== 'presence' && section !== 'errors' && section !== 'operations' && section !== 'settings' && section !== 'calls' && section !== 'policies' && <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4"><p role="status" className="text-sm text-slate-500">{t('Total: ', '총 ')}<strong className="text-slate-900">{list.total.toLocaleString()}</strong>{t(' · Showing ', '건 · ')}{list.total ? (page - 1) * list.pageSize + 1 : 0}–{Math.min(page * list.pageSize, list.total)}{t('', ' 표시')}</p>
               <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:ml-auto sm:w-auto">
                 {(memberSection || classSection) && <label className="flex items-center gap-2 text-sm font-semibold">정렬<select aria-label="정렬" className={fieldClass} value={sort} onChange={event => update({ sort: event.target.value })}>{sortOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>}
@@ -292,9 +329,13 @@ export function AdminConsole() {
             </div>
             {!list.rows.length ? <div className="px-6 py-16 text-center"><AdminIcon name="search_off" className="mx-auto h-10 w-10 text-slate-300" /><p className="mt-3 font-semibold">{filtered ? '조건에 맞는 데이터가 없습니다.' : '아직 등록된 데이터가 없습니다.'}</p>{filtered && <button className={`${buttonClass} mt-4`} onClick={() => navigate(section)}>전체 목록 보기</button>}</div> : <>
               <p className="px-5 pt-3 text-xs text-slate-400 lg:hidden">표를 좌우로 움직여 전체 항목을 확인하세요.</p>
+              {listedMembers && <p className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 pt-3 text-xs text-slate-600" data-member-seen-key="">
+                <span className="font-semibold">{t('The mark before a name:', '이름 앞 표시:')}</span>
+                {([['bg-emerald-500', t('on the site now', '지금 접속 중')], ['bg-sky-500', t('came in the last 7 days', '최근 7일 안에 접속')], ['bg-slate-400', t('came earlier', '그 이전에 접속')], ['bg-slate-300', t('not seen yet', '접속 기록 없음')]] as const).map(([dot, label]) => <span key={dot} className="inline-flex items-center gap-1.5"><span className={'h-2.5 w-2.5 rounded-full ' + dot} aria-hidden />{label}</span>)}
+              </p>}
               <div tabIndex={0} role="region" aria-label={`${current.label} 목록`} className="overflow-x-auto focus-visible:outline focus-visible:outline-primary">
                 <table className="w-full whitespace-nowrap text-left text-sm"><caption className="sr-only">{current.label} · {memberSection || classSection ? sortOption[1] : '최신 등록순'}</caption><thead className="bg-slate-50 text-xs text-slate-500"><tr>{ADMIN_COLUMNS[section].map(([key, label]) => <th key={key} scope="col" className="px-5 py-3.5 font-semibold">{label}</th>)}<th scope="col" className="sticky right-0 bg-slate-50 px-5 py-3.5 font-semibold">관리</th></tr></thead><tbody className="divide-y divide-slate-100">{list.rows.map((row) => {
-                  return <tr key={row.id} className="group hover:bg-slate-50/70">{ADMIN_COLUMNS[section].map(([column]) => <td key={column} className="px-5 py-4"><Cell row={row} column={column} /></td>)}<td className="sticky right-0 border-l border-slate-100 bg-white px-3 py-3 group-hover:bg-slate-50"><div className="flex gap-1"><button className="min-h-10 rounded-lg border border-slate-200 px-3 text-xs font-semibold hover:bg-slate-100" aria-label={`${String(row.name || row.title || row.id)} 상세 보기`} onClick={() => setDetail(row)}>{section === 'teacher_pending' ? '정보 확인·승인' : '상세·관리'}</button></div></td></tr>;
+                  return <tr key={row.id} className="group hover:bg-slate-50/70">{ADMIN_COLUMNS[section].map(([column]) => <td key={column} className="px-5 py-4"><Cell row={row} column={column} seen={listedMembers ? seenOf[row.id] : undefined} /></td>)}<td className="sticky right-0 border-l border-slate-100 bg-white px-3 py-3 group-hover:bg-slate-50"><div className="flex gap-1"><button className="min-h-10 rounded-lg border border-slate-200 px-3 text-xs font-semibold hover:bg-slate-100" aria-label={`${String(row.name || row.title || row.id)} 상세 보기`} onClick={() => setDetail(row)}>{section === 'teacher_pending' ? '정보 확인·승인' : '상세·관리'}</button></div></td></tr>;
                 })}</tbody></table>
               </div>
             </>}
@@ -306,8 +347,8 @@ export function AdminConsole() {
         </div>
       </div>
     </div>
-    {!action && view?.kind === 'list' && <AdminRelatedList view={view} onChange={next=>setViews(previous=>[...previous.slice(0,-1),next])} onOpen={row=>pushView({kind:'record',section:view.section,row})} onClose={closeDetail}/>}
-    {!action && activeRow && <AdminDetail key={activeSection+'-'+activeRow.id} row={activeRow} section={activeSection} rowAction={rowAction(activeSection,activeRow,lang)} onClose={closeDetail} onSaved={()=>{closeDetail();setRefresh(n=>n+1);showToast(activeSection==='lessons'?'수업 변경 사항을 저장했습니다':'쌤 신청을 승인했습니다')}} onAction={setAction} onRelated={openRelated}/>}
+    {!action && view?.kind === 'list' && <AdminRelatedList view={view} onChange={next=>setViews(previous=>[...previous.slice(0,-1),next])} onOpen={row=>pushView({kind:'record',section:view.section,row})} onClose={closeAll} onBack={goBack}/>}
+    {!action && activeRow && <AdminDetail key={activeSection+'-'+activeRow.id} row={activeRow} section={activeSection} rowAction={rowAction(activeSection,activeRow,lang)} onClose={closeAll} onBack={goBack} onSaved={()=>{closeDetail();setRefresh(n=>n+1);showToast(activeSection==='lessons'?'수업 변경 사항을 저장했습니다':'쌤 신청을 승인했습니다')}} onAction={setAction} onRelated={openRelated}/>}
     {action && <AdminActionDialog key={action.kind+'-'+action.id} action={action} onClose={()=>setAction(null)} onSaved={()=>{setAction(null);closeDetail();setRefresh(n=>n+1);showToast('변경 사항을 저장하고 관리 이력에 기록했습니다')}}/>}
   </main></UiCopy>;
 }

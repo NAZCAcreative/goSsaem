@@ -1,7 +1,7 @@
 import { usdPrice } from '@/lib/usd';
 import { getUiLocale } from '@/lib/i18n/locale';
 import { createClient } from '@/lib/supabase/client';
-import { ONE_ON_ONE_OPEN } from '@/lib/lessonOptions';
+import { oneOnOneOpen, oneOnOneOpenNow } from '@/lib/oneOnOne';
 
 export type CatalogSession = { id: string; start: string; duration: number; capacity: number; remaining: number };
 export type CatalogLesson = {
@@ -17,12 +17,14 @@ export type CatalogFilters = { q: string; type: string; category: string; level:
 export type CatalogResult = { items: CatalogLesson[]; total: number; categories: string[]; levels: string[] };
 export function readCatalogFilters(params: URLSearchParams): CatalogFilters {
   const pick = (key: string, values: string[], fallback: string) => values.includes(params.get(key) || '') ? params.get(key)! : fallback;
-  return { q: (params.get('q') || '').trim().slice(0, 200), type: pick('type', ONE_ON_ONE_OPEN ? ['group','1on1','free_trial','all'] : ['group','free_trial','all'], (params.get('q') || '').trim() ? 'all' : 'group'), category: params.get('category') || '', level: params.get('level') || '',
+  return { q: (params.get('q') || '').trim().slice(0, 200), type: pick('type', oneOnOneOpenNow() ? ['group','1on1','free_trial','all'] : ['group','free_trial','all'], (params.get('q') || '').trim() ? 'all' : 'group'), category: params.get('category') || '', level: params.get('level') || '',
     price: pick('price', ['all','free','low','mid','high'], 'all'), day: /^\d{4}-\d{2}-\d{2}$/.test(params.get('day') || '') ? params.get('day')! : '',
     scheduled: params.get('scheduled') === 'true', sort: pick('sort', ['fit','upcoming','price','recent'], 'fit'), page: Math.max(1, Math.min(100000, Math.floor(Number(params.get('page')) || 1))) };
 }
 export async function getLessonCatalog(filters: CatalogFilters): Promise<CatalogResult> {
-  const { data, error } = await createClient().rpc('public_lesson_catalog', { p_filters: ONE_ON_ONE_OPEN ? filters : { ...filters, no1on1: 'true' } });
+  // One-to-one lessons are left out while the administrators do not offer them.
+  const offered = await oneOnOneOpen();
+  const { data, error } = await createClient().rpc('public_lesson_catalog', { p_filters: offered ? filters : { ...filters, type: filters.type === '1on1' ? 'group' : filters.type, no1on1: 'true' } });
   if (error || !data) throw new Error('수업을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.');
   return data as unknown as CatalogResult;
 }

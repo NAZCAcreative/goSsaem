@@ -33,11 +33,13 @@ export function AdminRelatedList({
   onChange,
   onOpen,
   onClose,
+  onBack,
 }: {
   view: Extract<RelatedView, { kind: 'list' }>;
   onChange: (view: RelatedView) => void;
   onOpen: (row: AdminRow) => void;
   onClose: () => void;
+  onBack?: () => void;
 }) {
   const { lang, t } = useUiLanguage();
   const [list, setList] = useState<AdminList | null>(null);
@@ -77,6 +79,7 @@ export function AdminRelatedList({
     <UiCopy><AdminModal
       title={[view.name, label && translateUi(label, lang)].filter(Boolean).join(' · ')}
       onClose={onClose}
+      onBack={onBack}
     >
       <form
         className="flex gap-2"

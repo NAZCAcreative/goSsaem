@@ -106,7 +106,8 @@ export function StudentNavigation({
       data-landing-header={landing || undefined}
     >
       <div className={styles.inner}>
-        <SchoolBrand href={schoolEnabled && student ? STUDENT_HOME : "/student"} label="고쌤 학생 홈" />
+        {/* A teacher looking at a student page goes straight back to their dashboard, not to the student welcome page first. */}
+        <SchoolBrand href={ready && user?.role === "teacher" ? "/teacher/home" : schoolEnabled && student ? STUDENT_HOME : "/student"} label={ready && user?.role === "teacher" ? "홈으로 이동" : "고쌤 학생 홈"} />
         <nav aria-label="학생 상단 메뉴" className={styles.navigation}>
           {items.map(({ active, Icon, href, ...item }) => {
             return (

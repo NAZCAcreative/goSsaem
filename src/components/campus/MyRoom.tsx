@@ -316,11 +316,22 @@ export function MyRoom({ student, initialCharacter, classroom }: { student: Scho
       </figure>
     </SheetDialog>}
     {roomsOpen && <SheetDialog title={t('Which classroom?', '어느 교실로 갈까요?')} onClose={() => setRoomsOpen(false)}>
-      <div className={hud.list + ' ' + styles.list} data-room-classrooms="">{rooms.map(lesson => <article key={lesson.sessionId} className={hud.card} data-here={lesson.sessionId === classroom || undefined}>
-        <h4 translate="no">{lesson.title}</h4><p><span translate="no">{lesson.teacherName}</span> · {when(lesson.scheduledAt)}</p>
-        <div className={hud.cardFoot}><span>{lesson.sessionId === classroom ? t('You came from here', '방금 있던 교실') : lesson.phase === 'live' ? t('In class now', '지금 수업 중') : ''}</span>
-          <Link href={'/student/campus/class/' + lesson.sessionId} prefetch={false} className={hud.primary} data-room-classroom-go={lesson.sessionId} onClick={() => setRoomsOpen(false)}><Presentation size={15} aria-hidden />{t('Go to classroom', '교실 가기')}</Link></div>
-      </article>)}</div>
+      {/* Each lesson as a ticket: its day on a stub, how soon it is in words, and the door to walk through. */}
+      <ul className={styles.tickets} data-room-classrooms="">{rooms.map((lesson, index) => {
+        const at = new Date(lesson.scheduledAt), locale = t('en-US', 'ko-KR'), part = (options: Intl.DateTimeFormatOptions) => at.toLocaleDateString(locale, { timeZone: zone, ...options });
+        const dayKey = (date: Date) => date.toLocaleDateString('en-CA', { timeZone: zone }), days = Math.round((Date.parse(dayKey(at)) - Date.parse(dayKey(new Date()))) / 86_400_000);
+        const live = lesson.phase === 'live', here = lesson.sessionId === classroom;
+        const soon = live ? t('In class now', '지금 수업 중') : days <= 0 ? t('Today', '오늘') : days === 1 ? t('Tomorrow', '내일') : t('In ' + days + ' days', days + '일 뒤');
+        return <li key={lesson.sessionId} className={styles.ticket} data-live={live || undefined} data-near={(!live && days <= 1) || undefined} data-here={here || undefined} style={{ animationDelay: index * 60 + 'ms' }}>
+          <div className={styles.stub} aria-hidden><span>{part({ month: 'short' })}</span><b>{part({ day: 'numeric' }).replace(/[^0-9]/g, '')}</b><span>{part({ weekday: 'short' })}</span></div>
+          <div className={styles.ticketBody}>
+            <p className={styles.ticketTags}><span className={styles.soon}>{live && <i aria-hidden />}{soon}</span>{index === 0 && !live && <span className={styles.next}>{t('Next lesson', '다음 수업')}</span>}{here && <span className={styles.next}>{t('You came from here', '방금 있던 교실')}</span>}</p>
+            <h4 translate="no">{lesson.title}</h4>
+            <p className={styles.ticketMeta}><span translate="no">{t(lesson.teacherName, lesson.teacherName + ' 쌤')}</span><span>{when(lesson.scheduledAt)}</span></p>
+          </div>
+          <Link href={'/student/campus/class/' + lesson.sessionId} prefetch={false} className={styles.door} data-room-classroom-go={lesson.sessionId} onClick={() => setRoomsOpen(false)} aria-label={t('Go to the classroom of ' + lesson.title, lesson.title + ' 교실 가기')}>
+            <Presentation size={20} aria-hidden /><span>{live ? t('Enter', '입장') : t('Go', '교실 가기')}</span></Link>
+        </li>; })}</ul>
     </SheetDialog>}
     {open?.kind === 'shelf' && <SheetDialog title={t('Lessons on your shelf', '책장에 꽂힌 수업')} onClose={() => setOpen(null)}>
       {data?.lessons.length ? <div className={hud.list + ' ' + styles.list}>{data.lessons.map(lesson => <article key={lesson.sessionId} className={hud.card}>

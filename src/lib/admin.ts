@@ -1,10 +1,12 @@
 import { getUiLocale } from './i18n/locale';
 export const ADMIN_SECTIONS = [
   { id: 'dashboard', label: '운영 현황', icon: 'dashboard', group: '개요' },
+  { id: 'presence', label: '접속 현황', icon: 'monitoring', group: '개요' },
+  { id: 'calls', label: '화상 연결 현황', icon: 'videocam', group: '개요' },
   { id: 'members', label: '회원 관리', icon: 'manage_accounts', group: '회원' },
   { id: 'students', label: '학생 관리', icon: 'groups', group: '회원' },
   { id: 'teachers', label: '쌤 관리', icon: 'school', group: '회원' },
-  { id: 'teacher_pending', label: '승인 대기 쌤', icon: 'school', group: '회원' },
+  { id: 'teacher_pending', label: '승인 대기 쌤', icon: 'task_alt', group: '회원' },
   { id: 'lessons', label: '수업 상품', icon: 'menu_book', group: '수업·예약' },
   { id: 'lesson_config', label: '수업 등록 관리', icon: 'tune', group: '수업·예약' },
   { id: 'sessions', label: '수업 일정', icon: 'event', group: '수업·예약' },
@@ -12,15 +14,19 @@ export const ADMIN_SECTIONS = [
   { id: 'payments', label: '결제 내역', icon: 'payments', group: '결제·정산' },
   { id: 'settlements', label: '정산 내역', icon: 'account_balance', group: '결제·정산' },
   { id: 'withdrawals', label: '출금 요청', icon: 'account_balance_wallet', group: '결제·정산' },
+  { id: 'operations', label: '요청·환불·지급 처리', icon: 'task_alt', group: '결제·정산' },
+  { id: 'settings', label: '사이트 설정', icon: 'tune', group: '운영' },
   { id: 'reviews', label: '리뷰 모니터링', icon: 'rate_review', group: '운영' },
   { id: 'coupons', label: '쿠폰 관리', icon: 'confirmation_number', group: '운영' },
+  { id: 'policies', label: '약관 관리', icon: 'gavel', group: '운영' },
   { id: 'tickets', label: '신고·문의', icon: 'rate_review', group: '운영' },
   { id: 'audit', label: '관리 변경 이력', icon: 'history', group: '운영' },
+  { id: 'errors', label: '에러 로그', icon: 'bug_report', group: '운영' },
   { id: 'menus', label: '메뉴 관리', icon: 'menu', group: '운영' },
-  { id: 'home', label: '메인 화면 관리', icon: 'campaign', group: '운영' },
+  { id: 'home', label: '추천 쌤 관리', icon: 'campaign', group: '운영' },
 ] as const;
 
-export const ADMIN_NAVIGATION = ADMIN_SECTIONS.filter((item) => item.id !== 'students' && item.id !== 'teachers' && item.id !== 'sessions' && item.id !== 'bookings').map(item => item.id === 'lessons' ? { ...item, label: '수업·예약 관리' } : item);
+export const ADMIN_NAVIGATION = ADMIN_SECTIONS.filter((item) => item.id !== 'members' && item.id !== 'sessions' && item.id !== 'bookings').map(item => item.id === 'lessons' ? { ...item, label: '수업·예약 관리' } : item);
 
 export type AdminSection = typeof ADMIN_SECTIONS[number]['id'];
 export type AdminRow = { id: string; [key: string]: unknown };
@@ -31,6 +37,13 @@ export type AdminMember = {
   form?: { timeZone: string | null; languages: { language: string; level: string }[]; teachingLevels: string[] } | null;
   credentials?: { id: string; kind: 'korean_teacher_license' | 'degree' | 'training_course'; detail: string; status: 'pending' | 'approved' | 'rejected'; feedback: string; filePath: string; createdAt: string }[]; teacher: Record<string, unknown> | null; email: string;
   lastSignInAt: string | null; note: string; noteUpdatedAt: string | null;
+  /** What the member told us about themselves, from every place it is kept. */
+  about?: {
+    joinedAt?: string | null; providers?: string[]; timeZone?: string | null; flagCountry?: string | null; lastSeenAt?: string | null; daysSeen?: number;
+    welcome?: { gender: string | null; ageGroup: string | null; reasons: string[] | null; methods: string[] | null } | null;
+    card?: { nickname: string | null; intro: string | null; favoriteWord: string | null; interests: string[] | null; isPublic: boolean } | null;
+    matching?: { languages: { language: string; level: string }[] | null; communicationLanguage: string | null; interests: string[] | null; goals: string[] | null; styles: string[] | null; traits: string[] | null; mbti: string | null; enabled: boolean } | null;
+  };
   bookings: number; lessons: number; sessions: number; reviews: number;
 };
 export type AdminDashboard = {
@@ -64,7 +77,7 @@ export const STATUS_LABELS: Record<string, string> = {
   active: '사용 가능', inactive: '사용 중지', expired: '기간 만료',
   lesson_request: '수업 수정 요청', lesson_edit: '수업 정보 수정', lesson_submitted: '수업 수정 제출', lesson_reviewed: '수업 수정 확인',
   profile: '회원 정보 수정', note: '관리 메모 수정', teacher_verified: '쌤 인증 변경', lesson_published: '수업 공개 변경', coupon_active: '쿠폰 상태 변경',
-  teacher_featured: '메인 노출 설정', admin_role: '관리자 권한 변경', usd_rate: '가격 표시 환율 변경', call_relay: '화상 연결 방식 변경', lesson_capacity_all: '수업 인원 일괄 적용', account_restriction: '이용 제한 변경', home_banner: '메인 배너 수정',
+  teacher_featured: '메인 노출 설정', admin_role: '관리자 권한 변경', usd_rate: '가격 표시 환율 변경', call_relay: '화상 연결 방식 변경', lesson_capacity_all: '수업 인원 일괄 적용', coupon_create: '쿠폰 생성', policy_create: '약관 문서 추가', policy_publish: '약관 버전 게시', policy_archive: '약관 문서 내림·올림', one_on_one_open: '1:1 수업 허용 변경', account_restriction: '이용 제한 변경', home_banner: '메인 배너 수정',
   student: '학생', teacher: '쌤', admin: '관리자', group: '그룹 수업', '1on1': '1:1 수업', free_trial: '무료 체험',
   beginner: '입문', elementary: '초급', intermediate: '중급', advanced: '고급', topik1: 'TOPIK I', topik2: 'TOPIK II',
   card: '카드', paypal: 'PayPal', kakaopay: '카카오페이', fixed: '정액 할인', percent: '정률 할인',
@@ -77,9 +90,9 @@ export const ADMIN_FILTERS: Partial<Record<AdminSection, string[]>> = {
   payments: ['pending', 'succeeded', 'refunded', 'cancelled'], settlements: ['pending', 'paid'],
   withdrawals: ['requested', 'processing', 'completed', 'rejected'], reviews: ['low', 'unanswered', 'replied'],
   tickets: ['ticket_open', 'ticket_processing', 'ticket_resolved'],
-  coupons: ['active', 'inactive', 'expired'], audit: ['lesson_request','lesson_edit','lesson_submitted','lesson_reviewed','teacher_review', 'teacher_resubmit', 'support_ticket', 'profile', 'note', 'teacher_verified', 'lesson_published', 'coupon_active', 'teacher_featured', 'home_banner', 'admin_role', 'usd_rate', 'call_relay', 'lesson_capacity_all'],
+  coupons: ['active', 'inactive', 'expired'], audit: ['lesson_request','lesson_edit','lesson_submitted','lesson_reviewed','teacher_review', 'teacher_resubmit', 'support_ticket', 'profile', 'note', 'teacher_verified', 'lesson_published', 'coupon_active', 'teacher_featured', 'home_banner', 'admin_role', 'usd_rate', 'call_relay', 'lesson_capacity_all', 'coupon_create', 'one_on_one_open', 'policy_create', 'policy_publish', 'policy_archive'],
 };
-export const ADMIN_COLUMNS: Record<Exclude<AdminSection, 'dashboard' | 'home' | 'menus' | 'lesson_config'>, [string, string][]> = {
+export const ADMIN_COLUMNS: Record<Exclude<AdminSection, 'dashboard' | 'home' | 'menus' | 'lesson_config' | 'presence' | 'errors' | 'operations' | 'settings' | 'calls' | 'policies'>, [string, string][]> = {
   teacher_pending: [['name', '쌤'], ['email', '이메일'], ['headline', '한 줄 소개'], ['specialties', '전문 분야'], ['review_status', '심사 상태'], ['review_updated_at', '신청·갱신일']],
   members: [['name', '회원'], ['role', '계정 유형'], ['native_language', '모국어'], ['bookings', '예약 수'], ['lessons', '수업 수'], ['created_at', '가입일']],
   students: [['name', '학생'], ['korean_level', '한국어 수준'], ['native_language', '모국어'], ['bookings', '예약 수'], ['has_note', '관리 메모'], ['created_at', '가입일']],

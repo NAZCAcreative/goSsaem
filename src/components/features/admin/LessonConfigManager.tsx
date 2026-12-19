@@ -21,8 +21,8 @@ function MoveButtons({ list, id, at, count }: { list: 'languages' | 'supportedLa
 }
 
 export function LessonConfigManager() {
-  const saved = useLessonConfigSaved();
-  const { lang } = useUiLanguage();
+  const { state: saved, why: savedWhy, save: saveAll } = useLessonConfigSaved();
+  const { lang, t } = useUiLanguage();
   const {
     languages,
     supportedLanguages: rawSupportedLanguages,
@@ -166,9 +166,6 @@ export function LessonConfigManager() {
               수업 언어(진행 언어), 지원 언어(대응 언어), 카테고리, 수업 대상(레벨) 종류를 직접 수정 및 관리합니다.
             </p>
             <p className="mt-1 text-sm text-slate-500">화살표로 순서를 바꾸면 선생님의 수업 등록 화면에도 같은 순서로 보입니다.</p>
-            <p className={'mt-1 text-xs font-semibold ' + (saved === 'failed' ? 'text-red-600' : 'text-slate-500')} role={saved === 'failed' ? 'alert' : 'status'} data-options-saved={saved}>
-              {saved === 'reading' ? '설정을 불러오는 중…' : saved === 'saving' ? '저장 중…' : saved === 'failed' ? '저장하지 못했습니다. 새로고침 후 다시 시도해주세요.' : '변경 사항은 자동으로 저장되어 모든 선생님에게 적용됩니다.'}
-            </p>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -1020,6 +1017,19 @@ export function LessonConfigManager() {
           </div>
         </div>
       </section>
+      {/* Nothing reaches the site until Save is pressed: the bar stays in view and says what is not saved yet. */}
+      <div className={'sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 p-3 shadow-lg sm:p-4 ' + (saved === 'failed' || saved === 'unread' ? 'border-red-300 bg-red-50' : saved === 'changed' ? 'border-amber-300 bg-amber-50' : 'border-emerald-200 bg-white')} data-options-saved={saved}>
+        <p role={saved === 'failed' || saved === 'unread' ? 'alert' : 'status'} className={'min-w-0 flex-1 text-sm font-semibold ' + (saved === 'failed' || saved === 'unread' ? 'text-red-700' : saved === 'changed' ? 'text-amber-900' : 'text-emerald-800')}>
+          {saved === 'reading' ? t('Loading the settings…', '설정을 불러오는 중…') : saved === 'unread' ? t('The settings could not be loaded. Reload the page.', '설정을 불러오지 못했습니다. 새로고침해주세요.')
+            : saved === 'saving' ? t('Saving…', '저장 중…') : saved === 'failed' ? t('It could not be saved. Press Save again.', '저장하지 못했습니다. 저장 버튼을 다시 눌러주세요.') + (savedWhy ? ' (' + savedWhy + ')' : '')
+            : saved === 'changed' ? t('There are changes not saved yet. Press Save to apply them to every teacher.', '저장하지 않은 변경 사항이 있습니다. 저장을 눌러야 모든 선생님에게 적용됩니다.')
+            : t('Everything is saved and applied to every teacher.', '모두 저장되어 모든 선생님에게 적용 중입니다.')}
+        </p>
+        <button type="button" onClick={() => void saveAll().then(ok => { if (ok) showToast(t('Saved.', '저장했습니다.')); })} disabled={saved !== 'changed' && saved !== 'failed'} data-options-save=""
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-6 text-sm font-bold text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-slate-300">
+          <span className="material-symbols-outlined text-lg" aria-hidden>save</span>{saved === 'saving' ? t('Saving…', '저장 중…') : saved === 'saved' ? t('Saved', '저장됨') : t('Save', '저장')}
+        </button>
+      </div>
     </div></UiCopy>
   );
 }

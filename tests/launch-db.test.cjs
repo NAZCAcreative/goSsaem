@@ -1134,4 +1134,93 @@ test("people on the site are counted once each, and only administrators see the 
     assert.deepEqual([got.hours.length, got.days.length], [24, 14]);
     assert.equal(Number(got.hours.at(-1).users), 2);
     assert.equal(Number(got.days.at(-1).users), 2);
+    assert.deepEqual(got.ranking.map((row) => [Number(row.days), Number(row.hours)]), [[1, 1], [1, 1]]);
+    assert.deepEqual(got.ranking.map((row) => row.role).sort(), ["student", "teacher"]);
+    const daily = (await db.query(`select public.admin_presence_daily(14) value`)).rows[0].value;
+    assert.equal(daily.length, 14);
+    assert.deepEqual([Number(daily.at(-1).students), Number(daily.at(-1).teachers), Number(daily[0].students)], [1, 1, 0]);
+    assert.deepEqual(daily.at(-1).people.map((row) => [row.role, Number(row.hours)]), [["student", 1], ["teacher", 1]]);
+    const of = (await db.query(`select public.admin_presence_of($1::uuid[]) value`, [[f.student, f.teacher]])).rows[0].value;
+    assert.deepEqual(of.map((row) => [Number(row.days), typeof row.seen]), [[1, "string"], [1, "string"]]);
+    await asUser(db, f.student);
+    await assert.rejects(db.query(`select public.admin_presence_daily(14)`), /Admin required/);
+    await assert.rejects(db.query(`select public.admin_presence_of($1::uuid[])`, [[f.student]]), /Admin required/);
+  }));
+
+test("an administrator makes a coupon, and a student claims it by its code in any capitals", () =>
+  fixture(async (db, f) => {
+    const make = (code, title = "Welcome", type = "fixed", value = 5000, min = 0, expires = null) => db.query(`select public.admin_coupon_create($1,$2,$3,$4,$5,$6) id`, [code, title, type, value, min, expires]);
+    await asUser(db, f.student);
+    await assert.rejects(make("WELCOME1"), /Admin required/);
+    await asUser(db, f.admin);
+    await db.exec(`select set_config('request.jwt.claim.aal','aal2',false)`);
+    await assert.rejects(make("ab"), /Invalid code/);
+    await assert.rejects(make("WELCOME1", " "), /Invalid title/);
+    await assert.rejects(make("WELCOME1", "Welcome", "percent", 101), /Invalid value/);
+    await assert.rejects(make("WELCOME1", "Welcome", "fixed", 50), /Invalid value/);
+    await assert.rejects(make("WELCOME1", "Welcome", "fixed", 5000, 0, "2020-01-01T00:00:00Z"), /Invalid expiry/);
+    const id = (await make(" welcome1 ")).rows[0].id;
+    await assert.rejects(make("Welcome1"), /Code already used/);
+    assert.equal((await db.query(`select code from public.coupons where id=$1`, [id])).rows[0].code, "WELCOME1");
+    assert.equal((await db.query(`select count(*)::int n from public.admin_audit_logs where action='coupon_create' and target_id=$1`, [id])).rows[0].n, 1);
+    await asUser(db, f.student);
+    await db.query(`select public.register_coupon('welcome1')`);
+    assert.equal((await db.query(`select count(*)::int n from public.user_coupons where coupon_id=$1 and user_id=$2`, [id, f.student])).rows[0].n, 1);
+  }));
+
+test("one-to-one lessons are offered only when an administrator says so", () =>
+  fixture(async (db, f) => {
+    const open = async () => (await db.query(`select public.one_on_one_open() open`)).rows[0].open;
+    await asUser(db, f.teacher);
+    assert.equal(await open(), false);
+    await assert.rejects(db.query(`select public.admin_one_on_one_set(true)`), /Admin required/);
+    await asUser(db, f.admin);
+    await db.exec(`select set_config('request.jwt.claim.aal','aal2',false)`);
+    assert.equal((await db.query(`select public.admin_one_on_one_set(true) open`)).rows[0].open, true);
+    await asUser(db, f.student);
+    assert.equal(await open(), true);
+    assert.equal((await db.query(`select count(*)::int n from public.admin_audit_logs where action='one_on_one_open'`)).rows[0].n, 1);
+  }));
+
+test("every write to the site's settings names its row, as the API's guard against an UPDATE without WHERE asks", () =>
+  fixture(async (db) => {
+    const loose = (await db.query(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace, lateral regexp_matches(p.prosrc, '((?:update|delete from)\\s+public\\.[a-z_]+[^;]*;)', 'gi') m
+      where n.nspname = 'public' and p.prokind = 'f' and m[1] !~* '\\mwhere\\M'`)).rows.map((row) => row.proname);
+    assert.deepEqual(loose, []);
+  }));
+
+test("administrators write the site's policies as drafts and publish versions; everyone reads the one in effect", () =>
+  fixture(async (db, f) => {
+    const one = async (sql, args) => (await db.query(sql, args)).rows[0].value;
+    const today = (await db.query(`select to_char((now() at time zone 'Asia/Seoul')::date, 'YYYY-MM-DD') d, to_char((now() at time zone 'Asia/Seoul')::date + 7, 'YYYY-MM-DD') later`)).rows[0];
+    await asUser(db, f.student);
+    const listed = await one(`select public.public_policies() value`);
+    assert.deepEqual(listed.map((doc) => doc.slug), ["terms", "privacy", "refunds", "teachers", "community"]);
+    assert.equal(await one(`select public.public_policy('overseas') value`), null);
+    assert.equal((await one(`select public.public_policy('terms') value`)).version, 1);
+    await assert.rejects(db.query(`select public.admin_policies()`), /Admin required/);
+    await assert.rejects(db.query(`select public.admin_policy_save('terms', '{"title":"x"}', '[{"h":"a","b":"b"}]')`), /Admin required/);
+    await asUser(db, f.admin);
+    await db.exec(`select set_config('request.jwt.claim.aal','aal2',false)`);
+    assert.equal((await one(`select public.admin_policies() value`)).length, 18);
+    const doc = JSON.stringify({ title: "이용약관", titleEn: "Terms of Service", category: "service", consent: "required", audience: "all", purpose: "" });
+    await assert.rejects(db.query(`select public.admin_policy_save('terms', $1, '[]')`, [doc]), /Invalid sections/);
+    await assert.rejects(db.query(`select public.admin_policy_save('terms', $1, '[{"h":"a","b":"b"}]')`, [doc.replace("service", "nowhere")]), /Invalid document/);
+    const sections = JSON.stringify([{ h: "새 조항", b: "새 내용", h_en: "New clause", b_en: "New text" }]);
+    assert.equal(await one(`select public.admin_policy_save('terms', $1, $2, '조항 추가') value`, [doc, sections]), 2);
+    assert.equal(await one(`select public.admin_policy_save('terms', $1, $2, '조항 추가') value`, [doc, sections]), 2);
+    assert.equal((await one(`select public.public_policy('terms') value`)).version, 1);
+    await assert.rejects(db.query(`select public.admin_policy_publish('terms', current_date - 30)`), /Invalid day/);
+    assert.equal(await one(`select public.admin_policy_publish('terms', $1::date) value`, [today.later]), 2);
+    const announced = await one(`select public.public_policy('terms') value`);
+    assert.deepEqual([announced.version, announced.next.version, announced.next.effectiveOn], [1, 2, today.later]);
+    await assert.rejects(db.query(`select public.admin_policy_publish('terms', $1::date)`, [today.later]), /No draft/);
+    assert.equal(await one(`select public.admin_policy_publish('overseas', $1::date) value`, [today.d]), 1);
+    assert.equal((await one(`select public.public_policy('overseas') value`)).sections.length, 3);
+    assert.equal(await one(`select public.admin_policy_save('house-rules', $1, $2) value`, [doc, sections]), 1);
+    assert.equal(await one(`select public.admin_policy_draft_drop('house-rules') value`), true);
+    assert.equal(await one(`select public.admin_policy('house-rules') value`), null);
+    await db.query(`select public.admin_policy_archive('overseas', true)`);
+    assert.equal(await one(`select public.public_policy('overseas') value`), null);
+    assert.equal((await one(`select public.admin_policy('terms') value`)).versions.length, 2);
   }));

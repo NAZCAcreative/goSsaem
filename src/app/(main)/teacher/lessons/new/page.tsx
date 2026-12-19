@@ -1,4 +1,5 @@
 'use client';
+import { useOneOnOneOpen } from '@/lib/oneOnOne';
 import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { showWarning } from '@/components/shared/AlertDialog';
@@ -42,10 +43,15 @@ const LESSON_TYPES: LessonTypeOption[] = [
     disabled: true,
   },
 ];
+/** The one-to-one choice as it is while the administrators offer one-to-one lessons. */
+const ONE_ON_ONE_OFFERED = { badge: '1:1 개설 가능', badgeClassName: 'bg-secondary/10 text-secondary border border-secondary/20', iconClassName: 'bg-secondary-fixed text-secondary', disabled: false };
 
 export default function LessonCreationPage() {
   const router = useRouter();
   const setType = useLessonDraftStore((s) => s.setType);
+  // Whether one-to-one lessons can be opened is the administrators' choice.
+  const oneOnOne = useOneOnOneOpen();
+  const lessonTypes = LESSON_TYPES.map((type) => type.value === '1on1' && oneOnOne ? { ...type, ...ONE_ON_ONE_OFFERED } : type);
   useLessonDraftKept();
   // 수업개설은 무조건 그룹 두명으로 시작
   const [selected, setSelected] = useState<LessonDraftType>('group');
@@ -59,11 +65,11 @@ export default function LessonCreationPage() {
   };
 
   const handleNext = () => {
-    if (selected === '1on1') {
+    if (selected === '1on1' && !oneOnOne) {
       showWarning('1:1 프리미엄 레슨은 관리자 승인이 있어야 개설할 수 있습니다.');
       return;
     }
-    setType('group');
+    setType(selected === '1on1' ? '1on1' : 'group');
     router.push('/teacher/lessons/new/details');
   };
 
@@ -108,7 +114,7 @@ export default function LessonCreationPage() {
         </p>
 
         <div className="grid gap-stack-md">
-          {LESSON_TYPES.map((type) => {
+          {lessonTypes.map((type) => {
             const active = selected === type.value;
             const isDisabled = type.disabled;
 

@@ -63,24 +63,46 @@ float filled(float d) { return 1. - smoothstep(1. - fwidth(d), 1. + fwidth(d), d
 void main() {
   vec2 local = (eye - gaze - vec2(0., .065)) / radius;
   float r = length(local);
-  float rim = smoothstep(.86, .99, r);
-  float sun = smoothstep(-.23, .77, -local.y);
+  float outer = side * eye.x;                       // -1 at the nose, 1 at the temple
   vec3 dark = tone * .19 + vec3(.009, .005, .007);
-  vec3 iris = mix(tone * .66, honey, sun);
-  float crescent = filled(length((local - vec2(-.05,-.80))/vec2(.64,.31)));
-  iris = mix(iris, honey + vec3(.11,.085,.10), crescent * .56);
-  iris = mix(iris, dark, rim * .9);
-  iris = mix(iris, dark * .63, filled(length((local - vec2(0.,.12)) / vec2(pupil,pupil*1.14))));
-  vec3 sclera = white * (1. - .16 * smoothstep(.15, .95, eye.y));
+
+  // The iris: deep under the lid, luminous at the bottom, with fine fibres and a glow round the pupil.
+  float sun = smoothstep(-.30, .72, -local.y);
+  vec3 iris = mix(tone * .50, honey, sun);
+  float fibre = .5 + .5 * sin(atan(local.y, local.x) * 30.);
+  iris *= 1. + .13 * (fibre - .5) * smoothstep(.30, .80, r) * (.35 + sun);
+  float glow = smoothstep(pupil * 2.05, pupil * 1.02, r) * smoothstep(.34, -.55, local.y);
+  iris = mix(iris, honey * 1.10 + vec3(.07, .06, .07), glow * .50);
+  float crescent = filled(length((local - vec2(-.05, -.80)) / vec2(.66, .33)));
+  iris = mix(iris, honey + vec3(.15, .12, .14), crescent * .64);
+  iris = mix(iris, dark, smoothstep(.80, .99, r) * .92);                       // the dark ring at its edge
+  iris = mix(iris, dark * .63, filled(length((local - vec2(0., .12)) / vec2(pupil, pupil * 1.14))));
+  iris = mix(iris, dark * .80, smoothstep(.10, 1.0, local.y) * .58);           // the lid's shadow on it
+
+  // The white, shaded under the lid and slightly towards the corners.
+  vec3 sclera = white * (1. - .24 * smoothstep(.05, .92, eye.y)) * (1. - .07 * eye.x * eye.x);
   vec3 paint = mix(sclera, iris, filled(r));
-  vec2 light = eye - vec2(-.115, .16) - .45*gaze;
-  float key = filled(length(light / vec2(.224,.252)));
+
+  // Lights: the large one, a small companion beside it, and the bounce low on the far side.
+  vec2 light = eye - vec2(-.115, .16) - .45 * gaze;
+  float key = filled(length(light / vec2(.224, .252)));
+  float mate = filled(length((light - vec2(.295, -.215)) / vec2(.078, .086)));
   float bounce = filled(length((local - vec2(.48, -.39)) / vec2(.096, .105)));
-  paint = mix(paint, vec3(1., .985, 1.), max(key, bounce * (.83 + sparkle * .16)));
-  float upper = smoothstep(-.16, .57, eye.y) * (lash + .045 * side * eye.x);
+  paint = mix(paint, vec3(1., .985, 1.), max(key, max(mate * .92, bounce * (.83 + sparkle * .16))));
+
+  // The upper lash: a line that swells towards the temple and ends in a wing, with its shadow beneath.
   float edge = length(eye);
+  float swell = lash * (1. + .55 * smoothstep(-.2, .9, outer)) + .05 * smoothstep(.45, .95, outer);
+  float upper = smoothstep(-.16, .57, eye.y) * swell;
+  float above = smoothstep(-.02, .22, eye.y);
+  float soft = smoothstep(1. - upper - .20, 1. - upper, edge) * above;
+  paint = mix(paint, paint * vec3(.62, .56, .60), soft * .62);
   float outline = smoothstep(1. - upper - fwidth(edge), 1. - upper + fwidth(edge), edge);
-  paint = mix(paint, vec3(.037, .019, .023), outline * smoothstep(-.02, .22, eye.y));
+  vec3 ink = vec3(.037, .019, .023);
+  paint = mix(paint, ink, outline * above);
+  // The lower lash: a fine line along the outer half only.
+  float lower = .052 * smoothstep(-.05, .75, outer) * smoothstep(.02, -.30, eye.y);
+  paint = mix(paint, mix(ink, tone * .30, .35), smoothstep(1. - lower - fwidth(edge), 1. - lower + fwidth(edge), edge) * step(.004, lower));
   gl_FragColor = vec4(paint, 1.);
   #include <colorspace_fragment>
 }`;

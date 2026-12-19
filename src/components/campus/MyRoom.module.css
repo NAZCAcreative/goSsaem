@@ -54,6 +54,37 @@
 .empty p { margin: 0; }
 .note { margin: 0; color: var(--muted); font-size: .82rem; }
 
+/* "Which classroom?": each lesson is a ticket with its day on a stub and a door to walk through. */
+.tickets { display: grid; gap: 12px; margin: 0; padding: 2px 2px 6px; list-style: none; max-height: min(64vh, 520px); overflow-y: auto; }
+.ticket { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; align-items: stretch; border: 2px solid #e2dcc4; border-radius: 16px; background: #fff; box-shadow: 0 3px 0 #dcd5ba; overflow: hidden; animation: ticketIn .32s both cubic-bezier(.2, .9, .3, 1.2); transition: translate .12s, box-shadow .12s, border-color .12s; }
+.ticket:hover, .ticket:focus-within { translate: 0 -2px; border-color: #2f6a50; box-shadow: 0 5px 0 #c9d6c2; }
+.stub { display: grid; align-content: center; justify-items: center; gap: 1px; padding: 10px 4px; border-right: 2px dashed #e2dcc4; background: #f3f6ec; color: #2f5a45; font-size: .78rem; font-weight: 800; line-height: 1.1; }
+.stub b { font-size: 1.9rem; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.ticketBody { min-width: 0; display: grid; align-content: center; gap: 4px; padding: 12px 14px; }
+.ticketBody h4 { margin: 0; color: var(--ink); font-size: 1.05rem; font-weight: 850; line-height: 1.3; overflow-wrap: anywhere; }
+.ticketTags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; font-size: .78rem; font-weight: 800; }
+.soon, .next { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; }
+.soon { background: #e6efe0; color: #24523f; }
+.next { background: #fdf0c8; color: #7a5a09; }
+.soon i { width: 8px; height: 8px; border-radius: 50%; background: #d1432b; animation: ticketPulse 1.1s infinite; }
+.ticketMeta { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 0; color: var(--muted); font-size: .86rem; }
+.ticketMeta span:first-child { color: var(--ink); font-weight: 700; }
+.door { display: grid; place-items: center; align-content: center; gap: 4px; min-width: 84px; padding: 10px 12px; background: linear-gradient(#2f6a50, #214b39); color: #fff; font-size: .84rem; font-weight: 800; text-decoration: none; transition: filter .15s; }
+.door:hover { filter: brightness(1.12); }
+.door:focus-visible { outline: 3px solid #f2c94c; outline-offset: -3px; }
+.ticket:hover .door svg { animation: ticketNudge .5s; }
+.ticket[data-near] { border-color: #e7b955; box-shadow: 0 3px 0 #e3cd8f; }
+.ticket[data-near] .stub { background: #fdf3d3; color: #7a5a09; border-right-color: #ecd59a; }
+.ticket[data-near] .soon { background: #fbe3a4; color: #6a4d05; }
+.ticket[data-live] { border-color: #dd6b52; box-shadow: 0 3px 0 #efb5a6, 0 0 0 4px #f9d9cc80; }
+.ticket[data-live] .stub { background: #fde6dc; color: #9c2f1a; border-right-color: #f0b9aa; }
+.ticket[data-live] .soon { background: #fde6dc; color: #9c2f1a; }
+.ticket[data-live] .door { background: linear-gradient(#d9573c, #b53c24); }
+@keyframes ticketIn { from { opacity: 0; translate: 0 10px; } }
+@keyframes ticketPulse { 50% { opacity: .35; scale: .8; } }
+@keyframes ticketNudge { 40% { translate: 3px 0; } }
+@media (prefers-reduced-motion: reduce) { .ticket, .soon i, .ticket:hover .door svg { animation: none; } .ticket { transition: none; } }
+
 @container plaza (max-width: 860px) {
   .chip { min-height: 44px; padding: 0 11px; font-size: .86rem; }
   .frame { width: 64px; height: 84px; }

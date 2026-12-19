@@ -43,7 +43,9 @@ function NavigationBar({ workspace }: { workspace: boolean }) {
   const isTeacher = !studentArea && (user ? user.role === 'teacher' : pathname === '/teacher' || pathname.startsWith('/teacher/') || pathname === '/signup/teacher');
   const currentRole = isTeacher ? 'teacher' : 'student';
 
-  const homeHref = user ? (isTeacher ? '/teacher/home' : '/student/home') : (isTeacher ? '/teacher' : '/student');
+  // A signed-in teacher's home is the teacher dashboard wherever they are, also while looking at a student page: the logo used to lead to the student home first there, and only a second press reached the dashboard.
+  // In the admin console home is the console's own first screen (운영 현황).
+  const homeHref = isAdminArea ? '/admin' : user ? (user.role === 'teacher' || isTeacher ? '/teacher/home' : '/student/home') : (isTeacher ? '/teacher' : '/student');
   const profileHref = isTeacher ? '/teacher/profile' : '/student/profile';
   const profileLabel = isTeacher ? '쌤 내 정보' : '학생 내 정보';
 

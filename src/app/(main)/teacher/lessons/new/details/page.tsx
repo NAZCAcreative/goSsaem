@@ -62,17 +62,17 @@ export default function LessonCreationDetailsPage() {
   const draft = useLessonDraftStore();
   // The administrators decide how many students a group lesson may take; a new lesson starts at that number.
   const [capacityLimit, setCapacityLimit] = useState<number | null>(null);
-  const setDraftField = draft.setField, draftCapacity = draft.capacity, draftChosen = draft.capacityChosen;
+  const setDraftField = draft.setField, draftCapacity = draft.capacity, draftChosen = draft.capacityChosen, draftType = draft.type;
   useEffect(() => {
     let live = true;
     void createClient().rpc('lesson_capacity_limit').then(({ data }) => { if (live) setCapacityLimit(typeof data === 'number' && data >= 2 ? data : 2); });
     return () => { live = false; };
   }, []);
   useEffect(() => {
-    if (capacityLimit === null || !draftKept) return;
+    if (capacityLimit === null || !draftKept || draftType === '1on1') return;
     // What the teacher chose stays (also after a reload); a number never chosen, or one no longer allowed, becomes the most allowed.
     if (!draftChosen || draftCapacity < 2 || draftCapacity > capacityLimit) { if (draftCapacity !== capacityLimit) setDraftField('capacity', capacityLimit); }
-  }, [capacityLimit, draftCapacity, draftChosen, draftKept, setDraftField]);
+  }, [capacityLimit, draftCapacity, draftChosen, draftKept, draftType, setDraftField]);
   useLessonConfigLoaded();
   const config = useLessonConfigStore();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -243,7 +243,7 @@ export default function LessonCreationDetailsPage() {
     if (!draft.title.trim()) return fail('#lesson-title', '수업 제목을 입력해주세요');
     if (!draft.language) return fail('[data-field=language]', '수업 진행 언어를 선택해주세요');
     if (!draft.supportedLanguages || draft.supportedLanguages.length === 0) return fail('[data-field=supported]', '쌤 대응 가능 언어를 1개 이상 선택해주세요');
-    if (capacityLimit !== null && (draft.capacity < 2 || draft.capacity > capacityLimit)) return fail('[data-field=capacity]', `수업 인원은 2명부터 ${capacityLimit}명까지 선택할 수 있습니다.`);
+    if (draft.type !== '1on1' && capacityLimit !== null && (draft.capacity < 2 || draft.capacity > capacityLimit)) return fail('[data-field=capacity]', `수업 인원은 2명부터 ${capacityLimit}명까지 선택할 수 있습니다.`);
     if ((draft.schedulingMode === 'fixed' && !draft.date) || !draft.startTime || !draft.endTime) return fail(draft.schedulingMode === 'fixed' && !draft.date ? '#lesson-date' : !draft.startTime ? '#start-time' : '#end-time', '수업 날짜와 시간을 입력해주세요');
     if (draft.schedulingMode === 'fixed') {
       if (draft.date < minDate || draft.date > maxDate) return fail('#lesson-date', `수업 날짜는 오늘(${minDate})부터 3개월 이내(${maxDate}까지)로만 설정할 수 있습니다.`);
@@ -458,7 +458,7 @@ export default function LessonCreationDetailsPage() {
         </FieldCard>
 
         {/* 5. 수업 정원: 관리자가 정한 인원까지 고를 수 있다 */}
-        <FieldCard label="수업 정원 (인원 설정)" field="capacity">
+        {draft.type === '1on1' ? <FieldCard label="수업 정원 (인원 설정)" field="capacity"><p className="text-sm text-on-surface-variant">1:1 수업은 학생 한 명과 진행합니다.</p></FieldCard> : <FieldCard label="수업 정원 (인원 설정)" field="capacity">
           <div className="space-y-3" data-lesson-capacity-choice="">
             <div className="flex flex-wrap gap-2.5">
               {capacityLimit === null ? <p role="status" className="text-sm text-on-surface-variant">수업 정원을 불러오는 중...</p>
@@ -479,7 +479,7 @@ export default function LessonCreationDetailsPage() {
               {t(`You can open a group lesson with up to ${capacityLimit} students. The administrators set this number.`, `그룹 수업은 최대 ${capacityLimit}명까지 열 수 있습니다. 이 인원은 관리자가 정합니다.`)}
             </p>}
           </div>
-        </FieldCard>
+        </FieldCard>}
 
         {/* 6. 수업 대상 (활성화 / 비활성화 전환 및 누구나 버튼) */}
         <FieldCard label="수업 대상 (권장 난이도)">

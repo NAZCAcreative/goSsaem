@@ -16,23 +16,24 @@ function device(agent: string) {
 }
 
 /** Errors from people's browsers, newest first: pages that broke, scripts that failed, video calls that did not connect. */
-export function ErrorLogPanel() {
+export function ErrorLogPanel({ limit = 50, bare = false }: { /** How many of the newest to show, 200 at most. */ limit?: number; /** The page it is on already says its name. */ bare?: boolean }) {
   const { t } = useUiLanguage();
   const [log, setLog] = useState<Log | null>(null), [bad, setBad] = useState(false), [reading, setReading] = useState(false), [area, setArea] = useState<Area | null>(null), [open, setOpen] = useState<number | null>(null);
   async function read(only: Area | null) {
     setReading(true);
-    const { data, error } = await createClient().rpc('admin_client_errors', only ? { p_area: only, p_limit: 50 } : { p_limit: 50 });
+    const { data, error } = await createClient().rpc('admin_client_errors', only ? { p_area: only, p_limit: limit } : { p_limit: limit });
     setReading(false);
     const got = data as unknown as Log | null;
     if (error || !got || !Array.isArray(got.rows)) { setBad(true); return; }
     setBad(false); setLog(got);
   }
-  useEffect(() => { void read(area); }, [area]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { void read(area); }, [area, limit]);
   const names: Record<Area, string> = { page: t('Page', '화면'), script: t('Script', '스크립트'), call: t('Video call', '화상') };
   const tabs: [Area | null, string][] = [[null, t('All', '전체')], ['call', names.call], ['page', names.page], ['script', names.script]];
   return <section className="space-y-3" data-error-log="">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="text-xl font-bold">{t('Error log', '에러 로그')}</h2>
+      {bare ? <span /> : <h2 className="text-xl font-bold">{t('Error log', '에러 로그')}</h2>}
       <button type="button" onClick={() => void read(area)} disabled={reading} className="min-h-11 rounded-lg border border-outline-variant/60 px-4 text-sm font-semibold hover:border-primary disabled:opacity-60">{t('Refresh', '새로고침')}</button>
     </div>
     <p className="text-sm text-on-surface-variant">{t('Errors from signed-in people\'s browsers, kept for 60 days.', '로그인한 사용자의 브라우저에서 난 오류를 60일 동안 보관합니다.')}{log && <> <b className="text-on-surface">{t('Last 24 hours', '최근 24시간')} {log.today.toLocaleString()} · {t('7 days', '7일')} {log.week.toLocaleString()}</b></>}</p>
