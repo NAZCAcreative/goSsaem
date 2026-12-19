@@ -268,15 +268,14 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
   const reviewDue = useQuery({ queryKey: ['class-review-due', sessionId, student.id], queryFn: () => getPendingReviewTarget(sessionId), enabled: !teaching && !staff && !running && (classEnded || phase === 'ended'), staleTime: 0, refetchInterval: query => query.state.data ? false : 8000 });
   const [reviewThen, setReviewThen] = useState<(() => void) | null>(null), reviewAsked = useRef(false);
   const leaveAfterReview = (go: () => void) => { if (reviewDue.data && !reviewAsked.current) { reviewAsked.current = true; setReviewThen(() => go); } else go(); };
-  // "End lesson" under the teacher's picture: once half of the lesson time has run, the running class ends with it
-  // (attendance is written); before that only the video goes off and the class is ended by hand in the class panel.
-  const [kept, setKept] = useState(false), [lessonOpened, setLessonOpened] = useState(false), [menuPage, setMenuPage] = useRoomPage();
+  // "End lesson" under the teacher's picture ends the running class with the video (attendance is written): a lesson
+  // the teacher ended is over for everyone, and nobody is left held in a class that only looks to be running.
+  const [lessonOpened, setLessonOpened] = useState(false), [menuPage, setMenuPage] = useRoomPage();
   const changeClass = lessonClass.change, classStartedAt = lessonClass.run?.startedAt;
   const endLesson = useCallback(() => {
     if (!inClass.current || !classStartedAt) return;
-    if (Date.now() - Date.parse(classStartedAt) >= session.durationMinutes * 30_000) { void changeClass(false); return; }
-    setKept(true); window.setTimeout(() => setKept(false), 7000);
-  }, [classStartedAt, session.durationMinutes, changeClass]);
+    void changeClass(false);
+  }, [classStartedAt, changeClass]);
   // A running class holds every way out, also a link in a page opened over the room: that page asks here before it takes the window away.
   useEffect(() => {
     if (!running) return;
@@ -426,7 +425,6 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
       {!teaching && !staff && <button type="button" className={world.back + ' ' + styles.myRoom + ' ' + styles.slim + (running ? ' ' + styles.held : '')} onClick={() => { if (running) hold(); else leaveAfterReview(() => router.push('/student/campus/room/mine?from=' + encodeURIComponent(sessionId))); }} data-class-myroom="" data-held={running || undefined}
         aria-label={t('Leave the classroom', '교실 나가기')}><DoorOpen size={17} aria-hidden /><span>{t('Leave classroom', '교실 나가기')}</span></button>}
       {/* With the plaza put away a student's way out is their room, and the button before this one already leads there. */}
-      {kept && !held && <p className={styles.stayNote} role="status" data-class-kept="">{t('Less than half of the lesson time has passed, so the class is still running. End it in the class panel when you are done.', '수업 시간의 절반이 지나지 않아 수업은 아직 진행 중이에요. 끝내려면 수업 패널에서 수업 끝내기를 눌러 주세요.')}</p>}
       {held && <p className={styles.stayNote} role="alert" data-class-stay=""><Lock size={18} aria-hidden />{teaching ? t('You cannot leave during the class. End the class in the class panel first.', '수업 중에는 나갈 수 없어요. 수업 패널에서 수업을 끝낸 뒤 나가 주세요.') : t('You cannot leave during the class. The way out opens when the class ends.', '수업 중에는 나갈 수 없어요. 수업이 끝나면 나갈 수 있어요.')}</p>}
       {(!locked || staff) && (PLAZA_OPEN || teaching || staff) && <button type="button" className={world.back + ' ' + styles.exit + (running ? ' ' + styles.held : '')} onClick={leave} data-room-exit="" data-held={running || undefined} title={staff ? t('Leave classroom', '교실 나가기') : undefined}><DoorOpen size={17} aria-hidden /><span>{staff ? t('Leave classroom', '교실 나가기') : !PLAZA_OPEN ? t('To the dorm', '기숙사로') : t(exit.en, exit.ko)}</span></button>}
     </header>

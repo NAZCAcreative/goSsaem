@@ -253,3 +253,18 @@
   .ownCell[data-gauge] .stackUnder { margin-left: -34px; }
   .stackRow { gap: 6px; max-width: none; }
 }
+/* The whiteboard beside the room: wide enough to write on, at the size the teacher set for the class, and never
+   taller than the room leaves free above the call's buttons. */
+.stack[data-board] { width: min(var(--board, 800px), calc(100% - 24px)); min-width: 0; }
+.stack[data-board] .stackBoard { height: auto; aspect-ratio: 16 / 10.6; max-height: calc(100vh - var(--floor, 140px) - 210px); min-height: 220px; }
+.stackTools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; pointer-events: none; }
+.stackTools > * { pointer-events: auto; }
+.boardSize { display: inline-flex; align-items: center; gap: 2px; min-height: 32px; padding: 0 4px; border-radius: 999px; background: #14261ce6; color: #fff; font-size: 12px; font-weight: 700; box-shadow: 0 3px 10px #0005; }
+.boardSize > span { padding: 0 6px; white-space: nowrap; }
+.boardSize button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -6px 0; border-radius: 999px; color: #fff; cursor: pointer; }
+.boardSize button:hover:not(:disabled) { background: #ffffff24; }
+.boardSize button:disabled { opacity: .4; cursor: default; }
+.boardSize button:focus-visible { outline: 3px solid #7be08f; outline-offset: -4px; }
+@media (max-width: 760px) { .stack[data-board] { width: calc(100% - 16px); } }
+/* In the video alone, the whiteboard takes the room and the faces stand in a narrow column beside it. */
+@media (min-width: 761px) { .stage .view[data-board] .column, .stage .view[data-board] .column[data-many] { display: flex; width: clamp(140px, 15%, 220px); } }

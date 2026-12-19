@@ -24,6 +24,8 @@ export const screenTile = (id: string) => id + ':screen';
 /** Everyone in the call as tiles: the teacher first, then the others in the order they joined. */
 /** The five sizes a video box can have in the classroom; the teacher sets each box's own, and every box starts at the middle one. */
 export const CLASS_STEPS = [.6, .8, 1, 1.4, 1.8], CLASS_STEP = 2;
+/** How wide the whiteboard is beside the room, in pixels, at each of those steps (never wider than the room). The teacher sets it for the whole class. */
+export const BOARD_WIDTHS = [460, 620, 800, 1000, 1240];
 
 function facesOf(call: RoomCall, me: string): Face[] {
   const faces: Face[] = [{ id: OWN, name: me, stream: call.own, mic: call.mic, cam: call.cam, screen: false, hand: call.hand, waiting: false },
@@ -254,11 +256,11 @@ export function ClassCallStack({ call, me, extras, onPick, locked, teaching, siz
   // Its own corner is the top right, as high as the room's buttons leave free.
   const home = () => { placed.current = false; setAt(within({ x: 0, y: -9999 })); window.localStorage.removeItem(STACK_AT_KEY); };
   const drop = () => { const held = drag.current; drag.current = null; if (held?.moved) setAt(now => { placed.current = true; window.localStorage.setItem(STACK_AT_KEY, JSON.stringify(now)); return now; }); };
-  const setSize = extras.teach?.setSize, mainStep = sizes?.main ?? CLASS_STEP, scale = CLASS_STEPS[mainStep] ?? 1;
+  const setSize = extras.teach?.setSize, mainStep = sizes?.main ?? CLASS_STEP, scale = CLASS_STEPS[mainStep] ?? 1, boardStep = sizes?.board ?? CLASS_STEP;
   // The boxes stay clear of the call's own buttons: the students' row stands above them, and the teacher's box cannot be dragged over them.
   const wrap = useRef<HTMLElement>(null), [floor, setFloor] = useState(0), on = call.phase === 'on';
   const [gaugeShown, flipGauge] = useMicGauge(), [picking, setPicking] = useState<'' | 'mic' | 'cam' | 'all'>('');
-  useEffect(() => { setAt(now => { const next = within(placed.current ? now : { x: 0, y: -9999 }); return next.x === now.x && next.y === now.y ? now : next; }); }, [mainStep, floor]); // eslint-disable-line react-hooks/exhaustive-deps -- a new size, or the room being laid out, can leave the box out of place
+  useEffect(() => { setAt(now => { const next = within(placed.current ? now : { x: 0, y: -9999 }); return next.x === now.x && next.y === now.y ? now : next; }); }, [mainStep, boardStep, extras.boardOn, floor]); // eslint-disable-line react-hooks/exhaustive-deps -- a new size, or the room being laid out, can leave the box out of place
   useEffect(() => {
     if (!on) return;
     const measure = () => { const room = wrap.current?.getBoundingClientRect(), bar = document.querySelector('[role=toolbar][data-lesson-bar]')?.getBoundingClientRect(); if (room && bar && bar.height) setFloor(Math.max(0, Math.round(room.bottom - bar.top)));
@@ -290,7 +292,7 @@ export function ClassCallStack({ call, me, extras, onPick, locked, teaching, siz
           {teach.lock ? <Lock size={16} aria-hidden /> : <LockOpen size={16} aria-hidden />}<span>{teach.lock ? t('Zoom locked', '확대 잠금') : t('Zoom open', '확대 허용')}</span></button>}
         {/* The teacher ends the video here; a student leaves by the call's own red button below. */}
         {teaching && <button type="button" onClick={() => onPick('')} data-stack-wide="" title={t('Show only the video, everyone at once', '화상만 크게, 모두 한눈에 보기')}><Maximize2 size={16} aria-hidden /><span>{t('Video only', '화상만 보기')}</span></button>}
-        {teaching && <button type="button" onClick={() => { if (opened) onEndLesson?.(); call.leave(); }} data-end="" data-stack-end="" title={opened ? t('Turns your video off. A running class ends with it once half of the lesson time has passed; before that it is ended in the class panel', '내 화상을 꺼요. 수업 시간의 절반이 지났으면 진행 중인 수업도 함께 끝나고, 그 전에는 수업 패널에서 끝내요') : t('Turns your video off. The class itself is ended in the class panel, where attendance is written', '내 화상을 꺼요. 수업 자체는 출석이 기록되는 수업 패널에서 끝내요')}><PhoneOff size={16} aria-hidden /><span>{opened ? t('End lesson', '수업 끝내기') : t('End video', '화상 끝내기')}</span></button>}
+        {teaching && <button type="button" onClick={() => { if (opened) onEndLesson?.(); call.leave(); }} data-end="" data-stack-end="" title={opened ? t('Turns your video off and ends the running class: attendance is written and the students may leave', '내 화상을 끄고 진행 중인 수업을 끝내요. 출석이 기록되고 학생들이 나갈 수 있어요') : t('Turns your video off. The class itself is ended in the class panel, where attendance is written', '내 화상을 꺼요. 수업 자체는 출석이 기록되는 수업 패널에서 끝내요')}><PhoneOff size={16} aria-hidden /><span>{opened ? t('End lesson', '수업 끝내기') : t('End video', '화상 끝내기')}</span></button>}
         {picking && <div className={css.underMenu} role="menu" aria-label={picking === 'mic' ? t('Choose a microphone', '마이크 고르기') : picking === 'cam' ? t('Choose a camera', '카메라 고르기') : t('Microphone, camera and gauge settings', '마이크·카메라·게이지 설정')} data-self-gear-list="" data-all={picking === 'all' ? '' : undefined}>
           {picking === 'all' && <button type="button" role="menuitemcheckbox" aria-checked={gaugeShown} onClick={flipGauge} data-self-more-gauge="">{gaugeShown ? <Check size={15} aria-hidden /> : <i />}<span>{t('Show the microphone level', '마이크 음량 게이지 보기')}</span></button>}
           {(picking === 'all' ? ['mic', 'cam'] as const : [picking]).map(kind => { const list = kind === 'mic' ? call.gear.mics : call.gear.cams;
@@ -304,10 +306,17 @@ export function ClassCallStack({ call, me, extras, onPick, locked, teaching, siz
   const mineStep = call.self ? sizes?.[call.self] ?? CLASS_STEP : CLASS_STEP;
   // The teacher's box stands at the top right and is the one that moves; the students' boxes line up from the bottom left.
   return <section ref={wrap} className={css.stackWrap} data-class-stack="" data-count={faces.length} aria-label={t('Video call', '화상 대화')} data-scale={scale} style={{ '--scale': scale, ...(floor ? { '--floor': floor + 'px' } : {}) } as React.CSSProperties}>
-    {(extras.boardOn || main) && <div ref={block as React.RefObject<HTMLDivElement>} className={css.stack} data-stack-box="" style={{ translate: at.x + 'px ' + at.y + 'px' }}>
+    {(extras.boardOn || main) && <div ref={block as React.RefObject<HTMLDivElement>} className={css.stack} data-stack-box="" data-board={extras.boardOn ? boardStep : undefined} style={{ translate: at.x + 'px ' + at.y + 'px', ...(extras.boardOn ? { '--board': (BOARD_WIDTHS[boardStep] ?? 800) + 'px' } : {}) } as React.CSSProperties}>
       {/* The whiteboard is drawn on, so there the box keeps a handle of its own. */}
-      {extras.boardOn && <button type="button" className={css.stackGrip} data-stack-grip="" title={t('Drag to move. Double press to put it back', '끌어서 옮기기 · 두 번 누르면 제자리로')} aria-label={t('Move', '옮기기')}
-        onPointerDown={grab0} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop} onDoubleClick={home}><GripHorizontal size={18} aria-hidden /><span>{t('Move', '이동')}</span></button>}
+      {extras.boardOn && <div className={css.stackTools}>
+        <button type="button" className={css.stackGrip} data-stack-grip="" title={t('Drag to move. Double press to put it back', '끌어서 옮기기 · 두 번 누르면 제자리로')} aria-label={t('Move', '옮기기')}
+        onPointerDown={grab0} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop} onDoubleClick={home}><GripHorizontal size={18} aria-hidden /><span>{t('Move', '이동')}</span></button>
+        {/* The size of the board is the teacher's to set, and it is the same on every student's screen. */}
+        {setSize && <span className={css.boardSize} role="group" aria-label={t('Whiteboard size', '화이트보드 크기')} data-board-size="">
+          <button type="button" data-board-smaller="" disabled={boardStep <= 0} onClick={() => setSize('board', boardStep - 1)} title={t('Smaller for everyone', '모두에게 작게')} aria-label={t('Make the whiteboard smaller', '화이트보드 작게')}><Minus size={16} aria-hidden /></button>
+          <span aria-live="polite">{t('Size', '크기')} {boardStep + 1}/{BOARD_WIDTHS.length}</span>
+          <button type="button" data-board-larger="" disabled={boardStep >= BOARD_WIDTHS.length - 1} onClick={() => setSize('board', boardStep + 1)} title={t('Larger for everyone', '모두에게 크게')} aria-label={t('Make the whiteboard larger', '화이트보드 크게')}><Plus size={16} aria-hidden /></button></span>}
+      </div>}
       {extras.boardOn ? <div className={css.stackBoard}><CallBoard board={extras.board} onClose={() => extras.showBoard(false)} /></div>
         : main && <div className={css.stackHold} data-stack-drag="" title={t('Drag the picture to move it. Double press to put it back', '영상을 끌어서 옮겨요 · 두 번 누르면 제자리로')} onPointerDown={grab} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop} onDoubleClick={event => { if (!(event.target as HTMLElement).closest('button')) home(); }}>{ownMain && <MicGauge stream={call.own} on={call.mic} beside />}<ul className={css.stackMain} data-stack-main="">
           <Tile key={main.id} face={main} call={call} large onExpand={onPick} step={mainStep} onStep={setSize && (step => setSize('main', step))} /></ul></div>}
@@ -356,7 +365,7 @@ export function TeacherCallStage({ call, me, extras, featured, onPick, locked, f
     </section>;
   }
   return <section className={css.stage} data-focus={fill} aria-label={t('Video call', '화상 대화')}>
-    <div className={css.view}>
+    <div className={css.view} data-board={extras.boardOn ? '' : undefined}>
       {extras.boardOn ? <CallBoard board={extras.board} onClose={() => extras.showBoard(false)} />
         : <ul className={css.main}><Tile key={main.id} face={main} call={call} large fill={fill} /></ul>}
       {!!rest.length && <ul className={css.column} data-many={rest.length > 2 ? '' : undefined} style={{ '--cols': rest.length <= 4 ? rest.length : Math.ceil(rest.length / 2) } as React.CSSProperties}>{rest.map(face => <Tile key={face.id} face={face} call={call} onPick={extras.boardOn || focus || (locked && !face.teacher && !face.screen && face.id !== OWN) ? undefined : onPick} />)}</ul>}

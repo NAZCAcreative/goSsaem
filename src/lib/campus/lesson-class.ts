@@ -5,15 +5,20 @@ export type ClassRun = { startedAt: string | null; endedAt: string | null };
 const NONE: ClassRun = { startedAt: null, endedAt: null };
 /** A class nobody ended closes by itself this long after the lesson's time is up, so no student stays locked in. */
 const GRACE_MINUTES = 30;
+/** A class started up to this long before its time is that lesson starting a little early. */
+const EARLY_MINUTES = 30;
 
 /**
  * Whether the class is running now: the teacher started it and has not ended it. A forgotten class stops counting
- * half an hour after the lesson's end (or after its length, when it was started late).
+ * half an hour after the lesson's end (or after its length, when it was started late or long before its time).
  */
 export function classRunning(run: ClassRun | null | undefined, scheduledAt: string, durationMinutes: number, now = Date.now()) {
   if (!run?.startedAt || run.endedAt) return false;
   const length = durationMinutes * 60_000;
-  return now < Math.max(Date.parse(scheduledAt) + length, Date.parse(run.startedAt) + length) + GRACE_MINUTES * 60_000;
+  const started = Date.parse(run.startedAt), planned = Date.parse(scheduledAt);
+  // Started well ahead of its time (a lesson held early, or tried out): it runs its own length from then, not until the planned day.
+  const until = planned - started > EARLY_MINUTES * 60_000 ? started + length : Math.max(planned + length, started + length);
+  return now < until + GRACE_MINUTES * 60_000;
 }
 
 function read(data: unknown): ClassRun {
