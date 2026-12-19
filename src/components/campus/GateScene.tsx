@@ -102,8 +102,6 @@ export function GateScene({ next, season, auth: initialAuth = null, authProblem,
     helloTimers.current.push(window.setTimeout(() => setOpened(true), 700));
   }
   const showCard = atGate && !closed && !auth;
-  // A first-time visitor reads what the school is before anything else.
-  const intro = !student && !auth;
   const closeGateCard = useCallback(() => setClosed(true), []);
   const walkToGate = () => { setClosed(false); controller.current?.walkTo(scene.entrances.gate); };
   const quests: Quest[] = [
@@ -112,7 +110,7 @@ export function GateScene({ next, season, auth: initialAuth = null, authProblem,
     { id: 'form', label: t('Open the enrolment form', '입학 신청서 열어보기'), done: formSeen, go: { label: t('Open', '열기'), run: () => setAuth('signup') } },
   ];
 
-  return <UiCopy><main className={'school-v2 ' + plaza.app + ' ' + styles.gate} data-campus-plaza="" data-campus-gate="" data-season={season} data-intro={intro || undefined}>
+  return <UiCopy><main className={'school-v2 ' + plaza.app + ' ' + styles.gate} data-campus-plaza="" data-campus-gate="" data-season={season}>
     <section className={plaza.mapCard} aria-label={t('School gate', '학교 교문')}>
       <PlazaStage<GateDoorId> controller={controller} map={scene} look={guestLook} character={playerCharacter} characterPending={!playerCharacter} name={room.self?.name ?? student?.name ?? t('Visitor', '방문객')} displayFlag={student?.displayFlag ?? ''} fitting={false}
         speech={room.bubble?.text ?? (helloBubble ? HELLO : '')} speechId={room.bubble?.id} peers={peers} onPose={room.publishPose} onEntrance={onEntrance} onBlocked={onBlocked}
@@ -147,12 +145,6 @@ export function GateScene({ next, season, auth: initialAuth = null, authProblem,
         <button type="button" className={styles.join} onClick={() => setAuth('signup')} data-gate-join=""><GraduationCap size={17} aria-hidden />{t('Enrol', '입학하기')}</button>
       </>}
     </header>
-
-    {intro && <section className={hud.panel + ' ' + styles.intro} aria-label={t('About GO SSAEM', '고쌤 학교 소개')} data-gate-intro="">
-      <p><strong>{t('Live Korean classes with real teachers', '한국어 쌤과 함께하는 실시간 수업')}</strong>
-        <small>{t('Group and 1:1 lessons · Enrolling is free', '그룹·1:1 수업 · 입학은 무료예요')}</small></p>
-      <Link href="/student/search" prefetch={false} className={hud.primary}><BookOpen size={16} aria-hidden />{t('Find classes', '수업 찾기')}</Link>
-    </section>}
 
     <div className={styles.live} role="status" aria-live="polite">
       {blocked && <p className={styles.toast}>{t('You can’t walk there.', '그곳으로는 갈 수 없어요.')}</p>}
