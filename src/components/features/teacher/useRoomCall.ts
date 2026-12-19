@@ -13,6 +13,19 @@ export const CALL_SEATS = 8;
 export const CALL_REACTIONS = ['👍', '👏', '❤️', '😂', '🙏'] as const;
 /** Public servers that only tell a browser its own address, so two browsers can find a direct path. No picture or sound goes through them. */
 const ICE: RTCIceServer[] = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+/**
+ * Relay servers, for two browsers that cannot find a direct path (a strict firewall, some mobile networks): picture and
+ * sound then travel through the relay. The server hands out a short-lived login for them; it is asked once and kept for
+ * an hour. With no relay set up, or when it cannot be reached, the list is empty and calls are direct, as before.
+ */
+let relays: { list: RTCIceServer[]; until: number } | undefined, asking: Promise<RTCIceServer[]> | undefined;
+function relayServers(): Promise<RTCIceServer[]> {
+  if (relays && relays.until > Date.now()) return Promise.resolve(relays.list);
+  return asking ??= fetch('/api/call/ice', { cache: 'no-store', signal: AbortSignal.timeout(7000) })
+    .then(async answer => { const told = answer.ok ? (await answer.json()) as { iceServers?: RTCIceServer[] } : null; return Array.isArray(told?.iceServers) ? told.iceServers : []; })
+    .catch(() => [] as RTCIceServer[])
+    .then(list => { relays = { list, until: Date.now() + (list.length ? 60 : 2) * 60_000 }; asking = undefined; return list; });
+}
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const REACTION_TIME = 3500;
 /** The teacher's own place in the lists of who is speaking and who reacted. */
@@ -106,6 +119,9 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
   const join = useCallback(async (claim?: unknown, /** The tab that just gave up its seat: it may still be listed for a moment. */ skip?: string) => {
     if (call.current || !process.env.NEXT_PUBLIC_SUPABASE_URL) return;
     setPhase('joining'); setNotice(''); setCrowd([]);
+    // Asked for while the camera opens, so entering takes no longer.
+    let relay: RTCIceServer[] = [];
+    const relayReady = relayServers().then(list => { relay = list; });
     let asked = '';
     let gone = false;
     const links = new Map<string, Link>(), cards = new Map<string, Card>();
@@ -434,7 +450,7 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
     call.current = controls;
     window.addEventListener('pagehide', controls.leave);
 
-    [devices, mark] = await Promise.all([openDevices(sharp ? SHARP : PICTURE), gateId('call:' + owner).catch(() => '')]);
+    [devices, mark] = await Promise.all([openDevices(sharp ? SHARP : PICTURE), gateId('call:' + owner).catch(() => ''), relayReady]);
     if (gone) { devices?.getTracks().forEach(track => track.stop()); return; }
     now.hasMic = !!devices?.getAudioTracks().length;
     // A lesson is entered silent as well as unseen: nobody is heard before they mean to be.
@@ -454,7 +470,7 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
     // Either side may change what it sends (a shared screen, a lost path found again). When both ask at the same moment
     // the polite side gives way, so the two never wait on each other.
     const connect = (id: string, caller: boolean) => {
-      const pc = new RTCPeerConnection({ iceServers: ICE });
+      const pc = new RTCPeerConnection({ iceServers: [...ICE, ...relay] });
       const link: Link = { pc, polite: !caller, making: false, ignoring: false, waiting: [] };
       links.set(id, link);
       pc.onicecandidate = event => { if (event.candidate) send(id, 'ice', event.candidate.toJSON()); };
