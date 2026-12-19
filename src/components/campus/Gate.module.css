@@ -35,6 +35,24 @@
 .beacon { position: absolute; left: 760px; top: 556px; z-index: 4; display: none; place-items: center; width: 42px; height: 42px; margin: -64px 0 0 -21px; border-radius: 50%; color: #fff; background: var(--pine); box-shadow: 0 0 0 4px #fff8dccc, 0 6px 14px #2c1d1055; pointer-events: none; }
 .beacon[data-on] { display: grid; }
 
+/* The doors are cut from the painted map and swing inward on their hinges; the campus light comes through. */
+.doors { position: absolute; inset: 0; pointer-events: none; transition: opacity .5s ease; }
+:global([data-plaza-world]:not([data-map-ready])) .doors { opacity: 0; }
+.doorway { position: absolute; }
+.inside { position: absolute; inset: 0; opacity: 0; transition: opacity .3s ease; background: linear-gradient(#fff6d2d9, #ffe39aa6 55%, #f3c36a99), url(/campus/maps/plaza.webp) 50% 38% / 260% auto #ffe9b0; }
+.doors[data-open] .inside { opacity: 1; }
+.leaf { position: absolute; inset: 0; background: 0 0 / 100% 100% no-repeat; transform: perspective(900px) rotateY(0deg); transition: transform 1.3s cubic-bezier(.3, .05, .2, 1), filter 1.3s ease; }
+.doors[data-open] .leaf { filter: brightness(.72); }
+.doors[data-open] .leaf[data-side=left] { transform: perspective(900px) rotateY(76deg); }
+.doors[data-open] .leaf[data-side=right] { transform: perspective(900px) rotateY(-76deg); }
+.spill { position: absolute; width: 560px; height: 240px; margin: -46px 0 0 -280px; border-radius: 50%; background: radial-gradient(closest-side, #fff3c4e6, #ffe7a466 55%, transparent); mix-blend-mode: soft-light; opacity: 0; transition: opacity 1.2s ease .35s; }
+.doors[data-open] .spill { opacity: 1; }
+.mote { position: absolute; left: calc(10% + var(--mote) * 8.6%); top: 58%; width: 6px; height: 6px; border-radius: 50%; background: #fff7d0; box-shadow: 0 0 8px 3px #ffe9a0cc; opacity: 0; }
+/* The first Korean word a visitor says at the gate. */
+.hello { display: grid; justify-items: center; gap: 2px; padding: 12px 10px; border: 1px solid #d9b769; border-radius: 14px; background: #fff8e2; }
+.hello b { font-size: 1.7rem; font-weight: 800; line-height: 1.25; color: var(--pine); }
+.hello span { color: var(--muted); font-size: .8rem; font-weight: 650; }
+
 .bar { position: absolute; z-index: 5; left: 50%; bottom: calc(var(--hud-gap) + env(safe-area-inset-bottom, 0px)); translate: -50% 0; gap: 4px; max-width: calc(100% - 2 * var(--hud-gap)); padding: 6px; border-radius: 18px; }
 .bar a, .bar button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 13px; font-size: .84rem; font-weight: 750; white-space: nowrap; }
 .bar a:hover { background: var(--moss); }
@@ -98,7 +116,10 @@
 @media (prefers-reduced-motion: no-preference) {
   .beacon[data-on] { animation: gateBob 1.6s ease-in-out infinite; }
   .card, .auth { animation: gateRise .28s ease-out both; }
+  .doors[data-open] .mote { animation: gateMote 3.6s ease-out calc(.6s + var(--mote) * .33s) infinite; }
 }
+@media (prefers-reduced-motion: reduce) { .leaf, .inside, .spill { transition: none; } }
+@keyframes gateMote { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 15% { opacity: .95; } 100% { opacity: 0; transform: translate(calc((var(--mote) - 4.5) * 14px), 150px) scale(1.1); } }
 @keyframes gateBob { 50% { transform: translateY(-8px); } }
 @keyframes gateRise { from { opacity: 0; margin-bottom: -14px; } }
 

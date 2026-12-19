@@ -8,13 +8,14 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BookOpen, DoorOpen, Footprints, GraduationCap, LogIn, LogOut, Sparkles, UsersRound, X } from 'lucide-react';
 import { SchoolBrand, SchoolLanguageSelect, useSchoolLanguage } from '@/components/school/SchoolUI';
-import { gateScene, type GateDoorId } from '@/lib/campus/gate-map';
+import { gateLeaves, gateScene, type GateDoorId } from '@/lib/campus/gate-map';
 import type { Season } from '@/lib/campus/season';
 import { defaultLook } from '@/lib/campus/plaza-avatar';
 import type { CharacterLook } from '@/lib/campus/character-look';
 import type { PlazaController } from './plaza-controller';
 import { PlazaStage, type PlazaPeer } from './PlazaStage';
 import { GateAuth, type GateAuthMode } from './GateAuth';
+import { GateDoors } from './GateDoors';
 import { CampusMinimap } from './CampusMinimap';
 import { GateChat } from './GateChat';
 import { QuestBoard, type Quest } from './CampusQuests';
@@ -31,6 +32,9 @@ import hud from './CampusHud.module.css';
 import styles from './Gate.module.css';
 
 const guestLook = defaultLook();
+/** Kept in the browser once a visitor has said hello at the gate, so the doors open for them the next time without asking again. */
+const HELLO_KEY = 'gossaem-gate-hello';
+const HELLO = '안녕하세요!';
 
 /** `student` is set when someone signed in is standing outside: they keep their name, character and the whole school menu. */
 export function GateScene({ next, season, auth: initialAuth = null, authProblem, student = null, initialCharacter }: {
@@ -82,6 +86,21 @@ export function GateScene({ next, season, auth: initialAuth = null, authProblem,
 
   const onEntrance = useCallback((id: GateDoorId | null) => { setAtGate(!!id); if (id) { setClosed(false); setReached(true); } }, []);
   const onBlocked = useCallback(() => { setBlocked(true); window.setTimeout(() => setBlocked(false), 1800); }, []);
+  // The doors stay shut until the visitor says hello in Korean. A student, or a visitor who said it before, only has to walk up.
+  const [knowsHello, setKnowsHello] = useState(false), [opened, setOpened] = useState(false), [helloBubble, setHelloBubble] = useState(false);
+  useEffect(() => { try { setKnowsHello(window.localStorage.getItem(HELLO_KEY) === '1'); } catch { /* private mode: ask each time */ } }, []);
+  useEffect(() => { if (atGate && (student || knowsHello)) setOpened(true); }, [atGate, student, knowsHello]);
+  const helloTimers = useRef<number[]>([]);
+  useEffect(() => () => helloTimers.current.forEach(timer => window.clearTimeout(timer)), []);
+  function sayHello() {
+    controller.current?.perform('bow');
+    // Everyone at the gate hears it; alone or offline, the bubble still shows over their own head.
+    if (!room.say(HELLO)) { setHelloBubble(true); helloTimers.current.push(window.setTimeout(() => setHelloBubble(false), 4000)); }
+    setGreeted(true);
+    try { window.localStorage.setItem(HELLO_KEY, '1'); } catch { /* nothing to remember it in */ }
+    // The doors answer once the bow is under way.
+    helloTimers.current.push(window.setTimeout(() => setOpened(true), 700));
+  }
   const showCard = atGate && !closed && !auth;
   // A first-time visitor reads what the school is before anything else.
   const intro = !student && !auth;
@@ -96,9 +115,10 @@ export function GateScene({ next, season, auth: initialAuth = null, authProblem,
   return <UiCopy><main className={'school-v2 ' + plaza.app + ' ' + styles.gate} data-campus-plaza="" data-campus-gate="" data-season={season} data-intro={intro || undefined}>
     <section className={plaza.mapCard} aria-label={t('School gate', '학교 교문')}>
       <PlazaStage<GateDoorId> controller={controller} map={scene} look={guestLook} character={playerCharacter} characterPending={!playerCharacter} name={room.self?.name ?? student?.name ?? t('Visitor', '방문객')} displayFlag={student?.displayFlag ?? ''} fitting={false}
-        speech={room.bubble?.text ?? ''} speechId={room.bubble?.id} peers={peers} onPose={room.publishPose} onEntrance={onEntrance} onBlocked={onBlocked}
+        speech={room.bubble?.text ?? (helloBubble ? HELLO : '')} speechId={room.bubble?.id} peers={peers} onPose={room.publishPose} onEntrance={onEntrance} onBlocked={onBlocked}
         label={t('School gate. Click the ground to walk, or use the arrow keys. Walk to the gate to enrol.', '학교 교문. 바닥을 누르거나 방향키로 이동하세요. 교문으로 가면 입학할 수 있어요.')}>
         <span className={styles.plaque} aria-hidden="true" translate="no">GO SSAEM <i>고쌤 학교</i></span>
+        <GateDoors image={scene.image} leaves={gateLeaves(season)} open={opened} />
       </PlazaStage>
       <CampusMinimap map={scene} controller={controller} title={t('School gate', '학교 교문')} here="gate" guest={!student} onEnrol={() => setAuth('signup')} />
       <div className={plaza.walkHint + ' ' + styles.hint}><Footprints size={15} />{student ? t('Walk through the gate to the plaza', '교문을 지나 광장으로 들어가요') : t('Follow the arrows to the gate', '화살표를 따라 교문으로 가 보세요')}</div>
@@ -140,12 +160,19 @@ export function GateScene({ next, season, auth: initialAuth = null, authProblem,
 
     {showCard ? <section className={hud.panel + ' ' + styles.card} aria-labelledby="gate-card-title" data-gate-card="">
       <button type="button" className={styles.close} onClick={() => setClosed(true)} aria-label={t('Close', '닫기')}><X size={17} /></button>
-      <p className={styles.eyebrow}><Sparkles size={14} aria-hidden />{t('You reached the gate', '교문에 도착했어요')}</p>
+      <p className={styles.eyebrow}><Sparkles size={14} aria-hidden />{!opened ? t('You reached the gate', '교문에 도착했어요') : student ? t('The gate is open', '교문이 열렸어요') : t('The gate opened · You just spoke Korean', '문이 열렸어요 · 방금 한국어로 말했어요')}</p>
       {student ? <>
         <h1 id="gate-card-title">{t('Welcome back, ' + student.name, student.name + ' 님, 어서 오세요')}</h1>
         <p className={styles.back}>{t('The gate is open for you. Step in whenever you like.', '교문은 열려 있어요. 언제든 들어오세요.')}</p>
         <div className={styles.actions}>
           <Link href={next} className={hud.primary}><DoorOpen size={17} aria-hidden />{PLAZA_OPEN ? t('Enter the plaza', '광장으로 들어가기') : t('Go to the dorm', '기숙사로 들어가기')}</Link>
+        </div>
+      </> : !opened ? <>
+        <h1 id="gate-card-title">{t('Say hello in Korean and the gate opens', '한국어로 인사하면 문이 열려요')}</h1>
+        <p className={styles.hello}><b lang="ko" translate="no">안녕하세요</b><span translate="no">an-nyeong-ha-se-yo</span><span>{t('Hello', '만나서 건네는 첫인사')}</span></p>
+        <div className={styles.actions}>
+          <button type="button" className={hud.primary} onClick={sayHello} data-gate-hello=""><DoorOpen size={17} aria-hidden />{t('Say “안녕하세요”', '“안녕하세요” 인사하기')}</button>
+          <button type="button" className={hud.ghost} onClick={() => setAuth('login')}><LogIn size={16} aria-hidden />{t('I’m already a student', '이미 학생이에요')}</button>
         </div>
       </> : <>
         <h1 id="gate-card-title">{t('Step inside GO SSAEM', '고쌤 학교로 들어가 볼까요?')}</h1>
