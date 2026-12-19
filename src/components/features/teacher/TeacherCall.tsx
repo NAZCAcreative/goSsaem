@@ -1,7 +1,8 @@
 'use client';
 
+import { ScenePicker } from './ScenePicker';
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, ChevronRight, Focus, Gauge, GripHorizontal, Lock, LockOpen, ChevronLeft, ChevronUp, Ellipsis, Hand, Maximize2, Mic, Minus, Plus, MicOff, MonitorUp, PenLine, PhoneOff, Presentation, ScanFace, Scaling, Smile, Sparkles, Video, VideoOff, Volume2, VolumeX, Wand2 } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Focus, Gauge, GripHorizontal, Lock, LockOpen, ChevronLeft, ChevronUp, Ellipsis, Hand, Image as ImageIcon, Maximize2, Mic, Minus, Plus, MicOff, MonitorUp, PenLine, PhoneOff, Presentation, ScanFace, Scaling, Smile, Sparkles, Video, VideoOff, Volume2, VolumeX, Wand2 } from 'lucide-react';
 import { useUiLanguage } from '@/lib/i18n/language';
 import { MicGauge, useMicGauge } from '@/components/features/lesson/MicGauge';
 import { teacherNickname } from '@/lib/i18n/teacher-format';
@@ -12,6 +13,7 @@ import css from './TeacherCall.module.css';
 
 /** What the call has besides faces: the shared whiteboard, and whether it is being shown. */
 export type CallExtras = { board: Board; boardOn: boolean; showBoard: (on: boolean) => void;
+  /** The video is on but no lesson is: people only see and talk to each other. The lesson's tools (whiteboard, screen sharing, raised hand) are not offered. */ talkOnly?: boolean;
   /** A lesson's teacher only: how the class sees the teacher, and whether students may enlarge each other. */
   teach?: { view: ClassView; lock: boolean; sizes: Record<string, number>; setView: (view: ClassView) => void; setLock: (lock: boolean) => void; setSize: (key: string, step: number) => void } };
 /** How large the class's video boxes are drawn: small, medium, large. Only the teacher chooses. */
@@ -101,7 +103,7 @@ function Tile({ face, call, large, fill, onPick, onExpand, step, onStep }: { fac
 function Controls({ call, extras, onWiden, bare }: { call: RoomCall; extras: CallExtras; onWiden?: () => void;
   /** The own picture carries the microphone, the camera and the rest that belongs to the pictures: the bar leaves them out. */ bare?: boolean }) {
   const { t } = useUiLanguage();
-  const [menu, setMenu] = useState<'' | 'mic' | 'cam' | 'react'>('');
+  const [menu, setMenu] = useState<'' | 'mic' | 'cam' | 'react' | 'scene'>('');
   const flip = (name: typeof menu) => setMenu(now => now === name ? '' : name);
   const devices = (kind: 'mic' | 'cam') => {
     const list = kind === 'mic' ? call.gear.mics : call.gear.cams, used = kind === 'mic' ? call.gear.micId : call.gear.camId;
@@ -137,10 +139,10 @@ function Controls({ call, extras, onWiden, bare }: { call: RoomCall; extras: Cal
           {lock ? <Lock size={19} aria-hidden /> : <LockOpen size={19} aria-hidden />}<span>{lock ? t('Zoom locked', '확대 잠금') : t('Zoom open', '확대 허용')}</span></button>
       </>;
     })()}
-    {call.canShare && <button type="button" onClick={() => call.toggle('screen')} aria-pressed={call.screen} data-quiet="" title={call.screen ? t('Stop sharing', '화면 공유 끝내기') : t('Share my screen', '내 화면 공유')}>
+    {call.canShare && !extras.talkOnly && <button type="button" onClick={() => call.toggle('screen')} aria-pressed={call.screen} data-quiet="" title={call.screen ? t('Stop sharing', '화면 공유 끝내기') : t('Share my screen', '내 화면 공유')}>
       <MonitorUp size={19} aria-hidden /><span>{call.screen ? t('Sharing', '공유 중') : t('Share', '화면 공유')}</span></button>}
     {/* In a lesson the whiteboard is the teacher's to open; everyone sees it once it is. */}
-    {(!call.lesson || extras.teach) && <button type="button" onClick={() => extras.showBoard(!extras.boardOn)} aria-pressed={boardShown} data-quiet="" data-bar-board=""
+    {(!call.lesson || extras.teach) && !extras.talkOnly && <button type="button" onClick={() => extras.showBoard(!extras.boardOn)} aria-pressed={boardShown} data-quiet="" data-bar-board=""
       title={boardShown ? t('Close the whiteboard', '화이트보드 닫기') : t('Open the whiteboard for everyone', '모두 함께 보는 화이트보드 열기')}>
       <Presentation size={19} aria-hidden /><span>{t('Whiteboard', '화이트보드')}</span></button>}
     <button type="button" onClick={() => call.toggle('glow')} disabled={!call.hasCam || call.blurring} aria-pressed={call.glow > 0} data-quiet="" title={t('Beauty filter: smoother skin and a brighter face. Press to change its strength', '뷰티 필터: 피부를 곱게, 얼굴을 화사하게. 누를 때마다 세기가 바뀌어요')}>
@@ -155,10 +157,15 @@ function Controls({ call, extras, onWiden, bare }: { call: RoomCall; extras: Cal
     {/* Nothing is folded away behind "more": every button stands in the bar under its own name. */}
     <button type="button" onClick={() => call.toggle('blur')} disabled={!call.hasCam || call.blurring} aria-pressed={call.blur} data-quiet="" data-bar-blur="" title={t('Blur my background', '내 배경 흐리게')}>
       <Sparkles size={19} aria-hidden /><span>{call.blurring ? t('Preparing…', '준비 중…') : t('Background blur', '배경 흐림')}</span></button>
+    <span className={css.reactions}>
+      <button type="button" onClick={() => flip('scene')} disabled={!call.hasCam} aria-expanded={menu === 'scene'} aria-pressed={!!call.scene} data-quiet="" data-bar-scene="" title={t('Stand in front of a picture in place of your room', '내 방 대신 그림을 배경으로 써요')}>
+        <ImageIcon size={19} aria-hidden /><span>{t('Background', '배경')}</span></button>
+      {menu === 'scene' && <span className={css.scenes} data-scene-menu=""><ScenePicker dark value={call.scene} disabled={call.blurring} onPick={scene => call.setScene(scene)} /></span>}
+    </span>
     <button type="button" onClick={() => call.toggle('slim')} disabled={!call.hasCam || call.blurring} aria-pressed={call.slim} data-quiet="" data-bar-slim="" title={t('Draw my cheeks and jaw a little slimmer', '볼과 턱선을 조금 갸름하게')}>
       <ScanFace size={19} aria-hidden /><span>{t('Slimmer face', '얼굴 갸름하게')}</span></button>
-    <button type="button" onClick={() => call.toggle('hand')} aria-pressed={call.hand} data-quiet="" data-bar-hand="" title={call.hand ? t('Lower hand', '손 내리기') : t('Raise hand', '손 들기')}>
-      <Hand size={19} aria-hidden /><span>{t('Raise hand', '손 들기')}</span></button>
+    {!extras.talkOnly && <button type="button" onClick={() => call.toggle('hand')} aria-pressed={call.hand} data-quiet="" data-bar-hand="" title={call.hand ? t('Lower hand', '손 내리기') : t('Raise hand', '손 들기')}>
+      <Hand size={19} aria-hidden /><span>{t('Raise hand', '손 들기')}</span></button>}
     {onWiden && <button type="button" onClick={onWiden} data-quiet="" aria-pressed={false} data-bar-wide="" title={t('Show the video large, over the whole window', '화상을 창 가득 크게 보기')}><Maximize2 size={18} aria-hidden /><span>{t('Large view', '크게 보기')}</span></button>}
   </div>;
 }

@@ -123,3 +123,13 @@
 .growth i[data-test] { border-color: #f3c3cf; background: #fdf3f5; }
 .growth i[data-on] { border-color: #5d8a52; background: #6f9a63; }
 .growth i[data-on][data-test] { border-color: #e58aa3; background: #f6a9bd; }
+/* The plant before and after it grew: the new one larger, in a ring of light. */
+.grew { display: flex; align-items: flex-end; justify-content: center; gap: 12px; width: 100%; color: #5d8a52; }
+.grew > svg { align-self: center; flex: none; }
+.grew figure { display: grid; justify-items: center; gap: 4px; margin: 0; color: var(--muted); font-size: .82rem; font-weight: 700; }
+.grew figure img, .grew figure i { display: block; width: 104px; height: 104px; border-radius: 20px; background: #f3f8ee; object-fit: contain; opacity: .8; }
+.grew figure[data-now] { color: var(--ink); font-size: .95rem; }
+.grew figure[data-now] img, .grew figure[data-now] i { width: 148px; height: 148px; opacity: 1; background: radial-gradient(circle at 50% 55%, #fff6c9, #eaf5df 70%); box-shadow: 0 0 0 3px #b9d3a8, 0 0 26px #f1c35b88; animation: grewPop .7s cubic-bezier(.2, 1.4, .4, 1) both; }
+.grewFoot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; width: 100%; }
+@keyframes grewPop { from { scale: .6; opacity: 0; } to { scale: 1; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .grew figure[data-now] img, .grew figure[data-now] i { animation: none; } }

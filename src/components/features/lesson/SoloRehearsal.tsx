@@ -1,5 +1,6 @@
 'use client';
 
+import { isCameraScene } from '@/components/features/teacher/camera-scenes';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Gauge, Mic, MicOff, ScanFace, Sparkles, Users, Video, VideoOff, Wand2, X } from 'lucide-react';
 import { GLOW_STEPS, type CameraEffects } from '@/components/features/teacher/camera-effects';
@@ -11,8 +12,8 @@ import css from './SoloRehearsal.module.css';
  * The teacher's own camera and microphone before the lesson is opened. Nothing is sent anywhere and no student can
  * join. While `active` the devices are open; they are let go when it ends.
  */
-type Look = { blur: boolean; glow: number; slim: boolean };
-const PLAIN: Look = { blur: false, glow: 0, slim: false };
+type Look = { blur: boolean; glow: number; slim: boolean; /** A painted picture behind the person, or '' for their own room. */ scene: string };
+const PLAIN: Look = { blur: false, glow: 0, slim: false, scene: '' };
 
 export function useSoloVideo(active: boolean, owner = '') {
   const [stream, setStream] = useState<MediaStream | null>(null);
@@ -46,7 +47,7 @@ export function useSoloVideo(active: boolean, owner = '') {
     const camera = stream?.getVideoTracks()[0], mine = turnOf.current;
     if (!camera) return;
     const settle = (now: Look) => { lookNow.current = now; setLook(now); if (keep && owner) { try { localStorage.setItem(kept, JSON.stringify(now)); } catch { /* Kept for now only. */ } } };
-    if (!next.blur && !next.glow && !next.slim) { fx.current?.stop(); fx.current = null; setDrawn(null); settle(PLAIN); return; }
+    if (!next.blur && !next.glow && !next.slim && !next.scene) { fx.current?.stop(); fx.current = null; setDrawn(null); settle(PLAIN); return; }
     setBusy(true); setRefused(false);
     try {
       const made = fx.current ?? await (await import('@/components/features/teacher/camera-effects')).cameraEffects(camera);
@@ -60,7 +61,7 @@ export function useSoloVideo(active: boolean, owner = '') {
       if (mine !== turnOf.current) return;
       setRefused(true);
       const before = lookNow.current;
-      if (fx.current && (before.blur || before.glow || before.slim)) await fx.current.set(before).catch(() => {});
+      if (fx.current && (before.blur || before.glow || before.slim || before.scene)) await fx.current.set(before).catch(() => {});
       else { fx.current?.stop(); fx.current = null; setDrawn(null); }
     } finally { if (mine === turnOf.current) setBusy(false); }
   }, [stream, owner, kept]);
@@ -70,19 +71,21 @@ export function useSoloVideo(active: boolean, owner = '') {
     lookNow.current = PLAIN; setLook(PLAIN); setDrawn(null); setBusy(false); setRefused(false);
     if (stream?.getVideoTracks().length && owner) {
       try {
-        const saved = JSON.parse(localStorage.getItem(kept) ?? 'null') as { blur?: unknown; glow?: unknown; slim?: unknown } | null;
-        const next = { blur: saved?.blur === true, glow: Math.max(0, Math.min(GLOW_STEPS, Math.round(Number(saved?.glow) || 0))), slim: saved?.slim === true };
-        if (next.blur || next.glow || next.slim) void dress(next, false);
+        const saved = JSON.parse(localStorage.getItem(kept) ?? 'null') as { blur?: unknown; glow?: unknown; slim?: unknown; scene?: unknown } | null;
+        const scene = isCameraScene(saved?.scene) ? saved.scene : '';
+        const next = { blur: saved?.blur === true && !scene, glow: Math.max(0, Math.min(GLOW_STEPS, Math.round(Number(saved?.glow) || 0))), slim: saved?.slim === true, scene };
+        if (next.blur || next.glow || next.slim || next.scene) void dress(next, false);
       } catch { /* Nothing kept: the plain picture. */ }
     }
     const turns = turnOf, drawing = fx;
     return () => { if (mine === turns.current) turns.current++; drawing.current?.stop(); drawing.current = null; };
   }, [stream]); // eslint-disable-line react-hooks/exhaustive-deps -- only a new camera starts this over
   const picture = useMemo(() => drawn && stream ? new MediaStream([drawn, ...stream.getAudioTracks()]) : stream, [drawn, stream]);
-  const flipLook = (kind: 'blur' | 'slim' | 'glow') => { if (busy || !hasCam) return; const now = lookNow.current; void dress(kind === 'glow' ? { ...now, glow: (now.glow + 1) % (GLOW_STEPS + 1) } : { ...now, [kind]: !now[kind] }); };
+  const flipLook = (kind: 'blur' | 'slim' | 'glow') => { if (busy || !hasCam) return; const now = lookNow.current; void dress(kind === 'glow' ? { ...now, glow: (now.glow + 1) % (GLOW_STEPS + 1) } : { ...now, [kind]: !now[kind], ...(kind === 'blur' && !now.blur ? { scene: '' } : {}) }); };
   // A missing device is looked for again by its own button, as in a lesson.
   /** Sets one or more of the effects outright, for a switch or a choice of strength. */
-  const setLookTo = (part: Partial<Look>) => { if (busy || !hasCam) return; void dress({ ...lookNow.current, ...part }); };
+  // A scene and the blur both hide the room: choosing one lets the other go.
+  const setLookTo = (part: Partial<Look>) => { if (busy || !hasCam) return; void dress({ ...lookNow.current, ...part, ...(part.scene ? { blur: false } : part.blur ? { scene: '' } : {}) }); };
   return { stream, picture, look, lookBusy: busy, lookRefused: refused, flipLook, setLook: setLookTo, state, hasCam, hasMic, cam: cam && hasCam, mic: mic && hasMic,
     flipMic: () => { if (hasMic) setMic(now => !now); else setTurn(now => now + 1); }, flipCam: () => { if (hasCam) setCam(now => !now); else setTurn(now => now + 1); } };
 }

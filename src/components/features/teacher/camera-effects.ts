@@ -6,6 +6,8 @@
  * servers. The beauty filter needs nothing extra: it smooths skin-coloured areas only, brightens and warms the picture
  * a little and lays a soft light over it, so eyes, hair and outlines stay sharp.
  */
+import { isCameraScene, paintCameraScene, type CameraScene } from './camera-scenes';
+
 const ENGINE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
 const FACE = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/latest/blaze_face_short_range.tflite';
@@ -17,7 +19,8 @@ export const GLOW_STEPS = GLOW.length - 1;
 export type CameraEffects = {
   track: MediaStreamTrack;
   /** Changes what is applied. Switching blur on for the first time loads the model and fails if that cannot be done. */
-  set: (wanted: { blur: boolean; glow: number; slim?: boolean }) => Promise<void>;
+  /** `scene` puts a painted picture behind the person in place of their room; it is found the same way as for blur, and wins over it. */
+  set: (wanted: { blur: boolean; glow: number; slim?: boolean; scene?: string }) => Promise<void>;
   stop: () => void;
 };
 type Segmenter = import('@mediapipe/tasks-vision').ImageSegmenter;
@@ -71,7 +74,14 @@ export async function cameraEffects(camera: MediaStreamTrack): Promise<CameraEff
   const sample = small.getContext('2d', { willReadFrequently: true })!, skinned = skin.getContext('2d')!;
   let pixels: ImageData | undefined, last = -1, segmenter: Segmenter | undefined, loading: Promise<Segmenter> | undefined;
   let finder: Finder | undefined, finding: Promise<Finder> | undefined, face: { x: number; y: number; w: number; h: number } | undefined, unseen = 0, turn = 0;
-  const now = { blur: false, glow: 0, slim: false };
+  const now = { blur: false, glow: 0, slim: false, scene: '' as CameraScene | '' };
+  // The scene is painted once for the size in use, and again when either changes.
+  const backdrop = document.createElement('canvas'); let painted = '';
+  const behind = (scene: CameraScene) => {
+    const key = scene + ':' + width + 'x' + height;
+    if (painted !== key) { backdrop.width = width; backdrop.height = height; paintCameraScene(backdrop.getContext('2d')!, scene, width, height); painted = key; }
+    return backdrop;
+  };
   let dark = false;
 
   /** Where the face is, looked up on every other frame and eased so the slimming does not tremble. */
@@ -141,9 +151,9 @@ export async function cameraEffects(camera: MediaStreamTrack): Promise<CameraEff
         person.drawImage(shape, 0, 0, width, height);
         person.globalCompositeOperation = 'source-in';
         person.drawImage(source, 0, 0, width, height);
-        base.filter = 'blur(14px)';
-        base.drawImage(source, 0, 0, width, height);
-        base.filter = 'none';
+        // A touch out of focus, as a wall behind a person is to a camera.
+        if (now.scene) { base.filter = 'blur(1.5px)'; base.drawImage(behind(now.scene), 0, 0, width, height); base.filter = 'none'; }
+        else { base.filter = 'blur(14px)'; base.drawImage(source, 0, 0, width, height); base.filter = 'none'; }
         base.drawImage(cut, 0, 0);
         done = true;
       });
@@ -156,7 +166,7 @@ export async function cameraEffects(camera: MediaStreamTrack): Promise<CameraEff
     if (source.readyState < 2) return;
     dark = false;
     fit();
-    if (!(now.blur && segmenter && blurBehind())) base.drawImage(source, 0, 0, width, height);
+    if (!((now.blur || now.scene) && segmenter && blurBehind())) base.drawImage(source, 0, 0, width, height);
     let shot = frame;
     if (now.slim && finder) { findFace(); slim(frame); shot = slimmed; }
     const glow = GLOW[now.glow] ?? 0;
@@ -187,8 +197,9 @@ export async function cameraEffects(camera: MediaStreamTrack): Promise<CameraEff
   return { track,
     async set(wanted) {
       now.glow = Math.max(0, Math.min(GLOW_STEPS, Math.round(wanted.glow)));
-      if (wanted.blur && !segmenter) segmenter = await (loading ??= loadSegmenter()).catch(error => { loading = undefined; throw error; });
-      now.blur = wanted.blur;
+      const scene = isCameraScene(wanted.scene) ? wanted.scene : '';
+      if ((wanted.blur || scene) && !segmenter) segmenter = await (loading ??= loadSegmenter()).catch(error => { loading = undefined; throw error; });
+      now.blur = wanted.blur; now.scene = scene;
       if (wanted.slim && !finder) finder = await (finding ??= loadFinder()).catch(error => { finding = undefined; throw error; });
       now.slim = !!wanted.slim;
     },

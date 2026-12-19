@@ -1,7 +1,8 @@
 'use client';
 
+import { ScenePicker } from '@/components/features/teacher/ScenePicker';
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { EyeOff, Mic, MicOff, ScanFace, Sparkles, Video, VideoOff, Wand2, X } from 'lucide-react';
+import { EyeOff, Mic, MicOff, ScanFace, Sparkles, Video, VideoOff, Wand2, X, Image as ImageIcon } from 'lucide-react';
 import { GLOW_STEPS } from '@/components/features/teacher/camera-effects';
 import { useUiLanguage } from '@/lib/i18n/language';
 import { useSoloVideo } from './SoloRehearsal';
@@ -77,6 +78,10 @@ export function VideoSetup({ owner, name, onStart, onClose }: { owner: string; n
             <span className={css.icon}><Sparkles size={20} aria-hidden /></span>
             <span className={css.words}><b>{t('Blur background', '배경 흐림')}</b><small>{t('Hides the room behind you', '내 뒤의 방이 보이지 않게 가려요')}</small></span>
             <span className={css.knob} aria-hidden /></button>
+          <div className={css.option} data-on={look.scene ? '' : undefined} data-setup-look="scene">
+            <span className={css.icon}><ImageIcon size={20} aria-hidden /></span>
+            <span className={css.words}><b>{t('Background picture', '배경 화면')}</b><small>{t('Stand in front of a picture in place of your room', '내 방 대신 그림을 배경으로 써요')}</small></span>
+            <span className={css.scenes}><ScenePicker value={look.scene} disabled={noLook} onPick={scene => solo.setLook({ scene })} /></span></div>
           <button type="button" role="switch" aria-checked={look.slim} disabled={noLook} onClick={() => solo.setLook({ slim: !look.slim })} className={css.option} data-setup-look="slim">
             <span className={css.icon}><ScanFace size={20} aria-hidden /></span>
             <span className={css.words}><b>{t('Slimmer face', '얼굴 갸름하게')}</b><small>{t('Cheeks and jaw a little slimmer', '볼과 턱선을 조금 갸름하게')}</small></span>

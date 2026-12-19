@@ -46,6 +46,8 @@ export function LessonCall({ sessionId, owner, name, role, title, open, startsAt
   const carry = useRef<{ mic: boolean; cam: boolean } | null>(null), joined = call.phase === 'on', { mic: micOn, cam: camOn, toggle: flipDevice } = call;
   // How the teacher came in: by opening the lesson, or by only starting their video. The red button under the picture is named after it.
   const [opened, setOpened] = useState(false);
+  // A student's page: whether the teacher has opened the lesson (and not only started their video).
+  const [teacherOpened, setTeacherOpened] = useState(false);
   const sayVideo = useCallback((on: boolean) => { const line = sign.current; if (on) setQuiet(false); if (role === 'teacher' && line?.state === 'joined') void line.send({ type: 'broadcast', event: 'video', payload: { on } }); }, [role]); // eslint-disable-line react-hooks/exhaustive-deps -- `sign` is a ref
   // Pressed, it first opens the teacher's own preview, where they choose how they are seen; the video starts from there.
   const [prep, setPrep] = useState(false);
@@ -98,6 +100,7 @@ export function LessonCall({ sessionId, owner, name, role, title, open, startsAt
   }, [inCall, role, hear]);
   const student = role === 'student', focus = student && (rule.view === 'teacher' || rule.view === 'close') ? rule.view : undefined, locked = student && rule.lock;
   const beside = stage !== undefined;
+  const talkRef = useRef(true);
   const [boardOn, setBoardOn] = useState(false), [picked, setPicked] = useState<string>(), [wide, setWide] = useState(false);
   const on = call.phase === 'on', called = board.called, shared = call.parties.find(party => party.screen)?.id, sharing = shared && screenTile(shared);
   // A narrow screen has no room for the whiteboard between the faces: there it fills the window.
@@ -108,7 +111,7 @@ export function LessonCall({ sessionId, owner, name, role, title, open, startsAt
     return () => query.removeEventListener('change', read);
   }, []);
   // When the teacher opens the board it opens for everyone; a screen someone starts sharing takes its place, large.
-  useEffect(() => { if (called) { setBoardOn(true); setWide(narrow.current); } }, [called]);
+  useEffect(() => { if (called && !talkRef.current) { setBoardOn(true); setWide(narrow.current); } }, [called]);
   useEffect(() => { if (sharing) { setBoardOn(false); setPicked(undefined); setWide(true); } }, [sharing]);
   useEffect(() => { if (!on) { setBoardOn(false); setPicked(undefined); setWide(false); } }, [on]);
   // The teacher asked to be seen large: every student's screen turns to the teacher, and back to the room afterwards.
@@ -124,8 +127,13 @@ export function LessonCall({ sessionId, owner, name, role, title, open, startsAt
   live.current = onLive;
   useEffect(() => { live.current?.(on); }, [on]);
   const showAll = board.open;
-  const extras: CallExtras = { board, boardOn, showBoard(shown) { setBoardOn(shown); if (shown) { setWide(narrow.current); showAll(); } },
-    teach: role === 'teacher' ? { ...rule, setView: view => setRule(now => ({ ...now, view })), setLock: lock => setRule(now => ({ ...now, lock })), setSize: (key, step) => setRule(now => ({ ...now, sizes: { ...now.sizes, [key]: step } })) } : undefined };
+  // The video by itself is not the lesson: until the teacher has opened the lesson, people in it only see and talk to
+  // each other, and the lesson's tools stay away. They come the moment the lesson is opened.
+  const talkOnly = role === 'teacher' ? !opened : !teacherOpened;
+  talkRef.current = talkOnly;
+  useEffect(() => { if (talkOnly) { setBoardOn(false); setWide(false); } }, [talkOnly]);
+  const extras: CallExtras = { talkOnly, board, boardOn: boardOn && !talkOnly, showBoard(shown) { setBoardOn(shown); if (shown) { setWide(narrow.current); showAll(); } },
+    teach: role === 'teacher' && opened ? { ...rule, setView: view => setRule(now => ({ ...now, view })), setLock: lock => setRule(now => ({ ...now, lock })), setSize: (key, step) => setRule(now => ({ ...now, sizes: { ...now.sizes, [key]: step } })) } : undefined };
   const widen = (id?: string) => { if (!narrow.current) setBoardOn(false); setPicked(id || undefined); setWide(true); };
   const full = on && (!beside || wide);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -171,7 +179,7 @@ export function LessonCall({ sessionId, owner, name, role, title, open, startsAt
   }, [sessionId, role]);
   const [quiet, setQuiet] = useState(false), broughtIn = useRef(false), offUntil = useRef(0);
   const [showing, setShowing] = useState<string[]>([]), shownAs = useRef({ cam: false, name: '' });
-  const videoOn = useRef(false), wasOn = useRef(false), closeNow = useRef(() => {}), lessonOpen = useRef(false), [teacherOpened, setTeacherOpened] = useState(false);
+  const videoOn = useRef(false), wasOn = useRef(false), closeNow = useRef(() => {}), lessonOpen = useRef(false);
   useEffect(() => {
     videoOn.current = joined; lessonOpen.current = opened; broughtIn.current = quiet; shownAs.current = { cam: joined && camOn, name: name.trim() };
     const line = sign.current;

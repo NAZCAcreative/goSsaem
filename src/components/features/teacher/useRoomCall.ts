@@ -1,5 +1,6 @@
 'use client';
 
+import { isCameraScene } from './camera-scenes';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { cleanGateName } from '@/lib/campus/gate-room';
@@ -29,6 +30,7 @@ type Controls = {
   leave: () => void; setMic: (on: boolean) => void; setCam: (on: boolean) => void; setBlur: (on: boolean, keep?: boolean) => Promise<void>;
   setScreen: (on: boolean) => Promise<void>; setHand: (on: boolean) => void; react: (emoji: string) => void;
   setGlow: (level: number, keep?: boolean) => Promise<void>; setSlim: (on: boolean, keep?: boolean) => Promise<void>;
+  /** A painted picture behind the person, or '' for their own room. */ setScene: (scene: string, keep?: boolean) => Promise<void>;
   flip: (kind: 'mic' | 'cam' | 'blur' | 'glow' | 'slim' | 'screen' | 'hand') => void;
   pick: (kind: 'mic' | 'cam', id: string) => Promise<void>;
   tell: (kind: string, data: unknown, to?: string) => void;
@@ -77,7 +79,7 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
   const [own, setOwn] = useState<MediaStream | null>(null);
   /** The screen this teacher is sharing, shown to them beside their own face. */
   const [ownScreen, setOwnScreen] = useState<MediaStream | null>(null);
-  const [state, setState] = useState({ mic: false, cam: false, hasMic: false, hasCam: false, blur: false, blurring: false, glow: 0, slim: false, screen: false, hand: false });
+  const [state, setState] = useState({ mic: false, cam: false, hasMic: false, hasCam: false, blur: false, blurring: false, glow: 0, slim: false, scene: '', screen: false, hand: false });
   const [parties, setParties] = useState<CallParty[]>([]);
   const [speaking, setSpeaking] = useState<string[]>([]);
   /** The key this tab is known by in the call, as the others see it in `parties`. */
@@ -112,7 +114,7 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
     const supabase = createClient();
     let inside = false, lost = 0;
     const room = supabase.channel(topic, { config: { private: true, broadcast: { self: false }, presence: { key: me } } });
-    const now = { mic: false, cam: false, hasMic: false, hasCam: false, blur: false, blurring: false, glow: 0, slim: false, screen: false, hand: false };
+    const now = { mic: false, cam: false, hasMic: false, hasCam: false, blur: false, blurring: false, glow: 0, slim: false, scene: '', screen: false, hand: false };
     let devices: MediaStream | null = null, effects: CameraEffects | undefined, shared: MediaStream | undefined;
     // The same teacher in two tabs is told apart from two teachers by this mark: a digest, so the account's id is not shown to others.
     let mark = '';
@@ -213,7 +215,7 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
     const show = () => { if (!gone) setParties(Array.from(links, ([id, link]) => ({ id, name: cards.get(id)?.name || 'Teacher', mic: cards.get(id)?.mic ?? false,
       cam: cards.get(id)?.cam ?? false, screen: cards.get(id)?.screen ?? false, hand: cards.get(id)?.hand ?? false, twin: cards.get(id)?.twin ?? false, teacher: cards.get(id)?.teacher ?? !lesson, stream: link.stream, screenStream: cards.get(id)?.screen ? link.screen : undefined, state: link.pc.connectionState }))); };
     /** The camera's picture being sent (with its effects when any is on). A shared screen goes beside it, on its own line. */
-    const picture = () => ((now.blur || now.glow || now.slim) && effects ? effects.track : devices?.getVideoTracks()[0]) ?? null;
+    const picture = () => ((now.blur || now.glow || now.slim || now.scene) && effects ? effects.track : devices?.getVideoTracks()[0]) ?? null;
     // With more people each picture is sent smaller, so eight faces need about what three did.
     const tune = () => {
       const others = Math.max(1, links.size);
@@ -250,11 +252,11 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
     const applyEffects = async (blur: boolean, glow: number) => {
       const camera = devices?.getVideoTracks()[0];
       if (!camera) return;
-      if (!blur && !glow && !now.slim) { effects?.stop(); effects = undefined; now.blur = false; now.glow = 0; return; }
+      if (!blur && !glow && !now.slim && !now.scene) { effects?.stop(); effects = undefined; now.blur = false; now.glow = 0; return; }
       effects ??= await (await import('./camera-effects')).cameraEffects(camera);
       if (gone) { effects.stop(); effects = undefined; return; }
       now.glow = glow;
-      await effects.set({ blur, glow, slim: now.slim });
+      await effects.set({ blur, glow, slim: now.slim, scene: now.scene });
       now.blur = blur;
     };
     const sendPicture = () => {
@@ -283,15 +285,16 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
     // How a teacher likes to be seen (background blur, beauty filter, slimmer face) is kept in this browser under
     // their own account, and put back the next time they join a call.
     const kept = 'gossaem-call-look-' + owner;
-    const remember = () => { try { localStorage.setItem(kept, JSON.stringify({ blur: now.blur, glow: now.glow, slim: now.slim })); } catch { /* Kept for this call only. */ } };
+    const remember = () => { try { localStorage.setItem(kept, JSON.stringify({ blur: now.blur, glow: now.glow, slim: now.slim, scene: now.scene })); } catch { /* Kept for this call only. */ } };
     const restore = async () => {
-      let saved: { blur?: unknown; glow?: unknown; slim?: unknown } | null = null;
+      let saved: { blur?: unknown; glow?: unknown; slim?: unknown; scene?: unknown } | null = null;
       try { saved = JSON.parse(localStorage.getItem(kept) || 'null'); } catch { /* Nothing was kept. */ }
       if (!saved || typeof saved !== 'object' || !now.hasCam) return;
       const glow = Math.max(0, Math.min(GLOW_STEPS, Math.round(Number(saved.glow) || 0)));
       if (glow) await controls.setGlow(glow, false);
       if (saved.slim === true && !gone) await controls.setSlim(true, false);
-      if (saved.blur === true && !gone) await controls.setBlur(true, false);
+      if (isCameraScene(saved.scene) && !gone) await controls.setScene(saved.scene, false);
+      else if (saved.blur === true && !gone) await controls.setBlur(true, false);
     };
     const react = (id: string, emoji: string) => {
       setReactions(all => ({ ...all, [id]: { emoji, key: Date.now() } }));
@@ -316,16 +319,31 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
         void audio?.close().catch(() => {});
         void supabase.removeChannel(room);
         setOwn(null); setOwnScreen(null); setParties([]); setSpeaking([]); setReactions({}); setSilenced([]); setHowling(false); setGear(NO_GEAR); setPhase('off');
-        setState({ mic: false, cam: false, hasMic: false, hasCam: false, blur: false, blurring: false, glow: 0, slim: false, screen: false, hand: false });
+        setState({ mic: false, cam: false, hasMic: false, hasCam: false, blur: false, blurring: false, glow: 0, slim: false, scene: '', screen: false, hand: false });
       },
       setMic(on) { devices?.getAudioTracks().forEach(track => { track.enabled = on; }); now.mic = on && now.hasMic; publish(); announce(); },
       setCam(on) { devices?.getVideoTracks().forEach(track => { track.enabled = on; }); now.cam = on && now.hasCam; publish(); announce(); },
       async setBlur(on, keep = true) {
         if (!now.hasCam || now.blurring || on === now.blur) return;
-        now.blurring = true; publish(); setNotice('');
+        const scene = now.scene;
+        now.blurring = true; if (on) now.scene = ''; publish(); setNotice('');
         try { await applyEffects(on, now.glow); } catch {
           // Blur could not start: whatever glow was on stays.
+          now.scene = scene;
           if (!gone) { setNotice('no-blur'); await applyEffects(false, now.glow).catch(() => {}); }
+        }
+        now.blurring = false; publish(); sendPicture();
+        if (keep) remember();
+      },
+      async setScene(scene, keep = true) {
+        const next = isCameraScene(scene) ? scene : '';
+        if (!now.hasCam || now.blurring || next === now.scene) return;
+        const before = now.scene, blurred = now.blur;
+        // A scene takes the place of the blur: both hide the room, and only one is drawn.
+        now.blurring = true; now.scene = next; publish(); setNotice('');
+        try { await applyEffects(next ? false : blurred, now.glow); } catch {
+          now.scene = before;
+          if (!gone) { setNotice('no-blur'); await applyEffects(blurred, now.glow).catch(() => { now.scene = ''; }); }
         }
         now.blurring = false; publish(); sendPicture();
         if (keep) remember();
@@ -399,7 +417,7 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
             listen(OWN, devices);
           } else {
             track.enabled = now.cam || !now.hasCam; now.hasCam = true; now.cam = track.enabled;
-            if (blur || glow || now.slim) await applyEffects(blur, glow).catch(() => { now.slim = false; });
+            if (blur || glow || now.slim || now.scene) await applyEffects(blur, glow).catch(() => { now.slim = false; now.scene = ''; });
           }
           publish(); announce(); sendPicture(); void scan();
         } catch { if (!gone) setNotice(id ? 'no-switch' : kind === 'mic' ? 'no-mic' : 'no-cam'); }
@@ -636,6 +654,8 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
   const react = useCallback((emoji: string) => { call.current?.react(emoji); }, []);
   /** Changes to another microphone or camera in the middle of the call. */
   const pick = useCallback((kind: 'mic' | 'cam', id: string) => { void call.current?.pick(kind, id); }, []);
+  /** Puts a painted picture behind the person, or takes it away with ''. */
+  const setScene = useCallback((scene: string) => { void call.current?.setScene(scene); }, []);
   /** Sends something to everyone in the call, or to one of them. Only the people in the call get it; nothing is stored. */
   const tell = useCallback((kind: string, data: unknown, to?: string) => { call.current?.tell(kind, data, to); }, []);
   const hear = useCallback((kind: string, handle: CallHeard) => {
@@ -644,6 +664,6 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
     return () => { all.delete(handle); };
   }, []);
 
-  return { phase, seats, lesson, self: selfKey.current, own, ownScreen, ...state, canShare: typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getDisplayMedia, parties, speaking, reactions, silenced, silence, howling, notice, crowd, dismiss, gear, pick, tell, hear, join, leave, toggle, react };
+  return { phase, seats, lesson, self: selfKey.current, own, ownScreen, ...state, canShare: typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getDisplayMedia, parties, speaking, reactions, silenced, silence, howling, notice, crowd, dismiss, gear, pick, setScene, tell, hear, join, leave, toggle, react };
 }
 export type RoomCall = ReturnType<typeof useRoomCall>;

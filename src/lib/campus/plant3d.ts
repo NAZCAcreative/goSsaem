@@ -47,7 +47,7 @@ export function buildPlant(THREE: Kit['THREE'], group: { add(...things: unknown[
 }
 
 /** A picture of the plant at every stage, 0 to 30, each framed to fill its picture: the pot looks smaller as the plant outgrows it. One renderer makes them and is let go. */
-export function plantPictures(kit: Kit, size = 320): string[] {
+export function plantPictures(kit: Kit, size = 320, /** Draw only these stages; the others are left as empty strings. */ only?: number[]): string[] {
   const { THREE } = kit, canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -58,6 +58,7 @@ export function plantPictures(kit: Kit, size = 320): string[] {
   scene.add(new THREE.HemisphereLight(0xfff1dc, 0xc9a67e, .8), key, fill);
   const pictures: string[] = [];
   for (let stage = 0; stage <= PLANT_STAGES; stage++) {
+    if (only && !only.includes(stage)) { pictures.push(''); continue; }
     const bin: { dispose(): void }[] = [], group = new THREE.Group();
     const top = buildPlant(THREE, group, stage, thing => { bin.push(thing); return thing; });
     // From a little above, as in the room; the frame takes in the pot and the top with some air round them.

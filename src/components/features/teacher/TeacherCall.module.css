@@ -268,3 +268,5 @@
 @media (max-width: 760px) { .stack[data-board] { width: calc(100% - 16px); } }
 /* In the video alone, the whiteboard takes the room and the faces stand in a narrow column beside it. */
 @media (min-width: 761px) { .stage .view[data-board] .column, .stage .view[data-board] .column[data-many] { display: flex; width: clamp(140px, 15%, 220px); } }
+/* The backgrounds open over the bar, as the reactions do, in a card wide enough for three across. */
+.scenes { position: absolute; left: 50%; bottom: calc(100% + 10px); z-index: 3; transform: translateX(-50%); width: min(320px, 86vw); padding: 10px; border-radius: 16px; background: #14261cf7; box-shadow: 0 6px 24px #0006; }

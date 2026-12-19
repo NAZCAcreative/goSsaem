@@ -198,6 +198,9 @@ a.meetingSign:focus-visible, button.meetingSign:focus-visible { outline: 4px sol
 .praiseForm small { flex-basis: 100%; color: #a23c26; }
 /* Shown in the header while the class runs. */
 .inClass { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 2px solid #8c1d18; border-radius: 999px; background: #c8402f; color: #fff; font-size: .8rem; font-weight: 800; white-space: nowrap; }
+.inClass > b { margin-left: 2px; padding: 3px 9px; border-radius: 999px; background: #fff; color: #8c1d18; font-variant-numeric: tabular-nums; }
+.inClass > b[data-soon] { background: #ffe08a; color: #5a3a00; }
+.inClass > b[data-over] { background: #2a0c08; color: #fff; }
 /* On a phone the way to the student's own room keeps only its picture, so the top bar still fits. */
 @media (max-width: 560px) { .myRoom span { display: none; } }
 

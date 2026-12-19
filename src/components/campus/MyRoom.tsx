@@ -25,7 +25,7 @@ import { useCampusLessons } from './CampusLessonPanel';
 import { RoomGuide } from './RoomGuide';
 import { ROOM_PAGE_KEYS, RoomPageLayer, useRoomPage } from './RoomPages';
 import { BlockedFriends } from './BlockedFriends';
-import { PlantSheet } from './RoomPlant';
+import { PlantGrew, PlantSheet } from './RoomPlant';
 import { CharacterMaker } from './CharacterMaker';
 import plaza from './Plaza.module.css';
 import hud from './CampusHud.module.css';
@@ -34,7 +34,7 @@ import styles from './MyRoom.module.css';
 
 type Open = { kind: 'shelf' } | { kind: 'plant' } | { kind: 'nail' } | { kind: 'mine' } | { kind: 'avatar' } | { kind: 'letters' } | { kind: 'frame'; frame: RoomFrame };
 /** What this student has already looked at in their room, so only something new asks for the eye. */
-type Seen = { frames: string[]; books: number };
+type Seen = { frames: string[]; books: number; /** The stage the plant had when its owner last saw it. */ plant?: number };
 
 /**
  * A student's own room. Nothing here is arranged by hand: attending lessons puts books on the shelf and grows the
@@ -75,7 +75,7 @@ export function MyRoom({ student, initialCharacter, classroom }: { student: Scho
   const seenKey = 'gossaem-myroom-seen-' + student.id;
   const [seen, setSeen] = useState<Seen | null>(null);
   useEffect(() => {
-    try { const kept = JSON.parse(window.localStorage.getItem(seenKey) ?? 'null') as Partial<Seen> | null; setSeen({ frames: kept?.frames ?? [], books: kept?.books ?? 0 }); }
+    try { const kept = JSON.parse(window.localStorage.getItem(seenKey) ?? 'null') as Partial<Seen> | null; setSeen({ frames: kept?.frames ?? [], books: kept?.books ?? 0, ...(typeof kept?.plant === 'number' ? { plant: kept.plant } : {}) }); }
     catch { setSeen({ frames: [], books: 0 }); }
   }, [seenKey]);
   const remember = useCallback((change: (before: Seen) => Seen) => setSeen(before => {
@@ -220,6 +220,14 @@ export function MyRoom({ student, initialCharacter, classroom }: { student: Scho
     if (next.kind === 'shelf') remember(before => ({ ...before, books: attended }));
   }
   const stageNow = plantStage(attended);
+  // A plant that grew since it was last seen is shown growing, once: how it was beside how it is. A plant seen for the
+  // first time is only noted, so nobody is told theirs grew when it did not.
+  const [grew, setGrew] = useState<{ from: number; to: number } | null>(null), plantSeen = seen?.plant, plantKnown = !!seen && !!data;
+  useEffect(() => {
+    if (!plantKnown) return;
+    if (plantSeen !== undefined && stageNow > plantSeen) setGrew({ from: plantSeen, to: stageNow });
+    if (plantSeen !== stageNow) remember(before => ({ ...before, plant: stageNow }));
+  }, [plantKnown, plantSeen, stageNow, remember]);
   const title = t('Dorm', '기숙사'), when = (at: string) => formatLessonTime(at, zone);
 
   return <UiCopy><main className={'school-v2 ' + plaza.app} data-campus-plaza="" data-campus-myroom="">
@@ -251,7 +259,7 @@ export function MyRoom({ student, initialCharacter, classroom }: { student: Scho
           {shown > 0 && data && !arranging && <>
             <button type="button" ref={anchor('shelf', { kind: 'shelf' })} className={styles.chip} data-new={newBook || undefined} data-room-shelf="" onClick={() => look({ kind: 'shelf' })} aria-haspopup="dialog">
               <BookOpen size={15} aria-hidden />{t(attended + (attended === 1 ? ' book' : ' books'), '책 ' + attended + '권')}</button>
-            <button type="button" ref={anchor('plant', { kind: 'plant' })} className={styles.chip} data-room-plant={stageNow} onClick={() => look({ kind: 'plant' })} aria-haspopup="dialog">
+            <button type="button" ref={anchor('plant', { kind: 'plant' })} className={styles.chip} data-new={grew ? '' : undefined} data-room-plant={stageNow} onClick={() => look({ kind: 'plant' })} aria-haspopup="dialog">
               <Sprout size={15} aria-hidden />{t('Plant', '화분')} {stageNow}/{PLANT_STAGES}</button>
             {frames.map((frame, index) => <button key={frame.sessionId} type="button" ref={anchor('f' + index, { kind: 'frame', index })} className={styles.frame} data-new={frame.sessionId === newFrame || undefined}
               data-room-frame={index} onClick={() => look({ kind: 'frame', frame })} aria-haspopup="dialog" aria-label={t('Frame from ' + frame.teacherName + ': ' + frame.body, frame.teacherName + ' 쌤의 액자: ' + frame.body)} />)}
@@ -322,6 +330,7 @@ export function MyRoom({ student, initialCharacter, classroom }: { student: Scho
           <Link href="/student/search" prefetch={false} className={hud.primary}>{t('Find a class', '수업 찾기')}</Link></div>}
     </SheetDialog>}
     <RoomPageLayer page={page} onClose={closePage} warm={warm} />
+    {grew && !open && <PlantGrew from={grew.from} to={grew.to} onClose={() => setGrew(null)} onLook={() => { setGrew(null); look({ kind: 'plant' }); }} />}
     {open?.kind === 'plant' && <PlantSheet attended={attended} mine onClose={() => setOpen(null)} />}
     {open?.kind === 'nail' && <SheetDialog centered title={t('A place for the next frame', '다음 액자가 걸릴 자리')} onClose={() => setOpen(null)}>
       <div className={styles.empty}><p>{t('When a lesson ends, your teacher’s line for you is framed here.', '수업이 끝나면 쌤이 남긴 한 줄이 여기에 액자로 걸려요.')}</p>

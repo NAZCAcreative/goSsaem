@@ -132,6 +132,8 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
   const lessonClass = useLessonClass(sessionId);
   const running = !cancelled && classRunning(lessonClass.run, session.scheduledAt, session.durationMinutes, now);
   const locked = running && !teaching, booked = Boolean(mine);
+  // Minutes of the lesson left, for the teacher's clock: negative once the lesson's length has run out.
+  const left = running && lessonClass.run?.startedAt ? Math.ceil((Date.parse(lessonClass.run.startedAt) + session.durationMinutes * 60_000 - now) / 60_000) : null;
   // Attendance is the time spent in the video lesson: while the class runs, the classroom of a booked student who is in the call says so every twenty seconds, as long as it is on screen.
   const [inCall, setInCall] = useState(false);
   useEffect(() => {
@@ -262,11 +264,16 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
   // The class ending while one is in the room is cheered: fireworks and one line.
   const [cheer, setCheer] = useState(false), wasRunning = useRef(false), endCheer = useCallback(() => setCheer(false), []);
   const classEnded = !!lessonClass.run?.endedAt;
-  useEffect(() => { if (wasRunning.current && !running && classEnded) setCheer(true); wasRunning.current = running; }, [running, classEnded]);
+  const [endedHere, setEndedHere] = useState(false);
+  useEffect(() => { if (wasRunning.current && !running && classEnded) { setCheer(true); setEndedHere(true); } wasRunning.current = running; }, [running, classEnded]);
   // A student leaving a finished class is asked for stars and a few words, once. Whether a review is still owed is
   // read ahead of the press, so the way out answers at once.
   const reviewDue = useQuery({ queryKey: ['class-review-due', sessionId, student.id], queryFn: () => getPendingReviewTarget(sessionId), enabled: !teaching && !staff && !running && (classEnded || phase === 'ended'), staleTime: 0, refetchInterval: query => query.state.data ? false : 8000 });
   const [reviewThen, setReviewThen] = useState<(() => void) | null>(null), reviewAsked = useRef(false);
+  // The class ending is the moment for it: once the fireworks are over, a student who was here is asked for stars and a
+  // few words without having to leave first. Asked once; leaving afterwards does not ask again.
+  const reviewOwed = !!reviewDue.data;
+  useEffect(() => { if (endedHere && !cheer && reviewOwed && !reviewAsked.current) { reviewAsked.current = true; setReviewThen(() => () => {}); } }, [endedHere, cheer, reviewOwed]);
   const leaveAfterReview = (go: () => void) => { if (reviewDue.data && !reviewAsked.current) { reviewAsked.current = true; setReviewThen(() => go); } else go(); };
   // "End lesson" under the teacher's picture ends the running class with the video (attendance is written): a lesson
   // the teacher ended is over for everyone, and nobody is left held in a class that only looks to be running.
@@ -420,7 +427,9 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
         title={t('In the classroom now', '지금 교실에 있는 사람')} aria-label={t('In the classroom now: ' + (live.peers.length + 1), '지금 교실에 있는 사람 ' + (live.peers.length + 1) + '명')}>
         <UsersRound size={17} aria-hidden /><b>{live.peers.length + 1}</b></button>
       <CampusMusic map="classroom" className={plaza.iconButton} />
-      {running && <span className={styles.inClass} data-class-running="" role="status"><Lock size={15} aria-hidden />{t('In class', '수업 중')}</span>}
+      {running && <span className={styles.inClass} data-class-running="" role="status"><Lock size={15} aria-hidden />{t('In class', '수업 중')}
+        {/* For the teacher: how much of the lesson's length is left, counted from when the class was started. */}
+        {teaching && left !== null && <b data-class-left="" data-over={left < 0 || undefined} data-soon={left >= 0 && left <= 5 || undefined} aria-live="off">{left > 0 ? t(left + ' min left', left + '분 남음') : left === 0 ? t('ending now', '곧 종료') : t(-left + ' min over', -left + '분 초과')}</b>}</span>}
       {/* A student may step out to their own room between lessons; the room keeps the way back. */}
       {!teaching && !staff && <button type="button" className={world.back + ' ' + styles.myRoom + ' ' + styles.slim + (running ? ' ' + styles.held : '')} onClick={() => { if (running) hold(); else leaveAfterReview(() => router.push('/student/campus/room/mine?from=' + encodeURIComponent(sessionId))); }} data-class-myroom="" data-held={running || undefined}
         aria-label={t('Leave the classroom', '교실 나가기')}><DoorOpen size={17} aria-hidden /><span>{t('Leave classroom', '교실 나가기')}</span></button>}

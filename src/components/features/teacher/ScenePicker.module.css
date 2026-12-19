@@ -1,0 +1,13 @@
+/* The backgrounds to choose from: small pictures in a row that wraps, the chosen one ringed. */
+.scenes { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; width: 100%; }
+.scenes button { display: grid; gap: 4px; min-width: 0; min-height: 44px; padding: 4px; border: 2px solid #d9dfcf; border-radius: 12px; background: #fff; color: #173728; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.scenes button > canvas, .scenes button > i { display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 10; border-radius: 8px; }
+.scenes button > i { background: #eef2e4; color: #5d6b60; }
+.scenes button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
+.scenes button:hover:not(:disabled) { border-color: #163527; }
+.scenes button[aria-checked=true] { border-color: #163527; background: #eef6e6; box-shadow: 0 0 0 2px #7be08f; }
+.scenes button:disabled { opacity: .55; cursor: default; }
+.scenes button:focus-visible { outline: 3px solid #7be08f; outline-offset: 2px; }
+.scenes[data-dark] button { border-color: #ffffff2e; background: #ffffff14; color: #fff; }
+.scenes[data-dark] button > i { background: #ffffff1f; color: #fff; }
+.scenes[data-dark] button[aria-checked=true] { border-color: #7be08f; background: #ffffff24; }
