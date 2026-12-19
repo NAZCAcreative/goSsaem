@@ -1011,6 +1011,13 @@ test("lessons and teachers that fit the person looking come first, and a visitor
     const found = await teachers();
     assert.equal(found[0].id, second);
     assert.deepEqual(found[0].fit, ["lang:ja", "level:입문", "interest:여행"]);
+    // A teacher whose lesson the student has booked comes before the better fit, and says so.
+    await reserve(db, f);
+    const after = await teachers();
+    assert.deepEqual(after.map(item => item.id), [f.teacher, second]);
+    assert.equal(after[0].fit[0], "booked");
+    assert.equal(after[1].fit.includes("booked"), false);
+    assert.equal((await db.query(`select public.search_teachers(p_sort=>'price') value`)).rows[0].value.items.length, 2);
     // Asked for by date or price, the order is not touched.
     const dated = (await db.query(`select public.public_lesson_catalog('{"type":"all","sort":"recent"}') value`)).rows[0].value.items;
     assert.deepEqual(dated.map(item => item.id), [f.lesson, fitting]);
