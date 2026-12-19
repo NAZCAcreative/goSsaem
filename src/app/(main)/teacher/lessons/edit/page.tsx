@@ -1,4 +1,5 @@
 'use client';
+import { coverPreview, storeLessonCover } from '@/lib/lessonCover';
 import { Price, krwToUsd, usdToKrw } from '@/lib/money';
 import { PriceNote } from '@/components/features/teacher/PriceNote';
 import { useAllowedLessonCategories } from '@/hooks/useAllowedLessonCategories';
@@ -131,14 +132,7 @@ export default function LessonEditPage() {
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const result = event.target?.result as string;
-      if (result) {
-        setImageUrl(result);
-      }
-    };
-    reader.readAsDataURL(file);
+    void coverPreview(file).then(setImageUrl).catch(() => showError('이미지를 불러오지 못했습니다. 다른 이미지를 선택해주세요.'));
   };
 
   async function handleDelete() {
@@ -182,7 +176,7 @@ export default function LessonEditPage() {
         category,
         language,
         supportedLanguages,
-        imageUrl: imageUrl || null,
+        imageUrl: imageUrl ? await storeLessonCover(imageUrl) : null,
         videoUrl: video || null,
         price: usdToKrw(Number(price)),
         description: description || null,

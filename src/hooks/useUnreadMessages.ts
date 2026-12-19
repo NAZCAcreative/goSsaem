@@ -2,12 +2,15 @@
 
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { createClient } from '@/lib/supabase/client';
 import { countUnreadChatMessages } from '@/lib/queries/chat';
 import { useAuthStore } from '@/stores/auth-store';
 
+const UNREAD_PACE = 90_000;
+/** A page that has just read or sent messages says so with this event on the window, and the count is taken again at once. */
+export const UNREAD_CHANGED = 'gossaem:unread-changed';
+
 /**
- * How many chat messages the signed-in person has not read, kept up to date as messages arrive and are read. The menus
+ * How many chat messages the signed-in person has not read, taken again every minute and a half and whenever the page is looked at or changed. The menus
  * show it on their "messages" entry, so a new message is seen wherever one is.
  */
 export function useUnreadMessages() {
@@ -20,12 +23,12 @@ export function useUnreadMessages() {
     // Several changes at once (a room being read marks many messages) are counted once.
     const soon = () => { window.clearTimeout(timer); timer = window.setTimeout(read, 250); };
     read();
-    const supabase = createClient();
-    // The database only sends the rows this person may see: messages of their own chat rooms.
-    const channel = supabase.channel('unread-messages-' + userId + '-' + Math.random().toString(36).slice(2))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_messages' }, soon).subscribe();
-    window.addEventListener('focus', soon);
-    return () => { alive = false; window.clearTimeout(timer); window.removeEventListener('focus', soon); void supabase.removeChannel(channel); };
+    // Asked again every minute and a half while the page is looked at, and whenever it is looked at again. No live line
+    // is held for it: those are kept for chat, classrooms and video, where a second matters.
+    const beat = window.setInterval(() => { if (document.visibilityState === 'visible') read(); }, UNREAD_PACE + Math.round(Math.random() * 8000));
+    const back = () => { if (document.visibilityState === 'visible') soon(); };
+    window.addEventListener('focus', back); document.addEventListener('visibilitychange', back); window.addEventListener(UNREAD_CHANGED, soon);
+    return () => { alive = false; window.clearTimeout(timer); window.clearInterval(beat); window.removeEventListener('focus', back); document.removeEventListener('visibilitychange', back); window.removeEventListener(UNREAD_CHANGED, soon); };
   }, [userId, pathname]);
   return count;
 }

@@ -68,41 +68,49 @@ export async function markNotificationRead(id: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
-export function subscribeToNotifications(userId: string, onInsert: (notification: NotificationRow) => void) {
-  // The read-only local fixture has no incoming notifications or Realtime service.
-  if (typeof window !== 'undefined' && isLocalStudentPreview(window.location)) return () => {};
-  const supabase = createClient();
-  // 채널 이름은 고유해야 한다 — 같은 이름으로 여러 컴포넌트가 동시에 구독하면
-  // 두 번째 subscribe() 호출이 "cannot add postgres_changes callbacks after subscribe()" 에러를 낸다.
-  const channel = supabase
-    .channel(`notifications-${userId}-${Math.random().toString(36).slice(2)}`)
-    .on(
-      'postgres_changes',
-      { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` },
-      (payload) => {
-        const row = payload.new as {
-          id: string;
-          type: NotificationRow['type'];
-          title: string;
-          body: string | null;
-          link_url: string | null;
-          is_read: boolean;
-          created_at: string;
-        };
-        onInsert({
-          id: row.id,
-          type: row.type,
-          title: row.title,
-          body: row.body,
-          linkUrl: row.link_url,
-          isRead: row.is_read,
-          createdAt: row.created_at,
-        });
-      },
-    )
-    .subscribe();
+/** How often a page that is being looked at asks for new notifications. */
+const NOTIFICATION_PACE = 60_000;
+type Watch = { listeners: Set<(notification: NotificationRow) => void>; stop: () => void };
+const watches = new Map<string, Watch>();
 
+/**
+ * Tells of each new notification of this person. It asks the database once a minute (and when the page is looked at
+ * again) instead of holding a live line open: a live line for every signed-in person is what the service runs out of
+ * first, and those lines are kept for chat, classrooms and video. Every part of a page that listens shares one asking.
+ */
+export function subscribeToNotifications(userId: string, onInsert: (notification: NotificationRow) => void) {
+  // The read-only local fixture has no incoming notifications.
+  if (typeof window !== 'undefined' && isLocalStudentPreview(window.location)) return () => {};
+  let watch = watches.get(userId);
+  if (!watch) {
+    const listeners = new Set<(notification: NotificationRow) => void>(), supabase = createClient();
+    let since = new Date().toISOString(), busy = false, gone = false;
+    const ask = async () => {
+      if (busy || gone || document.visibilityState !== 'visible') return;
+      busy = true;
+      try {
+        const { data } = await supabase.from('notifications').select('id, type, title, body, link_url, is_read, created_at')
+          .eq('user_id', userId).gt('created_at', since).order('created_at', { ascending: true }).limit(20);
+        for (const row of data ?? []) {
+          since = row.created_at;
+          const told: NotificationRow = { id: row.id, type: row.type, title: row.title, body: row.body, linkUrl: row.link_url, isRead: row.is_read, createdAt: row.created_at };
+          if (!gone) listeners.forEach(listen => listen(told));
+          // A new chat message: the menus' count of unread messages is taken again (see useUnreadMessages).
+          if (row.type === 'chat_message') window.dispatchEvent(new Event('gossaem:unread-changed'));
+        }
+      } catch { /* Asked again at the next turn. */ } finally { busy = false; }
+    };
+    // Not everyone at the same second: each page keeps its own beat.
+    const timer = window.setInterval(() => void ask(), NOTIFICATION_PACE + Math.round(Math.random() * 8000));
+    const back = () => { if (document.visibilityState === 'visible') void ask(); };
+    document.addEventListener('visibilitychange', back); window.addEventListener('focus', back);
+    watch = { listeners, stop: () => { gone = true; window.clearInterval(timer); document.removeEventListener('visibilitychange', back); window.removeEventListener('focus', back); } };
+    watches.set(userId, watch);
+  }
+  const mine = watch;
+  mine.listeners.add(onInsert);
   return () => {
-    supabase.removeChannel(channel);
+    mine.listeners.delete(onInsert);
+    if (!mine.listeners.size) { mine.stop(); if (watches.get(userId) === mine) watches.delete(userId); }
   };
 }

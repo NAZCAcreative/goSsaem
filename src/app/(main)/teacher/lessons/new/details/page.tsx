@@ -1,4 +1,5 @@
 'use client';
+import { coverPreview } from '@/lib/lessonCover';
 import { PriceNote } from '@/components/features/teacher/PriceNote';
 import { useAllowedLessonCategories } from '@/hooks/useAllowedLessonCategories';
 import { useUiLanguage } from '@/lib/i18n/language';
@@ -215,14 +216,8 @@ export default function LessonCreationDetailsPage() {
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const result = event.target?.result as string;
-      if (result) {
-        draft.setField('imageUrl', result);
-      }
-    };
-    reader.readAsDataURL(file);
+    // Made small here, so the draft kept in the browser and the file saved later are light.
+    void coverPreview(file).then((result) => draft.setField('imageUrl', result)).catch(() => showWarning('이미지를 불러오지 못했습니다. 다른 이미지를 선택해주세요.'));
   };
 
   // Something is missing or wrong: it is said, and the page goes to that very field. The message is a layer of its own,

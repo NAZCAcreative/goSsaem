@@ -176,4 +176,6 @@ export async function markRoomRead(roomId: string, userId: string): Promise<void
     .eq('room_id', roomId)
     .neq('sender_id', userId)
     .is('read_at', null);
+  // The menus' count of unread messages is taken again at once (see useUnreadMessages).
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('gossaem:unread-changed'));
 }

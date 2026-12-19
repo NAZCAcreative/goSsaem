@@ -1,4 +1,5 @@
 'use client';
+import { storeLessonCover } from '@/lib/lessonCover';
 import { Price, usdToKrw, useUsdRate } from '@/lib/money';
 import { useUiLanguage } from '@/lib/i18n/language';
 import { weekdayLabel } from '@/lib/i18n/teacher-format';
@@ -85,7 +86,7 @@ export default function LessonCreationConfirmPage() {
           draft.supportedLanguages && draft.supportedLanguages.length > 0
             ? draft.supportedLanguages
             : ['한국어'],
-        imageUrl: draft.imageUrl || null,
+        imageUrl: draft.imageUrl ? await storeLessonCover(draft.imageUrl) : null,
         videoUrl: draft.videoUrl || null,
         title: draft.title,
         level: draft.hasTargetAudience ? draft.level || '누구나' : null,

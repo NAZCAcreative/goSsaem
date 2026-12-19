@@ -715,6 +715,7 @@ const teacherEnglish: Record<string, string> = {
   "예약 학생 및 출석 확인": "View bookings and attendance",
   "여러 레벨을 함께 고를 수 있어요.": "You can choose more than one level.",
   "대상 레벨": "Target level",
+  "이미지를 불러오지 못했습니다. 다른 이미지를 선택해주세요.": "The image could not be read. Please choose another one.",
   "따뜻한 벽": "Warm wall",
   "칠판 교실": "Chalkboard",
   "책장": "Bookshelf",
