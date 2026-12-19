@@ -1,4 +1,5 @@
 'use client';
+import { formatKrw, Price } from '@/lib/money';
 import { DEFAULT_TIME_ZONE, formatLessonTime } from '@/lib/time';
 import { useTimeZone } from '@/lib/use-time-zone';
 import { useUiLanguage } from '@/lib/i18n/language';
@@ -207,17 +208,18 @@ function PaymentContent() {
           <div className="space-y-3">
             <div className="flex justify-between font-body-md text-body-md text-on-surface-variant">
               <span>수업 금액</span>
-              <span>{enrollment.price === 0 ? '무료' : `₩${enrollment.price.toLocaleString()}`}</span>
+              <span><Price krw={enrollment.price} free="무료" /></span>
             </div>
             <div className="flex justify-between font-body-md text-body-md text-on-surface-variant">
               <span>할인 금액</span>
-              <span className="text-secondary">- ₩{discount.toLocaleString()}</span>
+              <span className="text-secondary">- <Price krw={discount} /></span>
             </div>
             <div className="my-2 h-px bg-outline-variant" />
             <div className="mt-2 flex items-center justify-between">
               <span className="font-headline-md text-headline-md">총 결제 금액</span>
-              <span className="font-display-lg text-display-lg text-primary">{totalDue === 0 ? '무료' : `₩${totalDue.toLocaleString()}`}</span>
+              <span className="font-display-lg text-display-lg text-primary"><Price krw={totalDue} free="무료" /></span>
             </div>
+            {totalDue > 0 && <p className="mt-1 text-right text-sm text-on-surface-variant" data-charged-krw="">결제는 원화로 진행돼요 · <b translate="no">{formatKrw(totalDue)}</b></p>}
           </div>
         </section>
       </main>

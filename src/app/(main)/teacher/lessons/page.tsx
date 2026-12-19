@@ -1,6 +1,6 @@
 'use client';
+import { Price } from '@/lib/money';
 import { useUiLanguage } from '@/lib/i18n/language';
-import { formatWon } from '@/lib/i18n/teacher-format';
 import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { showError } from '@/components/shared/AlertDialog';
@@ -194,7 +194,7 @@ export default function TeacherLessonsPage() {
             {lessons.map(lesson => <li key={lesson.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5" data-my-lesson="">
               <Link href={`/teacher/lessons/${lesson.id}`} className="min-w-0 flex-1 basis-56 py-1 hover:text-primary">
                 <h3 translate="no" className="truncate text-[16px] font-bold">{lesson.title}</h3>
-                <p className="truncate text-sm text-on-surface-variant">{lesson.category} · {lesson.schedulingMode === 'request' ? '학생 신청형' : '시간 확정형'} · {formatWon(lesson.price, lang)}</p>
+                <p className="truncate text-sm text-on-surface-variant">{lesson.category} · {lesson.schedulingMode === 'request' ? '학생 신청형' : '시간 확정형'} · <Price krw={lesson.price} free="무료" /></p>
               </Link>
               <CopyLessonButton lesson={lesson} />
             </li>)}

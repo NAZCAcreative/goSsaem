@@ -1,12 +1,13 @@
 'use client';
 
+import { Price } from '@/lib/money';
 import Link, { useLinkStatus } from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { BellRing, CalendarClock, Clock3, GraduationCap, RefreshCw, School, Star, Video } from 'lucide-react';
 import { useSchoolLanguage } from '@/components/school/SchoolUI';
 import { canEnterLesson, canVisitClassroom, lessonPhase, lessonRoomHref, minutesUntil, type LessonPhase } from '@/lib/campus/classroom';
 import { listMyCampusLessons, type CampusLesson } from '@/lib/queries/campusLessons';
-import { getLessonCatalog, lessonBookingHref, lessonPrice, matchingSession, readCatalogFilters, type CatalogLesson } from '@/lib/queries/lessonCatalog';
+import { getLessonCatalog, lessonBookingHref, matchingSession, readCatalogFilters, type CatalogLesson } from '@/lib/queries/lessonCatalog';
 import { listFeaturedTeachers, type TeacherCard } from '@/lib/queries/teachers';
 import { formatLessonTime } from '@/lib/time';
 import { useTimeZone } from '@/lib/use-time-zone';
@@ -135,7 +136,7 @@ export function CampusLessonPanel({ tab, onTab, mine, onEnter }: {
             const session = matchingSession(lesson);
             return <article key={lesson.id} className={styles.card} data-open-lesson={lesson.id}>
               <h4><Link href={'/lessons/' + lesson.id} translate="no">{lesson.title}</Link></h4>
-              <p>{session ? formatLessonTime(session.start, zone) : t('Schedule on request', '일정 협의')} · {lesson.price === 0 ? t('Free', '무료') : lessonPrice(lesson)}</p>
+              <p>{session ? formatLessonTime(session.start, zone) : t('Schedule on request', '일정 협의')} · <Price krw={lesson.price} free={t('Free', '무료')} /></p>
               <div className={styles.cardFoot}>
                 <span translate="no">{lesson.teacher_name}</span>
                 <Link className={styles.primary} href={session ? lessonBookingHref(lesson, session) : '/lessons/' + lesson.id}>

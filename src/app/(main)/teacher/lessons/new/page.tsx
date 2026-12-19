@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ClassroomStylePicker } from '@/components/features/teacher/ClassroomStylePicker';
-import { useLessonDraftStore, type LessonDraftType } from '@/stores/lesson-draft-store';
+import { useLessonDraftKept, useLessonDraftStore, type LessonDraftType } from '@/stores/lesson-draft-store';
 
 
 type LessonTypeOption = {
@@ -46,7 +46,7 @@ const LESSON_TYPES: LessonTypeOption[] = [
 export default function LessonCreationPage() {
   const router = useRouter();
   const setType = useLessonDraftStore((s) => s.setType);
-  const setField = useLessonDraftStore((s) => s.setField);
+  useLessonDraftKept();
   // 수업개설은 무조건 그룹 두명으로 시작
   const [selected, setSelected] = useState<LessonDraftType>('group');
 
@@ -64,7 +64,6 @@ export default function LessonCreationPage() {
       return;
     }
     setType('group');
-    setField('capacity', 2);
     router.push('/teacher/lessons/new/details');
   };
 

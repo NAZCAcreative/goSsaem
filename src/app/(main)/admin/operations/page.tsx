@@ -13,6 +13,7 @@ import { RestrictionForm } from "@/components/features/admin/RestrictionForm";
 import { RuntimeHealth } from "@/components/features/admin/RuntimeHealth";
 import { GateSeasonForm } from "@/components/features/admin/GateSeasonForm";
 import { PlatformSettingsForm } from "@/components/features/admin/PlatformSettingsForm";
+import { UsdRateSetting } from "@/components/features/admin/UsdRateSetting";
 import { AvatarBuildsForm } from "@/components/features/admin/AvatarBuildsForm";
 type RequestRow = {
   kind?: string;
@@ -295,6 +296,7 @@ export default function Page() {
         />
       </section>
       <PlatformSettingsForm />
+      <UsdRateSetting />
       <GateSeasonForm />
       <AvatarBuildsForm />
       <RestrictionForm />

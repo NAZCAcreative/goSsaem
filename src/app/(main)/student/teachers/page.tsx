@@ -1,4 +1,5 @@
 'use client';
+import { Price, priceBucketLabel, useUsdRate } from '@/lib/money';
 import { FitChips } from '@/components/features/FitChips';
 import { IntroVideoButton } from '@/components/features/teacher/IntroVideoButton';
 import { TeacherBadges } from '@/components/features/teacher/TeacherBadges';
@@ -38,9 +39,10 @@ const SORT_OPTIONS: { value: 'recommended' | 'rating' | 'price' | 'popular'; lab
 
 const PRICE_BUCKETS: { value: 'all' | 'low' | 'mid' | 'high'; label: string }[] = [
   { value: 'all', label: '전체 가격' },
-  { value: 'low', label: '2만원 이하' },
-  { value: 'mid', label: '2~4만원' },
-  { value: 'high', label: '4만원 이상' },
+  // Named in dollars where they are shown, at the rate in use.
+  { value: 'low', label: '' },
+  { value: 'mid', label: '' },
+  { value: 'high', label: '' },
 ];
 
 const PERIOD_OPTIONS: { value: AvailabilityPeriod; label: string }[] = [
@@ -153,7 +155,7 @@ function TeacherCard({
                     {lesson.nextStart && lesson.remaining != null ? <>{Math.max(0, lesson.capacity - lesson.remaining)}/{lesson.capacity}</> : lesson.capacity}</span>}
                 </span>
               </span>
-              <span className="shrink-0 text-sm font-bold text-primary">{lesson.price > 0 ? `₩${lesson.price.toLocaleString()}` : '무료'}</span>
+              <span className="shrink-0 text-sm font-bold text-primary"><Price krw={lesson.price} free="무료" /></span>
               <span className="material-symbols-outlined hidden shrink-0 text-[20px] text-on-surface-variant min-[400px]:block" aria-hidden="true">chevron_right</span>
             </Link>
           </li>)}
@@ -167,7 +169,7 @@ function TeacherCard({
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-surface-container pt-4">
         <p className="font-headline-md text-headline-md font-bold text-primary">
-          {fromPrice == null ? '가격 문의' : fromPrice > 0 ? `₩${fromPrice.toLocaleString()}` : '무료'}
+          {fromPrice == null ? '가격 문의' : fromPrice > 0 ? <Price krw={fromPrice} /> : '무료'}
           <span className="text-xs font-normal text-on-surface-variant">{fromPrice != null && fromPrice > 0 ? '부터 · 1인·1회' : ''}</span>
         </p>
         <div className="relative z-20 flex min-w-0 flex-1 basis-56 gap-2">
@@ -202,6 +204,7 @@ function SearchContent() {
   const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState<(typeof SORT_OPTIONS)[number]['value']>('recommended');
   const [priceBucket, setPriceBucket] = useState<(typeof PRICE_BUCKETS)[number]['value']>('all');
+  const usdRate = useUsdRate();
   const [selectedPeriods, setSelectedPeriods] = useState<Set<AvailabilityPeriod>>(new Set());
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [page, setPage] = useState(1);
@@ -382,7 +385,7 @@ function SearchContent() {
                           active ? 'border-primary bg-primary text-on-primary' : 'border-outline-variant/30 bg-surface-container-highest text-on-surface-variant'
                         }`}
                       >
-                        {option.label}
+                        {option.label || priceBucketLabel(option.value, usdRate)}
                       </button>
                     );
                   })}

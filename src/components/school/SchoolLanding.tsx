@@ -1,11 +1,12 @@
 'use client';
+import { Price } from '@/lib/money';
 import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import Link from 'next/link';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, BookOpen, Compass, GraduationCap } from 'lucide-react';
-import { getLessonCatalog, lessonPrice, readCatalogFilters } from '@/lib/queries/lessonCatalog';
+import { getLessonCatalog, readCatalogFilters } from '@/lib/queries/lessonCatalog';
 import { searchTeachers } from '@/lib/queries/teachers';
 import { LocalStudentEntry } from './LocalStudentEntry';
 import {
@@ -44,7 +45,7 @@ function PublicDirectory() {
       <div className={styles.results}>{classes ? lessons.data?.items.slice(0, 3).map(lesson =>
         <Link key={lesson.id} href={'/lessons/' + lesson.id}><BookOpen size={20} aria-hidden="true" />
           <strong translate="no">{lesson.title}</strong><span><span translate="no">{lesson.teacher_name}</span> · {lesson.duration_minutes}{t(' min', '분')}</span>
-          <b>{lesson.price === 0 ? t('Free', '무료') : lessonPrice(lesson)}</b>
+          <b><Price krw={lesson.price} free={t('Free', '무료')} /></b>
         </Link>
       ) : teachers.data?.items.slice(0, 3).map(teacher =>
         <Link key={teacher.id} href={'/teachers/' + teacher.id}><StudentAvatar name={teacher.name} imageUrl={teacher.avatarIsGenerated ? null : teacher.avatarUrl} />

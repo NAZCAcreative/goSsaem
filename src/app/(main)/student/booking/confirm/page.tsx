@@ -1,4 +1,5 @@
 'use client';
+import { Price } from '@/lib/money';
 import { useUiLanguage } from '@/lib/i18n/language';
 import { UiCopy } from '@/lib/i18n/UiCopy';
 
@@ -271,7 +272,7 @@ function BookingConfirmContent() {
                     </div>
                     <p className="font-label-sm text-label-sm text-on-surface-variant">
                       {lesson.category} · {lesson.schedulingMode === 'request' ? '학생 신청형' : '시간 확정형'} ·
-                      {lesson.price === 0 ? '무료' : `₩${lesson.price.toLocaleString()}`} · {lesson.type === '1on1' ? '1:1' : lesson.type === 'free_trial' ? '무료체험' : '그룹'}
+                      <Price krw={lesson.price} free="무료" /> · {lesson.type === '1on1' ? '1:1' : lesson.type === 'free_trial' ? '무료체험' : '그룹'}
                       {disabled && ' · 이미 사용함'}
                     </p>
                   </button>

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { FlaskConical, LayoutGrid, ScanFace, Minimize2, PhoneOff, Video } from 'lucide-react';
+import { Eye, FlaskConical, LayoutGrid, ScanFace, Minimize2, PhoneOff, Video } from 'lucide-react';
 import { useUiLanguage } from '@/lib/i18n/language';
 import { CallFull, callNotice, CLASS_STEPS, CLASS_VIEWS, ClassCallStack, screenTile, TeacherCallBar, TeacherCallDock, TeacherCallStage, type CallExtras, type ClassView } from '@/components/features/teacher/TeacherCall';
 import { useCallBoard } from '@/components/features/teacher/useCallExtras';
@@ -50,6 +50,8 @@ export function LessonCall({ sessionId, owner, name, role, title, open, startsAt
   // Pressed, it first opens the teacher's own preview, where they choose how they are seen; the video starts from there.
   const [prep, setPrep] = useState(false);
   const startVideo = (want: { mic: boolean; cam: boolean }) => { setPrep(false); sayVideo(true); setOpened(false); carry.current = want; onSolo?.(); void call.join(); };
+  // Coming to see someone whose camera is on: into the same video, own camera and microphone off.
+  const watch = () => { setOpened(false); carry.current = null; onSolo?.(); void call.join(); };
   useEffect(() => {
     if (!joined || !carry.current) return;
     const want = carry.current; carry.current = null;
@@ -146,6 +148,8 @@ export function LessonCall({ sessionId, owner, name, role, title, open, startsAt
       else if (role === 'student') setTeacherOn(teachers.some(meta => meta.brought !== true));
       else setTeacherOn(all.some(([key, metas]) => key.startsWith('student-') && metas.length > 0));
       setTeacherOpened(teachers.some(meta => meta.lesson === true));
+      // Whose camera is on in the video, other than this person's: someone in the classroom can then come and see them.
+      setShowing(Array.from(new Set(all.filter(([key]) => key !== mine).flatMap(([, metas]) => metas as { cam?: unknown; name?: unknown }[]).filter(meta => meta.cam === true).map(meta => typeof meta.name === 'string' ? meta.name.slice(0, 40) : ''))));
     };
     let again = 0;
     line.on('presence', { event: 'sync' }, read);
@@ -162,24 +166,25 @@ export function LessonCall({ sessionId, owner, name, role, title, open, startsAt
       if (role !== 'student') return;
       if (payload?.on === true) { offUntil.current = 0; setTeacherOn(true); } else if (payload?.on === false) { offUntil.current = Date.now() + 4000; closeNow.current(); }
     });
-    line.subscribe(status => { if (status === 'SUBSCRIBED' && videoOn.current) void line.track(role === 'teacher' ? { on: true, lesson: lessonOpen.current, brought: broughtIn.current } : { on: true }); });
+    line.subscribe(status => { if (status === 'SUBSCRIBED' && videoOn.current) void line.track(role === 'teacher' ? { on: true, lesson: lessonOpen.current, brought: broughtIn.current, ...shownAs.current } : { on: true, ...shownAs.current }); });
     return () => { window.clearTimeout(again); sign.current = null; void supabase.removeChannel(line); };
   }, [sessionId, role]);
   const [quiet, setQuiet] = useState(false), broughtIn = useRef(false), offUntil = useRef(0);
+  const [showing, setShowing] = useState<string[]>([]), shownAs = useRef({ cam: false, name: '' });
   const videoOn = useRef(false), wasOn = useRef(false), closeNow = useRef(() => {}), lessonOpen = useRef(false), [teacherOpened, setTeacherOpened] = useState(false);
   useEffect(() => {
-    videoOn.current = joined; lessonOpen.current = opened; broughtIn.current = quiet;
+    videoOn.current = joined; lessonOpen.current = opened; broughtIn.current = quiet; shownAs.current = { cam: joined && camOn, name: name.trim() };
     const line = sign.current;
     if (!line || line.state !== 'joined') return;
     // A student in the video says so too: the teacher's screen then shows them without the teacher pressing anything.
     if (role !== 'teacher') {
-      if (joined) { void line.track({ on: true }); void line.send({ type: 'broadcast', event: 'student', payload: { on: true, key: myKey.current } }); }
+      if (joined) { void line.track({ on: true, ...shownAs.current }); if (!wasOn.current) void line.send({ type: 'broadcast', event: 'student', payload: { on: true, key: myKey.current } }); }
       else { void line.untrack(); if (wasOn.current) void line.send({ type: 'broadcast', event: 'student', payload: { on: false, key: myKey.current } }); }
       wasOn.current = joined; return;
     }
-    if (joined) void line.track({ on: true, lesson: opened, brought: quiet }); else { void line.untrack(); if (wasOn.current) void line.send({ type: 'broadcast', event: 'video', payload: { on: false } }); }
+    if (joined) void line.track({ on: true, lesson: opened, brought: quiet, ...shownAs.current }); else { void line.untrack(); if (wasOn.current) void line.send({ type: 'broadcast', event: 'video', payload: { on: false } }); }
     wasOn.current = joined;
-  }, [joined, role, opened, quiet]);
+  }, [joined, role, opened, quiet, camOn, name]);
   // A teacher brought in by a student starts their own video the moment they turn the camera on: the others then see it.
   useEffect(() => { if (role === 'teacher' && joined && quiet && camOn) { setQuiet(false); sayVideo(true); } }, [role, joined, quiet, camOn, sayVideo]);
   const everOn = useRef(false);
@@ -200,8 +205,11 @@ export function LessonCall({ sessionId, owner, name, role, title, open, startsAt
   useEffect(() => { if (!over) return; const timer = window.setTimeout(() => setOver(false), 6000); return () => window.clearTimeout(timer); }, [over]);
   closeNow.current = () => {
     setTeacherOn(false);
-    if (role === 'student' && (phase !== 'off' || wasOpened.current)) { wasOpened.current = false; setSeen(phase !== 'off'); setOver(true); }
-    if (role === 'student' ? phase !== 'off' : brought.current && broughtIn.current) putAway();
+    // A lesson the teacher had opened ends for every student. A video that was only someone's own (started before or
+    // outside the lesson) is that person's to end: the teacher switching theirs off leaves it on.
+    const lesson = wasOpened.current;
+    if (role === 'student' && lesson) { wasOpened.current = false; setSeen(phase !== 'off'); setOver(true); }
+    if (role === 'student' ? lesson && phase !== 'off' : brought.current && broughtIn.current) putAway();
   };
   useEffect(() => {
     if ((role === 'teacher' && !quiet) || teacherOn || phase !== 'on' || !brought.current) return;
@@ -223,14 +231,18 @@ export function LessonCall({ sessionId, owner, name, role, title, open, startsAt
     {open && !on && <button type="button" className={className} onClick={() => { sayVideo(true); setOpened(true); void call.join(); }} disabled={call.phase === 'joining' || tooEarly || waiting} data-lesson-call="" data-early={tooEarly || undefined} data-waiting={waiting || undefined}
       title={waiting ? t('You can come in once your teacher opens the lesson', '선생님이 수업을 열면 들어갈 수 있어요') : tooEarly ? t('Opens 10 minutes before the lesson', '수업 10분 전에 열려요') : role === 'teacher' ? t('Open video classroom', '화상 수업 열기') : t('Enter lesson', '수업 들어가기')}>
       <Video size={17} aria-hidden /><span>{call.phase === 'joining' ? t('Joining…', '들어가는 중…') : role === 'teacher' ? t('Open video classroom', '화상 수업 열기') : t('Enter lesson', '수업 들어가기')}{waiting ? <small> · {t('when your teacher opens it', '선생님이 열면 들어가요')}</small> : tooEarly && <small> · {t('opens 10 min before', '10분 전에 열려요')}</small>}</span></button>}
-    {!on && role === 'teacher' && (early || !!stage) && <span className={css.before} data-lesson-before="">
+    {!on && (role === 'teacher' ? early || !!stage : open) && <span className={css.before} data-lesson-before="">
       {/* For now, while the service is being checked before it opens: the same video classroom, entered ahead of time. */}
-      {open && early && <button type="button" onClick={() => { sayVideo(true); setOpened(true); void call.join(); }} disabled={call.phase === 'joining'} data-lesson-call-test="">
+      {open && early && role === 'teacher' && <button type="button" onClick={() => { sayVideo(true); setOpened(true); void call.join(); }} disabled={call.phase === 'joining'} data-lesson-call-test="">
         <FlaskConical size={16} aria-hidden />{role === 'teacher' ? t('Open test lesson', '테스트 수업 열기') : t('Join test lesson', '테스트 수업 입장')}</button>}
-      {/* Before the lesson's own time, and for the teacher at any time: the camera on, the booked students able to come and see. */}
-      {open && (early || role === 'teacher') && <button type="button" onClick={() => setPrep(true)} disabled={call.phase === 'joining'} data-lesson-solo="" aria-haspopup="dialog"
-        title={role === 'teacher' ? t('Check your camera and choose how you look, then start. Booked students who come in see you', '카메라를 확인하고 보이는 모습을 고른 뒤 시작해요. 들어온 예약 학생에게 보여요') : t('Come into the video before the lesson', '수업 전에 화상에 들어가요')}>
-        <ScanFace size={16} aria-hidden />{role === 'teacher' ? t('Start video', '화상 시작') : t('Enter video', '화상 입장')}</button>}
+      {/* At any time, lesson started or not, for the teacher and for a booked student: the own camera on, for whoever of the class is here to see. */}
+      {open && <button type="button" onClick={() => setPrep(true)} disabled={call.phase === 'joining'} data-lesson-solo="" aria-haspopup="dialog"
+        title={role === 'teacher' ? t('Check your camera and choose how you look, then start. Booked students who come in see you', '카메라를 확인하고 보이는 모습을 고른 뒤 시작해요. 들어온 예약 학생에게 보여요') : t('Check your camera and choose how you look, then start. Your teacher and classmates here can see you, even before the lesson starts', '카메라를 확인하고 보이는 모습을 고른 뒤 시작해요. 수업 시작 전에도 교실에 있는 선생님과 친구에게 보여줄 수 있어요')}>
+        <ScanFace size={16} aria-hidden />{t('Start video', '화상 시작')}</button>}
+      {/* Someone else's camera is on: one press shows them, without switching the own camera on. */}
+      {open && showing.length > 0 && <button type="button" onClick={watch} disabled={call.phase === 'joining'} data-lesson-watch="" aria-pressed="true"
+        title={t('Come and see them. Your own camera and microphone stay off until you switch them on', '들어가서 볼 수 있어요. 내 카메라와 마이크는 직접 켜기 전까지 꺼져 있어요')}>
+        <Eye size={16} aria-hidden /><span translate="no">{showing.filter(Boolean).slice(0, 2).join(', ')}</span>{showing.filter(Boolean).length ? ' · ' : ''}{t('Watch video', '화상 보기')}{showing.length > 2 ? ' +' + (showing.length - 2) : ''}</button>}
     </span>}
     {prep && !on && <VideoSetup owner={owner} name={me} onStart={startVideo} onClose={() => setPrep(false)} />}
     {problem && <p className={css.problem} role="alert">{problem}</p>}

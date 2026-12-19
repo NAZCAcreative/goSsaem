@@ -1,4 +1,5 @@
 'use client';
+import { Price, usdToKrw, useUsdRate } from '@/lib/money';
 import { useUiLanguage } from '@/lib/i18n/language';
 import { weekdayLabel } from '@/lib/i18n/teacher-format';
 import { translateUi } from '@/lib/i18n/messages';
@@ -10,7 +11,7 @@ import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { createTeacherLessonWithSession } from '@/lib/queries/teacherLessons';
 import { useAuthStore } from '@/stores/auth-store';
-import { LessonDraftType, useLessonDraftStore } from '@/stores/lesson-draft-store';
+import { LessonDraftType, useLessonDraftKept, useLessonDraftStore } from '@/stores/lesson-draft-store';
 
 const TYPE_LABELS: Record<LessonDraftType, string> = {
   group: '소규모 그룹 클래스',
@@ -40,6 +41,7 @@ function durationMinutes(start: string, end: string): number {
 export default function LessonCreationConfirmPage() {
   const { lang } = useUiLanguage();
   const router = useRouter();
+  useLessonDraftKept();
   const draft = useLessonDraftStore();
   const reset = useLessonDraftStore((s) => s.reset);
   const user = useAuthStore((s) => s.user);
@@ -47,7 +49,9 @@ export default function LessonCreationConfirmPage() {
   const saved = useRef(false);
 
   const draftType = draft.type || 'group';
-  const price = draft.freeTrial ? 0 : Number(draft.price) || 0;
+  // Typed in dollars; kept in won, at the rate of the moment it is saved.
+  const usdRate = useUsdRate();
+  const price = draft.freeTrial ? 0 : usdToKrw(Number(draft.price) || 0, usdRate);
   const capacity = capacityForType(draftType, draft.freeTrial, draft.capacity);
   const calculatedDuration =
     draft.schedulingMode === 'request'
@@ -251,8 +255,7 @@ export default function LessonCreationConfirmPage() {
               <div className="flex-grow">
                 <span className="mb-1 block font-label-sm text-label-sm text-on-surface-variant">수업 가격 (1회 기준)</span>
                 <p className="font-headline-md text-headline-md text-on-background">
-                  {price === 0 ? '무료' : price.toLocaleString(lang)}
-                  {price !== 0 && <span className="ml-1 font-body-md text-body-md text-on-surface-variant">KRW</span>}
+                  <Price krw={price} free="무료" charged />
                 </p>
               </div>
               <Link

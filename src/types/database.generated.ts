@@ -1549,6 +1549,7 @@ Row: {
 "updated_at": string;
 "updated_by": string | null;
 "lesson_capacity": number;
+"usd_krw": number;
 };
 Insert: {
 "id"?: boolean;
@@ -1558,6 +1559,7 @@ Insert: {
 "updated_at"?: string;
 "updated_by"?: string | null;
 "lesson_capacity"?: number;
+"usd_krw"?: number;
 };
 Update: {
 "id"?: boolean;
@@ -1567,6 +1569,7 @@ Update: {
 "updated_at"?: string;
 "updated_by"?: string | null;
 "lesson_capacity"?: number;
+"usd_krw"?: number;
 };
 Relationships: [{foreignKeyName:"platform_settings_updated_by_fkey";columns:["updated_by"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]}];
 };
@@ -2677,6 +2680,7 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "admin_set_restriction": {Args: {"p_user": string | null;"p_active": boolean | null;"p_until": string | null;"p_reason": string | null}; Returns: undefined};
 "admin_set_teacher_categories": {Args: {"p_teacher": string | null;"p_categories": (string)[] | null}; Returns: boolean};
 "admin_teacher_checks": {Args: {"p_teacher": string | null}; Returns: Json};
+"admin_usd_rate_set": {Args: {"p_rate": number | null}; Returns: number};
 "admin_welcome_totals": {Args: {}; Returns: Json};
 "avatar_market": {Args: {}; Returns: Json};
 "avatar_product_json": {Args: {"p": string | null}; Returns: Json};
@@ -2721,6 +2725,7 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "lesson_class_role": {Args: {"p_session": string | null}; Returns: string};
 "lesson_class_set": {Args: {"p_session": string | null;"p_on": boolean | null}; Returns: Json};
 "lesson_class_state": {Args: {"p_session": string | null}; Returns: Json};
+"lesson_levels": {Args: {"p_level": string | null}; Returns: string};
 "lesson_praise_set": {Args: {"p_session": string | null;"p_student": string | null;"p_body": string | null}; Returns: boolean};
 "lesson_praises_of": {Args: {"p_session": string | null}; Returns: Json};
 "lesson_request_starts": {Args: {"p_lesson": string | null;"p_day": string | null}; Returns: string};
@@ -2854,6 +2859,7 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "test_mock_checkout": {Args: {"p_student": string | null;"p_enrollment": string | null;"p_coupon"?: string | null}; Returns: Json};
 "unregister_mobile_push_device": {Args: {"p_device": string | null}; Returns: undefined};
 "update_teacher_meeting_link": {Args: {"p_session_id": string | null;"p_url": string | null}; Returns: undefined};
+"usd_rate": {Args: {}; Returns: number};
 "valid_avatar_look": {Args: {"p_look": Json | null}; Returns: boolean};
 "valid_matching_languages": {Args: {"value": Json | null}; Returns: boolean};
 "viewer_fit": {Args: {"p_taste": Json | null;"p_text": string | null;"p_level": string | null;"p_langs": (string)[] | null}; Returns: Json};

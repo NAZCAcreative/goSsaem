@@ -1,7 +1,8 @@
 'use client';
+import { Price, krwToUsd, usdToKrw } from '@/lib/money';
+import { PriceNote } from '@/components/features/teacher/PriceNote';
 import { useAllowedLessonCategories } from '@/hooks/useAllowedLessonCategories';
 import { useUiLanguage } from '@/lib/i18n/language';
-import { formatWon } from '@/lib/i18n/teacher-format';
 import { translateUi } from '@/lib/i18n/messages';
 import { UiCopy } from '@/lib/i18n/UiCopy';
 
@@ -14,6 +15,8 @@ import { deleteTeacherLesson, getTeacherLesson, updateTeacherLesson } from '@/li
 import { useLessonConfigStore, DEFAULT_SUPPORTED_LANGUAGES } from '@/stores/lesson-config-store';
 import {
   LESSON_CATEGORIES as DEFAULT_CATEGORIES,
+  lessonLevels,
+  toggleLessonLevel,
   LESSON_LEVELS as DEFAULT_LEVELS,
   LESSON_LANGUAGES as DEFAULT_LANGUAGES,
 } from '@/lib/lessonOptions';
@@ -87,7 +90,7 @@ export default function LessonEditPage() {
         );
         setImageUrl(lesson.imageUrl ?? '');
         setVideoUrl(lesson.videoUrl ?? '');
-        setPrice(String(lesson.price));
+        setPrice(String(krwToUsd(lesson.price)));
         setDescription(lesson.description ?? '');
       })
       .catch(() => {
@@ -162,8 +165,8 @@ export default function LessonEditPage() {
       return;
     }
     // An emptied price is not quietly saved as a free lesson, and a link that could not be shown is not saved at all.
-    if (price.trim() === '' || !Number.isFinite(Number(price)) || Number(price) < 0 || Number(price) > 10_000_000) {
-      showError('수강료를 0원~1,000만 원 사이로 입력해 주세요.');
+    if (price.trim() === '' || !Number.isFinite(Number(price)) || Number(price) < 0 || Number(price) > 5000) {
+      showError('수강료를 0~5,000달러 사이로 입력해 주세요.');
       return;
     }
     const video = lessonVideoLink(videoUrl);
@@ -181,7 +184,7 @@ export default function LessonEditPage() {
         supportedLanguages,
         imageUrl: imageUrl || null,
         videoUrl: video || null,
-        price: Number(price),
+        price: usdToKrw(Number(price)),
         description: description || null,
       });
       showToast('수업 정보가 저장되었습니다');
@@ -375,11 +378,12 @@ export default function LessonEditPage() {
 
             {hasTargetAudience ? (
               <FormField label="대상 레벨 ('누구나' 버튼 포함)">
-                <select className={selectClass} value={level} onChange={(event) => setLevel(event.target.value)}>
-                  {levelOptions.map((option) => (
-                    <option key={option} value={option}>{option}</option>
-                  ))}
-                </select>
+                <div className="flex flex-wrap gap-2" role="group" aria-label="대상 레벨">
+                  {levelOptions.map((option) => { const active = lessonLevels(level).includes(option);
+                    return <button key={option} type="button" aria-pressed={active} onClick={() => setLevel(toggleLessonLevel(level, option, levelOptions))}
+                      className={`min-h-11 rounded-lg px-4 text-sm transition-colors ${active ? 'border-2 border-primary bg-primary font-bold text-white' : 'border border-outline-variant text-on-surface-variant hover:bg-surface-container-high'}`}>{option}</button>; })}
+                </div>
+                <p className="mt-2 text-xs font-semibold text-primary">여러 레벨을 함께 고를 수 있어요.</p>
               </FormField>
             ) : (
               <div className="flex items-center gap-2 rounded-lg bg-surface-container-low p-3 text-xs text-on-surface-variant">
@@ -391,9 +395,11 @@ export default function LessonEditPage() {
 
           <FormField label="회당 수강료">
             <div className="relative">
-              <input className={`${inputClass} pr-12`} min="0" placeholder="0" type="number" value={price} onChange={(event) => setPrice(event.target.value)} />
-              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-on-surface-variant">원</span>
+              <input className={`${inputClass} pl-9 pr-16`} min="0" max="5000" step="0.5" inputMode="decimal" placeholder="0" type="number" value={price} onChange={(event) => setPrice(event.target.value)} />
+              <span aria-hidden className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-on-surface-variant">$</span>
+              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-on-surface-variant">USD</span>
             </div>
+            <PriceNote usd={price} />
           </FormField>
 
           <FormField label="수업 상세 설명">
@@ -421,7 +427,7 @@ export default function LessonEditPage() {
             </div>
             <div className="flex justify-between">
               <span>수업료</span>
-              <span className="font-bold text-slate-900">{formatWon(Number(price || 0), lang)}</span>
+              <span className="font-bold text-slate-900"><Price krw={usdToKrw(Number(price || 0))} charged /></span>
             </div>
           </div>
           <button

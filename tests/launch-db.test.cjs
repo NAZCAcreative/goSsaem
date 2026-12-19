@@ -1025,3 +1025,18 @@ test("lessons and teachers that fit the person looking come first, and a visitor
     await asUser(db, f.other);
     assert.deepEqual((await db.query(`select public.viewer_taste() value`)).rows[0].value.interests, []);
   }));
+
+test("a lesson for several levels is found under each of them", () =>
+  fixture(async (db, f) => {
+    await db.query(`update public.teacher_lessons set type='group',capacity=4,level='입문, 초급' where id=$1`, [f.lesson]);
+    const find = async level => (await db.query(`select public.public_lesson_catalog($1) value`, [JSON.stringify({ type: "all", level })])).rows[0].value;
+    assert.equal((await find("입문")).total, 1);
+    assert.equal((await find("초급")).total, 1);
+    assert.equal((await find("중급")).total, 0);
+    assert.equal((await find("누구나")).total, 0);
+    assert.deepEqual((await find("")).levels, ["입문", "초급"]);
+    // A lesson with no level is for everyone, as before.
+    await db.query(`update public.teacher_lessons set level=null where id=$1`, [f.lesson]);
+    assert.equal((await find("누구나")).total, 1);
+    assert.deepEqual((await find("")).levels, ["누구나"]);
+  }));

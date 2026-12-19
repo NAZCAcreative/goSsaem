@@ -82,6 +82,7 @@ export const DEFAULT_CATEGORIES: LessonCategoryOption[] = [
   { id: 'cat-kdrama', label: 'K-드라마', isActive: true },
   { id: 'cat-travel', label: '여행', isActive: true },
   { id: 'cat-hobby', label: '취미/문화', isActive: true },
+  { id: 'cat-korean', label: '한국어', isActive: true },
   { id: 'cat-conv', label: '회화', isActive: true },
   { id: 'cat-topik', label: 'TOPIK', isActive: true },
   { id: 'cat-biz', label: '비즈니스', isActive: true },
@@ -390,7 +391,7 @@ export const useLessonConfigStore = create<LessonConfigState>()(
     }),
     {
       name: 'gossaem-lesson-config-storage',
-      version: 2,
+      version: 3,
       // A browser that kept an older list gains the languages added since, without losing what the administrator changed.
       migrate: (kept) => {
         const state = (kept ?? {}) as Partial<LessonConfigState>;

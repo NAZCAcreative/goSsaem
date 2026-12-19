@@ -1,6 +1,7 @@
 'use client';
+import { Price } from '@/lib/money';
 import { useUiLanguage } from '@/lib/i18n/language';
-import { formatWon, weekdayLabel } from '@/lib/i18n/teacher-format';
+import { weekdayLabel } from '@/lib/i18n/teacher-format';
 import { translateUi } from '@/lib/i18n/messages';
 import { UiCopy } from '@/lib/i18n/UiCopy';
 
@@ -87,7 +88,7 @@ export default function LessonDetailPage() {
           </a>
         )}
       </div>
-      <p className="font-semibold text-on-surface">{formatWon(lesson.price, lang)} · {t(`Capacity: ${lesson.capacity}`, `정원 ${lesson.capacity}명`)}</p>
+      <p className="font-semibold text-on-surface"><Price krw={lesson.price} free={t('Free', '무료')} charged /> · {t(`Capacity: ${lesson.capacity}`, `정원 ${lesson.capacity}명`)}</p>
       <p className="whitespace-pre-wrap text-on-surface-variant">{lesson.description ? <span translate="no">{lesson.description}</span> : '등록된 설명이 없습니다.'}</p>
       {lesson.schedulingMode === 'request' && <section className="rounded-xl border p-5">
         <h2 className="font-bold">매주 신청 가능한 시간 (한국 시간)</h2>

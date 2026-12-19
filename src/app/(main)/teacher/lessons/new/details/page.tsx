@@ -1,4 +1,5 @@
 'use client';
+import { PriceNote } from '@/components/features/teacher/PriceNote';
 import { useAllowedLessonCategories } from '@/hooks/useAllowedLessonCategories';
 import { useUiLanguage } from '@/lib/i18n/language';
 import { weekdayLabel } from '@/lib/i18n/teacher-format';
@@ -6,15 +7,18 @@ import { translateUi } from '@/lib/i18n/messages';
 import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { showWarning } from '@/components/shared/AlertDialog';
+import { useAlertStore } from '@/stores/alert-store';
 import { lessonVideoLink } from '@/lib/lesson-video';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChangeEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { useLessonDraftStore } from '@/stores/lesson-draft-store';
+import { useLessonDraftKept, useLessonDraftStore } from '@/stores/lesson-draft-store';
 import { useLessonConfigStore, DEFAULT_SUPPORTED_LANGUAGES } from '@/stores/lesson-config-store';
 import {
   LESSON_CATEGORIES as DEFAULT_CATEGORIES,
+  lessonLevels,
+  toggleLessonLevel,
   LESSON_LEVELS as DEFAULT_LEVELS,
   LESSON_LANGUAGES as DEFAULT_LANGUAGES,
 } from '@/lib/lessonOptions';
@@ -52,20 +56,21 @@ const TIME_SLOTS_30MIN = Array.from({ length: 48 }, (_, i) => {
 export default function LessonCreationDetailsPage() {
   const { lang, t } = useUiLanguage();
   const router = useRouter();
+  const draftKept = useLessonDraftKept();
   const draft = useLessonDraftStore();
   // The administrators decide how many students a group lesson may take; a new lesson starts at that number.
   const [capacityLimit, setCapacityLimit] = useState<number | null>(null);
-  const setDraftField = draft.setField, draftCapacity = draft.capacity;
+  const setDraftField = draft.setField, draftCapacity = draft.capacity, draftChosen = draft.capacityChosen;
   useEffect(() => {
     let live = true;
     void createClient().rpc('lesson_capacity_limit').then(({ data }) => { if (live) setCapacityLimit(typeof data === 'number' && data >= 2 ? data : 2); });
     return () => { live = false; };
   }, []);
-  const capacityChosen = useRef(false);
   useEffect(() => {
-    if (capacityLimit === null) return;
-    if (!capacityChosen.current || draftCapacity < 2 || draftCapacity > capacityLimit) { capacityChosen.current = true; setDraftField('capacity', capacityLimit); }
-  }, [capacityLimit, draftCapacity, setDraftField]);
+    if (capacityLimit === null || !draftKept) return;
+    // What the teacher chose stays (also after a reload); a number never chosen, or one no longer allowed, becomes the most allowed.
+    if (!draftChosen || draftCapacity < 2 || draftCapacity > capacityLimit) { if (draftCapacity !== capacityLimit) setDraftField('capacity', capacityLimit); }
+  }, [capacityLimit, draftCapacity, draftChosen, draftKept, setDraftField]);
   const config = useLessonConfigStore();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const timeSlotsRef = useRef<HTMLDivElement>(null);
@@ -220,62 +225,55 @@ export default function LessonCreationDetailsPage() {
     reader.readAsDataURL(file);
   };
 
+  // Something is missing or wrong: it is said, and the page goes to that very field. The message is a layer of its own,
+  // so the field is shown at once behind it and takes the cursor the moment the layer is closed.
+  const fail = (target: string, message: string) => {
+    showWarning(message);
+    const go = (focus: boolean) => {
+      const found = document.querySelector<HTMLElement>(target);
+      if (!found) return;
+      const card = found.closest<HTMLElement>('[data-field-card]') ?? found;
+      card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      card.setAttribute('data-invalid', '');
+      window.setTimeout(() => card.removeAttribute('data-invalid'), 4000);
+      if (focus) (found.matches('input, textarea, select, button') ? found : found.querySelector<HTMLElement>('input:not([type=hidden]):not([type=file]), textarea, select, button'))?.focus({ preventScroll: true });
+    };
+    go(false);
+    const stop = useAlertStore.subscribe(state => { if (!state.queue.length) { stop(); window.setTimeout(() => go(true), 60); } });
+  };
+
   const handleNext = () => {
-    if (!draft.title.trim()) {
-      showWarning('수업 제목을 입력해주세요');
-      return;
-    }
-    if (!draft.language) {
-      showWarning('수업 진행 언어를 선택해주세요');
-      return;
-    }
-    if (!draft.supportedLanguages || draft.supportedLanguages.length === 0) {
-      showWarning('쌤 대응 가능 언어를 1개 이상 선택해주세요');
-      return;
-    }
-    if (capacityLimit !== null && (draft.capacity < 2 || draft.capacity > capacityLimit)) {
-      showWarning(`수업 인원은 2명부터 ${capacityLimit}명까지 선택할 수 있습니다.`);
-      return;
-    }
-    if ((draft.schedulingMode === 'fixed' && !draft.date) || !draft.startTime || !draft.endTime) {
-      showWarning('수업 날짜와 시간을 입력해주세요');
-      return;
-    }
+    if (!draft.title.trim()) return fail('#lesson-title', '수업 제목을 입력해주세요');
+    if (!draft.language) return fail('[data-field=language]', '수업 진행 언어를 선택해주세요');
+    if (!draft.supportedLanguages || draft.supportedLanguages.length === 0) return fail('[data-field=supported]', '쌤 대응 가능 언어를 1개 이상 선택해주세요');
+    if (capacityLimit !== null && (draft.capacity < 2 || draft.capacity > capacityLimit)) return fail('[data-field=capacity]', `수업 인원은 2명부터 ${capacityLimit}명까지 선택할 수 있습니다.`);
+    if ((draft.schedulingMode === 'fixed' && !draft.date) || !draft.startTime || !draft.endTime) return fail(draft.schedulingMode === 'fixed' && !draft.date ? '#lesson-date' : !draft.startTime ? '#start-time' : '#end-time', '수업 날짜와 시간을 입력해주세요');
     if (draft.schedulingMode === 'fixed') {
-      if (draft.date < minDate || draft.date > maxDate) {
-        showWarning(`수업 날짜는 오늘(${minDate})부터 3개월 이내(${maxDate}까지)로만 설정할 수 있습니다.`);
-        return;
-      }
+      if (draft.date < minDate || draft.date > maxDate) return fail('#lesson-date', `수업 날짜는 오늘(${minDate})부터 3개월 이내(${maxDate}까지)로만 설정할 수 있습니다.`);
     }
     const startM = Number(draft.startTime.split(':')[1]);
-    if (Number.isNaN(startM) || (startM !== 0 && startM !== 30)) {
-      showWarning('수업 시작 시간은 30분 단위(:00 또는 :30)로 선택해주세요');
-      return;
-    }
-    if (!draft.price || Number(draft.price) <= 0) {
-      showWarning('수강료를 입력해주세요');
-      return;
-    }
-    if (Number(draft.price) > 10_000_000) return showWarning('수강료는 1,000만 원 이하로 입력해 주세요.');
+    if (Number.isNaN(startM) || (startM !== 0 && startM !== 30)) return fail('#start-time', '수업 시작 시간은 30분 단위(:00 또는 :30)로 선택해주세요');
+    if (!draft.price || Number(draft.price) <= 0) return fail('#lesson-price', '수강료를 입력해주세요');
+    if (Number(draft.price) > 5000) return fail('#lesson-price', '수강료는 5,000달러 이하로 입력해 주세요.');
     const video = lessonVideoLink(draft.videoUrl);
-    if (video === null) return showWarning('영상 주소를 확인해 주세요. https://로 시작하는 링크만 넣을 수 있어요. (예: https://youtu.be/…)');
+    if (video === null) return fail('#lesson-video-url', '영상 주소를 확인해 주세요. https://로 시작하는 링크만 넣을 수 있어요. (예: https://youtu.be/…)');
     if (video !== draft.videoUrl) draft.setField('videoUrl', video);
-    if (!categoryOptions.includes(draft.category)) return showWarning('카테고리를 선택해주세요');
+    if (!categoryOptions.includes(draft.category)) return fail('[data-field=category]', '카테고리를 선택해주세요');
     const minutes = (value: string) => Number(value.split(':')[0]) * 60 + Number(value.split(':')[1]);
     const windowMinutes = minutes(draft.endTime) - minutes(draft.startTime);
-    if (windowMinutes <= 0) return showWarning('종료 시간은 시작 시간 이후여야 합니다');
+    if (windowMinutes <= 0) return fail('#end-time', '종료 시간은 시작 시간 이후여야 합니다');
     if (
       draft.schedulingMode === 'fixed' &&
       (windowMinutes < 10 ||
         windowMinutes > 240 ||
         new Date(draft.date + 'T' + draft.startTime + ':00+09:00').getTime() <= Date.now())
     )
-      return showWarning('미래의 날짜와 10~240분의 수업 시간을 선택해주세요');
+      return fail('#lesson-date', '미래의 날짜와 10~240분의 수업 시간을 선택해주세요');
     if (draft.schedulingMode === 'request') {
       const length = Number(draft.duration);
-      if (!draft.weekdays.length) return showWarning('수업 가능한 요일을 하루 이상 골라 주세요.');
-      if (!Number.isFinite(length) || length < 10 || length > 240) return showWarning('수업 시간은 10~240분으로 정해 주세요.');
-      if (length > windowMinutes) return showWarning(`수업 시간(${length}분)이 가능 시간대보다 길어요. 시간대를 넓혀 주세요.`);
+      if (!draft.weekdays.length) return fail('[data-field=weekly]', '수업 가능한 요일을 하루 이상 골라 주세요.');
+      if (!Number.isFinite(length) || length < 10 || length > 240) return fail('[data-field=weekly]', '수업 시간은 10~240분으로 정해 주세요.');
+      if (length > windowMinutes) return fail('#end-time', `수업 시간(${length}분)이 가능 시간대보다 길어요. 시간대를 넓혀 주세요.`);
     }
 
     router.push('/teacher/lessons/new/confirm');
@@ -301,6 +299,10 @@ export default function LessonCreationDetailsPage() {
         <div className="flex items-center justify-between px-1">
           <span className="font-label-lg text-label-lg text-on-surface-variant">3단계 중 2단계</span>
           <span className="font-label-lg text-label-lg text-primary">상세 정보</span>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1" data-draft-kept="">
+          <span className="text-sm text-on-surface-variant">{t('What you enter is saved automatically, so you can come back and continue.', '입력한 내용은 자동으로 저장돼요. 나갔다 와도 이어서 작성할 수 있어요.')}</span>
+          <button type="button" className="min-h-11 rounded-lg px-2 text-sm font-semibold text-on-surface-variant underline underline-offset-2" onClick={() => { if (window.confirm(t('Clear everything entered and start again?', '입력한 내용을 모두 지우고 처음부터 다시 작성할까요?'))) draft.reset(); }}>{t('Start over', '처음부터 다시 작성')}</button>
         </div>
         <div className="h-2 w-full overflow-hidden rounded-full bg-surface-container-high">
           <div className="h-full w-2/3 rounded-full primary-gradient transition-all duration-500" />
@@ -417,7 +419,7 @@ export default function LessonCreationDetailsPage() {
         </FieldCard>
 
         {/* 3. 수업 진행 언어 (주 언어 - 1개 선택) */}
-        <FieldCard label="수업 진행 언어 (주 언어)">
+        <FieldCard label="수업 진행 언어 (주 언어)" field="language">
           <ChipGroup
             items={languageOptions}
             selected={draft.language || '한국어'}
@@ -429,7 +431,7 @@ export default function LessonCreationDetailsPage() {
         </FieldCard>
 
         {/* 4. 쌤 가능 언어 · 대응 언어 (다중 선택 가능) */}
-        <FieldCard label="쌤 가능 언어 · 대응 언어 (다중 선택)">
+        <FieldCard label="쌤 가능 언어 · 대응 언어 (다중 선택)" field="supported">
           <div className="flex flex-wrap gap-2">
             {supportedLanguageOptions.map((lang) => {
               const isSelected = (draft.supportedLanguages || ['한국어']).includes(lang);
@@ -459,12 +461,12 @@ export default function LessonCreationDetailsPage() {
         </FieldCard>
 
         {/* 5. 수업 정원: 관리자가 정한 인원까지 고를 수 있다 */}
-        <FieldCard label="수업 정원 (인원 설정)">
+        <FieldCard label="수업 정원 (인원 설정)" field="capacity">
           <div className="space-y-3" data-lesson-capacity-choice="">
             <div className="flex flex-wrap gap-2.5">
               {capacityLimit === null ? <p role="status" className="text-sm text-on-surface-variant">수업 정원을 불러오는 중...</p>
                 : Array.from({ length: capacityLimit - 1 }, (_, index) => index + 2).map(size => (
-                <button key={size} type="button" aria-pressed={draft.capacity === size} onClick={() => draft.setField('capacity', size)}
+                <button key={size} type="button" aria-pressed={draft.capacity === size} onClick={() => { draft.setField('capacity', size); draft.setField('capacityChosen', true); }}
                   className={`flex min-h-11 items-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition-all ${
                     draft.capacity === size
                       ? 'border-2 border-primary bg-primary text-white shadow-xs ring-2 ring-primary/20'
@@ -540,9 +542,10 @@ export default function LessonCreationDetailsPage() {
                 </div>
                 <ChipGroup
                   items={levelOptions}
-                  selected={draft.level || '누구나'}
-                  onSelect={(value) => draft.setField('level', value)}
+                  selected={lessonLevels(draft.level || '누구나')}
+                  onSelect={(value) => draft.setField('level', toggleLessonLevel(draft.level, value, levelOptions))}
                 />
+                <p className="mt-2 text-xs font-semibold text-primary">여러 레벨을 함께 고를 수 있어요.</p>
                 <p className="mt-2 text-xs text-on-surface-variant">
                   &apos;누구나&apos;를 선택하시면 특정 레벨 제한 없이 모든 학생이 자유롭게 수강할 수 있습니다.
                 </p>
@@ -562,7 +565,7 @@ export default function LessonCreationDetailsPage() {
         </FieldCard>
 
         {/* 7. 카테고리 */}
-        <FieldCard label="카테고리">
+        <FieldCard label="카테고리" field="category">
           <ChipGroup
             items={categoryOptions}
             selected={draft.category}
@@ -598,7 +601,7 @@ export default function LessonCreationDetailsPage() {
         </FieldCard>
 
         {draft.schedulingMode === 'request' && (
-          <FieldCard label="매주 가능한 요일 및 회당 수업 시간">
+          <FieldCard label="매주 가능한 요일 및 회당 수업 시간" field="weekly">
             <div className="flex flex-wrap gap-2">
               {Array.from({ length: 7 }, (_, index) => (
                 <button
@@ -801,11 +804,6 @@ export default function LessonCreationDetailsPage() {
                 <label className="block font-label-sm text-label-sm text-on-surface-variant" htmlFor="end-time">
                   수업 종료 시간
                 </label>
-                {draft.startTime && draft.endTime && (
-                  <span className="text-xs font-mono text-primary font-bold">
-                    수업 시간: {draft.startTime} ~ {draft.endTime} ({draft.duration}분)
-                  </span>
-                )}
               </div>
               <input
                 id="end-time"
@@ -819,18 +817,24 @@ export default function LessonCreationDetailsPage() {
         </FieldCard>
 
         {/* 10. 수강료 */}
-        <FieldCard label="회당 수강료 (원)" htmlFor="lesson-price">
+        <FieldCard label="회당 수강료 (USD)" htmlFor="lesson-price">
           <div className="relative">
             <input
               id="lesson-price"
-              className="w-full rounded-md border border-outline-variant bg-surface-container-lowest py-3 pl-4 pr-12 font-body-md text-on-surface transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full rounded-md border border-outline-variant bg-surface-container-lowest py-3 pl-9 pr-16 font-body-md text-on-surface transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary"
               placeholder="0"
               type="number"
+              inputMode="decimal"
+              min="0.5"
+              max="5000"
+              step="0.5"
               value={draft.price}
               onChange={(event) => draft.setField('price', event.target.value)}
             />
-            <span className="absolute right-4 top-1/2 -translate-y-1/2 font-body-md text-on-surface-variant">원</span>
+            <span aria-hidden className="absolute left-4 top-1/2 -translate-y-1/2 font-body-md text-on-surface-variant">$</span>
+            <span className="absolute right-4 top-1/2 -translate-y-1/2 font-body-md text-on-surface-variant">USD</span>
           </div>
+          <PriceNote usd={draft.price} />
         </FieldCard>
 
         {/* 11. 상세 설명 */}
@@ -859,9 +863,9 @@ export default function LessonCreationDetailsPage() {
   );
 }
 
-function FieldCard({ label, htmlFor, children, className = '' }: { label: string; htmlFor?: string; children: ReactNode; className?: string }) {
+function FieldCard({ label, htmlFor, children, className = '', field }: { label: string; htmlFor?: string; children: ReactNode; className?: string; /** A name the check before "next" finds this card by. */ field?: string }) {
   return (
-    <UiCopy><section className={`min-w-0 rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-stack-md shadow-xs ${className}`}>
+    <UiCopy><section data-field-card="" data-field={field} className={`min-w-0 scroll-mt-24 rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-stack-md shadow-xs transition-shadow data-[invalid]:border-error data-[invalid]:ring-4 data-[invalid]:ring-error/25 ${className}`}>
       <label className="mb-stack-sm block font-label-lg text-label-lg text-on-surface font-semibold" htmlFor={htmlFor}>
         {label}
       </label>
@@ -870,16 +874,17 @@ function FieldCard({ label, htmlFor, children, className = '' }: { label: string
   );
 }
 
-function ChipGroup({ items, selected, onSelect }: { items: string[]; selected: string; onSelect: (value: string) => void }) {
+function ChipGroup({ items, selected, onSelect }: { items: string[]; /** One choice, or several when more than one can be chosen at once. */ selected: string | string[]; onSelect: (value: string) => void }) {
   return (
     <UiCopy><div className="flex flex-wrap gap-2">
       {items.map((item) => {
-        const active = selected === item;
+        const active = Array.isArray(selected) ? selected.includes(item) : selected === item;
         return (
           <button
             key={item}
             type="button"
             onClick={() => onSelect(item)}
+            aria-pressed={active}
             className={`rounded-lg px-4 py-2 font-label-sm text-label-sm transition-colors ${
               active
                 ? 'border-2 border-primary bg-primary text-white font-bold shadow-xs'

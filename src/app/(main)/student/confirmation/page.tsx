@@ -1,4 +1,5 @@
 'use client';
+import { Price } from '@/lib/money';
 import { DEFAULT_TIME_ZONE, formatLessonTime } from '@/lib/time';
 import { useTimeZone } from '@/lib/use-time-zone';
 import { useUiLanguage } from '@/lib/i18n/language';
@@ -110,7 +111,7 @@ function ConfirmationContent() {
               <div className="flex items-center justify-between">
                 <span className="text-on-surface-variant">결제 금액</span>
                 <span className="font-label-lg text-label-lg text-primary">
-                  {enrollment.price === 0 ? '무료' : `₩${enrollment.price.toLocaleString()}`}
+                  <Price krw={enrollment.price} free="무료" charged />
                 </span>
               </div>
             </div>
