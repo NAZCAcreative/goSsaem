@@ -12,6 +12,7 @@ import { AlertDialogHost } from '@/components/shared/AlertDialog';
 import { TeacherWorkspaceFrame } from '@/components/shared/TeacherWorkspaceFrame';
 import { AccountRestrictionNotice } from '@/components/shared/AccountRestrictionNotice';
 import { PageLoading } from '@/components/shared/PageLoading';
+import { RouteProgress } from '@/components/shared/RouteProgress';
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', interactiveWidget: 'resizes-content' };
 
@@ -39,6 +40,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <LanguageProvider initialLanguage={language}>
           <Providers>
+            <Suspense fallback={null}><RouteProgress /></Suspense>
             <TopNavigation />
             <AccountRestrictionNotice />
             <TeacherWorkspaceFrame>
