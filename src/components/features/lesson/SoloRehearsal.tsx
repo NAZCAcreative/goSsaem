@@ -81,7 +81,9 @@ export function useSoloVideo(active: boolean, owner = '') {
   const picture = useMemo(() => drawn && stream ? new MediaStream([drawn, ...stream.getAudioTracks()]) : stream, [drawn, stream]);
   const flipLook = (kind: 'blur' | 'slim' | 'glow') => { if (busy || !hasCam) return; const now = lookNow.current; void dress(kind === 'glow' ? { ...now, glow: (now.glow + 1) % (GLOW_STEPS + 1) } : { ...now, [kind]: !now[kind] }); };
   // A missing device is looked for again by its own button, as in a lesson.
-  return { stream, picture, look, lookBusy: busy, lookRefused: refused, flipLook, state, hasCam, hasMic, cam: cam && hasCam, mic: mic && hasMic,
+  /** Sets one or more of the effects outright, for a switch or a choice of strength. */
+  const setLookTo = (part: Partial<Look>) => { if (busy || !hasCam) return; void dress({ ...lookNow.current, ...part }); };
+  return { stream, picture, look, lookBusy: busy, lookRefused: refused, flipLook, setLook: setLookTo, state, hasCam, hasMic, cam: cam && hasCam, mic: mic && hasMic,
     flipMic: () => { if (hasMic) setMic(now => !now); else setTurn(now => now + 1); }, flipCam: () => { if (hasCam) setCam(now => !now); else setTurn(now => now + 1); } };
 }
 export type SoloVideo = ReturnType<typeof useSoloVideo>;

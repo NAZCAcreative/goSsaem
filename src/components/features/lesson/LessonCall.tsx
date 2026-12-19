@@ -9,6 +9,7 @@ import { useCallBoard } from '@/components/features/teacher/useCallExtras';
 import { useRoomCall } from '@/components/features/teacher/useRoomCall';
 import { createClient } from '@/lib/supabase/client';
 import type { RealtimeChannel } from '@supabase/supabase-js';
+import { VideoSetup } from './VideoSetup';
 import css from './LessonCall.module.css';
 
 /**
@@ -46,7 +47,9 @@ export function LessonCall({ sessionId, owner, name, role, title, open, startsAt
   // How the teacher came in: by opening the lesson, or by only starting their video. The red button under the picture is named after it.
   const [opened, setOpened] = useState(false);
   const sayVideo = useCallback((on: boolean) => { const line = sign.current; if (on) setQuiet(false); if (role === 'teacher' && line?.state === 'joined') void line.send({ type: 'broadcast', event: 'video', payload: { on } }); }, [role]); // eslint-disable-line react-hooks/exhaustive-deps -- `sign` is a ref
-  const startVideo = () => { sayVideo(true); setOpened(false); carry.current = { mic: false, cam: role === 'teacher' }; onSolo?.(); void call.join(); };
+  // Pressed, it first opens the teacher's own preview, where they choose how they are seen; the video starts from there.
+  const [prep, setPrep] = useState(false);
+  const startVideo = (want: { mic: boolean; cam: boolean }) => { setPrep(false); sayVideo(true); setOpened(false); carry.current = want; onSolo?.(); void call.join(); };
   useEffect(() => {
     if (!joined || !carry.current) return;
     const want = carry.current; carry.current = null;
@@ -225,10 +228,11 @@ export function LessonCall({ sessionId, owner, name, role, title, open, startsAt
       {open && early && <button type="button" onClick={() => { sayVideo(true); setOpened(true); void call.join(); }} disabled={call.phase === 'joining'} data-lesson-call-test="">
         <FlaskConical size={16} aria-hidden />{role === 'teacher' ? t('Open test lesson', '테스트 수업 열기') : t('Join test lesson', '테스트 수업 입장')}</button>}
       {/* Before the lesson's own time, and for the teacher at any time: the camera on, the booked students able to come and see. */}
-      {open && (early || role === 'teacher') && <button type="button" onClick={startVideo} disabled={call.phase === 'joining'} data-lesson-solo=""
-        title={role === 'teacher' ? t('Turns your camera on. Booked students who come in see you', '카메라를 켜요. 들어온 예약 학생에게 보여요') : t('Come into the video before the lesson', '수업 전에 화상에 들어가요')}>
+      {open && (early || role === 'teacher') && <button type="button" onClick={() => setPrep(true)} disabled={call.phase === 'joining'} data-lesson-solo="" aria-haspopup="dialog"
+        title={role === 'teacher' ? t('Check your camera and choose how you look, then start. Booked students who come in see you', '카메라를 확인하고 보이는 모습을 고른 뒤 시작해요. 들어온 예약 학생에게 보여요') : t('Come into the video before the lesson', '수업 전에 화상에 들어가요')}>
         <ScanFace size={16} aria-hidden />{role === 'teacher' ? t('Start video', '화상 시작') : t('Enter video', '화상 입장')}</button>}
     </span>}
+    {prep && !on && <VideoSetup owner={owner} name={me} onStart={startVideo} onClose={() => setPrep(false)} />}
     {problem && <p className={css.problem} role="alert">{problem}</p>}
     {over && createPortal(<p className={css.over} role="alert" data-lesson-over=""><PhoneOff size={18} aria-hidden /><span><b>{t('The lesson has ended.', '수업이 종료되었습니다.')}</b>{seen ? t('Your teacher ended the lesson, so the video was closed.', '선생님이 수업을 끝내서 화상을 닫았어요.') : t('Your teacher ended the lesson.', '선생님이 수업을 끝냈어요.')}</span></p>, document.body)}
     {call.notice === 'full' && call.phase === 'off' && createPortal(<div className={css.fullCard}><CallFull call={call} /></div>, document.body)}
