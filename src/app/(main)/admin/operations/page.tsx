@@ -11,9 +11,12 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { RestrictionForm } from "@/components/features/admin/RestrictionForm";
 import { RuntimeHealth } from "@/components/features/admin/RuntimeHealth";
+import { PresencePanel } from "@/components/features/admin/PresencePanel";
 import { GateSeasonForm } from "@/components/features/admin/GateSeasonForm";
 import { PlatformSettingsForm } from "@/components/features/admin/PlatformSettingsForm";
 import { UsdRateSetting } from "@/components/features/admin/UsdRateSetting";
+import { CallRelaySetting } from "@/components/features/admin/CallRelaySetting";
+import { ErrorLogPanel } from "@/components/features/admin/ErrorLogPanel";
 import { AvatarBuildsForm } from "@/components/features/admin/AvatarBuildsForm";
 type RequestRow = {
   kind?: string;
@@ -65,6 +68,13 @@ const statuses: Record<string, string> = {
   needs_review: "대사 필요",
   expired: "만료",
 };
+type Tab = "status" | "requests" | "payouts" | "members" | "settings";
+const TABS: [Tab, string][] = [["status", "현황"], ["requests", "요청·환불"], ["payouts", "출금 지급"], ["members", "회원 조치"], ["settings", "설정"]];
+/** One block of the page: the same frame for every section, so the page reads as a set of cards and not a run of text. */
+const card = "space-y-4 rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 shadow-sm sm:p-6";
+const chip = "inline-flex min-h-11 items-center justify-center rounded-lg border border-outline-variant/60 bg-surface px-4 text-sm font-semibold text-primary hover:border-primary disabled:opacity-50";
+const empty = "rounded-xl bg-surface-container-low p-4 text-sm text-on-surface-variant";
+
 export default function Page() {
   const { t } = useUiLanguage();
   const [operations, setOperations] = useState<Operations | null>(null);
@@ -101,6 +111,14 @@ export default function Page() {
       active = false;
     };
   }, [page, refresh]);
+  const [tab, setTab] = useState<Tab>("status");
+  const counts: Record<Tab, number> = {
+    status: 0,
+    requests: (operations?.bookings.length ?? 0) + (operations?.closures.length ?? 0),
+    payouts: operations?.withdrawals.length ?? 0,
+    members: 0,
+    settings: 0,
+  };
   const run = async (task: () => Promise<void>) => {
     if (busy) return;
     setBusy(true);
@@ -121,22 +139,25 @@ export default function Page() {
       title="거래·운영 처리"
       description="금융 처리는 실제 결제·은행 결과를 확인한 뒤 기록하세요. 환불·지급에는 2단계 인증이 필요합니다."
     >
-      <div className="flex flex-wrap gap-5 text-primary">
-        <Link className="inline-flex min-h-11 items-center" href="/admin">
+      <div className="flex flex-wrap gap-2">
+        <Link className={chip} href="/admin">
           관리자 현황
         </Link>
-        <Link
-          className="inline-flex min-h-11 items-center"
-          href="/account/security"
-        >
+        <Link className={chip} href="/account/security">
           2단계 인증 확인
         </Link>
-        <button
-          disabled={busy}
-          onClick={() => setRefresh((value) => value + 1)}
-        >
+        <button type="button" className={chip} disabled={busy} onClick={() => setRefresh((value) => value + 1)}>
           새로고침
         </button>
+      </div>
+      <div role="tablist" aria-label="운영 메뉴" className="sticky top-16 z-10 flex gap-2 overflow-x-auto rounded-2xl border border-outline-variant/40 bg-surface-container p-2 shadow-sm" data-ops-tabs="">
+        {TABS.map(([key, label]) => (
+          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} data-ops-tab={key}
+            className={"flex min-h-12 shrink-0 flex-1 items-center justify-center gap-2 rounded-xl border-2 px-4 text-sm font-bold transition-colors " + (tab === key ? "border-primary bg-primary text-on-primary shadow-md" : "border-outline-variant/40 bg-surface text-on-surface hover:border-primary/60")}>
+            {label}
+            {counts[key] > 0 && <span className={"rounded-full px-2 py-0.5 text-xs " + (tab === key ? "bg-white/25" : "bg-error/10 text-error")}>{counts[key]}</span>}
+          </button>
+        ))}
       </div>
       {loading && <p role="status">운영 내역을 불러오는 중...</p>}
       {error && (
@@ -149,19 +170,28 @@ export default function Page() {
           {message}
         </p>
       )}
-      <RuntimeHealth />
+      {tab === "status" && <>
       {payments && (
-        <p className="rounded-xl bg-surface-container-low p-5">
-          {t(`Payments to reconcile: ${payments.paymentReview} · Emails queued: ${payments.mailPending} · Delivery failures: ${payments.mailFailed} · Demo teachers: ${payments.demoTeachers}`, `결제 대사 필요 ${payments.paymentReview}건 · 메일 대기 ${payments.mailPending}건 · 발송 중단 ${payments.mailFailed}건 · 데모 쌤 ${payments.demoTeachers}명`)}
-        </p>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-ops-summary="">
+          {([["결제 대사 필요", payments.paymentReview, "건", true], ["메일 대기", payments.mailPending, "건", false], ["발송 중단", payments.mailFailed, "건", true], ["데모 쌤", payments.demoTeachers, "명", false]] as const).map(([name, value, unit, alarm]) => (
+            <div key={name} className={"rounded-xl border p-4 " + (alarm && value > 0 ? "border-error/40 bg-error/5" : "border-outline-variant/30 bg-surface-container-low")}>
+              <p className="text-sm text-on-surface-variant">{name}</p>
+              <p className={"text-2xl font-bold " + (alarm && value > 0 ? "text-error" : "")}>{value.toLocaleString()}<span className="ml-1 text-sm font-semibold">{unit}</span></p>
+            </div>
+          ))}
+        </div>
       )}
-      {operations &&
+      <PresencePanel />
+      <RuntimeHealth />
+      <div className={card}><ErrorLogPanel /></div>
+      </>}
+      {tab === "requests" && operations &&
         (["bookings", "closures"] as const).map((type) => (
-          <section className="space-y-4" key={type}>
+          <section className={card} key={type}>
             <h2 className="text-xl font-bold">
               {type === "bookings" ? "예약·분쟁 요청" : "탈퇴 요청"}
             </h2>
-            {operations[type].length === 0 && <p>접수 내역이 없습니다.</p>}
+            {operations[type].length === 0 && <p className={empty}>접수 내역이 없습니다.</p>}
             {operations[type].map((row) => (
               <RequestCard
                 key={row.id}
@@ -205,12 +235,13 @@ export default function Page() {
             ))}
           </section>
         ))}
-      <section className="space-y-4">
+      {tab === "requests" && <section className={card}>
         <h2 className="text-xl font-bold">유료 주문·전액 환불</h2>
         <p className="text-sm text-on-surface-variant">
           정산 적립 전 주문만 여기서 전액 환불합니다. 정산 후 환불·부분 환불은
           대사와 정산 조정이 필요합니다.
         </p>
+        {payments && payments.orders.length === 0 && <p className={empty}>주문 내역이 없습니다.</p>}
         {payments?.orders.map((order) => (
           <article
             className="space-y-3 rounded-xl border border-outline-variant/30 p-5"
@@ -247,9 +278,10 @@ export default function Page() {
             )}
           </article>
         ))}
-      </section>
-      <section className="space-y-4">
+      </section>}
+      {tab === "payouts" && <section className={card}>
         <h2 className="text-xl font-bold">출금·실제 지급 기록</h2>
+        {operations && operations.withdrawals.length === 0 && <p className={empty}>출금 요청이 없습니다.</p>}
         {operations?.withdrawals.map((row) => (
           <PayoutCard
             key={row.id}
@@ -274,8 +306,8 @@ export default function Page() {
             }
           />
         ))}
-      </section>
-      <section className="space-y-4">
+      </section>}
+      {tab === "members" && <section className={card}>
         <h2 className="text-xl font-bold">데모·실제 쌤 구분</h2>
         <p>
           실제 신원·상품·사진을 확인한 뒤 변경하세요. 실제 쌤으로 바꿔도
@@ -294,23 +326,26 @@ export default function Page() {
             })
           }
         />
-      </section>
-      <PlatformSettingsForm />
-      <UsdRateSetting />
-      <GateSeasonForm />
-      <AvatarBuildsForm />
-      <RestrictionForm />
-      <div className="flex gap-5">
+      </section>}
+      {tab === "members" && <div className={card}><RestrictionForm /></div>}
+      {tab === "settings" && <>
+        <div className={card}><PlatformSettingsForm /></div>
+        <div className={card}><UsdRateSetting /></div>
+        <div className={card}><CallRelaySetting /></div>
+        <div className={card}><GateSeasonForm /></div>
+        <div className={card}><AvatarBuildsForm /></div>
+      </>}
+      {(tab === "requests" || tab === "payouts") && <div className="flex items-center justify-center gap-4">
         <button
-          className={actionClass}
+          className={chip}
           disabled={page === 1 || loading}
           onClick={() => setPage((value) => value - 1)}
         >
           이전
         </button>
-        <span className="self-center">{page}페이지</span>
+        <span className="self-center text-sm font-semibold">{page}페이지</span>
         <button
-          className={actionClass}
+          className={chip}
           disabled={
             loading ||
             (![...(operations?.bookings || []), ...(operations?.closures || [])]
@@ -322,7 +357,7 @@ export default function Page() {
         >
           다음
         </button>
-      </div>
+      </div>}
     </ServicePage></UiCopy>
   );
 }

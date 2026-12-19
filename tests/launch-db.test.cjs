@@ -1040,3 +1040,98 @@ test("a lesson for several levels is found under each of them", () =>
     assert.equal((await find("누구나")).total, 1);
     assert.deepEqual((await find("")).levels, ["누구나"]);
   }));
+
+test("only an administrator chooses how video calls connect, and everyone signed in can read the choice", () =>
+  fixture(async (db, f) => {
+    const mode = async () => (await db.query(`select public.call_relay_mode() mode`)).rows[0].mode;
+    const set = (value) => db.query(`select public.admin_call_relay_set($1) mode`, [value]);
+    await asUser(db, f.student);
+    assert.equal(await mode(), "auto");
+    await assert.rejects(set("relay"), /Admin required/);
+    await asUser(db, f.admin);
+    await db.exec(`select set_config('request.jwt.claim.aal','aal2',false)`);
+    await assert.rejects(set("fast"), /Invalid mode/);
+    assert.equal((await set("relay")).rows[0].mode, "relay");
+    assert.equal((await set("direct")).rows[0].mode, "direct");
+    await asUser(db, f.teacher);
+    assert.equal(await mode(), "direct");
+    const log = (await db.query(`select after_data from public.admin_audit_logs where action='call_relay' order by created_at`)).rows;
+    assert.deepEqual(log.map((row) => row.after_data.call_relay), ["relay", "direct"]);
+  }));
+
+test("each video connection's path is kept, and only administrators read the record", () =>
+  fixture(async (db, f) => {
+    const note = (path, topic = "lesson-call-1") => db.query(`select public.call_path_note($1,$2)`, [topic, path]);
+    await asUser(db, f.student);
+    await note("direct");
+    await note("relay");
+    await assert.rejects(note("fast"), /Invalid request/);
+    await assert.rejects(db.query(`select public.admin_call_paths(14)`), /Admin required/);
+    await asUser(db, f.admin);
+    await db.exec(`select set_config('request.jwt.claim.aal','aal2',false)`);
+    const got = (await db.query(`select public.admin_call_paths(14) value`)).rows[0].value;
+    assert.deepEqual(got.days.map((day) => [Number(day.direct), Number(day.relay)]), [[1, 1]]);
+    assert.deepEqual(got.recent.map((row) => [row.path, row.mode]).sort(), [["direct", "auto"], ["relay", "auto"]]);
+  }));
+
+test("errors from a browser are kept for administrators, thirty an hour for each person at most", () =>
+  fixture(async (db, f) => {
+    const note = (area, message) => db.query(`select public.client_error_note($1,$2,$3,$4,$5)`, [area, message, "at x.js:1", "/student/home", "Chrome"]);
+    await asUser(db, f.student);
+    await assert.rejects(note("other", "Broke"), /Invalid request/);
+    await assert.rejects(note("call", "  "), /Invalid request/);
+    for (let i = 0; i < 32; i += 1) await note(i ? "script" : "call", "Broke " + i);
+    await assert.rejects(db.query(`select public.admin_client_errors()`), /Admin required/);
+    await asUser(db, f.admin);
+    await db.exec(`select set_config('request.jwt.claim.aal','aal2',false)`);
+    const all = (await db.query(`select public.admin_client_errors(null, 200) value`)).rows[0].value;
+    assert.equal(all.rows.length, 30);
+    assert.equal(Number(all.today), 30);
+    const calls = (await db.query(`select public.admin_client_errors('call', 50) value`)).rows[0].value.rows;
+    assert.deepEqual(calls.map((row) => [row.message, row.page, row.agent]), [["Broke 0", "/student/home", "Chrome"]]);
+  }));
+
+test("one group lesson size is applied to every teacher, taking away each teacher's own", () =>
+  fixture(async (db, f) => {
+    await asUser(db, f.teacher);
+    await assert.rejects(db.query(`select public.admin_lesson_capacity_apply_all(5)`), /Administrators only/);
+    await asUser(db, f.admin);
+    await db.exec(`select set_config('request.jwt.claim.aal','aal2',false)`);
+    await db.query(`select public.admin_lesson_capacity_set($1,4)`, [f.teacher]);
+    assert.equal(Number((await db.query(`select public.admin_lesson_capacity(null) value`)).rows[0].value.others), 1);
+    await assert.rejects(db.query(`select public.admin_lesson_capacity_apply_all(21)`), /Invalid capacity/);
+    assert.equal((await db.query(`select public.admin_lesson_capacity_set(null,20) value`)).rows[0].value.everyone, 20);
+    const done = (await db.query(`select public.admin_lesson_capacity_apply_all(5) value`)).rows[0].value;
+    assert.deepEqual([done.everyone, Number(done.others), done.cleared], [5, 0, 1]);
+    assert.equal((await db.query(`select public.lesson_capacity_limit($1) n`, [f.teacher])).rows[0].n, 5);
+    assert.equal((await db.query(`select count(*)::int n from public.admin_audit_logs where action='lesson_capacity_all'`)).rows[0].n, 1);
+  }));
+
+test("the lesson registration choices are kept for the whole site, and only administrators change them", () =>
+  fixture(async (db, f) => {
+    const lists = (first) => JSON.stringify({ languages: [{ id: "ko", label: "한국어" }], supportedLanguages: [{ id: "s", label: "영어" }], durations: [{ id: "d", label: "50분", minutes: 50 }], levels: [{ id: "l", label: "누구나" }], categories: first });
+    const set = (value) => db.query(`select public.admin_lesson_options_set($1::jsonb) value`, [value]);
+    await asUser(db, f.teacher);
+    assert.equal((await db.query(`select public.lesson_options() value`)).rows[0].value, null);
+    await assert.rejects(set(lists([{ id: "a", label: "회화" }])), /Admin required/);
+    await asUser(db, f.admin);
+    await db.exec(`select set_config('request.jwt.claim.aal','aal2',false)`);
+    await assert.rejects(set(lists([])), /Invalid options/);
+    await assert.rejects(set(`{"languages":[]}`), /Invalid options/);
+    await set(lists([{ id: "b", label: "K-POP" }, { id: "a", label: "회화" }]));
+    await asUser(db, f.student);
+    assert.deepEqual((await db.query(`select public.lesson_options() value`)).rows[0].value.categories.map((one) => one.label), ["K-POP", "회화"]);
+  }));
+
+test("people on the site are counted once each, and only administrators see the numbers", () =>
+  fixture(async (db, f) => {
+    for (const who of [f.student, f.student, f.teacher]) { await asUser(db, who); await db.query(`select public.presence_ping()`); }
+    await assert.rejects(db.query(`select public.admin_presence()`), /Admin required/);
+    await asUser(db, f.admin);
+    await db.exec(`select set_config('request.jwt.claim.aal','aal2',false)`);
+    const got = (await db.query(`select public.admin_presence(24, 14) value`)).rows[0].value;
+    assert.deepEqual([Number(got.now), Number(got.teachersNow), Number(got.today)], [2, 1, 2]);
+    assert.deepEqual([got.hours.length, got.days.length], [24, 14]);
+    assert.equal(Number(got.hours.at(-1).users), 2);
+    assert.equal(Number(got.days.at(-1).users), 2);
+  }));

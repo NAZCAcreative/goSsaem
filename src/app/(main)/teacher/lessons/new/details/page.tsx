@@ -16,6 +16,7 @@ import { ChangeEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useLessonDraftKept, useLessonDraftStore } from '@/stores/lesson-draft-store';
 import { useLessonConfigStore, DEFAULT_SUPPORTED_LANGUAGES } from '@/stores/lesson-config-store';
+import { useLessonConfigLoaded } from '@/lib/lessonConfigSync';
 import {
   LESSON_CATEGORIES as DEFAULT_CATEGORIES,
   lessonLevels,
@@ -72,6 +73,7 @@ export default function LessonCreationDetailsPage() {
     // What the teacher chose stays (also after a reload); a number never chosen, or one no longer allowed, becomes the most allowed.
     if (!draftChosen || draftCapacity < 2 || draftCapacity > capacityLimit) { if (draftCapacity !== capacityLimit) setDraftField('capacity', capacityLimit); }
   }, [capacityLimit, draftCapacity, draftChosen, draftKept, setDraftField]);
+  useLessonConfigLoaded();
   const config = useLessonConfigStore();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const timeSlotsRef = useRef<HTMLDivElement>(null);

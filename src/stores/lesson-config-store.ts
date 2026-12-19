@@ -143,6 +143,9 @@ type LessonConfigState = {
   toggleCategoryActive: (id: string) => void;
   removeCategory: (id: string) => void;
 
+  /** Moves one choice a place up (-1) or down (1) in its list: the order here is the order teachers see. */
+  moveOption: (list: 'languages' | 'supportedLanguages' | 'durations' | 'levels' | 'categories', id: string, step: -1 | 1) => void;
+
   // Reset
   resetToDefault: () => void;
 };
@@ -374,6 +377,14 @@ export const useLessonConfigStore = create<LessonConfigState>()(
         set((state) => {
           if (state.categories.length <= 1) return state;
           return { categories: state.categories.filter((c) => c.id !== id) };
+        }),
+
+      moveOption: (list, id, step) =>
+        set((state) => {
+          const items = [...(state[list] as { id: string }[])], from = items.findIndex((one) => one.id === id), to = from + step;
+          if (from < 0 || to < 0 || to >= items.length) return state;
+          [items[from], items[to]] = [items[to], items[from]];
+          return { [list]: items } as Partial<LessonConfigState>;
         }),
 
       // Reset

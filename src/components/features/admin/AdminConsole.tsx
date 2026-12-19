@@ -42,7 +42,7 @@ function Cell({ row, column }: { row: AdminRow; column: string }) {
     {row.avatar_url ? (
       // eslint-disable-next-line @next/next/no-img-element
       <img src={String(row.avatar_url)} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded-full bg-slate-100 object-cover object-top" />
-    ) : <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-primary">{String(value).slice(0, 1)}</span>}
+    ) : <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-primary" aria-hidden>{(String(value).replace(/^\s*\[[^\]]*\]\s*/, '').match(/[\p{L}\p{N}]/u)?.[0] ?? String(value).match(/[\p{L}\p{N}]/u)?.[0] ?? '?').toUpperCase()}</span>}
     <span translate="no" className="font-bold text-slate-900">{String(value)}</span>
   </div></UiCopy>;
   return <UiCopy><span translate={adminAuthoredFields.has(column) ? 'no' : undefined} title={adminDisplay(column, value, row)} className={`block ${['text', 'teacher_reply', 'specialties', 'title', 'reason', 'email'].includes(column) ? 'max-w-[240px] truncate' : ''}`}>{adminDisplay(column, value, row)}</span></UiCopy>;

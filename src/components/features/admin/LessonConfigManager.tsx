@@ -1,5 +1,6 @@
 'use client';
 import { useUiLanguage } from '@/lib/i18n/language';
+import { useLessonConfigSaved } from '@/lib/lessonConfigSync';
 import { translateUi } from '@/lib/i18n/messages';
 import { UiCopy } from '@/lib/i18n/UiCopy';
 import { LessonCapacitySetting } from './LessonCapacitySetting';
@@ -9,7 +10,18 @@ import { useState } from 'react';
 import { useLessonConfigStore, DEFAULT_SUPPORTED_LANGUAGES } from '@/stores/lesson-config-store';
 import { showToast } from '@/components/shared/Toast';
 
+/** Up and down: the order of a list here is the order teachers see when they register a lesson. */
+function MoveButtons({ list, id, at, count }: { list: 'languages' | 'supportedLanguages' | 'durations' | 'levels' | 'categories'; id: string; at: number; count: number }) {
+  const move = useLessonConfigStore(state => state.moveOption);
+  const look = 'flex h-11 w-9 items-center justify-center rounded text-slate-500 hover:bg-slate-100 hover:text-primary disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400';
+  return <span className="inline-flex items-center" data-option-move={list}>
+    <button type="button" className={look} disabled={at <= 0} onClick={() => move(list, id, -1)} title="위로 이동" aria-label="위로 이동"><span className="material-symbols-outlined text-base">arrow_upward</span></button>
+    <button type="button" className={look} disabled={at >= count - 1} onClick={() => move(list, id, 1)} title="아래로 이동" aria-label="아래로 이동"><span className="material-symbols-outlined text-base">arrow_downward</span></button>
+  </span>;
+}
+
 export function LessonConfigManager() {
+  const saved = useLessonConfigSaved();
   const { lang } = useUiLanguage();
   const {
     languages,
@@ -153,6 +165,10 @@ export function LessonConfigManager() {
             <p className="mt-1 text-sm text-slate-500">
               수업 언어(진행 언어), 지원 언어(대응 언어), 카테고리, 수업 대상(레벨) 종류를 직접 수정 및 관리합니다.
             </p>
+            <p className="mt-1 text-sm text-slate-500">화살표로 순서를 바꾸면 선생님의 수업 등록 화면에도 같은 순서로 보입니다.</p>
+            <p className={'mt-1 text-xs font-semibold ' + (saved === 'failed' ? 'text-red-600' : 'text-slate-500')} role={saved === 'failed' ? 'alert' : 'status'} data-options-saved={saved}>
+              {saved === 'reading' ? '설정을 불러오는 중…' : saved === 'saving' ? '저장 중…' : saved === 'failed' ? '저장하지 못했습니다. 새로고침 후 다시 시도해주세요.' : '변경 사항은 자동으로 저장되어 모든 선생님에게 적용됩니다.'}
+            </p>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -165,44 +181,29 @@ export function LessonConfigManager() {
           </div>
         </div>
 
-        {/* Tab switch */}
-        <div className="mt-5 flex flex-wrap gap-2 border-b border-slate-100 pb-2">
-          <button
-            type="button"
-            onClick={() => setActiveTab('language_duration')}
-            className={`flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-bold transition-all ${
-              activeTab === 'language_duration'
-                ? 'bg-primary text-white shadow-xs'
-                : 'text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            <span className="material-symbols-outlined text-base">language</span>
-            수업 언어 · 지원 언어 · 수업 시간 (50/70분)
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('capacity_policy')}
-            className={`flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-bold transition-all ${
-              activeTab === 'capacity_policy'
-                ? 'bg-primary text-white shadow-xs'
-                : 'text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            <span className="material-symbols-outlined text-base">groups</span>
-            수업 인원(기본 2명) 및 개설 승인 정책
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('level_category')}
-            className={`flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-bold transition-all ${
-              activeTab === 'level_category'
-                ? 'bg-primary text-white shadow-xs'
-                : 'text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            <span className="material-symbols-outlined text-base">category</span>
-            수업 대상(레벨) 및 카테고리 관리
-          </button>
+        {/* Tab switch: three large tiles on a track, the chosen one filled, so it is plain which part is open */}
+        <div role="tablist" aria-label="수업 등록 설정 구분" className="mt-5 grid gap-2 rounded-2xl border border-slate-200 bg-slate-100 p-2 sm:grid-cols-3" data-config-tabs="">
+          {([
+            ['language_duration', 'language', '언어 · 수업 시간', `진행 언어 ${languages.length} · 지원 언어 ${supportedLanguages.length} · 시간 ${durations.length}`],
+            ['capacity_policy', 'groups', '인원 · 개설 승인', '그룹 수업 인원과 1:1 승인 정책'],
+            ['level_category', 'category', '레벨 · 카테고리', `레벨 ${levels.length} · 카테고리 ${categories.length}`],
+          ] as const).map(([key, icon, title, detail]) => {
+            const on = activeTab === key;
+            return (
+              <button key={key} type="button" role="tab" aria-selected={on} onClick={() => setActiveTab(key)} data-config-tab={key}
+                className={`flex min-h-16 items-center gap-3 rounded-xl border-2 px-4 py-3 text-left transition-all ${
+                  on ? 'border-primary bg-primary text-white shadow-md' : 'border-slate-200 bg-white text-slate-700 hover:border-primary/60 hover:bg-primary/5'
+                }`}
+              >
+                <span className={`material-symbols-outlined flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xl ${on ? 'bg-white/20' : 'bg-slate-100 text-primary'}`}>{icon}</span>
+                <span className="min-w-0">
+                  <span className="block text-base font-bold">{title}</span>
+                  <span className={`block text-xs ${on ? 'text-white/85' : 'text-slate-500'}`}>{detail}</span>
+                </span>
+                {on && <span className="material-symbols-outlined ml-auto text-xl" aria-hidden>check_circle</span>}
+              </button>
+            );
+          })}
         </div>
       </section>
 
@@ -293,6 +294,7 @@ export function LessonConfigManager() {
                             )}
                           </div>
                           <div className="flex items-center gap-1">
+                            <MoveButtons list="languages" id={lang.id} at={languages.indexOf(lang)} count={languages.length} />
                             <button
                               type="button"
                               onClick={() => startEdit(`lang-${lang.id}`, lang.label)}
@@ -423,6 +425,7 @@ export function LessonConfigManager() {
                             </span>
                           </div>
                           <div className="flex items-center gap-1">
+                            <MoveButtons list="supportedLanguages" id={slang.id} at={supportedLanguages.indexOf(slang)} count={supportedLanguages.length} />
                             <button
                               type="button"
                               onClick={() => startEdit(`slang-${slang.id}`, slang.label)}
@@ -554,6 +557,7 @@ export function LessonConfigManager() {
                             </div>
                           </div>
                           <div className="flex items-center gap-1">
+                            <MoveButtons list="durations" id={dur.id} at={durations.indexOf(dur)} count={durations.length} />
                             <button
                               type="button"
                               onClick={() => startEdit(`dur-${dur.id}`, dur.label, dur.minutes)}
@@ -807,6 +811,7 @@ export function LessonConfigManager() {
                           )}
                         </div>
                         <div className="flex items-center gap-1">
+                          <MoveButtons list="levels" id={lvl.id} at={levels.indexOf(lvl)} count={levels.length} />
                           <button
                             type="button"
                             onClick={() => startEdit(`lvl-${lvl.id}`, lvl.label)}
@@ -927,6 +932,7 @@ export function LessonConfigManager() {
                           </span>
                         </div>
                         <div className="flex items-center gap-1">
+                          <MoveButtons list="categories" id={cat.id} at={categories.indexOf(cat)} count={categories.length} />
                           <button
                             type="button"
                             onClick={() => startEdit(`cat-${cat.id}`, cat.label)}

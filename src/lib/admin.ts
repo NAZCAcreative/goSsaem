@@ -64,7 +64,7 @@ export const STATUS_LABELS: Record<string, string> = {
   active: '사용 가능', inactive: '사용 중지', expired: '기간 만료',
   lesson_request: '수업 수정 요청', lesson_edit: '수업 정보 수정', lesson_submitted: '수업 수정 제출', lesson_reviewed: '수업 수정 확인',
   profile: '회원 정보 수정', note: '관리 메모 수정', teacher_verified: '쌤 인증 변경', lesson_published: '수업 공개 변경', coupon_active: '쿠폰 상태 변경',
-  teacher_featured: '메인 노출 설정', admin_role: '관리자 권한 변경', usd_rate: '가격 표시 환율 변경', account_restriction: '이용 제한 변경', home_banner: '메인 배너 수정',
+  teacher_featured: '메인 노출 설정', admin_role: '관리자 권한 변경', usd_rate: '가격 표시 환율 변경', call_relay: '화상 연결 방식 변경', lesson_capacity_all: '수업 인원 일괄 적용', account_restriction: '이용 제한 변경', home_banner: '메인 배너 수정',
   student: '학생', teacher: '쌤', admin: '관리자', group: '그룹 수업', '1on1': '1:1 수업', free_trial: '무료 체험',
   beginner: '입문', elementary: '초급', intermediate: '중급', advanced: '고급', topik1: 'TOPIK I', topik2: 'TOPIK II',
   card: '카드', paypal: 'PayPal', kakaopay: '카카오페이', fixed: '정액 할인', percent: '정률 할인',
@@ -77,7 +77,7 @@ export const ADMIN_FILTERS: Partial<Record<AdminSection, string[]>> = {
   payments: ['pending', 'succeeded', 'refunded', 'cancelled'], settlements: ['pending', 'paid'],
   withdrawals: ['requested', 'processing', 'completed', 'rejected'], reviews: ['low', 'unanswered', 'replied'],
   tickets: ['ticket_open', 'ticket_processing', 'ticket_resolved'],
-  coupons: ['active', 'inactive', 'expired'], audit: ['lesson_request','lesson_edit','lesson_submitted','lesson_reviewed','teacher_review', 'teacher_resubmit', 'support_ticket', 'profile', 'note', 'teacher_verified', 'lesson_published', 'coupon_active', 'teacher_featured', 'home_banner', 'admin_role', 'usd_rate'],
+  coupons: ['active', 'inactive', 'expired'], audit: ['lesson_request','lesson_edit','lesson_submitted','lesson_reviewed','teacher_review', 'teacher_resubmit', 'support_ticket', 'profile', 'note', 'teacher_verified', 'lesson_published', 'coupon_active', 'teacher_featured', 'home_banner', 'admin_role', 'usd_rate', 'call_relay', 'lesson_capacity_all'],
 };
 export const ADMIN_COLUMNS: Record<Exclude<AdminSection, 'dashboard' | 'home' | 'menus' | 'lesson_config'>, [string, string][]> = {
   teacher_pending: [['name', '쌤'], ['email', '이메일'], ['headline', '한 줄 소개'], ['specialties', '전문 분야'], ['review_status', '심사 상태'], ['review_updated_at', '신청·갱신일']],

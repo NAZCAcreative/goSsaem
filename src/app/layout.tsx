@@ -13,6 +13,8 @@ import { TeacherWorkspaceFrame } from '@/components/shared/TeacherWorkspaceFrame
 import { AccountRestrictionNotice } from '@/components/shared/AccountRestrictionNotice';
 import { PageLoading } from '@/components/shared/PageLoading';
 import { RouteProgress } from '@/components/shared/RouteProgress';
+import { ErrorWatch } from '@/components/shared/ErrorWatch';
+import { PresencePing } from '@/components/shared/PresencePing';
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', interactiveWidget: 'resizes-content' };
 
@@ -49,6 +51,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <BottomNavigation />
             <ChatFab />
             <ToastHost />
+            <ErrorWatch />
+            <PresencePing />
           </Providers>
           <AlertDialogHost />
         </LanguageProvider>

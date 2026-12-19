@@ -14,6 +14,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState, useRef, ChangeEvent } from 'react';
 import { deleteTeacherLesson, getTeacherLesson, updateTeacherLesson } from '@/lib/queries/teacherLessons';
 import { useLessonConfigStore, DEFAULT_SUPPORTED_LANGUAGES } from '@/stores/lesson-config-store';
+import { useLessonConfigLoaded } from '@/lib/lessonConfigSync';
 import {
   LESSON_CATEGORIES as DEFAULT_CATEGORIES,
   lessonLevels,
@@ -28,6 +29,7 @@ export default function LessonEditPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const lessonId = searchParams.get('id');
+  useLessonConfigLoaded();
   const config = useLessonConfigStore();
   const fileInputRef = useRef<HTMLInputElement>(null);
 

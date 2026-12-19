@@ -1,6 +1,7 @@
 'use client';
 
 import { isCameraScene } from './camera-scenes';
+import { noteError } from '@/lib/errorLog';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { cleanGateName } from '@/lib/campus/gate-room';
@@ -16,15 +17,17 @@ const ICE: RTCIceServer[] = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun
 /**
  * Relay servers, for two browsers that cannot find a direct path (a strict firewall, some mobile networks): picture and
  * sound then travel through the relay. The server hands out a short-lived login for them; it is asked once and kept for
- * an hour. With no relay set up, or when it cannot be reached, the list is empty and calls are direct, as before.
+ * a few minutes. With no relay set up, or when it cannot be reached, the list is empty and calls are direct, as before.
  */
-let relays: { list: RTCIceServer[]; until: number } | undefined, asking: Promise<RTCIceServer[]> | undefined;
-function relayServers(): Promise<RTCIceServer[]> {
-  if (relays && relays.until > Date.now()) return Promise.resolve(relays.list);
+type Relays = { list: RTCIceServer[]; /** Every call through the relay: the administrators' choice. */ only: boolean };
+let relays: (Relays & { until: number }) | undefined, asking: Promise<Relays> | undefined;
+function relayServers(): Promise<Relays> {
+  if (relays && relays.until > Date.now()) return Promise.resolve(relays);
   return asking ??= fetch('/api/call/ice', { cache: 'no-store', signal: AbortSignal.timeout(7000) })
-    .then(async answer => { const told = answer.ok ? (await answer.json()) as { iceServers?: RTCIceServer[] } : null; return Array.isArray(told?.iceServers) ? told.iceServers : []; })
-    .catch(() => [] as RTCIceServer[])
-    .then(list => { relays = { list, until: Date.now() + (list.length ? 60 : 2) * 60_000 }; asking = undefined; return list; });
+    .then(async answer => { const told = answer.ok ? (await answer.json()) as { iceServers?: RTCIceServer[]; policy?: string } : null; const list = Array.isArray(told?.iceServers) ? told.iceServers : []; return { list, only: told?.policy === 'relay' && list.some(server => server.username) }; })
+    .catch(() => ({ list: [] as RTCIceServer[], only: false }))
+    // Kept a few minutes only, so a change of the administrators' choice reaches the next call soon.
+    .then(got => { relays = { ...got, until: Date.now() + (got.list.length ? 5 : 2) * 60_000 }; asking = undefined; return got; });
 }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const REACTION_TIME = 3500;
@@ -120,8 +123,8 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
     if (call.current || !process.env.NEXT_PUBLIC_SUPABASE_URL) return;
     setPhase('joining'); setNotice(''); setCrowd([]);
     // Asked for while the camera opens, so entering takes no longer.
-    let relay: RTCIceServer[] = [];
-    const relayReady = relayServers().then(list => { relay = list; });
+    let relay: RTCIceServer[] = [], relayOnly = false;
+    const relayReady = relayServers().then(got => { relay = got.list; relayOnly = got.only; });
     let asked = '';
     let gone = false;
     const links = new Map<string, Link>(), cards = new Map<string, Card>();
@@ -452,6 +455,7 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
 
     [devices, mark] = await Promise.all([openDevices(sharp ? SHARP : PICTURE), gateId('call:' + owner).catch(() => ''), relayReady]);
     if (gone) { devices?.getTracks().forEach(track => track.stop()); return; }
+    if (!devices) noteError('call', 'No microphone or camera could be opened', { topic, role });
     now.hasMic = !!devices?.getAudioTracks().length;
     // A lesson is entered silent as well as unseen: nobody is heard before they mean to be.
     now.mic = now.hasMic && !lesson;
@@ -469,8 +473,27 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
     const send = (to: string, kind: string, data?: unknown) => { void room.send({ type: 'broadcast', event: 'signal', payload: { from: me, to, kind, data } }); };
     // Either side may change what it sends (a shared screen, a lost path found again). When both ask at the same moment
     // the polite side gives way, so the two never wait on each other.
+    // Which path a connection took, direct or through the relay, is written down once for each pair (by the side that
+    // called) for the administrators; a path that changes later, after a lost one is found again, is written again.
+    const noted = new Map<string, string>();
+    const notePath = async (id: string, pc: RTCPeerConnection) => {
+      try {
+        await new Promise(done => setTimeout(done, 1500));
+        if (pc.connectionState !== 'connected') return;
+        const stats = await pc.getStats(), all: Record<string, unknown>[] = [];
+        stats.forEach(entry => all.push(entry as Record<string, unknown>));
+        const transport = all.find(entry => entry.type === 'transport' && entry.selectedCandidatePairId);
+        const pair = all.find(entry => entry.type === 'candidate-pair' && (transport ? entry.id === transport.selectedCandidatePairId : entry.nominated === true && entry.state === 'succeeded'));
+        if (!pair) return;
+        const kind = (end: unknown) => all.find(entry => entry.id === end)?.candidateType;
+        const path = kind(pair.localCandidateId) === 'relay' || kind(pair.remoteCandidateId) === 'relay' ? 'relay' : 'direct';
+        if (noted.get(id) === path) return;
+        noted.set(id, path);
+        await supabase.rpc('call_path_note', { p_topic: topic.slice(0, 160), p_path: path });
+      } catch { /* A record that could not be written is no reason to disturb the call. */ }
+    };
     const connect = (id: string, caller: boolean) => {
-      const pc = new RTCPeerConnection({ iceServers: [...ICE, ...relay] });
+      const pc = new RTCPeerConnection({ iceServers: [...ICE, ...relay], iceTransportPolicy: relayOnly ? 'relay' : 'all' });
       const link: Link = { pc, polite: !caller, making: false, ignoring: false, waiting: [] };
       links.set(id, link);
       pc.onicecandidate = event => { if (event.candidate) send(id, 'ice', event.candidate.toJSON()); };
@@ -479,7 +502,7 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
         if (event.track.kind === 'video' && event.transceiver !== videoOf(pc)) { link.screen = new MediaStream([event.track]); show(); return; }
         link.stream = event.streams[0] ?? new MediaStream([event.track]); listen(id, link.stream); show();
       };
-      pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') pc.restartIce(); if (pc.connectionState === 'connected') { screenTo(link); tune(); } show(); };
+      pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') pc.restartIce(); if (pc.connectionState === 'connected') { screenTo(link); tune(); if (caller) void notePath(id, pc); } show(); };
       pc.onnegotiationneeded = async () => {
         try {
           link.making = true;
@@ -513,6 +536,7 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
         if (from === undefined) { waitingSince.set(id, time); continue; }
         if (time - from < 12_000) continue;
         console.warn('[call] no connection with', id.slice(0, 8), pc ? pc.connectionState : 'none', me < id ? '→ calling again' : '→ asking to be called');
+        noteError('call', 'Video did not connect within 12 seconds', { topic, state: pc?.connectionState ?? 'none', ice: pc?.iceConnectionState ?? 'none', relayOffered: relay.length > 0, relayOnly, role });
         if (me < id) recall(id); else { waitingSince.set(id, time); send(id, 'again', { ask: true }); }
       }
       for (const id of Array.from(waitingSince.keys())) if (!cards.has(id)) waitingSince.delete(id);
@@ -626,6 +650,7 @@ export function useRoomCall(topic: string, name: string, owner: string, seats = 
       if (status === 'SUBSCRIBED') { inside = true; window.clearTimeout(lost); lost = 0; setPhase('on'); announce(); }
       else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
         console.warn('[call] channel', status, problem?.message ?? '', inside ? '(inside)' : '(joining)');
+        noteError('call', inside ? 'Call line was lost during a call' : 'Call could not be joined', { topic, status, problem: problem?.message ?? '', role });
         // Never got in: the call cannot be joined. Already inside, a hiccup of the line does not end the call: the
         // pictures run between the browsers themselves and the channel joins again by itself. Only when it stays
         // away for long is the call given up.

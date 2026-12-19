@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { LESSON_CATEGORIES } from '@/lib/lessonOptions';
 import { IDENTITY_DOCUMENTS, credentialFileUrl, getAdminTeacherChecks, reviewTeacherIdentity, setTeacherCategories, type AdminTeacherChecks as Checks } from '@/lib/queries/teacherApplications';
 import { useLessonConfigStore } from '@/stores/lesson-config-store';
+import { useLessonConfigLoaded } from '@/lib/lessonConfigSync';
 
 const STATUS = { pending: '확인 대기', approved: '확인 완료', rejected: '반려' };
 const button = 'min-h-11 rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50';
@@ -15,6 +16,7 @@ const button = 'min-h-11 rounded-lg border border-slate-200 px-4 py-2 text-sm fo
 export function AdminTeacherChecks({ teacherId }: { teacherId: string }) {
   const [checks, setChecks] = useState<Checks | null>(null), [problem, setProblem] = useState(''), [busy, setBusy] = useState(false);
   const [refusing, setRefusing] = useState(false), [reason, setReason] = useState(''), [picked, setPicked] = useState<string[]>([]), [saved, setSaved] = useState(false);
+  useLessonConfigLoaded();
   const configured = useLessonConfigStore(state => state.categories).filter(one => one.isActive).map(one => one.label);
   const [revision, setRevision] = useState(0);
   useEffect(() => {
