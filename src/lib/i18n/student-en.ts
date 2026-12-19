@@ -745,6 +745,7 @@ const studentEnglish: Record<string, string> = {
   "쌤 검색을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.": "Couldn't search teachers. Please try again in a moment.",
   "발음 교정": "Pronunciation coaching",
   "취미/문화": "Hobbies and culture",
+  "K-드라마": "K-dramas",
   "50분 수업": "50-minute class",
   "70분 수업": "70-minute class",
   "결제창을 불러오지 못했습니다. 다시 시도해주세요.": "Couldn't open checkout. Please try again.",

@@ -244,6 +244,7 @@ const messages: Record<string, string> = {
   "서버 응답이 지연되고 있습니다. 잠시 후 다시 시도해주세요.": "The server is taking longer than usual to respond. Please try again in a moment.",
   "비즈니스": "Business",
   "취미/문화": "Hobbies and culture",
+  "K-드라마": "K-dramas",
   "영어": "English",
   "일본어": "Japanese",
   "중국어": "Chinese",

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, Check, Gift, Shapes, Sparkles, User, Users } from 'lucide-react';
 import { useUiLanguage } from '@/lib/i18n/language';
 import { getLessonCatalog, readCatalogFilters } from '@/lib/queries/lessonCatalog';
-import { ONE_ON_ONE_OPEN } from '@/lib/lessonOptions';
+import { byPopularity, ONE_ON_ONE_OPEN } from '@/lib/lessonOptions';
 
 export type FinderChoice = { type: string; level: string; category: string };
 const ANY = '';
@@ -39,7 +39,7 @@ export function LessonFinder({ onDone, onSkip }: { /** The three answers: the le
       // From the first steps up; lessons open to every level come last.
       options: [...(open?.levels ?? [])].sort((a, b) => rank(a) - rank(b)).map(value => ({ value, label: value, note: value === '누구나' ? t('Lessons open to every level', '수준과 관계없이 들을 수 있는 수업') : '', icon: <Sparkles size={22} aria-hidden /> })) },
     { key: 'category' as const, title: t('What would you like to learn?', '무엇을 배우고 싶나요?'), hint: t('Choose a topic you enjoy.', '좋아하는 주제를 골라 보세요.'), any: t('Any topic', '모든 주제'),
-      options: (open?.categories ?? []).map(value => ({ value, label: value, note: '', icon: <BookOpen size={22} aria-hidden /> })) },
+      options: [...(open?.categories ?? [])].sort(byPopularity).map(value => ({ value, label: value, note: '', icon: <BookOpen size={22} aria-hidden /> })) },
   ];
   const now = steps[step], picked = choice[now.key], waiting = step > 0 && !open;
   const pick = (value: string) => {

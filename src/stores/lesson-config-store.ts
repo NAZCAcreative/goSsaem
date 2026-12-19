@@ -76,12 +76,16 @@ export const DEFAULT_LEVELS: LessonLevelOption[] = [
   { id: 'lv-biz', label: '비즈니스', isActive: true },
 ];
 
+// The most asked-for first, as in `LESSON_CATEGORIES`.
 export const DEFAULT_CATEGORIES: LessonCategoryOption[] = [
-  { id: 'cat-topik', label: 'TOPIK', isActive: true },
+  { id: 'cat-kpop', label: 'K-POP', isActive: true },
+  { id: 'cat-kdrama', label: 'K-드라마', isActive: true },
+  { id: 'cat-travel', label: '여행', isActive: true },
+  { id: 'cat-hobby', label: '취미/문화', isActive: true },
   { id: 'cat-conv', label: '회화', isActive: true },
+  { id: 'cat-topik', label: 'TOPIK', isActive: true },
   { id: 'cat-biz', label: '비즈니스', isActive: true },
   { id: 'cat-pron', label: '발음 교정', isActive: true },
-  { id: 'cat-hobby', label: '취미/문화', isActive: true },
 ];
 
 export const DEFAULT_CAPACITY_POLICIES: CapacityPolicyOption[] = [
@@ -386,13 +390,17 @@ export const useLessonConfigStore = create<LessonConfigState>()(
     }),
     {
       name: 'gossaem-lesson-config-storage',
-      version: 1,
+      version: 2,
       // A browser that kept an older list gains the languages added since, without losing what the administrator changed.
       migrate: (kept) => {
         const state = (kept ?? {}) as Partial<LessonConfigState>;
         const withNew = (list: LessonLanguage[] | undefined, all: LessonLanguage[]) =>
           list ? [...list, ...all.filter((one) => !list.some((had) => had.id === one.id))] : all;
-        return { ...state, languages: withNew(state.languages, DEFAULT_LANGUAGES), supportedLanguages: withNew(state.supportedLanguages, DEFAULT_SUPPORTED_LANGUAGES) } as LessonConfigState;
+        // Topics: the new ones are added and all are put in the order of popularity; what the administrator switched off or added stays.
+        const had = state.categories ?? [];
+        const categories = [...DEFAULT_CATEGORIES.map((one) => had.find((kept) => kept.id === one.id || kept.label === one.label) ?? one),
+          ...had.filter((kept) => !DEFAULT_CATEGORIES.some((one) => one.id === kept.id || one.label === kept.label))];
+        return { ...state, categories, languages: withNew(state.languages, DEFAULT_LANGUAGES), supportedLanguages: withNew(state.supportedLanguages, DEFAULT_SUPPORTED_LANGUAGES) } as LessonConfigState;
       },
     }
   )
