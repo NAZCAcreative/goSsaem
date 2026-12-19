@@ -15,6 +15,8 @@ export type TeacherCard = {
   isVerified: boolean;
   specialties: string[];
   minPrice: number | null;
+  /** Why this teacher was put first for the person looking. Empty for a visitor. */
+  fit?: string[];
   nextStart?: string;
   lessonTypes?: string[];
   interests?: string[];

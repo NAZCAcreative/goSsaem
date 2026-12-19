@@ -2700,6 +2700,7 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "classroom_style_set": {Args: {"p_style": string | null}; Returns: boolean};
 "complete_oauth_registration": {Args: {"p_role": string | null}; Returns: Json};
 "consume_action_budget": {Args: {"p_action": string | null}; Returns: boolean};
+"country_language": {Args: {"p_country": string | null}; Returns: string};
 "create_support_ticket": {Args: {"p_kind": string | null;"p_category": string | null;"p_title": string | null;"p_body": string | null;"p_request_id": string | null}; Returns: string};
 "create_teacher_lesson": {Args: {"p_data": Json | null}; Returns: Json};
 "declared_student_country": {Args: {"metadata": Json | null}; Returns: string};
@@ -2709,6 +2710,7 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "equip_student_avatar": {Args: {"p_instance": string | null;"p_look": Json | null}; Returns: string};
 "google_signup_role_ready": {Args: {}; Returns: boolean};
 "initialize_student_wardrobe": {Args: {"p_student": string | null}; Returns: undefined};
+"language_names": {Args: {"p_code": string | null}; Returns: string};
 "lesson_booking_slots": {Args: {"p_lesson": string | null;"p_day": string | null}; Returns: Json};
 "lesson_booking_slots_base": {Args: {"p_lesson": string | null;"p_day": string | null}; Returns: Json};
 "lesson_call_member": {Args: {"p_topic": string | null}; Returns: boolean};
@@ -2854,6 +2856,8 @@ Relationships: [{foreignKeyName:"withdrawal_requests_teacher_id_fkey";columns:["
 "update_teacher_meeting_link": {Args: {"p_session_id": string | null;"p_url": string | null}; Returns: undefined};
 "valid_avatar_look": {Args: {"p_look": Json | null}; Returns: boolean};
 "valid_matching_languages": {Args: {"value": Json | null}; Returns: boolean};
+"viewer_fit": {Args: {"p_taste": Json | null;"p_text": string | null;"p_level": string | null;"p_langs": (string)[] | null}; Returns: Json};
+"viewer_taste": {Args: {}; Returns: Json};
 "vote_student_teacher": {Args: {"p_teacher": string | null}; Returns: undefined};
 }; Enums: {
 "attendance_status": "present" | "late" | "absent" | "left_early";

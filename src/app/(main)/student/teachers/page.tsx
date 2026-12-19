@@ -1,4 +1,5 @@
 'use client';
+import { FitChips } from '@/components/features/FitChips';
 import { IntroVideoButton } from '@/components/features/teacher/IntroVideoButton';
 import { TeacherBadges } from '@/components/features/teacher/TeacherBadges';
 import { DEFAULT_TIME_ZONE, formatLessonTime } from '@/lib/time';
@@ -117,6 +118,7 @@ function TeacherCard({
             </button>
           </div>
 
+          <FitChips fit={teacher.fit} className="mb-2" />
           {teacher.headline && <p translate="no" className="mb-2 font-body-md text-body-md font-semibold text-on-surface">{teacher.headline}</p>}
           {teacher.bio && <p translate="no" className="mb-2 line-clamp-3 break-words text-sm leading-relaxed text-on-surface-variant" data-teacher-bio="">{teacher.bio}</p>}
 

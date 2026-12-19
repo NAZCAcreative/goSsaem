@@ -984,3 +984,37 @@ test("an administrator gives administrator rights to an approved teacher only, a
     await asUser(db, f.teacher);
     assert.equal(await authorized(), false);
   }));
+
+test("lessons and teachers that fit the person looking come first, and a visitor sees the usual order", () =>
+  fixture(async (db, f) => {
+    const second = "10000000-0000-4000-8000-000000000002";
+    await db.query(`insert into auth.users(id,email,raw_user_meta_data) values($1,$2,$3)`, [second, `${second}@example.test`, JSON.stringify({ name: "second", role: "teacher" })]);
+    await db.exec(`update public.teacher_applications set status='review_pending' where profile_id='${second}';update public.teacher_applications set status='approved' where profile_id='${second}'`);
+    // The first teacher's lesson is plain; the second's is explained in Japanese, for beginners, about travel.
+    await db.query(`update public.teacher_lessons set type='group',capacity=4,supported_languages=array['한국어','영어'],level='중급',created_at=now() where id=$1`, [f.lesson]);
+    const fitting = (await db.query(`insert into public.teacher_lessons(teacher_id,title,type,category,price,capacity,is_published,scheduling_mode,duration_minutes,availability,supported_languages,level,created_at)
+      select $1,'여행 회화 첫걸음','group','회화',10000,4,true,'request',50,availability,array['한국어','일본어'],'입문',now()-interval '1 day' from public.teacher_lessons where id=$2 returning id`, [second, f.lesson])).rows[0].id;
+    const lessons = async () => (await db.query(`select public.public_lesson_catalog('{"type":"all","sort":"fit"}') value`)).rows[0].value.items;
+    const teachers = async () => (await db.query(`select public.search_teachers() value`)).rows[0].value.items;
+    // A visitor: newest first, as before, and no reasons.
+    await asUser(db, "", "anon");
+    assert.deepEqual((await lessons()).map(item => [item.id, item.fit]), [[f.lesson, []], [fitting, []]]);
+    assert.deepEqual((await teachers()).map(item => item.fit), [[], []]);
+    // A beginner from Japan who likes travel.
+    await db.query(`update public.profiles set native_language=null,display_flag='JP',korean_level='beginner' where id=$1`, [f.student]);
+    await db.query(`insert into public.matching_profiles(profile_id,interests) values($1,array['여행'])`, [f.student]);
+    await asUser(db, f.student);
+    const mine = await lessons();
+    assert.deepEqual(mine.map(item => item.id), [fitting, f.lesson]);
+    assert.deepEqual(mine[0].fit, ["lang:ja", "level:입문", "interest:여행"]);
+    assert.deepEqual(mine[1].fit, []);
+    const found = await teachers();
+    assert.equal(found[0].id, second);
+    assert.deepEqual(found[0].fit, ["lang:ja", "level:입문", "interest:여행"]);
+    // Asked for by date or price, the order is not touched.
+    const dated = (await db.query(`select public.public_lesson_catalog('{"type":"all","sort":"recent"}') value`)).rows[0].value.items;
+    assert.deepEqual(dated.map(item => item.id), [f.lesson, fitting]);
+    // What is known of the person is theirs alone.
+    await asUser(db, f.other);
+    assert.deepEqual((await db.query(`select public.viewer_taste() value`)).rows[0].value.interests, []);
+  }));

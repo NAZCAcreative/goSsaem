@@ -524,6 +524,8 @@ const studentEnglish: Record<string, string> = {
   "최근 등록순": "Recently added",
   "예약 가능한 확정 일정이 있는 수업만": "Only classes with a confirmed session available to book",
   "검색 조건 초기화": "Reset search filters",
+  "단계별로 다시 찾기": "Find step by step again",
+  "나에게 맞는 순": "Best for me",
   "수업을 찾고 있어요…": "Finding classes…",
   "검색 결과를 확인하지 못했습니다": "Couldn't load the search results.",
   "개의 수업": "classes",
