@@ -44,7 +44,8 @@ import { useCampusKeyboardInset } from './useCampusKeyboardInset';
 import { useLessonClass } from './useLessonClass';
 import { useLessonRoom } from './useLessonRoom';
 import { usePlazaChatSound } from './usePlazaChatSound';
-import { PLAZA_OPEN, STUDENT_HOME } from '@/lib/campus/campus-menu';
+import { studentHomeFor } from '@/lib/campus/campus-menu';
+import { usePlazaOpen } from '@/lib/sitePlaces';
 import plaza from './Plaza.module.css';
 import hud from './CampusHud.module.css';
 import world from './CampusWorld.module.css';
@@ -88,6 +89,7 @@ export function ClassRoomScene({ sessionId, student, look, initialCharacter, ini
 function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, reload, staff }: ClassRoomProps & {
   room: LessonRoom; reload: () => Promise<unknown>;
 }) {
+  const plazaIsOpen = usePlazaOpen(), studentHome = studentHomeFor(plazaIsOpen);
   const { t } = useSchoolLanguage();
   const router = useRouter();
   const zone = useTimeZone();
@@ -95,9 +97,9 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
   const scene = useMemo(() => {
     const base = roomScene('classroom');
     // With the plaza closed the classroom door leads straight back to the student's own room.
-    const home = PLAZA_OPEN || staff ? base.entrances.exit : { ...base.entrances.exit, ...TO_MY_ROOM };
+    const home = plazaIsOpen || staff ? base.entrances.exit : { ...base.entrances.exit, ...TO_MY_ROOM };
     return { ...base, entrances: { ...base.entrances, exit: home }, followHeight: .92 };
-  }, [staff]);
+  }, [staff, plazaIsOpen]);
   const exit = scene.entrances.exit;
   const { data: ownCharacter } = useStudentCharacter(student.id, initialCharacter);
   const teaching = room.role === 'teacher', character = staff?.character ?? ownCharacter;
@@ -296,8 +298,8 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
     if (inClass.current) { hold(); return; }
     controller.current?.suspend();
     setLeaving(true);
-    window.setTimeout(() => router.push(staffExit ?? (PLAZA_OPEN ? roomDoorRoute('classroom', door) : STUDENT_HOME)), 420);
-  }, [router, staffExit, hold]);
+    window.setTimeout(() => router.push(staffExit ?? (plazaIsOpen ? roomDoorRoute('classroom', door) : studentHome)), 420);
+  }, [router, staffExit, hold, plazaIsOpen, studentHome]);
   const onBlocked = useCallback(() => { setBlocked(true); window.setTimeout(() => setBlocked(false), 1800); }, []);
   // In the walking room the figure goes to the door; in the 3D room there is no walking, so the way out is taken at once.
   const leave = () => { if (running) { hold(); return; } leaveAfterReview(() => { if (!seatView && controller.current) controller.current.walkTo(exit); else onEntrance('exit'); }); };
@@ -392,7 +394,7 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
       </ClassRoom3D> : <>
         <PlazaStage<RoomDoorId> controller={controller} map={scene} look={look} character={playerCharacter} characterPending={!playerCharacter} name={student.name} displayFlag={student.displayFlag} fitting={false}
           speech={live.bubble?.text ?? ''} speechId={live.bubble?.id} peers={peers} onPose={live.publishPose} onEntrance={onEntrance} onBlocked={onBlocked}
-          label={PLAZA_OPEN || staff ? t('Classroom. Click the ground to walk. Walk to the door to leave.', '교실. 바닥을 눌러 이동하세요. 문으로 가면 밖으로 나가요.') : t('Classroom. Click the ground to walk. Walk to the door to return to your room.', '교실. 바닥을 눌러 이동하세요. 문으로 가면 기숙사로 돌아가요.')}>
+          label={plazaIsOpen || staff ? t('Classroom. Click the ground to walk. Walk to the door to leave.', '교실. 바닥을 눌러 이동하세요. 문으로 가면 밖으로 나가요.') : t('Classroom. Click the ground to walk. Walk to the door to return to your room.', '교실. 바닥을 눌러 이동하세요. 문으로 가면 기숙사로 돌아가요.')}>
           {chalkboard && <button type="button" className={styles.chalkboard} data-class-chalkboard="" data-long={chalkboard.body.length > 45 || undefined}
             onPointerDownCapture={event => event.stopPropagation()} onClick={() => setReadingChalkboard(true)} aria-haspopup="dialog"
             aria-label={chalkboardTitle + ' · ' + chalkboard.body}>
@@ -415,7 +417,7 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
     {/* In a call the faces take the top left corner, and the teacher's own face is among them: the card becomes one line above them. */}
     {!staff && <ClassCard session={session} members={room.members.length} zone={zone} running={running} slim={inCall} />}
     <header className={plaza.top + (teaching ? ' ' + styles.teachTop : '')}>
-      <div className={plaza.brandGroup} onClickCapture={event => { if (running) { event.preventDefault(); event.stopPropagation(); hold(); } }}><SchoolBrand href={staff?.exit ?? STUDENT_HOME} />
+      <div className={plaza.brandGroup} onClickCapture={event => { if (running) { event.preventDefault(); event.stopPropagation(); hold(); } }}><SchoolBrand href={staff?.exit ?? studentHome} />
         <span className={world.roomName}><MapPin size={15} aria-hidden /><h1><span>{title}</span> · <span translate="no">{session.title}</span></h1></span></div>
       <span className={world.spacer} />
       <span className={styles.acts} ref={setActsSlot} data-class-acts="" />
@@ -435,7 +437,7 @@ function ActiveClassRoom({ sessionId, student, look, initialCharacter, room, rel
         aria-label={t('Leave the classroom', '교실 나가기')}><DoorOpen size={17} aria-hidden /><span>{t('Leave classroom', '교실 나가기')}</span></button>}
       {/* With the plaza put away a student's way out is their room, and the button before this one already leads there. */}
       {held && <p className={styles.stayNote} role="alert" data-class-stay=""><Lock size={18} aria-hidden />{teaching ? t('You cannot leave during the class. End the class in the class panel first.', '수업 중에는 나갈 수 없어요. 수업 패널에서 수업을 끝낸 뒤 나가 주세요.') : t('You cannot leave during the class. The way out opens when the class ends.', '수업 중에는 나갈 수 없어요. 수업이 끝나면 나갈 수 있어요.')}</p>}
-      {(!locked || staff) && (PLAZA_OPEN || teaching || staff) && <button type="button" className={world.back + ' ' + styles.exit + (running ? ' ' + styles.held : '')} onClick={leave} data-room-exit="" data-held={running || undefined} title={staff ? t('Leave classroom', '교실 나가기') : undefined}><DoorOpen size={17} aria-hidden /><span>{staff ? t('Leave classroom', '교실 나가기') : !PLAZA_OPEN ? t('To the dorm', '기숙사로') : t(exit.en, exit.ko)}</span></button>}
+      {(!locked || staff) && (plazaIsOpen || teaching || staff) && <button type="button" className={world.back + ' ' + styles.exit + (running ? ' ' + styles.held : '')} onClick={leave} data-room-exit="" data-held={running || undefined} title={staff ? t('Leave classroom', '교실 나가기') : undefined}><DoorOpen size={17} aria-hidden /><span>{staff ? t('Leave classroom', '교실 나가기') : !plazaIsOpen ? t('To the dorm', '기숙사로') : t(exit.en, exit.ko)}</span></button>}
     </header>
 
     {/* Joining the video lesson is what the classroom is for: one large button, low in the middle of the room. */}

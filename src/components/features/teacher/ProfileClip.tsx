@@ -16,7 +16,7 @@ export function ProfileClip({path,url,title}:{path?:string|null;url?:string;titl
     else if(url?.startsWith('https://'))setSource(url);
     return ()=>{active=false};
   },[path,url,retry]);
-  return failed?<UiCopy><p role="alert">영상을 재생하지 못했습니다. <button type="button" className="min-h-11 underline" onClick={()=>setRetry(n=>n+1)}>다시 시도</button></p></UiCopy>
+  return failed?<UiCopy><p role="alert">영상을 재생하지 못했습니다. <button type="button" className="min-h-11 underline" onClick={()=>setRetry(n=>n+1)}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">refresh</span>다시 시도</button></p></UiCopy>
     :source?<UiCopy><video controls muted autoPlay playsInline preload="metadata" src={source} aria-label={title} onError={()=>setFailed(true)} className="mt-2 max-h-80 w-full rounded-lg bg-black"/></UiCopy>:null;
 }
 

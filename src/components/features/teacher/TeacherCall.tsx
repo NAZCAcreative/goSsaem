@@ -292,7 +292,7 @@ export function ClassCallStack({ call, me, extras, onPick, locked, teaching, siz
         <span className={css.underPair}><button type="button" onClick={() => call.toggle('mic')} aria-pressed={call.mic} data-self-mic="" title={call.mic ? t('Mute', '마이크 끄기') : t('Unmute', '마이크 켜기')}>{call.mic ? <Mic size={16} aria-hidden /> : <MicOff size={16} aria-hidden />}<span>{call.mic ? t('Mic on', '마이크 켜짐') : t('Mic off', '마이크 꺼짐')}</span></button>{gear('mic')}</span>
         <span className={css.underPair}><button type="button" onClick={() => call.toggle('cam')} aria-pressed={call.cam} data-self-cam="" title={call.cam ? t('Camera off', '카메라 끄기') : t('Camera on', '카메라 켜기')}>{call.cam ? <Video size={16} aria-hidden /> : <VideoOff size={16} aria-hidden />}<span>{call.cam ? t('Camera on', '카메라 켜짐') : t('Camera off', '카메라 꺼짐')}</span></button>{gear('cam')}</span>
         {/* A small box (a phone) has no room for the gauge's switch and two arrows: one button opens all of them as a list. */}
-        <button type="button" className={css.underMore} onClick={() => setPicking(now => now === 'all' ? '' : 'all')} aria-expanded={picking === 'all'} data-self-more="" aria-label={t('Choose a microphone or camera, show the gauge', '마이크·카메라 기기 고르기, 게이지 보기')} title={t('Choose a microphone or camera, show the gauge', '마이크·카메라 기기 고르기, 게이지 보기')}><span>{t('Setup', '설정')}</span></button>
+        <button type="button" className={css.underMore} onClick={() => setPicking(now => now === 'all' ? '' : 'all')} aria-expanded={picking === 'all'} data-self-more="" aria-label={t('Choose a microphone or camera, show the gauge', '마이크·카메라 기기 고르기, 게이지 보기')} title={t('Choose a microphone or camera, show the gauge', '마이크·카메라 기기 고르기, 게이지 보기')}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">settings</span><span>{t('Setup', '설정')}</span></button>
         {/* The teacher's say over the pictures: whether the students may enlarge each other. */}
         {teach && <button type="button" data-class-lock="" aria-pressed={teach.lock} onClick={() => teach.setLock(!teach.lock)}
           title={teach.lock ? t('Students cannot enlarge each other. Press to allow it', '학생끼리 크게 볼 수 없어요. 누르면 허용해요') : t('Students can enlarge each other. Press to lock', '학생끼리 크게 볼 수 있어요. 누르면 잠가요')}>
@@ -409,9 +409,9 @@ export function CallFull({ call }: { call: RoomCall }) {
     <p>{mine ? t('You are already in this call somewhere else. Disconnect it there and join here?', '내 계정이 다른 창이나 기기에서 이미 이 통화에 들어가 있어요. 그쪽 접속을 끊고 여기서 들어갈까요?')
       : t('Ask someone to leave, then try again.', '통화 중인 분이 나가면 다시 들어갈 수 있어요.')}</p>
     <div>
-      {mine && <button type="button" data-call-claim="" onClick={() => void call.join(true)}>{t('Disconnect there and join here', '그쪽 끊고 여기서 들어가기')}</button>}
-      <button type="button" data-plain={mine ? '' : undefined} onClick={() => void call.join()}>{t('Try again', '다시 시도')}</button>
-      <button type="button" data-plain="" onClick={call.dismiss}>{t('Close', '닫기')}</button>
+      {mine && <button type="button" data-call-claim="" onClick={() => void call.join(true)}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">call_end</span>{t('Disconnect there and join here', '그쪽 끊고 여기서 들어가기')}</button>}
+      <button type="button" data-plain={mine ? '' : undefined} onClick={() => void call.join()}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">refresh</span>{t('Try again', '다시 시도')}</button>
+      <button type="button" data-plain="" onClick={call.dismiss}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">close</span>{t('Close', '닫기')}</button>
     </div>
   </div>;
 }

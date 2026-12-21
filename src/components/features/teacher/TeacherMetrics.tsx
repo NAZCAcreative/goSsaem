@@ -35,7 +35,7 @@ export function TeacherMetrics({ refreshKey = 0 }: { refreshKey?: number }) {
           <button
             onClick={() => setRevision((x) => x + 1)}
             className="min-h-11 text-primary"
-          >
+          ><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">refresh</span>
             다시 시도
           </button>
         </div>
@@ -47,7 +47,7 @@ export function TeacherMetrics({ refreshKey = 0 }: { refreshKey?: number }) {
             ["재수강 학생", data.returning],
           ].map(([label, value]) => (
             <div key={label}>
-              <dt className="text-xs text-slate-500">{label}</dt>
+              <dt className="text-sm sm:text-xs text-slate-500">{label}</dt>
               <dd className="mt-1 text-lg font-bold">{value}</dd>
             </div>
           ))}
@@ -57,7 +57,7 @@ export function TeacherMetrics({ refreshKey = 0 }: { refreshKey?: number }) {
           운영 지표 확인 중…
         </p>
       )}
-      <p className="mt-3 text-xs leading-relaxed text-slate-500">
+      <p className="mt-3 text-sm sm:text-xs leading-relaxed text-slate-500">
         전체 기간의 완료 예약 기준입니다. 첫 수강 학생은 완료 1회, 재수강 학생은
         완료 2회 이상인 학생 수이며 무료 체험도 포함합니다.
       </p>

@@ -51,7 +51,7 @@ export function ChatSafetyActions({ userId, onBlockedChange }: { userId: string;
         disabled={!ready || busy}
         className="min-h-11 text-error disabled:opacity-50"
         onClick={() => void toggle()}
-      >
+      ><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">delete</span>
         {blocked ? "대화 차단 해제" : "대화 차단"}
       </button>}
       <Link

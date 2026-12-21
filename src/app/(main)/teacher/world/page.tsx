@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { teacherLoginNext } from '@/lib/auth-redirect';
 import { TeacherWorld } from '@/components/features/teacher/TeacherWorld';
 import { teacherPlaces } from '@/lib/campus/teacher-world';
+import { sitePlacesOnServer } from '@/lib/server/site-places';
 
 export default async function TeacherWorldPage({ searchParams }: {
   searchParams: Promise<{ place?: string | string[]; from?: string | string[] }>;
@@ -17,6 +18,8 @@ export default async function TeacherWorldPage({ searchParams }: {
   if (!user) redirect(login);
   const { data: profile } = await db.from('profiles').select('role, name').eq('id', user.id).single();
   if (profile?.role !== 'teacher') redirect(login);
+  // Put away by the administrators: the address leads home instead.
+  if (!(await sitePlacesOnServer()).teacherWorld) redirect('/teacher/home');
   const from = teacherPlaces.find(item => item.id === door)?.id;
   return <TeacherWorld key={user.id} owner={user.id} name={profile.name} place={place} from={from} />;
 }

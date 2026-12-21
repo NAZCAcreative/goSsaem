@@ -6,9 +6,9 @@ import { DoorOpen } from 'lucide-react';
 import { useSchoolLanguage } from '@/components/school/SchoolUI';
 import { lessonRoomHref } from '@/lib/campus/classroom';
 import { roomDoorRoute, roomPlan } from '@/lib/campus/room-maps';
-import { PLAZA_OPEN, STUDENT_HOME } from '@/lib/campus/campus-menu';
+import { studentHomeFor } from '@/lib/campus/campus-menu';
+import { usePlazaOpen } from '@/lib/sitePlaces';
 
-const plaza = STUDENT_HOME;
 
 function ClassroomNotice({ href, redirect, message, action }: { href: string; redirect: boolean; message: string; action: string }) {
   const { t } = useSchoolLanguage();
@@ -24,10 +24,11 @@ function ClassroomNotice({ href, redirect, message, action }: { href: string; re
 }
 
 export function ClosedClassRoom({ returnToPlaza = false }: { returnToPlaza?: boolean }) {
+  const plazaIsOpen = usePlazaOpen(), studentHome = studentHomeFor(plazaIsOpen);
   const { t } = useSchoolLanguage();
   const exit = roomPlan('classroom').doors.exit;
-  return <ClassroomNotice href={returnToPlaza || !PLAZA_OPEN ? plaza : roomDoorRoute('classroom', 'exit')} redirect={returnToPlaza}
-    action={!PLAZA_OPEN ? t('To the dorm', '기숙사로') : returnToPlaza ? t('To the plaza', '광장으로') : t(exit.en, exit.ko)}
+  return <ClassroomNotice href={returnToPlaza || !plazaIsOpen ? studentHome : roomDoorRoute('classroom', 'exit')} redirect={returnToPlaza}
+    action={!plazaIsOpen ? t('To the dorm', '기숙사로') : returnToPlaza ? t('To the plaza', '광장으로') : t(exit.en, exit.ko)}
     message={returnToPlaza
       ? t('This classroom is open to students booked for this lesson.', '이 교실은 이 수업을 예약한 학생이 이용할 수 있어요.')
       : t('Your booking for this lesson is no longer active, so the classroom is closed to you.', '이 수업 예약이 더 이상 유효하지 않아 교실에 머물 수 없어요.')} />;

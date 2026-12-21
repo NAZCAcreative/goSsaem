@@ -256,7 +256,7 @@ export function ApplicationWizard({ initial, onSubmitted }: { initial: TeacherAp
       <Field label={t('About you', '자기소개')} hint={`${form.bio.length} / 500 · ${t('30 or more', '30자 이상')}`}>
         <textarea className={field + ' py-3 leading-relaxed'} rows={6} maxLength={500} aria-label={t('About you', '자기소개')} value={form.bio} onChange={event => set({ bio: event.target.value })}
           placeholder={t('Your experience, who your lessons suit, and how a lesson goes.', '경력, 어떤 학생에게 맞는 수업인지, 수업이 어떻게 진행되는지 적어주세요.')} />
-        {!form.bio.trim() && <button type="button" className="mt-1 min-h-11 text-sm font-semibold text-primary" onClick={() => set({ bio: sample })}>{t('Start from an example', '예시 문장으로 시작하기')}</button>}
+        {!form.bio.trim() && <button type="button" className="mt-1 min-h-11 text-sm font-semibold text-primary" onClick={() => set({ bio: sample })}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">edit_note</span>{t('Start from an example', '예시 문장으로 시작하기')}</button>}
       </Field>
       <Field label={t('Introduction video link (optional)', '자기소개 영상 링크 (선택)')} hint={t('About one minute, in a language you teach in. It plays on your profile, in the teacher list and on your lesson pages, and you can change it any time.', '수업할 수 있는 언어로 1분 안팎이면 좋아요. 프로필·쌤 목록·수업 페이지에서 재생되고, 언제든 바꿀 수 있어요.')}>
         <input className={field} type="url" inputMode="url" maxLength={500} aria-label={t('Introduction video link', '자기소개 영상 링크')} value={form.introVideoUrl} onChange={event => set({ introVideoUrl: event.target.value })} placeholder="https://" />
@@ -282,7 +282,7 @@ export function ApplicationWizard({ initial, onSubmitted }: { initial: TeacherAp
           <dt className="text-sm font-semibold text-on-surface-variant">{name}</dt>
           <dd className="min-w-0 whitespace-pre-wrap break-words text-sm" translate="no">{text || '—'}
             {missing[index].length > 0 && <span className="mt-1 block font-semibold text-error">{t('Still needed: ', '아직 필요해요: ') + missing[index].join(', ')}</span>}</dd>
-          <button type="button" disabled={saving} onClick={() => void go(index)} className="min-h-11 justify-self-start rounded-lg px-3 text-sm font-semibold text-primary hover:bg-primary/5 disabled:opacity-50 sm:justify-self-end">{t('Edit', '수정')}</button>
+          <button type="button" disabled={saving} onClick={() => void go(index)} className="min-h-11 justify-self-start rounded-lg px-3 text-sm font-semibold text-primary hover:bg-primary/5 disabled:opacity-50 sm:justify-self-end"><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">edit</span>{t('Edit', '수정')}</button>
         </div>)}
       </dl>
       <div className="space-y-1">
@@ -302,7 +302,7 @@ export function ApplicationWizard({ initial, onSubmitted }: { initial: TeacherAp
       {step < 5 ? <button type="button" disabled={saving || uploading} onClick={() => void go(step + 1)} className="inline-flex min-h-12 flex-1 items-center justify-center gap-1 rounded-lg bg-primary px-6 font-semibold text-on-primary disabled:opacity-50 sm:flex-none">
         {saving ? t('Saving…', '저장 중…') : step === 4 && !form.credentials.length ? t('Skip for now', '나중에 하기') : t('Next', '다음')}<ChevronRight size={18} aria-hidden /></button>
         : <button type="button" disabled={saving || !form.termsAgreed || !form.mediaConsent || missing.some(list => list.length)} onClick={() => void send()}
-          className="min-h-12 flex-1 rounded-lg bg-primary px-6 font-semibold text-on-primary disabled:opacity-50 sm:flex-none">
+          className="min-h-12 flex-1 rounded-lg bg-primary px-6 font-semibold text-on-primary disabled:opacity-50 sm:flex-none"><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">send</span>
           {saving ? t('Sending…', '신청 중…') : form.status === 'not_applied' ? t('Send my application', '쌤 신청하기') : t('Send again', '보완 후 재신청')}</button>}
       <p className="w-full text-xs text-on-surface-variant sm:w-auto">{t('Saved at every step. You can close this and carry on later.', '단계마다 저장돼요. 닫았다가 나중에 이어서 쓸 수 있어요.')}</p>
     </div>

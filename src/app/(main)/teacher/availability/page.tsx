@@ -153,7 +153,7 @@ export default function Page() {
                 onClick={() =>
                   setSlots((values) => values.filter((_, i) => i !== index))
                 }
-              >
+              ><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">delete</span>
                 구간 삭제
               </button>
             </div>
@@ -169,7 +169,7 @@ export default function Page() {
               ])
             }
           >
-            가능 시간 추가
+            <span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">add</span>가능 시간 추가
           </button>
           <label className="block font-semibold">
             휴무일
@@ -181,7 +181,7 @@ export default function Page() {
               placeholder="YYYY-MM-DD, 한 줄에 하루"
             />
           </label>
-          <button className={actionClass}>전체 일정 저장</button>
+          <button className={actionClass}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">save</span>전체 일정 저장</button>
         </fieldset>
         {loading && <p role="status">일정을 불러오는 중...</p>}
         {error && (

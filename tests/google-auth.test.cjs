@@ -73,12 +73,12 @@ test('student landing never sends a teacher session to teacher workspace', () =>
   const { renderToStaticMarkup } = require('react-dom/server');
   let state = { user: null, isHydrated: true };
   const studentNavigation=compile('src/components/shared/StudentNavigation.tsx',{
-    './SchoolBrand': schoolBrand,
+    './SchoolBrand': schoolBrand, './CountBadge': { CountBadge: () => null },
     './ProfileFlag': { ProfileFlag: () => null },
     '@/components/school/SchoolUI': { SchoolLanguageSelect: () => null },
     'next/link':{default:props=>React.createElement('a',props)},'next/image':{default:()=>null},'next/navigation':{usePathname:()=>'/student'},
     './StudentNavigation.module.css':{default:{}},'./LogoutButton':{LogoutButton:()=>null},
-    '@/lib/campus/campus-menu': compile('src/lib/campus/campus-menu.ts', {}), '@/lib/school-flags': schoolOff, './StudentMenu': { useStudentMenu: () => [] },
+    '@/lib/sitePlaces': { usePlazaOpen: () => false, useTeacherWorldOpen: () => false }, '@/lib/campus/campus-menu': compile('src/lib/campus/campus-menu.ts', {}), '@/lib/school-flags': schoolOff, './StudentMenu': { useStudentMenu: () => [] },
     '@/stores/auth-store':{useAuthStore:selector=>selector(state)},
     '@/stores/navigation-store':{isNavItemActive:(item,path)=>item.href===path,useNavigationStore:selector=>selector({getItems:()=>[{id:'home',href:'/student',label:'홈',isActive:true},{id:'bad',href:'/teacher/home',label:'쌤 공간',isActive:true}]})},
   });
@@ -464,6 +464,8 @@ test('shared navigation follows account role and admin hides participant navigat
     'next/navigation': { usePathname: () => pathname }, '@/lib/campus/campus-menu': campusMenu,
     '@/hooks/useUnreadMessages': { useUnreadMessages: () => 0 }, '@/components/campus/RoomPages': { openOverRoom() {}, ROOM_PAGE_KEYS: ['find', 'lessons', 'chat'] },
     '@/components/shared/StudentMenu': compile('src/components/shared/StudentMenu.tsx', {
+      // The plaza is closed, as it is until an administrator opens it.
+      '@/lib/sitePlaces': { usePlazaOpen: () => false, useTeacherWorldOpen: () => false }, 
       'next/navigation': { usePathname: () => pathname }, '@/components/school/SchoolUI': schoolUi, '@/lib/campus/campus-menu': campusMenu,
       '@/stores/auth-store': { useAuthStore: selector => selector({ user: role ? { role } : null }) },
     }),

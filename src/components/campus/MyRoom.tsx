@@ -6,7 +6,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Armchair, ArrowUp, BookOpen, Mail, Check, ChevronRight, Home, LogOut, Move, Presentation, RotateCw, Maximize2, Minimize2, Shirt, ZoomIn, ZoomOut, Sprout, Undo2, UserRound, X } from 'lucide-react';
 import { SchoolBrand, useSchoolLanguage } from '@/components/school/SchoolUI';
 import { useStudentMenu } from '@/components/shared/StudentMenu';
-import { MY_PAGES, PLAZA_OPEN, STUDENT_HOME } from '@/lib/campus/campus-menu';
+import { MY_PAGES, studentHomeFor } from '@/lib/campus/campus-menu';
+import { usePlazaOpen } from '@/lib/sitePlaces';
 import { UiCopy } from '@/lib/i18n/UiCopy';
 import { useAuthStore } from '@/stores/auth-store';
 import { genderCharacterLook, type CharacterLook } from '@/lib/campus/character-look';
@@ -43,6 +44,7 @@ type Seen = { frames: string[]; books: number; /** The stage the plant had when 
 export function MyRoom({ student, initialCharacter, classroom }: { student: SchoolStudent; initialCharacter?: CharacterLook | null; /** The lesson whose classroom the student came from, if any. */ classroom?: string }) {
   const { t } = useSchoolLanguage();
   const zone = useTimeZone(), menu = useStudentMenu(true), [page, setPage] = useRoomPage();
+  const plazaIsOpen = usePlazaOpen(), studentHome = studentHomeFor(plazaIsOpen);
   // The classrooms the student can go to: one for each booked lesson that has not ended. The one they came from stays reachable even after it has.
   const booked = useCampusLessons(student.id), rooms = booked.lessons, [roomsOpen, setRoomsOpen] = useState(false);
   const goTo = rooms.length === 1 ? rooms[0].sessionId : rooms.length ? undefined : classroom;
@@ -292,7 +294,7 @@ export function MyRoom({ student, initialCharacter, classroom }: { student: Scho
     </section>
     <header className={plaza.top}>
       <div className={plaza.brandGroup}>{/* With the plaza put away the room is itself the student's home, so the logo leads out to the school gate instead of back here. */}
-        <SchoolBrand href={PLAZA_OPEN ? STUDENT_HOME : '/student?from=plaza'} />
+        <SchoolBrand href={plazaIsOpen ? studentHome : '/student?from=plaza'} />
         {/* The menu beside the logo already says "My room": the page's own name is kept for screen readers only. */}
         <h1 className={styles.heard}>{title}</h1></div>
       <nav className={plaza.menuBar + ' ' + styles.menu} aria-label={t('Student menu', '학생 메뉴')}>{menu.filter(item => item.key !== 'me').map(item => <Link key={item.key} href={item.href} prefetch={false} aria-current={item.active ? 'page' : undefined}

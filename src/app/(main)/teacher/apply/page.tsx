@@ -73,8 +73,8 @@ export default function TeacherApplyPage() {
       {canSubmit && form && <ApplicationWizard key={form.updated_at} initial={form} onSubmitted={setApplication} />}
       {!canSubmit && application?.feedback && <div className="rounded-lg bg-surface-container-low p-4"><h2 className="font-semibold">운영자 안내</h2><p className="mt-2 whitespace-pre-wrap break-words text-sm">{application.feedback}</p></div>}
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-        {status === 'approved' && <a href="/teacher/home" className="inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 font-semibold text-on-primary">대시보드로 이동 →</a>}
-        {!canSubmit && <button onClick={() => setRevision(value => value + 1)} className="min-h-12 rounded-lg border border-outline-variant/40 px-5 text-sm">신청 상태 새로고침</button>}
+        {status === 'approved' && <a href="/teacher/home" className="inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 font-semibold text-on-primary"><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">dashboard</span>대시보드로 이동 →</a>}
+        {!canSubmit && <button onClick={() => setRevision(value => value + 1)} className="min-h-12 rounded-lg border border-outline-variant/40 px-5 text-sm"><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">refresh</span>신청 상태 새로고침</button>}
       </div>
     </section>
   </main></UiCopy>;

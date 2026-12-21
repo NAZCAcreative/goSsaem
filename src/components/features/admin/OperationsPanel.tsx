@@ -14,6 +14,7 @@ import { CallRelaySetting } from "@/components/features/admin/CallRelaySetting";
 import { AvatarBuildsForm } from "@/components/features/admin/AvatarBuildsForm";
 import { LessonCapacitySetting } from "@/components/features/admin/LessonCapacitySetting";
 import { OneOnOneSetting } from "@/components/features/admin/OneOnOneSetting";
+import { SitePlacesSetting } from "@/components/features/admin/SitePlacesSetting";
 type RequestRow = {
   kind?: string;
   id: string;
@@ -114,6 +115,7 @@ export function SiteSettingsPanel() {
         <div className={card}><LessonCapacitySetting /></div>
       </>}
       {group === "campus" && <>
+        <div className={card}><SitePlacesSetting /></div>
         <div className={card}><GateSeasonForm /></div>
         <div className={card}><AvatarBuildsForm /></div>
       </>}

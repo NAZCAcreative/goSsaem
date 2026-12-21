@@ -271,7 +271,7 @@ function TeacherAttendanceContent() {
           disabled={saving || roster.length === 0}
           className="w-full rounded-xl primary-gradient-btn py-4 text-lg font-bold text-white shadow-sm transition-all duration-200 active:scale-[0.98] disabled:opacity-60"
         >
-          {saving ? '저장 중...' : '출석 완료 저장'}
+          <span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">task_alt</span>{saving ? '저장 중...' : '출석 저장'}
         </button>
       </div>
     </main></UiCopy>

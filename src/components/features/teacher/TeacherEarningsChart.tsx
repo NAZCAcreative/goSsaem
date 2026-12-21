@@ -63,12 +63,12 @@ export function TeacherEarningsChart({
           <h3 className="text-sm font-bold text-slate-800">
             최근 6개월 수익 추이
           </h3>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-sm sm:text-xs text-slate-500">
             수수료 차감 후 정산 적립액 · 원
           </p>
         </div>
         {!loading && !error && months.length > 0 && (
-          <p className="text-right text-xs text-slate-600">
+          <p className="text-right text-sm sm:text-xs text-slate-600">
             이번 달 전월 대비{" "}
             <strong className="text-violet-700">
               {change === null
@@ -93,7 +93,7 @@ export function TeacherEarningsChart({
           <button
             onClick={() => setRetry((value) => value + 1)}
             className="min-h-11 font-semibold underline"
-          >
+          ><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">refresh</span>
             그래프 다시 불러오기
           </button>
         </div>
@@ -105,7 +105,7 @@ export function TeacherEarningsChart({
           >
             {months.map((month, index) => (
               <li key={month.month} className="min-w-0 text-center">
-                <p className="break-words text-xs font-semibold tabular-nums text-slate-600 sm:text-xs">
+                <p className="break-words text-sm sm:text-xs font-semibold tabular-nums text-slate-600 sm:text-xs">
                   {formatWon(month.amount, lang)}
                 </p>
                 <div
@@ -117,13 +117,13 @@ export function TeacherEarningsChart({
                     style={{ height: `${(month.amount / max) * 100}%` }}
                   />
                 </div>
-                <p className="mt-2 text-xs text-slate-500 sm:text-xs">
+                <p className="mt-2 text-sm sm:text-xs text-slate-500 sm:text-xs">
                   {month.month.replace("-", ".")}
                 </p>
               </li>
             ))}
           </ol>
-          <p className="mt-4 text-xs leading-relaxed text-slate-500">
+          <p className="mt-4 text-sm sm:text-xs leading-relaxed text-slate-500">
             정산 기간의 시작 월 기준으로 집계합니다. 증감률은 전월 정산액과
             비교하며, 전월 금액이 0원이면 계산하지 않습니다.
           </p>

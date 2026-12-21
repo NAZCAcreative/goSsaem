@@ -18,7 +18,8 @@ import { useStudentCharacter } from './AvatarSettingsCard';
 import { RoomBoard, RoomDoor } from './RoomDoor';
 import { RoomGuide } from './RoomGuide';
 import { PlantSheet } from './RoomPlant';
-import { STUDENT_HOME } from '@/lib/campus/campus-menu';
+import { studentHomeFor } from '@/lib/campus/campus-menu';
+import { usePlazaOpen } from '@/lib/sitePlaces';
 import plaza from './Plaza.module.css';
 import hud from './CampusHud.module.css';
 import world from './CampusWorld.module.css';
@@ -33,6 +34,7 @@ const MINE = '/student/campus/room/mine';
 export function FriendRoom({ student, ownerId, initialCharacter, teacher }: { student: SchoolStudent; ownerId: string; initialCharacter?: CharacterLook | null;
   /** The visitor is a teacher: they come in their own costume, read the guestbook without writing in it, and go back to where they came from. */ teacher?: { look: CharacterLook; back: string } }) {
   const { t } = useSchoolLanguage();
+  const studentHome = studentHomeFor(usePlazaOpen());
   const visit = useQuery({ queryKey: roomOfKey(ownerId), queryFn: () => loadRoomOf(ownerId), staleTime: 60_000, retry: 1 });
   const room = visit.data;
   // The visitor comes as themselves; the owner, without a character of their own, as the room's plain figure.
@@ -139,7 +141,7 @@ export function FriendRoom({ student, ownerId, initialCharacter, teacher }: { st
 
     {plant && room && <PlantSheet attended={room.attended} mine={false} ownerName={room.owner.name} onClose={() => setPlant(false)} />}
     <header className={plaza.top}>
-      <div className={plaza.brandGroup}><SchoolBrand href={teacher?.back ?? STUDENT_HOME} />
+      <div className={plaza.brandGroup}><SchoolBrand href={teacher?.back ?? studentHome} />
         <span className={world.roomName}><Home size={15} aria-hidden /><h1 translate={room ? 'no' : undefined}>{title}</h1></span></div>
       <span className={styles.gap} />
       {room && <RoomGuide mine={false} closer={closer} className={styles.tool} />}

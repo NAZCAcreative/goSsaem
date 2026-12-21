@@ -37,12 +37,12 @@ export function SsaemAwards({ standalone = false }: { standalone?: boolean }) {
     </div>
     <p className="mt-2 text-sm">{t('Meet the teachers recognized by colleagues and students each month. Tied teachers share the award.', '동료와 학생에게 힘이 되어준 선생님을 매월 소개합니다. 추천 수가 같으면 함께 수상해요.')}</p>
     {result.isPending ? <p role="status">{t('Loading awards…', '수상 결과를 불러오는 중…')}</p> : result.isError ? <p role="alert">
-      {t('Could not load awards.', '수상 결과를 불러오지 못했어요.')} <button className="min-h-11 underline" onClick={() => void result.refetch()}>{t('Retry', '다시 시도')}</button></p> :
+      {t('Could not load awards.', '수상 결과를 불러오지 못했어요.')} <button className="min-h-11 underline" onClick={() => void result.refetch()}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">refresh</span>{t('Retry', '다시 시도')}</button></p> :
       <div className="mt-4 grid gap-3 sm:grid-cols-2">{(['peer', 'student'] as const).map(category => {
         const winners = result.data.winners.filter(w => w.category === category);
         return <article key={category} className="rounded-xl bg-white p-4">
           <h3 className="font-bold">{category === 'peer' ? t('Teachers’ choice', '쌤들이 뽑은 쌤') : t('Students’ choice', '학생들이 뽑은 쌤')}</h3>
-          <p className="mt-1 text-xs text-on-surface-variant">{category === 'peer' ? t('Recommendations earned by shared teaching materials', '교무실에 나눈 자료가 받은 동료 추천 합계') : t('Monthly votes from students', '학생들이 이달의 선생님에게 직접 보낸 표')}</p>
+          <p className="mt-1 text-sm sm:text-xs text-on-surface-variant">{category === 'peer' ? t('Recommendations earned by shared teaching materials', '교무실에 나눈 자료가 받은 동료 추천 합계') : t('Monthly votes from students', '학생들이 이달의 선생님에게 직접 보낸 표')}</p>
           {winners.length ? <ul>{winners.map(w => <li className="mt-2 flex flex-wrap items-baseline justify-between gap-2" key={w.id}>
             <Link href={'/teachers/' + w.id} translate="no" className="font-semibold underline">{lang === 'ko' ? teacherNickname(w.name) : w.name}</Link>
             <span className="text-sm">{t(w.votes + ' votes', '추천 ' + w.votes + '표')}</span></li>)}</ul> :
@@ -60,5 +60,5 @@ export function GateAwards() {
   return <Link href="/awards" aria-label={t('Monthly Teacher Awards', '월간 쌤 Awards')}
     className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-1 text-sm font-bold text-[#77541c] max-[430px]:flex-col max-[430px]:gap-0 max-[430px]:text-xs">
     <Trophy size={18} aria-hidden /><span className="text-left leading-tight">Awards
-      {names && <strong translate="no" title={names} className="hidden max-w-32 truncate text-xs xl:block">{names}</strong>}</span></Link>;
+      {names && <strong translate="no" title={names} className="hidden max-w-32 truncate text-sm sm:text-xs xl:block">{names}</strong>}</span></Link>;
 }

@@ -92,8 +92,8 @@ export function AlertDialogHost() {
     <h2 id="global-alert-title" className="text-xl font-bold">{current.kind === 'error' ? '오류 안내' : confirm ? '확인해주세요' : '주의 안내'}</h2>
     <p id="global-alert-message" className="mt-3 max-h-[50vh] overflow-y-auto whitespace-pre-wrap break-words text-sm leading-6">{current.message}</p>
     <div className="mt-6 flex gap-3">
-      {confirm && <button ref={button} type="button" className="min-h-11 flex-1 rounded-xl border border-outline-variant px-4 py-3" onClick={() => dismissAlert(current.id, false)}>취소</button>}
-      <button ref={confirm ? undefined : button} type="button" className="min-h-11 flex-1 rounded-xl bg-primary px-4 py-3 font-bold text-on-primary" onClick={() => dismissAlert(current.id, true)}>확인</button>
+      {confirm && <button ref={button} type="button" className="min-h-11 flex-1 rounded-xl border border-outline-variant px-4 py-3" onClick={() => dismissAlert(current.id, false)}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">close</span>취소</button>}
+      <button ref={confirm ? undefined : button} type="button" className="min-h-11 flex-1 rounded-xl bg-primary px-4 py-3 font-bold text-on-primary" onClick={() => dismissAlert(current.id, true)}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">check</span>확인</button>
     </div>
   </dialog></UiCopy>;
 }

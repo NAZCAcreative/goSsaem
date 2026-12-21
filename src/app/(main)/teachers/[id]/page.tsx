@@ -164,7 +164,7 @@ function TeacherDetailContent({ params }: { params: { id: string } }) {
     return (
       <UiCopy><div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-container-margin text-center">
         <p role="alert" className="font-body-md text-on-surface-variant">쌤 정보를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.</p>
-        <button type="button" onClick={() => setRetry((value) => value + 1)} className="min-h-11 rounded-lg bg-primary px-6 py-3 font-label-lg text-on-primary">다시 시도</button>
+        <button type="button" onClick={() => setRetry((value) => value + 1)} className="min-h-11 rounded-lg bg-primary px-6 py-3 font-label-lg text-on-primary"><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">refresh</span>다시 시도</button>
         <Link href="/student/teachers" className="text-primary">쌤 검색으로 돌아가기</Link>
       </div></UiCopy>
     );
@@ -193,7 +193,7 @@ function TeacherDetailContent({ params }: { params: { id: string } }) {
             <span className="material-symbols-outlined text-primary">arrow_back</span>
           </Link>
         </div>
-        <h1 className="font-headline-md text-headline-md font-extrabold text-primary">{user?.id === params.id ? '공개 미리보기' : '쌤 개인페이지'}</h1>
+        <h1 className="font-headline-md text-headline-md font-extrabold text-primary">{user?.id === params.id ? '학생이 보는 내 프로필' : '쌤 프로필'}</h1>
         <div className="flex items-center gap-stack-sm">
           {user?.role !== 'teacher' && <button
             type="button"
@@ -218,28 +218,35 @@ function TeacherDetailContent({ params }: { params: { id: string } }) {
       </div>
 
       <main className="mx-auto max-w-4xl">
-        {user?.id === params.id && <p className="m-5 rounded-xl bg-primary-container p-4 text-sm text-on-primary-container">방문자에게 공개되는 소개와 기록입니다. <Link href="/teacher/profile/portfolio" className="font-semibold underline">공개 항목 관리</Link></p>}
-        <section className="relative flex h-80 w-full items-center justify-center overflow-hidden bg-gradient-to-br from-primary/20 to-secondary/20">
-          <TeacherImage name={teacher.name} avatarUrl={teacher.avatarUrl} avatarIsGenerated={teacher.avatarIsGenerated} specialties={teacher.specialties} className="absolute inset-0 h-full w-full" />
-          {teacher.introVideoUrl && /^https:\/\//i.test(teacher.introVideoUrl) && <video controls muted playsInline preload="metadata" src={teacher.introVideoUrl} aria-label="쌤 소개 영상" className="absolute inset-0 h-full w-full bg-black object-contain" />}
-        </section>
-
-        <section className="px-container-margin py-stack-lg">
-          <div className="min-w-0 rounded-xl border border-surface-container-high bg-surface p-4 shadow-sm">
-            <div className="mb-1 flex items-center gap-2">
-              <span translate="no" className="min-w-0 break-words font-headline-lg-mobile text-headline-lg-mobile text-on-surface">{teacher.name}</span>
-              {teacher.isVerified && (
-                <span className="material-symbols-outlined shrink-0 text-2xl text-secondary" style={{ fontVariationSettings: "'FILL' 1" }}>
-                  local_florist
-                </span>
-              )}
-            </div>
-            {teacher.headline && <p translate="no" className="break-words font-label-lg text-label-lg text-primary">{teacher.headline}</p>}
-            <TeacherBadges badges={teacher.badges} className="mt-2" />
+        {user?.id === params.id && <section className="mx-container-margin mt-2 rounded-xl border border-primary/30 bg-primary-container p-4 text-on-primary-container" data-own-profile-view="">
+          <p className="flex items-start gap-2 text-sm font-semibold"><span translate="no" aria-hidden="true" className="material-symbols-outlined text-[20px]">visibility</span><span>학생과 방문자가 내 프로필을 열면 보는 화면입니다. 여기서는 고칠 수 없고, 아래 버튼으로 고친 내용이 이 화면에 반영됩니다.</span></p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link href="/teacher/profile/edit" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary"><span translate="no" aria-hidden="true" className="material-symbols-outlined text-[20px]">edit</span>소개 고치기</Link>
+            <Link href="/teacher/profile/portfolio" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-primary/40 bg-white/60 px-4 text-sm font-semibold"><span translate="no" aria-hidden="true" className="material-symbols-outlined text-[20px]">checklist</span>보여줄 기록 고르기</Link>
+            <Link href="/teacher/profile" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-primary/40 bg-white/60 px-4 text-sm font-semibold"><span translate="no" aria-hidden="true" className="material-symbols-outlined text-[20px]">arrow_back</span>내 프로필 관리로</Link>
           </div>
+        </section>}
+        {/* The portrait is shown whole in a square beside the name. Stretched across the page it was cut down to a strip of hair. */}
+        <section className="px-container-margin pt-stack-md">
+          <div className="flex min-w-0 items-center gap-4 rounded-xl border border-surface-container-high bg-surface p-4 shadow-sm sm:gap-6 sm:p-6">
+            <TeacherImage name={teacher.name} avatarUrl={teacher.avatarUrl} avatarIsGenerated={teacher.avatarIsGenerated} specialties={teacher.specialties} className="aspect-square w-24 shrink-0 rounded-2xl sm:w-40" />
+            <div className="min-w-0">
+              <div className="mb-1 flex items-center gap-2">
+                <span translate="no" className="min-w-0 break-words font-headline-lg-mobile text-headline-lg-mobile text-on-surface">{teacher.name}</span>
+                {teacher.isVerified && (
+                  <span className="material-symbols-outlined shrink-0 text-2xl text-secondary" style={{ fontVariationSettings: "'FILL' 1" }}>
+                    local_florist
+                  </span>
+                )}
+              </div>
+              {teacher.headline && <p translate="no" className="break-words font-label-lg text-label-lg text-primary">{teacher.headline}</p>}
+              <TeacherBadges badges={teacher.badges} className="mt-2" />
+            </div>
+          </div>
+          {teacher.introVideoUrl && /^https:\/\//i.test(teacher.introVideoUrl) && <video controls muted playsInline preload="metadata" src={teacher.introVideoUrl} aria-label="쌤 소개 영상" className="mt-stack-md aspect-video w-full rounded-xl bg-black object-contain" />}
         </section>
 
-        <section className="px-container-margin">
+        <section className="px-container-margin pt-stack-md">
           <div className="grid grid-cols-2 gap-stack-md">
             <div className="flex flex-col items-center rounded-xl border border-surface-container-highest bg-surface p-stack-lg text-center shadow-[0px_4px_24px_rgba(0,0,0,0.06)]">
               <span className="material-symbols-outlined mb-2 text-primary">workspace_premium</span>
@@ -301,7 +308,7 @@ function TeacherDetailContent({ params }: { params: { id: string } }) {
         <div className="mt-section-gap px-container-margin"><PublicTeacherReviews teacherId={params.id} /></div>
         {<section className="mt-section-gap px-container-margin space-y-4">
           <h2 className="font-headline-md text-headline-md">등록된 수업</h2>
-          {lessonError ? <p role="alert">수업을 불러오지 못했습니다. <button className="lesson-action" onClick={() => setRetry(value => value + 1)}>다시 시도</button></p> : !lessons.length && <p>현재 공개된 수업이 없습니다.</p>}
+          {lessonError ? <p role="alert">수업을 불러오지 못했습니다. <button className="lesson-action" onClick={() => setRetry(value => value + 1)}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">refresh</span>다시 시도</button></p> : !lessons.length && <p>현재 공개된 수업이 없습니다.</p>}
           {lessons.map(lesson => <article id={`lesson-${lesson.id}`} key={lesson.id} className="rounded-xl border p-5 space-y-2">
             <h3 translate="no" className="font-bold">{lesson.title}</h3>
             <p>
@@ -310,7 +317,7 @@ function TeacherDetailContent({ params }: { params: { id: string } }) {
             <p><Price krw={lesson.price} free="무료" /> · 정원 {lesson.capacity}명</p>
             {openings[lesson.id] && <p className="text-sm text-secondary">다음 수업 · {formatLessonTime(openings[lesson.id].time, DEFAULT_TIME_ZONE, lang)} · {openings[lesson.id].remaining}자리 남음</p>}
             <p translate="no" className="whitespace-pre-wrap break-words">{lesson.description}</p>
-            <Link onClick={()=>trackActivity(lesson.id)} className="lesson-action" href={`/student/booking/confirm?teacher=${teacher.id}&lesson=${lesson.id}`}>가능한 시간 확인 및 신청</Link> <Link href={'/lessons/'+lesson.id} className="inline-flex min-h-11 items-center px-2 text-sm underline">수업 상세</Link>
+            <Link onClick={()=>trackActivity(lesson.id)} className="lesson-action" href={`/student/booking/confirm?teacher=${teacher.id}&lesson=${lesson.id}`}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">event_available</span>가능한 시간 보고 신청</Link> <Link href={'/lessons/'+lesson.id} className="inline-flex min-h-11 items-center px-2 text-sm underline">수업 상세</Link>
           </article>)}
         </section>}
         {freeTrialAvailable && (

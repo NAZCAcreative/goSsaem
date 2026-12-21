@@ -28,5 +28,5 @@ export function LogoutButton() {
       setBusy(false);
     }
   };
-  return <button type="button" disabled={busy} onClick={() => void signOut()} className="inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-2 text-xs font-semibold text-on-surface-variant hover:bg-surface-container-low disabled:opacity-50 sm:px-3">{busy ? t('Signing out…', '로그아웃 중…') : t('Sign out', '로그아웃')}</button>;
+  return <button type="button" disabled={busy} onClick={() => void signOut()} className="inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-2 text-xs font-semibold text-on-surface-variant hover:bg-surface-container-low disabled:opacity-50 sm:px-3"><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">logout</span>{busy ? t('Signing out…', '로그아웃 중…') : t('Sign out', '로그아웃')}</button>;
 }

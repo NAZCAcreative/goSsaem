@@ -19,7 +19,7 @@ async function fixture(run) {
         [id, `${id}@example.test`, JSON.stringify({ name: role, role })],
       );
     await db.exec(
-      `insert into public.admin_members(profile_id) values('${admin}');update public.teacher_applications set status='review_pending';update public.teacher_applications set status='approved';insert into public.teacher_availability(teacher_id,weekday,start_time,end_time) select '${teacher}',i,'00:00','23:59' from generate_series(0,6) i;`,
+      `insert into public.admin_members(profile_id,grade) values('${admin}','owner');update public.teacher_applications set status='review_pending';update public.teacher_applications set status='approved';insert into public.teacher_availability(teacher_id,weekday,start_time,end_time) select '${teacher}',i,'00:00','23:59' from generate_series(0,6) i;`,
     );
     const lesson = (
       await db.query(
@@ -956,7 +956,8 @@ test("an administrator gives administrator rights to an approved teacher only, a
     const authorized = async () => (await db.query(`select public.admin_is_authorized() ok`)).rows[0].ok;
     // Nobody but an administrator can give the rights, to themselves or anyone.
     await asUser(db, f.teacher);
-    await assert.rejects(set(f.teacher, true), /Admin required/);
+    // Only the owner grade gives or takes administrator rights.
+    await assert.rejects(set(f.teacher, true), /Owner required/);
     await assert.rejects(db.query(`select public.admin_role($1)`, [f.teacher]), /Admin required/);
     assert.equal(await authorized(), false);
     await asUser(db, f.admin);
@@ -972,7 +973,9 @@ test("an administrator gives administrator rights to an approved teacher only, a
     await db.query(`select public.admin_set_restriction($1,true,null,'Under review for a report')`, [f.teacher]);
     await assert.rejects(set(f.teacher, true), /restricted account/);
     await db.query(`select public.admin_set_restriction($1,false,null,'Report was unfounded')`, [f.teacher]);
-    assert.deepEqual((await set(f.teacher, true)).rows[0].value, { admin: true, fixed: false, self: false, teacher: true });
+    // A new administrator starts at the lowest grade; the owner raises it afterwards.
+    const given = (await set(f.teacher, true)).rows[0].value;
+    assert.deepEqual([given.admin, given.fixed, given.self, given.teacher, given.grade], [true, false, false, true, 'support']);
     await asUser(db, f.teacher);
     await db.exec(`select set_config('request.jwt.claim.aal','aal2',false)`);
     assert.equal(await authorized(), true);
@@ -1223,4 +1226,243 @@ test("administrators write the site's policies as drafts and publish versions; e
     await db.query(`select public.admin_policy_archive('overseas', true)`);
     assert.equal(await one(`select public.public_policy('overseas') value`), null);
     assert.equal((await one(`select public.admin_policy('terms') value`)).versions.length, 2);
+  }));
+
+test("the map worlds start closed, and only an administrator with the settings area opens or closes them", () =>
+  fixture(async (db, f) => {
+    const places = async () => (await db.query(`select public.site_places() value`)).rows[0].value;
+    const set = (place, open) => db.query(`select public.admin_site_place_set($1,$2) value`, [place, open]);
+    // Everyone reads the choice; both worlds start closed.
+    assert.deepEqual(await places(), { teacherWorld: false, plaza: false });
+    await assert.rejects(set("teacherWorld", true), /Admin required/);
+    await asUser(db, f.teacher);
+    await assert.rejects(set("plaza", true), /Admin required/);
+    await asUser(db, f.admin);
+    await db.exec(`select set_config('request.jwt.claim.aal','aal2',false)`);
+    await assert.rejects(set("garden", true), /Invalid value/);
+    await assert.rejects(set("plaza", null), /Invalid value/);
+    assert.deepEqual((await set("teacherWorld", true)).rows[0].value, { teacherWorld: true, plaza: false });
+    assert.deepEqual((await set("plaza", true)).rows[0].value, { teacherWorld: true, plaza: true });
+    // Saying the same again changes nothing and is not written down twice.
+    await set("plaza", true);
+    assert.deepEqual((await set("teacherWorld", false)).rows[0].value, { teacherWorld: false, plaza: true });
+    const log = (await db.query(`select after_data from public.admin_audit_logs where action='site_place' order by created_at`)).rows;
+    assert.equal(log.length, 3);
+    // A grade without the settings area is refused.
+    await db.exec(`reset role; update public.admin_members set grade='support' where profile_id='${f.admin}'`);
+    await asUser(db, f.admin);
+    await db.exec(`select set_config('request.jwt.claim.aal','aal2',false)`);
+    await assert.rejects(set("plaza", false), /Admin required/);
+    await asUser(db, f.student);
+    assert.deepEqual(await places(), { teacherWorld: false, plaza: true });
+  }));
+
+test("a teacher cancels a session: free bookings end at once, paid ones go to the operators, and students are told", () =>
+  fixture(async (db, f) => {
+    const preview = async id => (await db.query(`select public.teacher_session_cancel_preview($1) value`, [id])).rows[0].value;
+    const cancel = (id, why) => db.query(`select public.teacher_cancel_session($1,$2) value`, [id, why]);
+    const enrollment = await reserve(db, f);
+    const session = (await db.query(`select session_id from public.enrollments where id=$1`, [enrollment])).rows[0].session_id;
+    // Nobody but the teacher of the session.
+    await assert.rejects(cancel(session, "I cannot make it that day"), /Session access denied/);
+    await asUser(db, f.teacher);
+    assert.deepEqual([(await preview(session)).booked, (await preview(session)).paid, (await preview(session)).open], [1, 0, true]);
+    // Someone has booked, so a reason is needed.
+    await assert.rejects(cancel(session, ""), /Reason required/);
+    await assert.rejects(cancel(session, "sorry"), /Reason required/);
+    assert.deepEqual((await cancel(session, "I am ill and cannot teach that day")).rows[0].value, { students: 1, refunds: 0 });
+    assert.equal((await db.query(`select status from public.lesson_sessions where id=$1`, [session])).rows[0].status, "cancelled");
+    assert.equal((await db.query(`select status from public.enrollments where id=$1`, [enrollment])).rows[0].status, "cancelled");
+    const told = (await db.query(`select title,body,link_url from public.notifications where user_id=$1 and title like '선생님 사정%'`, [f.student])).rows;
+    assert.equal(told.length, 1); assert.match(told[0].body, /I am ill/); assert.equal(told[0].link_url, "/student/bookings/" + enrollment);
+    assert.deepEqual((await db.query(`select students,refunds from public.session_cancellations where session_id=$1`, [session])).rows, [{ students: 1, refunds: 0 }]);
+    // Once cancelled it cannot be cancelled again.
+    await assert.rejects(cancel(session, "I am ill and cannot teach that day"), /cannot be cancelled/);
+
+    // A paid booking: the session is cancelled, the money waits for the operators, and it can never count as taught.
+    await asUser(db, f.student);
+    const start = (await db.query(`select date_trunc('day',now())+interval '3 days 9 hours' as start`)).rows[0].start;
+    const paid = (await db.query(`select public.reserve_lesson($1,$2) as value`, [f.lesson, start])).rows[0].value.enrollmentId;
+    const paidSession = (await db.query(`select session_id from public.enrollments where id=$1`, [paid])).rows[0].session_id;
+    await db.exec(`select set_config('request.jwt.claim.sub','',false)`);
+    await db.query(`update public.enrollments set status='confirmed',expires_at=null where id=$1`, [paid]);
+    await db.query(`insert into public.payments(enrollment_id,student_id,amount,currency,method,status,verified_payment,pg_transaction_id) values($1,$2,10000,'KRW','card','succeeded',true,'test-paid-1')`, [paid, f.student]);
+    await asUser(db, f.teacher);
+    assert.equal((await preview(paidSession)).paid, 1);
+    assert.deepEqual((await cancel(paidSession, "The classroom is closed that morning")).rows[0].value, { students: 1, refunds: 1 });
+    assert.equal((await db.query(`select status from public.enrollments where id=$1`, [paid])).rows[0].status, "confirmed");
+    const request = (await db.query(`select kind,status,reason,requester_id from public.booking_requests where enrollment_id=$1`, [paid])).rows;
+    assert.equal(request.length, 1); assert.deepEqual([request[0].kind, request[0].status, request[0].requester_id], ["cancel", "requested", f.teacher]);
+    assert.match((await db.query(`select body from public.notifications where user_id=$1 and link_url=$2`, [f.student, "/student/bookings/" + paid])).rows[0].body, /전액 환불/);
+    await db.exec(`select set_config('request.jwt.claim.sub','',false)`);
+    await assert.rejects(db.query(`update public.enrollments set status='completed' where id=$1`, [paid]), /Session was cancelled/);
+  }));
+
+test("a lesson never booked is deleted, one with bookings in its past is put away, and one still booked is refused", () =>
+  fixture(async (db, f) => {
+    const preview = async () => (await db.query(`select public.teacher_lesson_remove_preview($1) value`, [f.lesson])).rows[0].value;
+    const remove = id => db.query(`select public.teacher_remove_lesson($1) value`, [id]);
+    await assert.rejects(remove(f.lesson), /Lesson access denied/);
+    const enrollment = await reserve(db, f);
+    const session = (await db.query(`select session_id from public.enrollments where id=$1`, [enrollment])).rows[0].session_id;
+    await asUser(db, f.teacher);
+    // A student still holds a seat.
+    assert.deepEqual([(await preview()).booked, (await preview()).history], [1, true]);
+    await assert.rejects(remove(f.lesson), /Cancel booked sessions first/);
+    await db.query(`select public.teacher_cancel_session($1,$2)`, [session, "This lesson is being closed for good"]);
+    assert.equal((await preview()).booked, 0);
+    // It has a booking in its past: put away, not deleted, and no longer on sale.
+    assert.equal((await remove(f.lesson)).rows[0].value, "archived");
+    const kept = (await db.query(`select is_published, archived_at is not null as away from public.teacher_lessons where id=$1`, [f.lesson])).rows[0];
+    assert.deepEqual([kept.is_published, kept.away], [false, true]);
+    await assert.rejects(db.query(`update public.teacher_lessons set is_published=true where id=$1`, [f.lesson]), /teacher_lessons_archived_unpublished/);
+    await db.query(`select public.teacher_restore_lesson($1)`, [f.lesson]);
+    assert.equal((await db.query(`select archived_at from public.teacher_lessons where id=$1`, [f.lesson])).rows[0].archived_at, null);
+    await asUser(db, f.student);
+    await assert.rejects(db.query(`select public.teacher_restore_lesson($1)`, [f.lesson]), /Lesson access denied/);
+    // A lesson nobody ever booked goes for good.
+    await asUser(db, f.teacher);
+    const fresh = (await db.query(`insert into public.teacher_lessons(teacher_id,title,type,category,price,capacity,is_published,scheduling_mode,duration_minutes,availability) select teacher_id,'Never booked','group',category,price,2,false,scheduling_mode,duration_minutes,availability from public.teacher_lessons where id=$1 returning id`, [f.lesson])).rows[0].id;
+    assert.equal((await remove(fresh)).rows[0].value, "deleted");
+    assert.equal((await db.query(`select count(*)::int n from public.teacher_lessons where id=$1`, [fresh])).rows[0].n, 0);
+  }));
+
+
+test("teachers share a file with a subject and level, and others find, take, keep, recommend and discuss it", () =>
+  fixture(async (db, f) => {
+    f.other = require("node:crypto").randomUUID();
+    await db.exec(`reset role`);
+    await db.query(`insert into auth.users(id,email,raw_user_meta_data) values($1,$2,$3)`, [f.other, `${f.other}@example.test`, JSON.stringify({ name: "colleague", role: "teacher" })]);
+    const value = async (sql, args = []) => (await db.query(`select ${sql} value`, args)).rows[0].value;
+    // A student has no way in.
+    await asUser(db, f.student);
+    await assert.rejects(db.query(`select public.staffroom_browse()`), /Teacher required/);
+    await asUser(db, f.teacher);
+    const file = (await db.query(`insert into public.materials(teacher_id,file_name,file_url,file_size) values($1,'particles.pdf',$2,'1.0 MB') returning id`,
+      [f.teacher, `${f.teacher}/particles.pdf`])).rows[0].id;
+    await db.query(`select public.staffroom_share_save($1,$2,$3,$4,$5)`, [file, "Particle practice cards", "Used with beginners in week 3", "grammar", "beginner"]);
+    // Someone else's file cannot be shared, and a subject outside the list is refused.
+    await asUser(db, f.other);
+    await assert.rejects(db.query(`select public.staffroom_share_save($1,'Mine now','x','grammar')`, [file]), /Own material required/);
+    const ask = await value(`public.staffroom_request_add('Listening scripts for TOPIK','Level 3 and 4','topik',null)`);
+    assert.equal((await value(`public.staffroom_browse(1,12,'particle')`)).total, 1);
+    assert.equal((await value(`public.staffroom_browse(1,12,'100%')`)).total, 0);
+    assert.equal((await value(`public.staffroom_browse(1,12,'','speaking')`)).total, 0);
+    assert.equal((await value(`public.staffroom_browse(1,12,'','grammar','advanced')`)).total, 0);
+    // Taking it twice counts once; recommending, keeping and writing are counted on the share.
+    const taken = await value(`public.staffroom_download($1)`, [file]);
+    await value(`public.staffroom_download($1)`, [file]);
+    assert.equal(taken.path, `${f.teacher}/particles.pdf`);
+    await db.query(`select public.recommend_staffroom_material($1)`, [file]);
+    assert.equal(await value(`public.staffroom_save_toggle($1)`, [file]), true);
+    await db.query(`select public.staffroom_comment_add($1,'Worked well with a class of six')`, [file]);
+    const row = (await value(`public.staffroom_browse(1,12,'','grammar','beginner','hot')`)).rows[0];
+    assert.deepEqual([row.title, row.votes, row.downloads, row.comments, row.saves, row.recommended, row.saved, row.own],
+      ["Particle practice cards", 1, 1, 1, 1, true, true, false]);
+    assert.equal((await value(`public.staffroom_browse(1,12,'',null,null,'new','saved')`)).total, 1);
+    assert.equal((await value(`public.staffroom_browse(1,12,'',null,null,'new','mine')`)).total, 0);
+    const top = await value(`public.staffroom_overview()`);
+    assert.deepEqual([top.shares, top.teachers, top.downloads, top.openRequests, top.categories.grammar, top.weekMaterials[0].points, top.weekTeachers[0].points],
+      [1, 1, 1, 1, 1, 3, 3]);
+    const said = (await value(`public.staffroom_comment_list($1)`, [file])).rows[0];
+    assert.equal(said.own, true);
+    // The sharer's own download is not counted, a comment belongs to its writer, and the sharer answers the request.
+    await asUser(db, f.teacher);
+    await value(`public.staffroom_download($1)`, [file]);
+    await assert.rejects(db.query(`select public.staffroom_comment_remove($1)`, [said.id]), /Own comment required/);
+    assert.equal(await value(`public.staffroom_request_want($1)`, [ask]), true);
+    await db.query(`select public.staffroom_share_save($1,$2,$3,$4,null,$5)`, [file, "Particle practice cards", "Also fits TOPIK prep", "topik", ask]);
+    const open = await value(`public.staffroom_request_list(1,10,'open')`), done = (await value(`public.staffroom_request_list(1,10,'answered')`)).rows[0];
+    assert.deepEqual([open.total, done.wants, done.wanted, done.answer.title], [0, 1, true, "Particle practice cards"]);
+    assert.equal((await value(`public.staffroom_browse()`)).rows[0].downloads, 1);
+    // Taking it down removes what hung on it, and the request is open again.
+    await asUser(db, f.other);
+    await assert.rejects(db.query(`select public.staffroom_unshare($1)`, [file]), /Own shared material required/);
+    await asUser(db, f.teacher);
+    await db.query(`select public.staffroom_unshare($1)`, [file]);
+    assert.equal((await value(`public.staffroom_browse()`)).total, 0);
+    assert.equal((await value(`public.staffroom_request_list(1,10,'open')`)).total, 1);
+    await db.exec(`reset role`);
+    assert.equal((await db.query(`select count(*)::int n from public.staffroom_comments`)).rows[0].n, 0);
+  }));
+
+test("a teacher's level comes from what they share and teach, and is recounted when that changes", () =>
+  fixture(async (db, f) => {
+    const value = async (sql, args = []) => (await db.query(`select ${sql} value`, args)).rows[0].value;
+    const peer = require("node:crypto").randomUUID();
+    await db.exec(`reset role`);
+    await db.query(`insert into auth.users(id,email,raw_user_meta_data) values($1,$2,$3)`, [peer, `${peer}@example.test`, JSON.stringify({ name: "colleague", role: "teacher" })]);
+    assert.deepEqual((await db.query(`select public.teacher_level_for(0) a, public.teacher_level_for(9) b, public.teacher_level_for(10) c, public.teacher_level_for(3599) d, public.teacher_level_for(99999) e`)).rows[0], { a: 1, b: 1, c: 2, d: 19, e: 20 });
+    await asUser(db, f.student);
+    await assert.rejects(db.query(`select public.my_teacher_level()`), /Teacher required/);
+    await asUser(db, f.teacher);
+    assert.deepEqual([(await value(`public.my_teacher_level()`)).level, (await value(`public.my_teacher_level()`)).next], [1, 10]);
+    const file = (await db.query(`insert into public.materials(teacher_id,file_name,file_url) values($1,'cards.pdf',$2) returning id`, [f.teacher, `${f.teacher}/cards.pdf`])).rows[0].id;
+    await db.query(`select public.staffroom_share_save($1,'Practice cards','Week 3','grammar')`, [file]);
+    // Sharing is 10 points: level 2. Its own download and note count for nothing.
+    await value(`public.staffroom_download($1)`, [file]);
+    await db.query(`select public.staffroom_comment_add($1,'My own note')`, [file]);
+    assert.deepEqual([(await value(`public.my_teacher_level()`)).points, (await value(`public.my_teacher_level()`)).level], [10, 2]);
+    // A colleague takes it (2), recommends it (5) and writes a note (2 for the writer).
+    await asUser(db, peer);
+    await value(`public.staffroom_download($1)`, [file]);
+    await db.query(`select public.recommend_staffroom_material($1)`, [file]);
+    await db.query(`select public.staffroom_comment_add($1,'Went well')`, [file]);
+    await db.query(`select public.staffroom_comment_add($1,'Used it again')`, [file]);
+    const row = (await value(`public.staffroom_browse()`)).rows[0];
+    assert.equal(row.authorLevel, 2);
+    assert.equal((await value(`public.my_teacher_level()`)).points, 2);
+    const ask = await value(`public.staffroom_request_add('Cards for particles','','grammar',null)`);
+    await asUser(db, f.teacher);
+    await db.query(`select public.staffroom_share_save($1,'Practice cards','Week 3','grammar',null,$2)`, [file, ask]);
+    const mine = await value(`public.my_teacher_level()`);
+    assert.deepEqual([mine.points, mine.level, mine.rank, mine.counts], [32, 3, 1, { shares: 1, downloads: 1, votes: 1, notes: 0, answers: 1, lessons: 0, posts: 0, likes: 0 }]);
+    const board = await value(`public.teacher_level_board()`);
+    assert.deepEqual([board.total, board.rows[0].own, board.rows[0].place, board.rows[1].points], [2, true, 1, 2]);
+    // Taking the file down takes its points away; the recommendation already given stays.
+    await db.query(`select public.staffroom_unshare($1)`, [file]);
+    assert.equal((await value(`public.my_teacher_level()`)).points, 5);
+    await db.exec(`reset role`);
+    assert.equal((await db.query(`select points from public.teacher_activity where teacher_id=$1`, [peer])).rows[0].points, 0);
+  }));
+
+test("teachers write posts that others like and answer, and a shared file carries a cover and counts its readers", () =>
+  fixture(async (db, f) => {
+    const value = async (sql, args = []) => (await db.query(`select ${sql} value`, args)).rows[0].value;
+    const peer = require("node:crypto").randomUUID();
+    await db.exec(`reset role`);
+    await db.query(`insert into auth.users(id,email,raw_user_meta_data) values($1,$2,$3)`, [peer, `${peer}@example.test`, JSON.stringify({ name: "colleague", role: "teacher" })]);
+    await asUser(db, f.student);
+    await assert.rejects(db.query(`select public.staffroom_post_list()`), /Teacher required/);
+    await asUser(db, f.teacher);
+    const file = (await db.query(`insert into public.materials(teacher_id,file_name,file_url) values($1,'cards.pdf',$2) returning id`, [f.teacher, `${f.teacher}/cards.pdf`])).rows[0].id;
+    // A cover has to be the teacher's own picture.
+    await assert.rejects(db.query(`select public.staffroom_share_save($1,'Practice cards','Week 3','grammar',null,null,$2)`, [file, `${peer}/cover.jpg`]), /Own picture required/);
+    await db.query(`select public.staffroom_share_save($1,'Practice cards','Week 3','grammar',null,null,$2)`, [file, `${f.teacher}/cover.jpg`]);
+    await db.query(`select public.staffroom_share_save($1,'Practice cards','Week 4','grammar')`, [file]);
+    await db.query(`select public.staffroom_view($1)`, [file]);
+    const post = await value(`public.staffroom_post_save(null,'tip','Warm up with a song','Five minutes of a song before grammar works well.',$1)`, [`${f.teacher}/post.jpg`]);
+    await assert.rejects(db.query(`select public.staffroom_post_like($1)`, [post]), /Another teacher's post required/);
+    await asUser(db, peer);
+    assert.equal((await db.query(`select public.can_read_staffroom_file($1) a, public.can_read_staffroom_file($2) b, public.can_read_staffroom_file($3) c`,
+      [`${f.teacher}/cover.jpg`, `${f.teacher}/post.jpg`, `${f.teacher}/private.jpg`])).rows.map(r => [r.a, r.b, r.c]).join(), "true,true,false");
+    await db.query(`select public.staffroom_view($1)`, [file]);
+    const row = (await value(`public.staffroom_browse()`)).rows[0];
+    assert.deepEqual([row.cover, row.views, row.note], [`${f.teacher}/cover.jpg`, 1, "Week 4"]);
+    assert.equal(await value(`public.staffroom_post_like($1)`, [post]), true);
+    await db.query(`select public.staffroom_post_comment_add($1,'Which song?')`, [post]);
+    await assert.rejects(db.query(`select public.staffroom_post_save($1,'tip','Changed','by someone else')`, [post]), /Own post required/);
+    const opened = await value(`public.staffroom_post_open($1)`, [post]);
+    assert.deepEqual([opened.views, opened.likes, opened.comments, opened.liked, opened.own], [1, 1, 1, true, false]);
+    const listed = await value(`public.staffroom_post_list(1,15,'tip','hot','song')`);
+    assert.deepEqual([listed.total, listed.rows[0].authorLevel, listed.rows[0].image], [1, 2, `${f.teacher}/post.jpg`]);
+    assert.equal((await value(`public.staffroom_post_list(1,15,'question')`)).total, 0);
+    assert.equal((await value(`public.staffroom_overview()`)).hotPosts[0].title, "Warm up with a song");
+    // The writer: a file shared (10), a post (3) and a like on it (1).
+    await asUser(db, f.teacher);
+    const mine = await value(`public.my_teacher_level()`);
+    assert.deepEqual([mine.points, mine.counts.posts, mine.counts.likes], [14, 1, 1]);
+    assert.equal((await value(`public.staffroom_post_comment_list($1)`, [post])).rows[0].body, "Which song?");
+    await db.query(`select public.staffroom_post_remove($1)`, [post]);
+    assert.equal((await value(`public.my_teacher_level()`)).points, 10);
   }));

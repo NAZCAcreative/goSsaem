@@ -12,6 +12,7 @@ import { listChatRooms, type ChatRoomSummary } from '@/lib/queries/chat';
 import { useAuthStore } from '@/stores/auth-store';
 import { subscribeToNotifications } from '@/lib/queries/notifications';
 import { MessageTabs } from '@/components/campus/FriendMessages';
+import { PeopleBrowser, TeacherFinder } from '@/components/features/chat/ChatPeople';
 
 const FILTERS = ['전체', '읽지 않음'] as const;
 
@@ -25,7 +26,7 @@ function formatTime(iso: string | null, locale: string) {
 }
 
 export default function ChatListPage() {
-  const { lang } = useUiLanguage();
+  const { lang, t } = useUiLanguage();
   const [page, setPage] = useState(1);
   const user = useAuthStore((s) => s.user);
   const isHydrated = useAuthStore((s) => s.isHydrated);
@@ -101,7 +102,8 @@ export default function ChatListPage() {
               type="text"
               value={query}
               maxLength={100} onChange={(event) => { setPage(1); setQuery(event.target.value); }}
-              placeholder="이름 또는 메시지 검색"
+              placeholder={t('Teacher, lesson or message', '쌤 이름, 수업 이름, 메시지 검색')}
+              aria-label={t('Search by teacher, lesson or message', '쌤 이름, 수업 이름, 메시지 검색')}
               className="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
           </div>
@@ -175,6 +177,9 @@ export default function ChatListPage() {
             </Link>
           ))}
         </div>
+        {user && page === 1 && activeFilter === '전체' && <div className="mt-6 px-container-margin">
+          {query.trim() ? <TeacherFinder role="student" userId={user.id} query={query} title={t('Teachers', '쌤')} few={5} exclude={rooms.map(room => room.otherUserId)} moreHref="/student/teachers" /> : <PeopleBrowser role="student" userId={user.id} query="" title={t('Teachers from your lessons', '수업으로 만난 쌤')} />}
+        </div>}
 
         <Link
           href="/student/teachers"

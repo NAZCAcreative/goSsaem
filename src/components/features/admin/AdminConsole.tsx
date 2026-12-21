@@ -20,11 +20,12 @@ import { ErrorLogPanel } from './ErrorLogPanel';
 import { OperationsPanel, SiteSettingsPanel } from './OperationsPanel';
 import { CallPathsPanel } from './CallPathsPanel';
 import { PolicyManager } from './PolicyManager';
+import { MessageWatchPanel } from './MessageWatchPanel';
 import { MenuManager } from './MenuManager';
 import { LessonConfigManager } from './LessonConfigManager';
 import {
-  ADMIN_COLUMNS, ADMIN_FILTERS, ADMIN_SECTIONS, ADMIN_NAVIGATION, STATUS_LABELS, adminAuthoredFields, adminDisplay,
-  type AdminAction, type AdminDashboard, type AdminList, type AdminRow, type AdminSection, type HomeData,
+  ADMIN_COLUMNS, ADMIN_FILTERS, ADMIN_GRADES, ADMIN_SECTIONS, ADMIN_SECTION_AREA, ADMIN_NAVIGATION, STATUS_LABELS, adminAuthoredFields, adminDisplay,
+  type AdminAccess, type AdminAction, type AdminDashboard, type AdminList, type AdminRow, type AdminSection, type HomeData,
 } from '@/lib/admin';
 
 const memberSortOptions = [['newest', '최근 가입순'], ['oldest', '오래된 가입순'], ['name', '이름순'], ['bookings', '예약 많은 순'], ['lessons', '수업 많은 순']] as const;
@@ -188,6 +189,16 @@ export function AdminConsole() {
   // Students and teachers are two menus of their own under 회원.
   const navSection = classSection ? 'lessons' : section;
   const current = ADMIN_SECTIONS.find((item) => item.id === section)!;
+  // What this administrator's grade opens. The menu is drawn from it; the database refuses the rest whatever the browser asks.
+  const [access, setAccess] = useState<AdminAccess | null>(null);
+  useEffect(() => {
+    let live = true;
+    void createClient().rpc('admin_my_access').then(({ data }) => { if (live && data) setAccess(data as unknown as AdminAccess); });
+    return () => { live = false; };
+  }, [refresh]);
+  const allowed = (id: AdminSection) => !access || access.areas.includes(ADMIN_SECTION_AREA[id]);
+  const navigation = ADMIN_NAVIGATION.filter(item => allowed(item.id));
+  const closed = !allowed(section);
   useEffect(() => { setSearch(q); }, [q]);
 
   const update = (changes: Record<string, string>, reset = false) => {
@@ -205,9 +216,10 @@ export function AdminConsole() {
     setLoading(true); setError(''); setList(null); setDashboard(null); setHome(null);
     const load = async () => {
       try {
+        if (closed) { if (!cancelled) setLoading(false); return; }
         if (from && to && from > to) throw new Error('시작일은 종료일보다 이전이어야 합니다.');
         const db = createClient();
-        if (section === 'menus' || section === 'lesson_config' || section === 'presence' || section === 'errors' || section === 'operations' || section === 'settings' || section === 'calls' || section === 'policies') {
+        if (section === 'menus' || section === 'lesson_config' || section === 'presence' || section === 'errors' || section === 'operations' || section === 'settings' || section === 'calls' || section === 'messages' || section === 'policies') {
           if (cancelled) return;
           setLoading(false);
           return;
@@ -245,7 +257,7 @@ export function AdminConsole() {
     };
     void load();
     return () => { cancelled = true; };
-  }, [section, memberSection, classSection, classType, sort, requestedPage, pageSize, q, status, from, to, memberId, refresh, setError]);
+  }, [closed, section, memberSection, classSection, classType, sort, requestedPage, pageSize, q, status, from, to, memberId, refresh, setError]);
 
   const listedMembers = memberSection || section === 'teacher_pending';
   useEffect(() => {
@@ -260,7 +272,7 @@ export function AdminConsole() {
   }, [list, listedMembers]);
 
   const exportPage = () => {
-    if (!list || section === 'dashboard' || section === 'home' || section === 'menus' || section === 'lesson_config' || section === 'presence' || section === 'errors' || section === 'operations' || section === 'settings' || section === 'calls' || section === 'policies') return;
+    if (!list || section === 'dashboard' || section === 'home' || section === 'menus' || section === 'lesson_config' || section === 'presence' || section === 'errors' || section === 'operations' || section === 'settings' || section === 'calls' || section === 'messages' || section === 'policies') return;
     const columns = ADMIN_COLUMNS[section];
     const escape = (text: string) => `"${(/^[\s]*[=+@-]/.test(text) ? "'" + text : text).replaceAll('"', '""')}"`;
     const csv = '\uFEFF' + [columns.map(([, label]) => escape(translateUi(label, lang))).join(','), ...list.rows.map((row) => columns.map(([key]) => {
@@ -285,16 +297,16 @@ export function AdminConsole() {
       </div>
       <div className="grid items-start gap-6 lg:grid-cols-[236px_minmax(0,1fr)]">
         <aside className="lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto">
-          <label className="block lg:hidden"><span className="mb-2 block text-sm font-bold">관리 메뉴</span><select className={`${fieldClass} w-full`} value={navSection} onChange={(e) => navigate(e.target.value as AdminSection)}>{ADMIN_NAVIGATION.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
-          <nav aria-label="관리자 메뉴" className="hidden rounded-2xl border border-slate-200 bg-white p-3 lg:block">{ADMIN_NAVIGATION.map((item, index) => <div key={item.id}>
-            {(!index || item.group !== ADMIN_NAVIGATION[index - 1].group) && <p className={`px-3 pb-1.5 text-xs font-extrabold uppercase tracking-[0.08em] text-slate-500 ${index ? 'mt-3 border-t border-slate-200 pt-4' : 'pt-2'}`}>{item.group}</p>}
-            <button onClick={() => navigate(item.id)} aria-current={navSection === item.id ? 'page' : undefined} className={`mb-0.5 flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-semibold leading-tight transition-colors [&>:first-child]:shrink-0 ${navSection === item.id ? 'bg-primary/10 text-primary' : 'text-slate-600 hover:bg-slate-50'}`}><AdminIcon name={item.icon} />{item.label}</button>
+          <label className="block lg:hidden"><span className="mb-2 block text-sm font-bold">관리 메뉴</span><select className={`${fieldClass} w-full`} value={navSection} onChange={(e) => navigate(e.target.value as AdminSection)}>{navigation.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+          <nav aria-label="관리자 메뉴" className="hidden rounded-2xl border border-slate-200 bg-white p-3 lg:block">{access && <p className="mx-3 mb-2 rounded-lg bg-primary/10 px-3 py-2 text-xs font-bold text-primary" data-admin-grade={access.grade} title={t(ADMIN_GRADES[access.grade].does[0], ADMIN_GRADES[access.grade].does[1])}>{t(ADMIN_GRADES[access.grade].label[0], ADMIN_GRADES[access.grade].label[1])}</p>}{navigation.map((item, index) => <div key={item.id}>
+            {(!index || item.group !== navigation[index - 1].group) && <p className={`px-3 pb-1.5 text-xs font-extrabold uppercase tracking-[0.08em] text-slate-500 ${index ? 'mt-3 border-t border-slate-200 pt-4' : 'pt-2'}`}>{item.group}</p>}
+            <button onClick={() => navigate(item.id)} aria-current={navSection === item.id ? 'page' : undefined} className={`mb-0.5 flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-semibold leading-tight transition-colors [&>:first-child]:shrink-0 ${navSection === item.id ? 'bg-primary/10 text-primary' : 'text-slate-600 hover:bg-slate-50'}`}><AdminIcon name={item.icon} />{item.label}{item.id === 'messages' && !!access?.openFlags && <span className="ml-auto rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">{access.openFlags}</span>}</button>
           </div>)}</nav>
         </aside>
         <div className="min-w-0 space-y-5">
           <div><h2 className="text-xl font-bold">{current.label}</h2><p className="mt-1 text-sm text-slate-500">{section === 'dashboard' ? '실시간 DB 기준 운영 현황입니다.' : section === 'policies' ? t('Write, publish and keep the versions of every term and policy of the site, by kind.', '사이트의 모든 약관·정책을 종류별로 작성하고, 버전을 게시·보관합니다.') : section === 'home' ? t('Choose which teachers students are shown first, and in what order.', '학생에게 먼저 보여줄 추천 쌤과 그 순서를 정합니다.') : section === 'operations' ? '예약·탈퇴 요청, 환불, 출금 지급, 회원 조치를 처리합니다.' : section === 'settings' ? '수수료·환율·화상 연결 방식 등 사이트 전체에 적용되는 설정입니다.' : section === 'calls' ? '화상이 브라우저끼리 직접 연결됐는지, 중계 서버(TURN)를 거쳤는지 기록입니다.' : section === 'presence' ? '지금 접속 중인 회원과 시간대별·일별 접속 인원입니다. 1분마다 새로 고칩니다.' : section === 'errors' ? '로그인한 사용자의 브라우저에서 발생한 오류입니다. 60일 동안 보관합니다.' : section === 'menus' ? '웹버전 상단 네비게이션과 모바일 하단 네비게이션 메뉴를 관리합니다.' : section === 'lesson_config' ? '쌤 수업 등록 옵션(수업 언어, 50분/70분 시간, 레벨, 카테고리)을 관리합니다.' : section === 'students' ? '학생 계정으로 가입한 회원을 관리합니다.' : section === 'teacher_pending' ? '신청 정보를 확인하고 바로 승인하거나 보완·반려 처리할 수 있습니다.' : section === 'teachers' ? '쌤 프로필, 인증 상태와 수업 활동을 관리합니다.' : ['payments', 'settlements', 'withdrawals'].includes(section) ? '저장된 처리 내역을 조회합니다. 이 화면의 조회는 실제 결제·송금을 실행하지 않습니다.' : '검색과 필터로 확인할 항목을 좁혀보세요.'}</p></div>
           {classSection && <nav aria-label="수업·예약 보기" className="grid grid-cols-3 gap-1 rounded-xl border bg-white p-1.5">{(['lessons','sessions','bookings'] as const).map(tab=><button key={tab} aria-current={section===tab?'page':undefined} onClick={()=>update({section:tab,status:'',sort:'',from:'',to:''})} className={`min-h-11 rounded-lg px-2 text-sm font-bold ${section===tab?'bg-primary text-white':'text-slate-600 hover:bg-slate-50'}`}>{tab==='lessons'?'수업 상품':tab==='sessions'?'수업 일정':'예약 내역'}</button>)}</nav>}
-          {section !== 'dashboard' && section !== 'home' && section !== 'menus' && section !== 'lesson_config' && section !== 'presence' && section !== 'errors' && section !== 'operations' && section !== 'settings' && section !== 'calls' && section !== 'policies' && <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+          {!closed && section !== 'dashboard' && section !== 'home' && section !== 'menus' && section !== 'lesson_config' && section !== 'presence' && section !== 'errors' && section !== 'operations' && section !== 'settings' && section !== 'calls' && section !== 'messages' && section !== 'policies' && <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
 
             <form onSubmit={(event) => { event.preventDefault(); update({ q: search.trim() }); }} className="flex gap-2"><label className="min-w-0 flex-1"><span className="sr-only">이름, 이메일, 제목 또는 ID 검색</span><input className={`${fieldClass} w-full`} maxLength={100} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={['members', 'students', 'teachers', 'teacher_pending'].includes(section) ? '이름, 이메일, 전문 분야 또는 ID 검색' : '이름, 제목, 내용 또는 ID 검색'} /></label><button className="min-h-11 shrink-0 rounded-lg bg-primary px-5 text-sm font-bold text-white" type="submit">검색</button></form>
             <div className="flex flex-wrap items-end gap-3">
@@ -311,16 +323,18 @@ export function AdminConsole() {
           {error && <div role="alert" className="rounded-2xl border border-red-100 bg-red-50 p-6"><p className="text-sm text-red-700">{error}</p><button className={`${buttonClass} mt-4`} onClick={() => setRefresh((value) => value + 1)}>다시 시도</button></div>}
           {!loading && dashboard && <Overview data={dashboard} navigate={openList} />}
           {!loading && home && section === 'home' && <HomeManager data={home} onAction={setAction} navigate={openList} />}
-          {section === 'coupons' && <CouponCreateForm onMade={() => setRefresh((value) => value + 1)} />}
-          {!loading && section === 'menus' && <MenuManager />}
-          {!loading && section === 'lesson_config' && <LessonConfigManager />}
-          {section === 'operations' && <OperationsPanel />}
-          {section === 'settings' && <SiteSettingsPanel />}
+          {section === 'coupons' && !closed && <CouponCreateForm onMade={() => setRefresh((value) => value + 1)} />}
+          {!loading && section === 'menus' && !closed && <MenuManager />}
+          {!loading && section === 'lesson_config' && !closed && <LessonConfigManager />}
+          {section === 'operations' && !closed && <OperationsPanel />}
+          {section === 'settings' && !closed && <SiteSettingsPanel />}
           {section === 'presence' && <PresencePanel />}
           {section === 'calls' && <CallPathsPanel />}
-          {section === 'policies' && <PolicyManager />}
+          {section === 'policies' && !closed && <PolicyManager />}
+          {section === 'messages' && !closed && <MessageWatchPanel />}
+          {closed && <p role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm font-semibold text-amber-900" data-admin-closed="">{t('Your administrator grade does not open this menu. Ask an owner if you need it.', '내 관리자 등급으로는 이 메뉴를 열 수 없습니다. 필요하면 최고 관리자에게 요청하세요.')}</p>}
           {section === 'errors' && <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"><ErrorLogPanel limit={200} bare /></section>}
-          {!loading && list && section !== 'dashboard' && section !== 'home' && section !== 'menus' && section !== 'lesson_config' && section !== 'presence' && section !== 'errors' && section !== 'operations' && section !== 'settings' && section !== 'calls' && section !== 'policies' && <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          {!loading && list && section !== 'dashboard' && section !== 'home' && section !== 'menus' && section !== 'lesson_config' && section !== 'presence' && section !== 'errors' && section !== 'operations' && section !== 'settings' && section !== 'calls' && section !== 'messages' && section !== 'policies' && <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4"><p role="status" className="text-sm text-slate-500">{t('Total: ', '총 ')}<strong className="text-slate-900">{list.total.toLocaleString()}</strong>{t(' · Showing ', '건 · ')}{list.total ? (page - 1) * list.pageSize + 1 : 0}–{Math.min(page * list.pageSize, list.total)}{t('', ' 표시')}</p>
               <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:ml-auto sm:w-auto">
                 {(memberSection || classSection) && <label className="flex items-center gap-2 text-sm font-semibold">정렬<select aria-label="정렬" className={fieldClass} value={sort} onChange={event => update({ sort: event.target.value })}>{sortOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>}

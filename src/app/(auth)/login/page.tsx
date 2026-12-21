@@ -43,6 +43,8 @@ function LoginContent() {
       ? '학생 계정으로 가입된 이메일입니다. 쌤 계정으로 로그인해주세요. 쌤 계정이 없다면 다른 이메일로 쌤 회원가입을 진행해주세요.'
     : searchParams.get('error') === 'student_account_required'
       ? TEACHER_AT_STUDENT_ENTRY
+    : searchParams.get('error') === 'link_used'
+      ? '메일의 링크가 이미 사용되었거나 만료되었습니다. 인증을 마쳤다면 아래에서 로그인해주세요. 아직이라면 "인증 메일 다시 받기"로 새 메일을 받아주세요.'
     : searchParams.has('error') ? '로그인을 완료하지 못했습니다. 다시 시도해주세요.' : null;
 
   useEffect(() => {
@@ -234,7 +236,7 @@ function LoginContent() {
           </button>
 
           <GoogleAuthButton next={searchParams.get('next')} entryRole={entryRole} onError={setErrorMessage} />
-          <nav className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-primary"><Link className="inline-flex min-h-11 items-center" href="/forgot-password">비밀번호 재설정</Link><Link className="inline-flex min-h-11 items-center" href="/verify-email">이메일 인증</Link><Link className="inline-flex min-h-11 items-center" href="/faq">도움말</Link></nav>
+          <nav className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-primary"><Link className="inline-flex min-h-11 items-center" href="/forgot-password">비밀번호 재설정</Link><Link className="inline-flex min-h-11 items-center" href="/verify-email">인증 메일 다시 받기</Link><Link className="inline-flex min-h-11 items-center" href="/faq">도움말</Link></nav>
 
           <p className="mt-2 text-center text-body-md text-on-surface-variant">
             계정이 없으신가요?{' '}

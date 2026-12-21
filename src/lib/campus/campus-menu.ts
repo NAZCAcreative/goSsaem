@@ -8,10 +8,12 @@ import type { SchoolSection } from '@/lib/school-flags';
 export type StudentMenuKey = 'plaza' | 'find' | 'lessons' | 'chat' | 'me';
 export type StudentMenuItem = { key: StudentMenuKey; en: string; ko: string; href: string; members?: true };
 export const PLAZA = '/student/campus/plaza', MY_ROOM = '/student/campus/room/mine';
-/** The plaza is put away for now: nothing in the menus leads to it, and home is the student's own room. Turn this on to bring its button back. */
-export const PLAZA_OPEN: boolean = false;
+/**
+ * Whether the plaza is open is the administrators' setting (see lib/sitePlaces). While it is closed nothing in the menus
+ * leads to it and home is the student's own room. Screens read it with usePlazaOpen() and pass it in here.
+ */
 /** Where a student's logo and "back" lead. */
-export const STUDENT_HOME = PLAZA_OPEN ? PLAZA : MY_ROOM;
+export const studentHomeFor = (plazaOpen: boolean) => plazaOpen ? PLAZA : MY_ROOM;
 export const STUDENT_MENU: StudentMenuItem[] = [
   { key: 'me', en: 'Dorm', ko: '기숙사', href: MY_ROOM, members: true },
   { key: 'find', en: 'Find Classes', ko: '수업 찾기', href: '/student/search' },
@@ -20,8 +22,8 @@ export const STUDENT_MENU: StudentMenuItem[] = [
   { key: 'plaza', en: 'Plaza', ko: '광장', href: PLAZA },
 ];
 /** The menu for this visitor. Someone who has not enrolled stands at the gate: their home is the gate, and what needs an account is left out. */
-export function studentMenu(member: boolean): StudentMenuItem[] {
-  return member ? STUDENT_MENU.filter(item => PLAZA_OPEN || item.key !== 'plaza') : STUDENT_MENU.filter(item => !item.members).map(item => item.key === 'plaza' ? { ...item, en: 'School gate', ko: '교문', href: '/student' } : item);
+export function studentMenu(member: boolean, plazaOpen = false): StudentMenuItem[] {
+  return member ? STUDENT_MENU.filter(item => plazaOpen || item.key !== 'plaza') : STUDENT_MENU.filter(item => !item.members).map(item => item.key === 'plaza' ? { ...item, en: 'School gate', ko: '교문', href: '/student' } : item);
 }
 /** What belongs to the student and is reached from their room. */
 export const MY_PAGES: { en: string; ko: string; href: string }[] = [
@@ -33,7 +35,7 @@ export const MY_PAGES: { en: string; ko: string; href: string }[] = [
 ];
 
 /** The menu a page belongs to, so the same one is lit wherever the page is opened from. */
-export function studentMenuKey(path: string): StudentMenuKey | null {
+export function studentMenuKey(path: string, plazaOpen = false): StudentMenuKey | null {
   const [, area, section, part, id] = path.split('?')[0].split('/');
   if (area === 'lessons' || area === 'teachers') return 'find';
   if (area === 'sessions') return 'lessons';
@@ -41,7 +43,7 @@ export function studentMenuKey(path: string): StudentMenuKey | null {
   if (area !== 'student') return null;
   if (section === 'campus') return part === 'class' ? 'lessons' : part === 'room' && id === 'mine' ? 'me' : 'plaza';
   switch (section) {
-    case undefined: case '': case 'home': case 'dashboard': return PLAZA_OPEN ? 'plaza' : 'me';
+    case undefined: case '': case 'home': case 'dashboard': return plazaOpen ? 'plaza' : 'me';
     case 'search': case 'teachers': case 'wishlist': return 'find';
     case 'bookings': case 'booking': case 'confirmation': case 'payment': case 'payment-history': return 'lessons';
     case 'chat': return 'chat';

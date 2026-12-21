@@ -1,7 +1,6 @@
 "use client";
 import { UiCopy } from '@/lib/i18n/UiCopy';
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import {
   ServicePage,
   actionClass,
@@ -99,7 +98,7 @@ export default function Page() {
           disabled={busy}
           className={actionClass}
           onClick={() => void enroll()}
-        >
+        ><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">verified_user</span>
           인증기 등록
         </button>
       ) : (
@@ -110,12 +109,13 @@ export default function Page() {
                 인증기 앱으로 QR 코드를 스캔해주세요. 이 화면을 다른 사람에게
                 공유하지 마세요.
               </p>
-              <Image
-                unoptimized
+              {/* The service sends the code as an SVG data link with its text unescaped, which the image component refuses. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
                 width={240}
                 height={240}
                 alt="인증기 등록 QR 코드"
-                src={qr.startsWith('data:image/svg+xml') ? qr : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr)}`}
+                src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(/^data:image\/svg\+xml[^,]*,\s*</.test(qr) ? qr.slice(qr.indexOf(',') + 1) : qr)}`}
               />
             </>
           )}
@@ -132,7 +132,7 @@ export default function Page() {
               onChange={(event) => setCode(event.target.value)}
             />
           </label>
-          <button disabled={busy} className={actionClass}>
+          <button disabled={busy} className={actionClass}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">check</span>
             {busy ? "확인 중..." : "6자리 코드 확인"}
           </button>
         </form>

@@ -113,7 +113,7 @@ export default function TeacherMaterialsPage() {
           <span className="material-symbols-outlined">arrow_back</span>
         </Link>
         <div>
-          <h1 className="font-headline-lg text-headline-lg text-on-surface">자료실</h1>
+          <h1 className="font-headline-lg text-headline-lg text-on-surface">내 자료실</h1>
           <p className="mt-1 text-sm text-on-surface-variant">{t(`Files: ${files.length}`, `총 ${files.length}개의 파일`)}</p>
         </div>
       </section>
@@ -123,6 +123,10 @@ export default function TeacherMaterialsPage() {
           <h2 className="font-headline-md text-headline-md font-bold text-on-surface">자료 관리</h2>
           <p className="mt-1 text-sm text-on-surface-variant">수업에 사용할 교재와 미디어 파일을 정리하세요.</p>
         </div>
+        <div className="flex flex-wrap gap-2">
+        <Link href="/teacher/share" className="flex items-center justify-center gap-2 rounded-xl border border-outline-variant bg-white px-5 py-3 font-bold text-on-surface transition-colors hover:bg-surface-container-low">
+          <span translate="no" aria-hidden="true" className="material-symbols-outlined">ios_share</span>자료 나눔 가기
+        </Link>
         <button
           type="button"
           onClick={handleUploadClick}
@@ -134,6 +138,7 @@ export default function TeacherMaterialsPage() {
           </span>
           {uploading ? '업로드 중...' : '새 자료 업로드'}
         </button>
+        </div>
       </section>
 
       <section className="scrollbar-hide mb-6 flex gap-2 overflow-x-auto pb-2">
@@ -158,14 +163,14 @@ export default function TeacherMaterialsPage() {
       <label className="mb-6 block text-sm font-semibold">자료 검색<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="파일명으로 검색" className="mt-2 w-full rounded-lg border border-outline-variant/30 bg-surface-container-lowest px-4 py-3" /></label>
       <section className="space-y-4">
         <div className="hidden grid-cols-12 gap-4 border-b border-outline-variant/30 px-6 py-2 text-sm font-semibold text-on-surface-variant md:grid">
-          <div className="col-span-6">파일명</div>
+          <div className="col-span-5">파일명</div>
           <div className="col-span-2 text-center">용량</div>
           <div className="col-span-2 text-center">날짜</div>
-          <div className="col-span-2 text-right">관리</div>
+          <div className="col-span-3 text-right">관리</div>
         </div>
 
         {loading && <p className="py-10 text-center font-body-md text-on-surface-variant">불러오는 중...</p>}
-        {loadError && <div role="alert" className="rounded-xl bg-error-container/20 p-4"><p>자료 목록을 불러오지 못했습니다.</p><button className="min-h-11 text-primary" onClick={() => setRetry(value => value + 1)}>다시 시도</button></div>}
+        {loadError && <div role="alert" className="rounded-xl bg-error-container/20 p-4"><p>자료 목록을 불러오지 못했습니다.</p><button className="min-h-11 text-primary" onClick={() => setRetry(value => value + 1)}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">refresh</span>다시 시도</button></div>}
         {!loading && !loadError && visibleFiles.length === 0 && (
           <p className="py-10 text-center font-body-md text-on-surface-variant">{query ? '검색 결과가 없습니다.' : '이 폴더에 파일이 없습니다.'}</p>
         )}
@@ -177,7 +182,7 @@ export default function TeacherMaterialsPage() {
               key={file.id}
               className="grid grid-cols-12 items-center gap-4 rounded-xl bg-surface-container-lowest p-4 shadow-[0_4px_20px_rgba(0,0,0,0.04)] transition-shadow hover:shadow-md md:px-6 md:py-4"
             >
-              <div className="col-span-12 flex items-center gap-4 md:col-span-6">
+              <div className="col-span-12 flex items-center gap-4 md:col-span-5">
                 <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${className}`}>
                   <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>
                     {icon}
@@ -194,7 +199,11 @@ export default function TeacherMaterialsPage() {
               <div className="hidden text-center text-sm text-on-surface-variant md:col-span-2 md:block">
                 {new Date(file.createdAt).toLocaleDateString(lang)}
               </div>
-              <div className="col-span-12 flex items-center justify-end gap-2 md:col-span-2">
+              <div className="col-span-12 flex items-center justify-end gap-1 md:col-span-3">
+                <Link href={`/teacher/share?share=${file.id}`} aria-label={`${file.fileName} 쌤들과 나누기`}
+                  className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-primary transition-colors hover:bg-surface-container">
+                  <span translate="no" aria-hidden="true" className="material-symbols-outlined text-[20px]">ios_share</span>나누기
+                </Link>
                 <button
                   type="button"
                   onClick={() => void handleDownload(file)}

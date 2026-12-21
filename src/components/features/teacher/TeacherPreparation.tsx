@@ -47,7 +47,7 @@ export function TeacherPreparation({
       aria-label="자동 수업 준비 목록"
     >
       <h2 className="font-bold">확인이 필요한 수업</h2>
-      <p className="mt-1 text-xs text-slate-500">
+      <p className="mt-1 text-sm sm:text-xs text-slate-500">
         앞으로 7일의 링크 미등록 수업과 최근 30일의 출석 미확정 수업 · 최대 30건
       </p>
       {loading ? (
@@ -60,7 +60,7 @@ export function TeacherPreparation({
           <button
             className="min-h-11 text-primary"
             onClick={() => setRevision((x) => x + 1)}
-          >
+          ><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">refresh</span>
             다시 시도
           </button>
         </div>

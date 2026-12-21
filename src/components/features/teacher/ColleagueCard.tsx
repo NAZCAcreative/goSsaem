@@ -81,7 +81,7 @@ export function ColleagueCard({ id, name, onClose }: { id: string; /** The name 
     <ol ref={log} className={css.notes} aria-live="polite" aria-relevant="additions" aria-label={t('Messages with ' + title, title + '과 나눈 메시지')}>
       {notes.isPending && <li className={css.empty}>{t('Loading messages…', '메시지를 불러오는 중…')}</li>}
       {notes.isError && <li className={css.empty} role="alert">{t('Messages could not be loaded.', '메시지를 불러오지 못했어요.')}
-        <button type="button" onClick={() => void notes.refetch()}>{t('Try again', '다시 시도')}</button></li>}
+        <button type="button" onClick={() => void notes.refetch()}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">refresh</span>{t('Try again', '다시 시도')}</button></li>}
       {notes.isSuccess && !count && <li className={css.empty}>{t('Write the first message. It is kept, so it can be read later too.', '먼저 메시지를 남겨 보세요. 저장되니까 자리에 없어도 나중에 볼 수 있어요.')}</li>}
       {notes.data?.map(note => <li key={note.id} data-own={note.mine || undefined}>
         <p translate="no" dir="auto">{note.body}</p><time dateTime={note.at}>{time(note.at)}</time></li>)}

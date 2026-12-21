@@ -98,7 +98,7 @@ export default function NotificationSettingsPage() {
       <main className="mx-auto max-w-6xl px-container-margin pb-32 pt-stack-lg">
         <div className="grid grid-cols-1 items-start gap-section-gap lg:grid-cols-2">
           {loading && <p role="status">알림 설정을 불러오는 중...</p>}
-          {error && <div role="alert"><p className="text-red-600">{error}</p><button className="min-h-11 px-3 text-primary" onClick={() => setRefresh(value => value + 1)}>다시 불러오기</button></div>}
+          {error && <div role="alert"><p className="text-red-600">{error}</p><button className="min-h-11 px-3 text-primary" onClick={() => setRefresh(value => value + 1)}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">refresh</span>다시 불러오기</button></div>}
           {GROUPS.map((group) => (
             <section key={group.title} className="rounded-xl bg-surface-container-lowest p-5 shadow-[0_4px_20px_rgba(0,0,0,0.04)]">
               <div className="mb-stack-lg flex items-center gap-2 border-b border-surface-container pb-3">

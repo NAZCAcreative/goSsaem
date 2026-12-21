@@ -207,7 +207,7 @@ export function NotificationCenterContent({ compact = false, onNavigate }: Notif
             onClick={onNavigate}
             className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-outline-variant px-4 py-2 font-label-lg text-label-lg text-on-surface-variant transition-colors hover:bg-surface-container-low"
           >
-            알림 설정
+            <span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">settings</span>알림 설정
           </Link>}
         </div>
       </section>
@@ -259,7 +259,8 @@ export function NotificationCenterContent({ compact = false, onNavigate }: Notif
           <button
             type="button"
             onClick={() => moveTo(activeIndex - 1)}
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface-variant shadow-sm transition-colors hover:bg-surface-container-low active:scale-[0.98]"
+            disabled={activeIndex <= 0}
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface-variant shadow-sm transition-colors disabled:opacity-40 hover:bg-surface-container-low active:scale-[0.98]"
             aria-label="이전 알림"
           >
             <span className="material-symbols-outlined">chevron_left</span>
@@ -278,7 +279,8 @@ export function NotificationCenterContent({ compact = false, onNavigate }: Notif
           <button
             type="button"
             onClick={() => moveTo(activeIndex + 1)}
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface-variant shadow-sm transition-colors hover:bg-surface-container-low active:scale-[0.98]"
+            disabled={activeIndex >= slides.length - 1}
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface-variant shadow-sm transition-colors disabled:opacity-40 hover:bg-surface-container-low active:scale-[0.98]"
             aria-label="다음 알림"
           >
             <span className="material-symbols-outlined">chevron_right</span>
@@ -295,7 +297,7 @@ export function NotificationCenterContent({ compact = false, onNavigate }: Notif
             className="font-label-lg text-label-lg text-primary transition-opacity hover:opacity-80 active:scale-[0.98] disabled:text-outline"
             disabled={!hasUnread}
           >
-            {hasUnread ? '모두 읽음' : '읽음 완료'}
+            <span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">done_all</span>{hasUnread ? '모두 읽음' : '읽음 완료'}
           </button>
         </div>
         {!user && <p className="py-6 text-center font-body-md text-on-surface-variant">로그인 후 알림을 확인할 수 있습니다.</p>}
@@ -303,7 +305,7 @@ export function NotificationCenterContent({ compact = false, onNavigate }: Notif
         {user && !loading && failed && (
           <p className="flex flex-wrap items-center justify-center gap-3 py-6 text-center font-body-md text-on-surface-variant">
             알림을 불러오지 못했습니다.
-            <button type="button" className="min-h-11 font-label-lg text-label-lg text-primary underline" onClick={() => setAttempt(value => value + 1)}>다시 시도</button>
+            <button type="button" className="min-h-11 font-label-lg text-label-lg text-primary underline" onClick={() => setAttempt(value => value + 1)}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">refresh</span>다시 시도</button>
           </p>
         )}
         {user && !loading && !failed && alerts.length === 0 && (
@@ -389,8 +391,7 @@ export function NotificationLayer({ open, onClose }: { open: boolean; onClose: (
               onClick={onClose}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-on-surface-variant transition-colors hover:bg-surface-container-low"
             >
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
-              알림 설정
+              <span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">settings</span>알림 설정
             </Link>
           <button
             type="button"

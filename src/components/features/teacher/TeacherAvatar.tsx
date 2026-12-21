@@ -135,7 +135,7 @@ export function TeacherAvatarDialog({ owner, onClose }: { owner: string; onClose
         className="grid h-11 w-11 place-items-center rounded-full hover:bg-surface-container-low"><X size={22} aria-hidden /></button>
     </div>
     {saved.data === undefined ? saved.isError ? <div><p role="alert">{t('Could not load your avatar.', '아바타를 불러오지 못했어요.')}</p>
-      <button className={secondary} onClick={() => void saved.refetch()}>{t('Try again', '다시 시도')}</button></div>
+      <button className={secondary} onClick={() => void saved.refetch()}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">refresh</span>{t('Try again', '다시 시도')}</button></div>
       : <p role="status">{t('Loading avatar…', '아바타를 불러오는 중…')}</p>
     : <div className={maker.embedded}><div className={maker.maker}>
       <figure className={maker.preview}>
@@ -193,8 +193,8 @@ export function TeacherAvatarDialog({ owner, onClose }: { owner: string; onClose
       </fieldset>
     </div><div className={maker.actions}>
       {saveFailed && <p data-failed role="alert">{t('Could not save. Your edits are here. Please try again.', '저장하지 못했어요. 선택한 차림으로 다시 시도해 주세요.')}</p>}
-      <button disabled={saving} onClick={onClose}>{t('Cancel', '취소')}</button>
-      <button disabled={saving} className={maker.save} onClick={() => void save()}>{saving ? t('Saving…', '저장 중…') : t('Save avatar', '아바타 저장')}</button>
+      <button disabled={saving} onClick={onClose}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">close</span>{t('Cancel', '취소')}</button>
+      <button disabled={saving} className={maker.save} onClick={() => void save()}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">save</span>{saving ? t('Saving…', '저장 중…') : t('Save avatar', '아바타 저장')}</button>
     </div></div>}
     </div>
   </dialog>;

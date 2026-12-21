@@ -12,7 +12,8 @@ import { lessonVideoLink } from '@/lib/lesson-video';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState, useRef, ChangeEvent } from 'react';
-import { deleteTeacherLesson, getTeacherLesson, updateTeacherLesson } from '@/lib/queries/teacherLessons';
+import { getTeacherLesson, updateTeacherLesson } from '@/lib/queries/teacherLessons';
+import { RemoveLessonDialog } from '@/components/features/teacher/LessonRemoval';
 import { useLessonConfigStore, DEFAULT_SUPPORTED_LANGUAGES } from '@/stores/lesson-config-store';
 import { useLessonConfigLoaded } from '@/lib/lessonConfigSync';
 import {
@@ -137,18 +138,7 @@ export default function LessonEditPage() {
     void coverPreview(file).then(setImageUrl).catch(() => showError('이미지를 불러오지 못했습니다. 다른 이미지를 선택해주세요.'));
   };
 
-  async function handleDelete() {
-    if (!lessonId) return;
-    const confirmed = await showConfirm('정말 이 수업을 삭제하시겠습니까? 삭제 후에는 되돌릴 수 없습니다.');
-    if (!confirmed) return;
-    try {
-      await deleteTeacherLesson(lessonId);
-      showToast('수업 정보가 삭제되었습니다');
-      router.push('/teacher/lessons');
-    } catch (cause) {
-      showError(cause instanceof Error ? cause.message : '수업 삭제에 실패했습니다');
-    }
-  }
+  const [removing, setRemoving] = useState(false);
 
   async function handleSave() {
     if (!lessonId) return;
@@ -212,7 +202,7 @@ export default function LessonEditPage() {
           <span className="material-symbols-outlined text-2xl">arrow_back</span>
         </Link>
         <h1 className="font-headline-lg text-headline-lg text-on-surface">수업 수정</h1>
-        <button className="text-error transition-transform active:scale-[0.98]" onClick={() => void handleDelete()} aria-label="수업 삭제">
+        <button className="text-error transition-transform active:scale-[0.98]" onClick={() => setRemoving(true)} aria-label="수업 삭제">
           <span className="material-symbols-outlined text-2xl">delete</span>
         </button>
       </section>
@@ -247,14 +237,14 @@ export default function LessonEditPage() {
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
                       className="rounded-lg border border-outline-variant/30 px-2.5 py-1 text-xs font-bold text-on-surface hover:bg-surface-container-low"
-                    >
+                    ><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">edit</span>
                       변경
                     </button>
                     <button
                       type="button"
                       onClick={() => setImageUrl('')}
                       className="rounded-lg border border-red-200 px-2.5 py-1 text-xs font-bold text-red-600 hover:bg-red-50"
-                    >
+                    ><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">delete</span>
                       삭제
                     </button>
                   </div>
@@ -357,7 +347,7 @@ export default function LessonEditPage() {
                   className={`rounded-md px-3 py-1 text-xs font-bold transition-all ${
                     hasTargetAudience ? 'bg-primary text-white shadow-xs' : 'text-on-surface-variant hover:text-slate-900'
                   }`}
-                >
+                ><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">toggle_on</span>
                   활성화
                 </button>
                 <button
@@ -366,7 +356,7 @@ export default function LessonEditPage() {
                   className={`rounded-md px-3 py-1 text-xs font-bold transition-all ${
                     !hasTargetAudience ? 'bg-slate-700 text-white shadow-xs' : 'text-on-surface-variant hover:text-slate-900'
                   }`}
-                >
+                ><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">toggle_off</span>
                   비활성화
                 </button>
               </div>
@@ -431,11 +421,12 @@ export default function LessonEditPage() {
             className="w-full rounded-xl bg-primary py-3.5 text-center font-label-lg font-bold text-white shadow-xs transition-opacity hover:opacity-90 active:scale-[0.98] disabled:opacity-60"
             disabled={saving}
             onClick={() => void handleSave()}
-          >
+          ><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">edit</span>
             {saving ? '저장 중...' : '수정 완료'}
           </button>
         </aside>
       </form>
+      {removing && lessonId && <RemoveLessonDialog lessonIds={[lessonId]} onClose={() => setRemoving(false)} onDone={message => { setRemoving(false); showToast(message); router.push('/teacher/lessons'); }} />}
     </main></UiCopy>
   );
 }

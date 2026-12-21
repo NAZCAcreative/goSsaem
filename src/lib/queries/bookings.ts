@@ -86,6 +86,8 @@ export async function createBookingDraft(input: CreateBookingInput): Promise<{ e
 }
 
 export type EnrollmentDetail = ClassroomBooking & {
+  /** The teacher cancelled the session and a paid booking still waits for its refund. */
+  refundPending: boolean;
   id: string;
   sessionId: string;
   durationMinutes: number;
@@ -131,7 +133,9 @@ export async function getEnrollmentDetail(enrollmentId: string): Promise<Enrollm
 
   return {
     id: data.id,
-    status: data.status,
+    // A session the teacher cancelled is a cancelled booking to the student, also while a paid one still waits for its refund.
+    status: session.status === 'cancelled' ? 'cancelled' as const : data.status,
+    refundPending: session.status === 'cancelled' && data.status === 'confirmed',
     expiresAt: data.expires_at,
     sessionStatus: session.status,
     sessionId: data.session_id,
@@ -252,7 +256,7 @@ export async function listMyEnrollments(studentId: string, page = 1): Promise<My
       const teacherProfile = Array.isArray(session.profiles) ? session.profiles[0] : session.profiles;
       return {
         id: row.id,
-        status: String(row.status),
+        status: session.status === 'cancelled' ? 'cancelled' : String(row.status),
         expiresAt: row.expires_at,
         sessionStatus: session.status,
         sessionId: row.session_id,

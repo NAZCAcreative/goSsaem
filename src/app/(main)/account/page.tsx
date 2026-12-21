@@ -106,13 +106,13 @@ export default function Page() {
             className="inline-flex min-h-11 items-center justify-center rounded-lg border border-outline-variant px-4 text-sm font-semibold text-primary w-full"
             href="/forgot-password"
           >
-            비밀번호 재설정 메일 받기
+            <span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">mail</span>비밀번호 재설정 메일 받기
           </Link>
           <Link
             className="inline-flex min-h-11 items-center justify-center rounded-lg border border-outline-variant px-4 text-sm font-semibold text-primary w-full"
             href="/account/security"
           >
-            2단계 인증 설정·확인
+            <span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">verified_user</span>2단계 인증 설정·확인
           </Link>
           <p className="text-sm text-on-surface-variant">
             Google 등 외부 계정의 비밀번호는 해당 서비스에서 변경해주세요.
@@ -132,7 +132,7 @@ export default function Page() {
               }, "전체 기기에서 로그아웃했습니다.")
             }
           >
-            모든 기기에서 로그아웃
+            <span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">logout</span>모든 기기에서 로그아웃
           </button>
         </section>
         <form
@@ -186,13 +186,13 @@ export default function Page() {
               setZone(Intl.DateTimeFormat().resolvedOptions().timeZone)
             }
           >
-            기기 시간대 사용
+            <span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">schedule</span>기기 시간대 사용
           </button>
           <p className="text-sm text-on-surface-variant">
             예약 상세의 시간 표시에 적용됩니다. 검색·예약 시간표는 한국 시간
             기준입니다.
           </p>
-          <button disabled={busy} className={actionClass}>
+          <button disabled={busy} className={actionClass}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">save</span>
             저장
           </button>
         </form>
@@ -233,7 +233,7 @@ export default function Page() {
                 if (error) throw new Error("동의를 저장하지 못했습니다.");
               }, "동의가 저장되었습니다.")
             }
-          >
+          ><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">save</span>
             동의 저장
           </button>
         </section>
@@ -302,7 +302,7 @@ export default function Page() {
               disabled={busy || reason.trim().length < 10}
               className="min-h-12 rounded-lg border border-error px-5 text-error disabled:opacity-50"
             >
-              탈퇴 요청 접수
+              <span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">person_remove</span>탈퇴 요청 접수
             </button>
           </form>
         )}

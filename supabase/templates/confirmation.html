@@ -1,0 +1,15 @@
+<!-- Sign-up confirmation mail. Applied to the project with the Management API (mailer_templates_confirmation_content).
+     The link carries the token itself (token_hash), not a ?code= that only the browser that signed up can redeem,
+     so it also works when the mail is opened on another device. {{ .RedirectTo }} is the address the app asked for:
+     <origin>/auth/callback?next=... -->
+<div style="font-family:-apple-system,'Segoe UI','Malgun Gothic',sans-serif;max-width:520px;margin:0 auto;padding:32px 24px;color:#1d2b1f">
+  <h2 style="margin:0 0 16px;font-size:22px">고쌤 가입을 마무리해 주세요</h2>
+  <p style="margin:0 0 8px;line-height:1.7">아래 버튼을 누르면 이메일 주소가 확인되고 바로 로그인됩니다.</p>
+  <p style="margin:0 0 24px;line-height:1.7;color:#55615a">Press the button below to confirm your email address and sign in to GoSsaem.</p>
+  <p style="margin:0 0 24px">
+    <a href="{{ if .RedirectTo }}{{ .RedirectTo }}{{ else }}{{ .SiteURL }}/auth/callback?next=%2F{{ end }}&token_hash={{ .TokenHash }}&type=signup"
+       style="display:inline-block;background:#234d3a;color:#ffffff;text-decoration:none;font-weight:700;padding:14px 28px;border-radius:10px">이메일 인증하기 · Confirm email</a>
+  </p>
+  <p style="margin:0 0 8px;font-size:13px;line-height:1.7;color:#55615a">이 링크는 1시간 동안 한 번만 쓸 수 있습니다. 가입한 적이 없다면 이 메일은 무시하셔도 됩니다.</p>
+  <p style="margin:0;font-size:13px;line-height:1.7;color:#55615a">The link works once, for one hour. If you did not sign up, you can ignore this mail.</p>
+</div>

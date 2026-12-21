@@ -299,7 +299,7 @@ export default function LessonCreationDetailsPage() {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 px-1" data-draft-kept="">
           <span className="text-sm text-on-surface-variant">{t('What you enter is saved automatically, so you can come back and continue.', '입력한 내용은 자동으로 저장돼요. 나갔다 와도 이어서 작성할 수 있어요.')}</span>
-          <button type="button" className="min-h-11 rounded-lg px-2 text-sm font-semibold text-on-surface-variant underline underline-offset-2" onClick={() => { if (window.confirm(t('Clear everything entered and start again?', '입력한 내용을 모두 지우고 처음부터 다시 작성할까요?'))) draft.reset(); }}>{t('Start over', '처음부터 다시 작성')}</button>
+          <button type="button" className="min-h-11 rounded-lg px-2 text-sm font-semibold text-on-surface-variant underline underline-offset-2" onClick={() => { if (window.confirm(t('Clear everything entered and start again?', '입력한 내용을 모두 지우고 처음부터 다시 작성할까요?'))) draft.reset(); }}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">refresh</span>{t('Start over', '처음부터 다시 작성')}</button>
         </div>
         <div className="h-2 w-full overflow-hidden rounded-full bg-surface-container-high">
           <div className="h-full w-2/3 rounded-full primary-gradient transition-all duration-500" />
@@ -342,14 +342,14 @@ export default function LessonCreationDetailsPage() {
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
                         className="rounded-lg border border-outline-variant/30 px-2.5 py-1 text-xs font-bold text-on-surface hover:bg-surface-container-low"
-                      >
+                      ><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">edit</span>
                         변경
                       </button>
                       <button
                         type="button"
                         onClick={() => draft.setField('imageUrl', '')}
                         className="rounded-lg border border-red-200 px-2.5 py-1 text-xs font-bold text-red-600 hover:bg-red-50"
-                      >
+                      ><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">delete</span>
                         삭제
                       </button>
                     </div>
@@ -506,7 +506,7 @@ export default function LessonCreationDetailsPage() {
                       ? 'bg-primary text-white shadow-xs'
                       : 'text-on-surface-variant hover:text-on-surface'
                   }`}
-                >
+                ><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">toggle_on</span>
                   활성화
                 </button>
                 <button
@@ -521,7 +521,7 @@ export default function LessonCreationDetailsPage() {
                       ? 'bg-slate-700 text-white shadow-xs'
                       : 'text-on-surface-variant hover:text-on-surface'
                   }`}
-                >
+                ><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">toggle_off</span>
                   비활성화
                 </button>
               </div>
@@ -853,7 +853,7 @@ export default function LessonCreationDetailsPage() {
           onClick={handleNext}
           className="block w-full lg:w-auto lg:min-w-64 lg:px-8 rounded-xl primary-gradient-btn py-4 text-center font-label-lg text-label-lg text-white shadow-xs transition-opacity hover:opacity-90 active:scale-[0.98]"
         >
-          다음 단계로 (수업 개설 확인)
+          다음 단계로 (수업 개설 확인)<span translate="no" aria-hidden="true" className="material-symbols-outlined ml-1.5 align-[-5px] text-[20px]">arrow_forward</span>
         </button>
       </div>
     </main></UiCopy>

@@ -28,6 +28,6 @@ export function TeacherAccountDates({ joinedAt }: { joinedAt: string }) {
   }, [revision]);
   return <UiCopy><dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-xs text-on-surface-variant">
     <div className="flex items-center gap-2"><dt>가입일</dt><dd>{formatDate(joinedAt, lang)}</dd></div>
-    <div className="flex flex-wrap items-center gap-2"><dt>심사 승인일</dt><dd>{loading ? '확인 중…' : error ? <button type="button" onClick={() => setRevision(value => value + 1)} className="min-h-11 text-primary underline">조회 실패 · 다시 확인</button> : application?.status === 'approved' ? formatDate(application.reviewed_at, lang) : '승인 전'}</dd></div>
+    <div className="flex flex-wrap items-center gap-2"><dt>심사 승인일</dt><dd>{loading ? '확인 중…' : error ? <button type="button" onClick={() => setRevision(value => value + 1)} className="min-h-11 text-primary underline"><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">refresh</span>조회 실패 · 다시 확인</button> : application?.status === 'approved' ? formatDate(application.reviewed_at, lang) : '승인 전'}</dd></div>
   </dl></UiCopy>;
 }

@@ -31,7 +31,8 @@ export function schoolSectionFor(path: string, role?: string): SchoolSection | n
   if (isSchoolWorkspacePath(path)) return path === '/student/dashboard' ? 'school' : 'campus';
   const [, area, section] = path.split('/');
   if (path === '/student' || path === '/student/home') return 'school';
-  if (path === '/student/search' || path === '/student/teachers' || area === 'lessons' || area === 'teachers') return 'find';
+  // A teacher who opens a teacher's or a lesson's public page (their own, to see what students see) keeps the teacher's menu.
+  if (path === '/student/search' || path === '/student/teachers' || ((area === 'lessons' || area === 'teachers') && role !== 'teacher')) return 'find';
   if (role !== 'student') return null;
   if (area === 'account' || area === 'support') return 'settings';
   if (area === 'notifications' || area === 'notification-settings') return 'news';

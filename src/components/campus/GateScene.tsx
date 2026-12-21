@@ -1,5 +1,6 @@
 'use client';
-import { PLAZA_OPEN } from '@/lib/campus/campus-menu';
+
+import { usePlazaOpen } from '@/lib/sitePlaces';
 import { UiCopy } from '@/lib/i18n/UiCopy';
 import { CampusMusic } from './CampusMusic';
 import { GateAwards } from '@/components/features/teacher/SsaemAwards';
@@ -42,6 +43,7 @@ export function GateScene({ next, season, auth: initialAuth = null, authProblem,
 }) {
   const { t } = useSchoolLanguage();
   const scene = gateScene(season);
+  const plazaIsOpen = usePlazaOpen();
   const controller = useRef<PlazaController | null>(null);
   const [atGate, setAtGate] = useState(false);
   const [closed, setClosed] = useState(false);
@@ -134,7 +136,7 @@ export function GateScene({ next, season, auth: initialAuth = null, authProblem,
             <span className={plaza.who}><strong><span translate="no">{student.name}</span><ProfileFlag flag={student.displayFlag} /></strong><small>{t('Outside the gate', '교문 앞')}</small></span></Link>
           <CampusMusic map="gate" className={plaza.iconButton} />
           {/* With the plaza put away there is no plaza to enter: the menu's dorm entry is the way in. */}
-          {PLAZA_OPEN && <Link href={next} className={styles.join} data-gate-enter=""><DoorOpen size={17} aria-hidden />{t('Enter the plaza', '광장으로 들어가기')}</Link>}
+          {plazaIsOpen && <Link href={next} className={styles.join} data-gate-enter=""><DoorOpen size={17} aria-hidden />{t('Enter the plaza', '광장으로 들어가기')}</Link>}
           <button type="button" className={plaza.logoutButton} onClick={() => void signOut()} disabled={leaving} aria-label={t('Sign out', '로그아웃')}><LogOut size={17} aria-hidden /><span>{t('Sign out', '로그아웃')}</span></button>
         </div>
       </> : <>
@@ -157,7 +159,7 @@ export function GateScene({ next, season, auth: initialAuth = null, authProblem,
         <h1 id="gate-card-title">{t('Welcome back, ' + student.name, student.name + ' 님, 어서 오세요')}</h1>
         <p className={styles.back}>{t('The gate is open for you. Step in whenever you like.', '교문은 열려 있어요. 언제든 들어오세요.')}</p>
         <div className={styles.actions}>
-          <Link href={next} className={hud.primary}><DoorOpen size={17} aria-hidden />{PLAZA_OPEN ? t('Enter the plaza', '광장으로 들어가기') : t('Go to the dorm', '기숙사로 들어가기')}</Link>
+          <Link href={next} className={hud.primary}><DoorOpen size={17} aria-hidden />{plazaIsOpen ? t('Enter the plaza', '광장으로 들어가기') : t('Go to the dorm', '기숙사로 들어가기')}</Link>
         </div>
       </> : !opened ? <>
         <h1 id="gate-card-title">{t('Say hello in Korean and the gate opens', '한국어로 인사하면 문이 열려요')}</h1>

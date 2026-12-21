@@ -4,6 +4,8 @@ import { SchoolIdentityBoundary } from '@/components/school/SchoolIdentityBounda
 import { Plaza } from '@/components/campus/Plaza';
 import { isPlazaArrivalEntrance } from '@/lib/campus/plaza-map';
 import { campusPlazaBackend } from '@/lib/school-flags';
+import { sitePlacesOnServer } from '@/lib/server/site-places';
+import { MY_ROOM } from '@/lib/campus/campus-menu';
 import { readSchoolIdentity } from '@/lib/school-identity';
 import { currentStudentLook, studentCharacterLook } from '@/lib/server/student-avatar';
 import { WorkspaceAuthIssue } from '@/components/school/WorkspaceDashboard';
@@ -25,6 +27,8 @@ export default async function PlazaPage({ searchParams }: {
     const next = '/student/campus/plaza' + (wardrobe === '1' ? '?wardrobe=1' : greeting==='1' ? '?greeting=1' : '');
     redirect('/login?' + new URLSearchParams({role:'student', next}));
   }
+  // Put away by the administrators: a student's home is their own room.
+  if (!(await sitePlacesOnServer()).plaza) redirect(MY_ROOM);
   const home = from === 'home' ? '/student/home' : '/student';
   const arrive = from === 'hall' ? 'classroom' : isPlazaArrivalEntrance(from) ? from : undefined;
   const initialCharacter = await studentCharacterLook(identity.student.id).catch(() => undefined);

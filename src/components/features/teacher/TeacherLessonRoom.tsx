@@ -72,7 +72,7 @@ export function TeacherLessonRoom({ sessionId }: { sessionId: string }) {
   }
   const retry = isError && <p className="my-2 text-sm text-on-surface-variant" role="status">
     {t('The classroom notes could not be refreshed.', '교실 소식을 새로 불러오지 못했어요.')}
-    <button type="button" className="ml-2 font-semibold text-primary underline" onClick={() => void refetch()}>{t('Try again', '다시 시도')}</button>
+    <button type="button" className="ml-2 font-semibold text-primary underline" onClick={() => void refetch()}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">refresh</span>{t('Try again', '다시 시도')}</button>
   </p>;
   if (room === undefined) return <section className="mb-8 rounded-xl border border-surface-container-high bg-surface-container-lowest p-4 text-on-surface-variant">
     {retry || <p role="status">{t('Loading classroom notes…', '교실 소식을 불러오는 중…')}</p>}</section>;
@@ -111,9 +111,9 @@ export function TeacherLessonRoom({ sessionId }: { sessionId: string }) {
         <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
           <span className="mr-auto text-xs tabular-nums text-on-surface-variant">{boardText.length}/{ROOM_NOTE_LENGTH}</span>
           {savedBoard && <button type="button" disabled={boardLocked} onClick={() => void saveBoard('')}
-            className="min-h-11 rounded-lg px-3 text-sm font-semibold text-on-surface-variant hover:underline disabled:opacity-50">{t('Clear board', '칠판 지우기')}</button>}
+            className="min-h-11 rounded-lg px-3 text-sm font-semibold text-on-surface-variant hover:underline disabled:opacity-50"><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">delete</span>{t('Clear board', '칠판 지우기')}</button>}
           <button type="submit" disabled={boardLocked || boardText.trim() === savedBoard}
-            className="min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary disabled:opacity-50">{t('Save to board', '칠판에 저장')}</button>
+            className="min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary disabled:opacity-50"><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">save</span>{t('Save to board', '칠판에 저장')}</button>
         </div>
         {boardNotice && <p role={boardNotice.error ? 'alert' : 'status'} className={'mt-2 text-sm ' + (boardNotice.error ? 'text-error' : 'text-on-surface-variant')}>{boardNotice.message}</p>}
       </form>
@@ -137,13 +137,13 @@ export function TeacherLessonRoom({ sessionId }: { sessionId: string }) {
         <form onSubmit={event => void post(event)} className="mt-2 flex gap-2">
           <input value={text} disabled={busy} onChange={event => setText(event.target.value)} maxLength={ROOM_NOTE_LENGTH} aria-label={t('Guestbook line', '방명록에 남길 말')}
             placeholder={t('Leave a line in the guestbook…', '방명록에 한 줄 남겨 주세요…')} className="min-w-0 flex-1 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm" />
-          <button type="submit" disabled={busy || !text.trim()} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">{t('Post', '남기기')}</button>
+          <button type="submit" disabled={busy || !text.trim()} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50"><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">send</span>{t('Post', '남기기')}</button>
         </form>
         {problem && <p role="alert" className="mt-2 text-sm text-error">{problem}</p>}
         {guestbook.length > 0 && <ul className={noteBoardClass}>{[...guestbook].reverse().map(note =>
           <ClassroomNote key={note.id} note={note} color={noteColor(note, noteColors)} action={
             <button type="button" onClick={() => void erase(note.id)} disabled={busy}
-              className="rounded px-2 py-1 text-xs font-semibold hover:underline focus-visible:outline disabled:opacity-50">{t('Delete', '삭제')}</button>
+              className="rounded px-2 py-1 text-xs font-semibold hover:underline focus-visible:outline disabled:opacity-50"><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">delete</span>{t('Delete', '삭제')}</button>
           } />
         )}</ul>}
       </article>

@@ -1,5 +1,6 @@
 'use client';
 
+import { usePlazaOpen } from '@/lib/sitePlaces';
 import { usePathname } from 'next/navigation';
 import { CalendarDays, Compass, Home, MessageCircle, Search } from 'lucide-react';
 import { useSchoolLanguage } from '@/components/school/SchoolUI';
@@ -16,6 +17,7 @@ export function useStudentMenu(member?: boolean) {
   const { t } = useSchoolLanguage();
   const pathname = usePathname();
   const signedIn = useAuthStore(state => state.user?.role === 'student');
-  const active = studentMenuKey(pathname);
-  return studentMenu(member ?? signedIn).map(item => ({ ...item, label: t(item.en, item.ko), Icon: studentMenuIcons[item.key], active: item.key === active }));
+  const plazaIsOpen = usePlazaOpen();
+  const active = studentMenuKey(pathname, plazaIsOpen);
+  return studentMenu(member ?? signedIn, plazaIsOpen).map(item => ({ ...item, label: t(item.en, item.ko), Icon: studentMenuIcons[item.key], active: item.key === active }));
 }

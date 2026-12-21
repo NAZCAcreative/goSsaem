@@ -14,7 +14,8 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
 test('logout is available without approval and redirects only after completion',async()=>{
  let resolve,calls=0;
  const f=fixture(()=>{calls++;return new Promise(done=>{resolve=done;});});
- assert.equal(f.button.props.children,'로그아웃');
+ // The button is an icon followed by its name.
+ assert.equal([].concat(f.button.props.children).at(-1),'로그아웃');
  f.button.props.onClick();f.button.props.onClick();
  assert.equal(calls,1);assert.deepEqual(f.destinations,[]);
  resolve();await flush();assert.deepEqual(f.destinations,['/teacher']);

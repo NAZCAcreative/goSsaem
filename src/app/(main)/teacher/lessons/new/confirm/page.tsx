@@ -291,7 +291,7 @@ export default function LessonCreationConfirmPage() {
           onClick={() => void handleSubmit()}
           disabled={submitting}
           className="block w-full rounded-lg primary-gradient-btn py-4 text-center font-label-lg text-label-lg text-white shadow-sm transition-opacity hover:opacity-90 active:scale-[0.98] disabled:opacity-60"
-        >
+        ><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">check</span>
           {submitting ? '등록 처리 중...' : '등록 완료하기'}
         </button>
         <p className="mt-stack-sm text-center font-label-sm text-label-sm text-on-surface-variant">

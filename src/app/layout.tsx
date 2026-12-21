@@ -8,6 +8,7 @@ import { BottomNavigation } from '@/components/shared/BottomNavigation';
 import { TopNavigation } from '@/components/shared/TopNavigation';
 import { ChatFab } from '@/components/shared/ChatFab';
 import { ToastHost } from '@/components/shared/Toast';
+import { ArrivalNotice } from '@/components/shared/ArrivalNotice';
 import { AlertDialogHost } from '@/components/shared/AlertDialog';
 import { TeacherWorkspaceFrame } from '@/components/shared/TeacherWorkspaceFrame';
 import { AccountRestrictionNotice } from '@/components/shared/AccountRestrictionNotice';
@@ -51,6 +52,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <BottomNavigation />
             <ChatFab />
             <ToastHost />
+            <ArrivalNotice />
             <ErrorWatch />
             <PresencePing />
           </Providers>

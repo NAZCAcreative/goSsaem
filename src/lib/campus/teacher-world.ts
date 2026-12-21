@@ -73,10 +73,10 @@ export const teacherPlaces: TeacherPlace[] = [
     links: [
       southDoor,
       { id: 'timetable', name: '수업 시간표', href: '/teacher/lessons', box: [615,185,920,355], at: { x: 765, y: 450 } },
-      { id: 'materials', name: '자료 나눔', href: '/teacher/world/staffroom', box: [965,200,1185,415], at: { x: 930, y: 440 } },
+      { id: 'materials', name: '자료 나눔', href: '/teacher/share', box: [965,200,1185,415], at: { x: 930, y: 440 } },
       { id: 'desk', name: '내 책상', href: '/teacher/tasks', box: [170,610,560,760], at: { x: 610, y: 740 } },
     ],
-    href: '/teacher/world/staffroom', action: '자료 나눔 열기',
+    href: '/teacher/share', action: '자료 나눔 열기',
   },
   {
     id: 'counsel', name: '상담실',
@@ -107,7 +107,7 @@ export const teacherPlaces: TeacherPlace[] = [
       { ...backToMaru, box: [105,325,240,615], at: { x: 245, y: 645 } },
       { id: 'tree', name: '성장 나무', href: '/teacher/growth', box: [640,375,885,725], at: { x: 755, y: 760 } },
     ],
-    href: '/teacher/growth', action: '성장 기록 보기',
+    href: '/teacher/growth', action: '경력 기록 보기',
   },
 ];
 

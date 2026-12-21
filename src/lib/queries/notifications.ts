@@ -68,13 +68,16 @@ export async function markNotificationRead(id: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
-/** How often a page that is being looked at asks for new notifications. */
-const NOTIFICATION_PACE = 60_000;
+/**
+ * How often a page that is being looked at asks for new notifications: every ten seconds, so a message or a booking
+ * is announced almost as it happens. One small question answered from an index; a page nobody is looking at does not ask.
+ */
+const NOTIFICATION_PACE = 10_000;
 type Watch = { listeners: Set<(notification: NotificationRow) => void>; stop: () => void };
 const watches = new Map<string, Watch>();
 
 /**
- * Tells of each new notification of this person. It asks the database once a minute (and when the page is looked at
+ * Tells of each new notification of this person. It asks the database every ten seconds (and when the page is looked at
  * again) instead of holding a live line open: a live line for every signed-in person is what the service runs out of
  * first, and those lines are kept for chat, classrooms and video. Every part of a page that listens shares one asking.
  */
@@ -101,7 +104,7 @@ export function subscribeToNotifications(userId: string, onInsert: (notification
       } catch { /* Asked again at the next turn. */ } finally { busy = false; }
     };
     // Not everyone at the same second: each page keeps its own beat.
-    const timer = window.setInterval(() => void ask(), NOTIFICATION_PACE + Math.round(Math.random() * 8000));
+    const timer = window.setInterval(() => void ask(), NOTIFICATION_PACE + Math.round(Math.random() * 2000));
     const back = () => { if (document.visibilityState === 'visible') void ask(); };
     document.addEventListener('visibilitychange', back); window.addEventListener('focus', back);
     watch = { listeners, stop: () => { gone = true; window.clearInterval(timer); document.removeEventListener('visibilitychange', back); window.removeEventListener('focus', back); } };

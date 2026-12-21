@@ -132,12 +132,12 @@ export default function TeacherChatDetailPage() {
               {room.otherUserName.slice(0, 1)}
             </div>
             <div>
-              <h1 className="font-headline-md text-headline-md font-bold leading-tight text-on-surface"><span translate="no">{room.otherUserName}</span>{t("", " 학생")}</h1>
+              <h1 className="font-headline-md text-headline-md font-bold leading-tight text-on-surface"><span translate="no">{room.otherUserName}</span>{room.peer ? t('', '쌤') : t('', ' 학생')}</h1>
               <span className="block font-label-sm text-label-sm font-medium text-outline">1:1 메시지</span>
             </div>
           </div>
         </div>
-        <Link href="/teacher/lessons" className="inline-flex min-h-11 items-center px-3 text-sm font-semibold text-primary">예약된 수업 보기</Link>
+        {!room.peer && <Link href="/teacher/lessons" className="inline-flex min-h-11 items-center px-3 text-sm font-semibold text-primary">예약된 수업 보기</Link>}
       </section>
 
       <ChatSafetyActions userId={room.otherUserId} />
@@ -145,7 +145,7 @@ export default function TeacherChatDetailPage() {
         {messages.length === 0 && (
           <p className="py-10 text-center font-body-md text-on-surface-variant">아직 메시지가 없습니다. 첫 메시지를 보내보세요!</p>
         )}
-        {hasOlder && <button type="button" className="mb-4 min-h-11 w-full rounded-xl border bg-white px-4 text-sm disabled:opacity-40" disabled={loadingOlder} onClick={() => void loadOlder()}>{loadingOlder ? '불러오는 중...' : '이전 대화 더 보기'}</button>}
+        {hasOlder && <button type="button" className="mb-4 min-h-11 w-full rounded-xl border bg-white px-4 text-sm disabled:opacity-40" disabled={loadingOlder} onClick={() => void loadOlder()}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">history</span>{loadingOlder ? '불러오는 중...' : '이전 대화 더 보기'}</button>}
           {messages.map((message) => {
           const isMine = message.senderId === user?.id;
           return isMine ? (

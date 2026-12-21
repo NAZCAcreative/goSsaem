@@ -161,6 +161,7 @@ export default function Page() {
               <div className="flex items-start gap-3 bg-surface-container-low px-4 py-3"><dt className="w-14 shrink-0 text-on-surface-variant">시간</dt><dd className="font-semibold">{booking.durationMinutes}분</dd></div>
               <div className="flex items-start gap-3 bg-surface-container-low px-4 py-3"><dt className="w-14 shrink-0 text-on-surface-variant">금액</dt><dd className="font-semibold">{booking.price.toLocaleString()} {booking.currency}</dd></div>
             </dl>
+            {booking.sessionStatus === 'cancelled' && <p role="status" data-booking-teacher-cancelled="" className="mt-4 flex items-start gap-2 rounded-xl bg-error-container/30 p-3 text-sm leading-6"><span translate="no" aria-hidden="true" className="material-symbols-outlined text-[20px] text-error">event_busy</span><span>선생님 사정으로 취소된 수업입니다.{booking.refundPending ? ' 결제하신 금액은 운영팀이 확인한 뒤 전액 환불해 드립니다.' : ''} 자세한 사유는 알림에서 볼 수 있습니다.</span></p>}
             <div className="mt-4 flex flex-wrap gap-2 empty:hidden [&>*]:flex-1">
               <LessonRoomLink booking={booking} className={actionClass + ' whitespace-nowrap'} />
               {booking.status === "pending_payment" && <Link className={actionClass + ' whitespace-nowrap'} href={`/student/payment?enrollment=${booking.id}`}>결제·예약 확정</Link>}

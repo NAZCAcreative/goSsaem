@@ -3,7 +3,9 @@ import { UiCopy } from '@/lib/i18n/UiCopy';
 import { SchoolBrand } from "./SchoolBrand";
 import { ProfileFlag } from "./ProfileFlag";
 import { SchoolLanguageSelect } from "@/components/school/SchoolUI";
-import { STUDENT_HOME } from "@/lib/campus/campus-menu";
+import { studentHomeFor } from "@/lib/campus/campus-menu";
+import { CountBadge } from "./CountBadge";
+import { usePlazaOpen } from '@/lib/sitePlaces';
 import { schoolEnabled } from "@/lib/school-flags";
 import { useStudentMenu } from "./StudentMenu";
 import Link from "next/link";
@@ -54,6 +56,7 @@ export function StudentNavigation({
 }) {
   const user = useAuthStore((s) => s.user),
     ready = useAuthStore((s) => s.isHydrated);
+  const plazaIsOpen = usePlazaOpen(), studentHome = studentHomeFor(plazaIsOpen);
   const student = ready && user?.role === "student" ? user : null;
   const pathname = usePathname();
   const saved = useNavigationStore((s) => s.getItems)("student").filter(
@@ -107,7 +110,7 @@ export function StudentNavigation({
     >
       <div className={styles.inner}>
         {/* A teacher looking at a student page goes straight back to their dashboard, not to the student welcome page first. */}
-        <SchoolBrand href={ready && user?.role === "teacher" ? "/teacher/home" : schoolEnabled && student ? STUDENT_HOME : "/student"} label={ready && user?.role === "teacher" ? "홈으로 이동" : "고쌤 학생 홈"} />
+        <SchoolBrand href={ready && user?.role === "teacher" ? "/teacher/home" : schoolEnabled && student ? studentHome : "/student"} label={ready && user?.role === "teacher" ? "홈으로 이동" : "고쌤 학생 홈"} />
         <nav aria-label="학생 상단 메뉴" className={styles.navigation}>
           {items.map(({ active, Icon, href, ...item }) => {
             return (
@@ -198,7 +201,7 @@ export function StudentNavigation({
                   onClick={onNotifications}
                 >
                   <Bell size={20} />
-                  {unreadCount > 0 && <span className={styles.dot} />}
+                  <CountBadge count={unreadCount} />
                 </button>
               ) : (
                 <Link

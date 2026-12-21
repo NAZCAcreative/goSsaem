@@ -22,7 +22,7 @@ export function StudentTeacherVote({ student, teacher }: { student: string; teac
   return <section className="mx-container-margin mt-5 rounded-xl bg-primary-container/25 p-4">
     <h2 className="font-bold">{t('Students’ choice', '학생들이 뽑은 쌤')}</h2>
     <p className="my-2 text-sm">{t('Choose one teacher each month. You can change your choice until the end of the month in Korea.', '고마웠던 선생님 한 분에게 이달의 표를 보내세요. 한국 시간으로 월말까지 선택을 바꿀 수 있어요.')}</p>
-    {choice.isError ? <button className="min-h-11 underline" onClick={() => void choice.refetch()}>{t('Reload my vote', '내 투표 다시 불러오기')}</button> :
+    {choice.isError ? <button className="min-h-11 underline" onClick={() => void choice.refetch()}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">refresh</span>{t('Reload my vote', '내 투표 다시 불러오기')}</button> :
       <button className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 font-semibold text-on-primary disabled:opacity-70"
         disabled={choice.isPending || vote.isPending || selected} aria-pressed={selected} onClick={() => vote.mutate()}>
         <Heart size={16} aria-hidden />{selected ? t('My choice this month', '이달에 내가 뽑은 쌤') : choice.data ? t('Change my vote to this teacher', '이 쌤으로 투표 변경') : t('Vote for this teacher', '이달의 쌤으로 추천')}</button>}

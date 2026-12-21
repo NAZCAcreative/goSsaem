@@ -75,14 +75,24 @@ export async function getTeacherLesson(id: string): Promise<TeacherLessonRow | n
   return data ? toLessonRow(data) : null;
 }
 
-export async function listMyLessons(teacherId: string, page = 1, type = '', /** Part of a lesson's name. */ search = '', size = 20): Promise<TeacherLessonRow[]> {
-  let query = createClient().from('teacher_lessons').select(LESSON_SELECT)
+/** How a teacher's lessons are looked through: a page of them, with how many there are in all. */
+export type LessonFind = { page?: number; size?: number; type?: string; /** Part of a lesson's name. */ search?: string;
+  /** The lessons the teacher put away, instead of the ones in use. */ archived?: boolean; /** On sale or not; both when left out. */ state?: 'on' | 'off'; sort?: 'new' | 'name' };
+export async function findMyLessons(teacherId: string, find: LessonFind = {}): Promise<{ rows: TeacherLessonRow[]; total: number }> {
+  const { page = 1, size = 20, type = '', search = '', archived = false, state, sort = 'new' } = find;
+  let query = createClient().from('teacher_lessons').select(LESSON_SELECT, { count: 'exact' })
     .eq('teacher_id', teacherId).in('type', type ? [type as TeacherLessonRow['type']] : ['group', '1on1', 'free_trial']);
+  query = archived ? query.not('archived_at', 'is', null) : query.is('archived_at', null);
+  if (state) query = query.eq('is_published', state === 'on');
   const word = search.trim().replace(/[\\%_]/g, '\\$&');
   if (word) query = query.ilike('title', `%${word}%`);
-  const { data, error } = await query.order('created_at', { ascending: false }).order('id').range((page - 1) * size, page * size - 1);
+  query = sort === 'name' ? query.order('title').order('id') : query.order('created_at', { ascending: false }).order('id');
+  const { data, error, count } = await query.range((page - 1) * size, page * size - 1);
   if (error) throw new Error(error.message);
-  return (data ?? []).map(toLessonRow);
+  return { rows: (data ?? []).map(toLessonRow), total: count ?? 0 };
+}
+export async function listMyLessons(teacherId: string, page = 1, type = '', /** Part of a lesson's name. */ search = '', size = 20, /** The lessons the teacher put away, instead of the ones in use. */ archived = false): Promise<TeacherLessonRow[]> {
+  return (await findMyLessons(teacherId, { page, type, search, size, archived })).rows;
 }
 
 export type CreateTeacherLessonInput = {
@@ -159,10 +169,44 @@ export async function updateTeacherLesson(id: string, input: UpdateTeacherLesson
   if (error) throw new Error(explain(error, LESSON_CAUSES, '수업 정보를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.'));
 }
 
-export async function deleteTeacherLesson(id: string): Promise<void> {
-  const supabase = createClient();
-  const { error } = await supabase.rpc('delete_teacher_lesson', { p_lesson_id: id });
-  if (error) throw new Error(explain(error, [[/Booked lesson cannot be deleted/, '예약 기록이 있는 수업은 삭제할 수 없어요. 더 이상 열지 않으려면 고객센터로 문의해 주세요.']], '수업을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.'));
+/** What removing a lesson would do: sessions students still hold, empty sessions to come, and whether it was ever booked. */
+export type LessonRemovePreview = { title: string; booked: number; empty: number; history: boolean };
+export async function previewLessonRemoval(id: string): Promise<LessonRemovePreview> {
+  const { data, error } = await createClient().rpc('teacher_lesson_remove_preview', { p_lesson: id });
+  if (error || !data) throw new Error(explain(error, [], '수업 정보를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.'));
+  const value = data as Record<string, unknown>;
+  return { title: String(value.title ?? ''), booked: Number(value.booked) || 0, empty: Number(value.empty) || 0, history: value.history === true };
+}
+/** Deletes a lesson nobody ever booked; puts away one that has bookings in its past. Says which it did. */
+export async function removeTeacherLesson(id: string): Promise<'deleted' | 'archived'> {
+  const { data, error } = await createClient().rpc('teacher_remove_lesson', { p_lesson: id });
+  if (error) throw new Error(explain(error, [[/Cancel booked sessions first/, '학생이 예약한 일정이 남아 있어요. 그 일정을 먼저 취소해 주세요.']], '수업을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.'));
+  return data === 'archived' ? 'archived' : 'deleted';
+}
+export async function restoreTeacherLesson(id: string): Promise<void> {
+  const { error } = await createClient().rpc('teacher_restore_lesson', { p_lesson: id });
+  if (error) throw new Error(explain(error, [], '수업을 되살리지 못했어요. 잠시 후 다시 시도해 주세요.'));
+}
+
+/** What cancelling one session would do. `recent`: how many booked sessions this teacher cancelled in the last 30 days. */
+export type SessionCancelPreview = { title: string; startsAt: string; booked: number; paid: number; hoursBefore: number; open: boolean; recent: number };
+export async function previewSessionCancel(id: string): Promise<SessionCancelPreview> {
+  const { data, error } = await createClient().rpc('teacher_session_cancel_preview', { p_session: id });
+  if (error || !data) throw new Error(explain(error, [], '일정 정보를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.'));
+  const value = data as Record<string, unknown>;
+  return { title: String(value.title ?? ''), startsAt: String(value.startsAt ?? ''), booked: Number(value.booked) || 0, paid: Number(value.paid) || 0,
+    hoursBefore: Number(value.hoursBefore) || 0, open: value.open === true, recent: Number(value.recent) || 0 };
+}
+/** Cancels one session. Students are told; paid bookings go to the operators for a refund. */
+export async function cancelTeacherSession(id: string, reason: string): Promise<{ students: number; refunds: number }> {
+  const { data, error } = await createClient().rpc('teacher_cancel_session', { p_session: id, p_reason: reason });
+  if (error) throw new Error(explain(error, [
+    [/Reason required/, '예약한 학생에게 전할 취소 사유를 10자 이상 적어 주세요.'],
+    [/Session already started/, '이미 시작한 수업은 취소할 수 없어요.'],
+    [/Session cannot be cancelled/, '이미 끝났거나 취소된 일정이에요.'],
+  ], '일정을 취소하지 못했어요. 잠시 후 다시 시도해 주세요.'));
+  const value = (data ?? {}) as Record<string, unknown>;
+  return { students: Number(value.students) || 0, refunds: Number(value.refunds) || 0 };
 }
 
 
@@ -181,26 +225,26 @@ export type MySessionRow = {
   meetingLink: string | null;
 };
 
-export async function listMySessions(
-  teacherId: string,
-  page = 1,
-  type = '',
-  onlyUpcoming = false,
-  /** 'open': still to be taught or being taught now. 'done': completed, cancelled, or its time is over. */
-  phase?: 'open' | 'done'
-): Promise<MySessionRow[]> {
+/** How a teacher's schedule is looked through: a page of sessions, with how many there are in all. */
+export type SessionFind = { page?: number; size?: number; type?: string; onlyUpcoming?: boolean;
+  /** 'open': still to be taught or being taught now. 'done': completed, cancelled, or its time is over. */ phase?: 'open' | 'done';
+  /** Part of a session's name. */ search?: string; /** Only the sessions of this lesson. */ lessonId?: string;
+  /** Only sessions within this many days of now: ahead for 'open', back for 'done'. */ days?: number; /** Only sessions somebody has booked. */ booked?: boolean };
+export async function findMySessions(teacherId: string, find: SessionFind = {}): Promise<{ rows: MySessionRow[]; total: number }> {
+  const { page = 1, size = 20, type = '', onlyUpcoming = false, phase, search = '', lessonId, days, booked } = find;
   const supabase = createClient();
   let query = supabase
     .from('lesson_sessions')
-    .select('id, teacher_lesson_id, title, type, scheduled_at, duration_minutes, capacity, enrolled_count, status, meeting_link, teacher_lessons(category, level)')
+    .select('id, teacher_lesson_id, title, type, scheduled_at, duration_minutes, capacity, enrolled_count, status, meeting_link, teacher_lessons(category, level)', { count: 'exact' })
     .eq('teacher_id', teacherId);
 
-  if (type) {
-    query = query.eq('type', type as MySessionRow['type']);
-  }
-  if (onlyUpcoming) {
-    query = query.gte('scheduled_at', new Date().toISOString());
-  }
+  if (type) query = query.eq('type', type as MySessionRow['type']);
+  if (onlyUpcoming) query = query.gte('scheduled_at', new Date().toISOString());
+  if (lessonId) query = query.eq('teacher_lesson_id', lessonId);
+  if (booked) query = query.gt('enrolled_count', 0);
+  const word = search.trim().replace(/[\\%_]/g, '\\$&');
+  if (word) query = query.ilike('title', `%${word}%`);
+  if (days) query = phase === 'done' ? query.gte('scheduled_at', new Date(Date.now() - days * 86_400_000).toISOString()) : query.lte('scheduled_at', new Date(Date.now() + days * 86_400_000).toISOString());
 
   // A lesson that was never closed by hand counts as over two hours after its start; the classroom itself shuts half an hour after the end.
   const over = new Date(Date.now() - 2 * 60 * 60_000).toISOString();
@@ -208,13 +252,13 @@ export async function listMySessions(
   if (phase === 'done') query = query.or(`status.in.(completed,cancelled),scheduled_at.lte.${over}`);
 
   // Lessons to come: the nearest first. Lessons that are over: the latest first.
-  const { data, error } = await query
-    .order('scheduled_at', { ascending: phase !== 'done' })
-    .range((page - 1) * 20, page * 20 - 1);
+  const { data, error, count } = await query
+    .order('scheduled_at', { ascending: phase !== 'done' }).order('id')
+    .range((page - 1) * size, page * size - 1);
 
   if (error) throw new Error(error.message);
 
-  return (data ?? []).map((row: any) => ({
+  const rows: MySessionRow[] = (data ?? []).map((row: any) => ({
     id: row.id,
     teacherLessonId: row.teacher_lesson_id,
     title: row.title,
@@ -228,4 +272,8 @@ export async function listMySessions(
     status: row.status,
     meetingLink: row.meeting_link,
   }));
+  return { rows, total: count ?? 0 };
+}
+export async function listMySessions(teacherId: string, page = 1, type = '', onlyUpcoming = false, phase?: 'open' | 'done'): Promise<MySessionRow[]> {
+  return (await findMySessions(teacherId, { page, type, onlyUpcoming, phase })).rows;
 }

@@ -5,7 +5,8 @@ import { showError, showConfirm } from '@/components/shared/AlertDialog';
 
 import { PageContent } from '@/components/shared/PageContent';
 import Link from 'next/link';
-import { STUDENT_HOME } from '@/lib/campus/campus-menu';
+import { studentHomeFor } from '@/lib/campus/campus-menu';
+import { usePlazaOpen } from '@/lib/sitePlaces';
 import { AdminEntry } from '@/components/shared/AdminEntry';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -42,6 +43,7 @@ type MenuGroup = {
 };
 
 export default function ProfileSetupPage() {
+  const plazaIsOpen = usePlazaOpen(), studentHome = studentHomeFor(plazaIsOpen);
   const router = useRouter();
   const { logout } = useAuth();
   const user = useAuthStore((s) => s.user);
@@ -140,7 +142,7 @@ export default function ProfileSetupPage() {
       {/* The page's own header: its name, and the way back to the dorm. */}
       <div className="sticky top-0 z-20 -mx-container-margin flex items-center justify-between gap-3 bg-background/95 px-container-margin py-2 backdrop-blur" data-profile-head="">
         <h1 className="font-headline text-xl font-bold text-on-surface">내 정보</h1>
-        <Link href={STUDENT_HOME} aria-label="닫기" data-profile-close="" className="flex h-11 w-11 items-center justify-center rounded-xl border border-outline-variant/50 bg-surface-container-lowest text-on-surface shadow-sm transition-colors hover:bg-surface-container-low active:scale-[0.98]">
+        <Link href={studentHome} aria-label="닫기" data-profile-close="" className="flex h-11 w-11 items-center justify-center rounded-xl border border-outline-variant/50 bg-surface-container-lowest text-on-surface shadow-sm transition-colors hover:bg-surface-container-low active:scale-[0.98]">
           <span className="material-symbols-outlined text-[22px]" aria-hidden="true">close</span>
         </Link>
       </div>

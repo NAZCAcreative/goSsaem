@@ -26,6 +26,7 @@ export function GateAuth({ mode, next, onMode, onClose, problem }: { mode: GateA
   // Errors are kept in Korean and put into English where they are shown; this one is already in the reader's language, so the state only marks it.
   const carried = !problem ? null : problem === 'auth_cancelled' ? t('The Google login was cancelled. Please try again.', 'Google 로그인이 취소되었어요. 다시 시도해 주세요.')
     : problem === 'student_account_required' ? t('That is a teacher’s account. Please use “Teacher sign in” below, or log in with a student account.', '쌤 계정이에요. 아래 "쌤 로그인"으로 들어가거나, 학생 계정으로 로그인해 주세요.')
+    : problem === 'link_used' ? t('That mail link was already used or has expired. If your email is confirmed, log in below. If not, ask for a new confirmation mail.', '메일의 링크가 이미 사용되었거나 만료되었어요. 인증을 마쳤다면 아래에서 로그인해 주세요. 아직이라면 인증 메일을 다시 받아 주세요.')
     : t('The login could not be completed. Please try again.', '로그인을 완료하지 못했어요. 다시 시도해 주세요.');
   // Until the page is ready the form cannot be used: a press sent too early would otherwise go nowhere.
   const [live, setLive] = useState(false);

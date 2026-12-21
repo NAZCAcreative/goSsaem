@@ -2,10 +2,10 @@
 import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { MessageCircle } from 'lucide-react';
 import { ChatLayer } from './ChatLayer';
-import { countUnreadChatMessages } from '@/lib/queries/chat';
+import { useUnreadMessages } from '@/hooks/useUnreadMessages';
 import { useAuthStore } from '@/stores/auth-store';
 import { isSchoolWorkspacePath } from '@/lib/school-flags';
 
@@ -16,25 +16,12 @@ export function ChatFab() {
   const pathname = usePathname();
   const user = useAuthStore((s) => s.user);
   const [open, setOpen] = useState(false);
-  const [unreadTotal, setUnreadTotal] = useState(0);
+  // The same count the menus show, taken again the moment a message arrives.
+  const unreadTotal = useUnreadMessages();
 
   const isTeacher = user?.role === 'teacher';
   const hidden = isSchoolWorkspacePath(pathname) || ['/', '/student', '/teacher'].includes(pathname) || pathname.startsWith('/admin') || HIDDEN_PREFIXES.some((path) => pathname.startsWith(path));
 
-  useEffect(() => {
-    if (!user || open) return;
-    let cancelled = false;
-
-    countUnreadChatMessages()
-      .then((count) => {
-        if (!cancelled) setUnreadTotal(count);
-      })
-      .catch(() => {});
-
-    return () => {
-      cancelled = true;
-    };
-  }, [user, isTeacher, open, pathname]);
 
   if (!user || hidden || (isTeacher && (pathname.startsWith('/student/') || pathname.startsWith('/lessons/')))) return null;
 

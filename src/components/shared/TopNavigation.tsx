@@ -1,4 +1,5 @@
 'use client';
+import { CountBadge } from './CountBadge';
 import { UiCopy } from '@/lib/i18n/UiCopy';
 import { SchoolLanguageSelect } from '@/components/school/SchoolUI';
 
@@ -154,8 +155,8 @@ function NavigationBar({ workspace }: { workspace: boolean }) {
               <span aria-hidden="true">→</span>
             </Link>
           ) : null}
-          {(known || user) && <><Link href={isTeacher ? '/login?role=teacher&next=%2Fteacher%2Fhome' : '/login?role=student&next=%2Fstudent%2Fhome'} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-sm font-semibold text-on-surface hover:bg-surface-container-low">로그인</Link>
-          <Link href={isTeacher ? '/signup/teacher' : '/signup/student'} className="primary-gradient-btn inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3.5 text-sm font-bold text-white shadow-xs">회원가입</Link></>}
+          {(known || user) && <><Link href={isTeacher ? '/login?role=teacher&next=%2Fteacher%2Fhome' : '/login?role=student&next=%2Fstudent%2Fhome'} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-sm font-semibold text-on-surface hover:bg-surface-container-low"><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">login</span>로그인</Link>
+          <Link href={isTeacher ? '/signup/teacher' : '/signup/student'} className="primary-gradient-btn inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3.5 text-sm font-bold text-white shadow-xs"><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">person_add</span>회원가입</Link></>}
         </div>
       </header></UiCopy>
     );
@@ -232,9 +233,7 @@ function NavigationBar({ workspace }: { workspace: boolean }) {
             }}
           >
             <span className="material-symbols-outlined text-on-surface-variant">notifications</span>
-            {unreadCount > 0 && (
-              <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-error ring-2 ring-white" aria-hidden="true" />
-            )}
+            <CountBadge count={unreadCount} />
           </button>
           <Link className="flex h-11 w-11 items-center justify-center rounded-lg transition-transform active:scale-[0.98]" href={profileHref} aria-label={profileLabel}>
             {user?.avatarUrl ? (

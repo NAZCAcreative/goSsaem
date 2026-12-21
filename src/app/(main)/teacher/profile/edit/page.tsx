@@ -126,16 +126,16 @@ function TeacherProfileEditContent() {
   };
 
   if (loading) return <PageLoading />;
-  if (loadError) return <UiCopy><main className="mx-auto max-w-3xl p-6"><p role="alert">소개 정보를 불러오지 못했습니다. 다시 불러온 후 작성해주세요.</p><button onClick={() => setRevision(value => value + 1)} className="min-h-12 text-primary">다시 불러오기</button></main></UiCopy>;
+  if (loadError) return <UiCopy><main className="mx-auto max-w-3xl p-6"><p role="alert">소개 정보를 불러오지 못했습니다. 다시 불러온 후 작성해주세요.</p><button onClick={() => setRevision(value => value + 1)} className="min-h-12 text-primary"><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">refresh</span>다시 불러오기</button></main></UiCopy>;
 
   return (
     <UiCopy><main className="mx-auto min-h-screen w-full max-w-5xl bg-background px-container-margin pb-32 pt-stack-lg font-body-md text-on-background">
-      <Link href="/teacher/profile/matching" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-5"><span><strong className="block text-sm text-on-surface">언어·성향·맞춤 추천 설정</strong><span className="mt-1 block text-xs text-on-surface-variant">언어별 레벨, 관심사, 수업 방식과 MBTI를 설정하세요.</span></span><span className="text-sm font-semibold text-primary">설정하기 →</span></Link>
+      <Link href="/teacher/profile/matching" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-5"><span><strong className="block text-sm text-on-surface">수업 방식·관심사 설정</strong><span className="mt-1 block text-xs text-on-surface-variant">관심사와 수업 방식을 적어 두면 잘 맞는 학생에게 추천됩니다.</span></span><span className="text-sm font-semibold text-primary">설정하기 →</span></Link>
       <div className="mb-stack-lg flex h-16 items-center justify-between">
         <Link href={returnHref} className="flex items-center text-on-surface transition-opacity hover:opacity-80 active:scale-[0.98]" aria-label="뒤로가기">
           <span className="material-symbols-outlined">arrow_back_ios</span>
         </Link>
-        <h1 className="font-headline-lg text-headline-lg text-on-surface">소개 편집</h1>
+        <h1 className="font-headline-lg text-headline-lg text-on-surface">소개 고치기</h1>
         <div className="w-10" />
       </div>
 
@@ -145,26 +145,29 @@ function TeacherProfileEditContent() {
         </label>
         <div className="space-y-2 lg:col-span-2"><p className="text-sm text-on-surface-variant">{headline.length}자 · 80자 안팎 권장</p>
           {headline.trim() && <p className="rounded-xl bg-surface-container-low p-4"><strong><span translate="no">{name}</span>{t('', ' 쌤')}</strong> · <span translate="no">{headline}</span></p>}
-          {specialties.length>0 && <button type="button" className="min-h-11 text-sm text-primary" onClick={suggest}>선택한 전문 분야로 소개 초안 보기</button>}
-          {suggestion && <div className="rounded-lg border p-3"><p>{suggestion}</p><button type="button" className="min-h-11 text-primary" onClick={()=>{setHeadline(suggestion);setSuggestion('')}}>편집란에 사용</button></div>}
+          {specialties.length>0 && <button type="button" className="min-h-11 text-sm text-primary" onClick={suggest}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">edit_note</span>선택한 전문 분야로 소개 예시 보기</button>}
+          {suggestion && <div className="rounded-lg border p-3"><p>{suggestion}</p><button type="button" className="min-h-11 text-primary" onClick={()=>{setHeadline(suggestion);setSuggestion('')}}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">edit</span>편집란에 사용</button></div>}
         </div>
         <section className="flex flex-wrap items-center gap-5 rounded-xl border border-outline-variant bg-surface-container-lowest p-5 lg:col-span-2">
           <TeacherImage name={name || '나의'} avatarUrl={avatarUrl} avatarIsGenerated={avatarIsGenerated} className="h-40 w-32 shrink-0 rounded-xl" />
           <div className="min-w-0 space-y-2">
             <label htmlFor="teacher-portrait" className="block font-headline-md font-semibold text-on-surface">프로필 사진</label>
             <p className="text-sm text-on-surface-variant">얼굴이 잘 보이는 사진을 선택해주세요. JPG·PNG·WebP, 최대 5MB</p>
-            <input
+            <label htmlFor="teacher-portrait" className={`inline-flex min-h-11 w-fit cursor-pointer items-center rounded-lg border border-primary/40 bg-primary/10 px-4 text-sm font-semibold text-primary focus-within:ring-2 focus-within:ring-primary ${!user || uploading || saving ? 'pointer-events-none opacity-50' : ''}`}>
+              <span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 text-[20px]">add_a_photo</span>사진 고르기
+              <input
               id="teacher-portrait"
               type="file"
               accept="image/jpeg,image/png,image/webp"
               disabled={!user || uploading || saving}
-              className="block w-full max-w-sm text-sm text-on-surface-variant file:mr-3 file:rounded-lg file:border-0 file:bg-primary/10 file:px-4 file:py-3 file:font-semibold file:text-primary disabled:opacity-50"
+              className="sr-only"
               onChange={(event) => {
                 const file = event.target.files?.[0];
                 event.target.value = '';
                 if(!file)return; if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5242880){showError('5MB 이하 JPG·PNG·WebP 사진을 선택해주세요.');return}setPhoto(file);
               }}
             />
+            </label>
             {photo && <PortraitCrop key={photo.name+photo.lastModified} file={photo} busy={uploading} onCancel={()=>setPhoto(null)} onSave={handlePhotoUpload}/>}
             {avatarUrl && !photo && <button type="button" disabled={uploading||saving} className="min-h-11 text-sm underline" onClick={async()=>{
               if(!user)return;setUploading(true);
@@ -173,7 +176,7 @@ function TeacherProfileEditContent() {
                 if(path?.startsWith(user.id+'/'))await db.storage.from('teacher-portraits').remove([path]);
                 setAvatarUrl(null);setAvatarIsGenerated(false);await useAuthStore.getState().fetchMe();
               }catch{showError('사진 삭제 상태를 확인해주세요.')}finally{setUploading(false)}
-            }}>사진 삭제</button>}
+            }}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">delete</span>사진 삭제</button>}
             <p role="status" className="text-xs text-on-surface-variant">{uploading ? '사진을 저장하고 있어요...' : '미리보기에서 위치를 조절하고 적용하세요.'}</p>
           </div>
         </section>
@@ -231,7 +234,7 @@ function TeacherProfileEditContent() {
             disabled={saving || uploading}
             className="block h-14 w-full rounded-xl primary-gradient-btn py-3.5 text-center font-headline-md text-headline-md font-bold text-white shadow-sm transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-60"
           >
-            {saving ? '저장 중...' : '저장하기'}
+            <span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">save</span>{saving ? '저장 중...' : '저장하기'}
           </button>
         </div>
       </form>

@@ -191,7 +191,7 @@ export default function LessonCreationPage() {
           onClick={handleNext}
           className="h-14 w-full rounded-xl primary-gradient-btn font-label-lg text-white shadow-md transition-all active:scale-[0.98]"
         >
-          다음 단계로
+          다음 단계로<span translate="no" aria-hidden="true" className="material-symbols-outlined ml-1.5 align-[-5px] text-[20px]">arrow_forward</span>
         </button>
       </div>
     </main></UiCopy>

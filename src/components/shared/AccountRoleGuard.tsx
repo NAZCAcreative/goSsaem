@@ -46,9 +46,9 @@ export function AccountRoleGuard() {
         <p id="account-role-description" className="mt-3 text-sm leading-relaxed text-on-surface-variant">{notice.description}</p>
         {error && <p role="alert" className="mt-4 text-sm text-error">{error}</p>}
         <div className="mt-7 grid gap-3">
-          <button type="button" autoFocus disabled={busy} className="min-h-12 rounded-xl bg-primary px-5 font-semibold text-on-primary disabled:opacity-50" onClick={() => { setDismissed(noticeKey); router.replace(`/${actual as AccountRole}/home`); }}>{notice.action}</button>
-          <button type="button" disabled={busy} className="min-h-12 rounded-xl border border-outline-variant px-5 font-semibold text-on-surface disabled:opacity-50" onClick={() => void handleAnotherAccount()}>{busy ? '처리 중...' : '다른 계정으로 로그인'}</button>
-          <button type="button" disabled={busy} className="min-h-11 text-sm text-on-surface-variant" onClick={() => setDismissed(noticeKey)}>닫기</button>
+          <button type="button" autoFocus disabled={busy} className="min-h-12 rounded-xl bg-primary px-5 font-semibold text-on-primary disabled:opacity-50" onClick={() => { setDismissed(noticeKey); router.replace(`/${actual as AccountRole}/home`); }}>{notice.action}<span translate="no" aria-hidden="true" className="material-symbols-outlined ml-1.5 align-[-5px] text-[20px]">arrow_forward</span></button>
+          <button type="button" disabled={busy} className="min-h-12 rounded-xl border border-outline-variant px-5 font-semibold text-on-surface disabled:opacity-50" onClick={() => void handleAnotherAccount()}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">login</span>{busy ? '처리 중...' : '다른 계정으로 로그인'}</button>
+          <button type="button" disabled={busy} className="min-h-11 text-sm text-on-surface-variant" onClick={() => setDismissed(noticeKey)}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">close</span>닫기</button>
         </div>
       </div>
     </dialog></UiCopy>

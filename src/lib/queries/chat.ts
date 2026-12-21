@@ -5,6 +5,8 @@ export type ChatRoomSummary = {
   id: string;
   teacherId: string;
   studentId: string;
+  /** A chat between two teachers; its two id columns then hold the two teachers. */
+  peer: boolean;
   otherUserId: string;
   otherUserName: string;
   otherUserAvatar: string | null;
@@ -17,6 +19,43 @@ export async function listChatRooms(userId: string, role: 'teacher' | 'student',
   const { data, error } = await createClient().rpc('my_chat_rooms', { p_role: role, p_page: page, p_query: query.trim(), p_unread: unread });
   if (error) throw new Error(error.message);
   return data as ChatRoomSummary[];
+}
+export type ChatPeopleView = 'lesson' | 'soon' | 'recent' | 'new' | 'match';
+/**
+ * Someone the member has a lesson with: a student for a teacher, a teacher for a student. In the `lesson` view a row is
+ * one person in one lesson and carries that lesson's own facts; in the other views it is one person over all their lessons.
+ */
+export type ChatPerson = {
+  id: string; name: string; avatarUrl: string | null; flag: string | null;
+  /** The student's Korean level; null for a teacher. */ level: string | null;
+  /** The chat with them, if one was ever opened. */ roomId: string | null;
+  /** The lesson of the row, or the one with their soonest (else latest) class. */ lessonTitle: string;
+  /** How many lessons connect them. */ lessons: number;
+  /** Their soonest class still to come and their latest one that has started. */ next: string | null; last: string | null;
+  // Only in the `lesson` view:
+  lessonKey?: string; lessonType?: string; /** Classes they booked in this lesson. */ sessions?: number;
+  /** The lesson's next and last class and how many people it has, over everyone in it. */ lessonNext?: string | null; lessonLast?: string | null; lessonMembers?: number;
+};
+
+/** One page of the people the member has a lesson with; the database filters, orders and cuts the page. */
+export async function listChatPeople(role: 'teacher' | 'student', view: ChatPeopleView, query = '', page = 1, size = 20): Promise<ChatPerson[]> {
+  const { data, error } = await createClient().rpc('my_chat_people', { p_role: role, p_view: view, p_query: query.trim(), p_page: page, p_size: size });
+  if (error) throw new Error(error.message);
+  return data as ChatPerson[];
+}
+export type ChatTeacher = { id: string; name: string; avatarUrl: string | null; headline: string | null; specialties: string[]; roomId: string | null };
+
+/** One page of the school's teachers, to find one to write to: by name, introduction, specialty or lesson title. No words gives the list as it is. */
+export async function searchChatTeachers(query = '', page = 1, size = 20): Promise<ChatTeacher[]> {
+  const { data, error } = await createClient().rpc('chat_teacher_search', { p_query: query.trim(), p_page: page, p_size: size });
+  if (error) throw new Error(error.message);
+  return data as ChatTeacher[];
+}
+/** The chat between the signed-in teacher and another teacher, made if there is none. */
+export async function openTeacherChat(teacherId: string): Promise<string> {
+  const { data, error } = await createClient().rpc('open_teacher_chat', { p_teacher: teacherId });
+  if (error) throw new Error(error.message);
+  return data as string;
 }
 export async function countUnreadChatMessages(): Promise<number> {
   const { data, error } = await createClient().rpc('my_chat_unread_count');
@@ -52,6 +91,8 @@ export type ChatRoomInfo = {
   otherUserId: string;
   teacherId: string;
   studentId: string;
+  /** A chat between two teachers. */
+  peer: boolean;
   otherUserName: string;
   otherUserAvatar: string | null;
 };
@@ -60,7 +101,7 @@ export async function getChatRoomInfo(roomId: string, currentUserId: string): Pr
   const supabase = createClient();
   const { data, error } = await supabase
     .from('chat_rooms')
-    .select('id, teacher_id, student_id, profiles!teacher_id(name, avatar_url), student:profiles!student_id(name, avatar_url)')
+    .select('id, teacher_id, student_id, peer, profiles!teacher_id(name, avatar_url), student:profiles!student_id(name, avatar_url)')
     .eq('id', roomId)
     .maybeSingle();
 
@@ -76,6 +117,7 @@ export async function getChatRoomInfo(roomId: string, currentUserId: string): Pr
     id: data.id,
     teacherId: data.teacher_id,
     studentId: data.student_id,
+    peer: data.peer,
     otherUserId: isTeacher ? data.student_id : data.teacher_id,
     otherUserName: other?.name ?? '상대방',
     otherUserAvatar: other?.avatar_url ?? null,

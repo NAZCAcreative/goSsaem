@@ -176,7 +176,7 @@ async function mount(page, mode) {
       await page.getByRole('heading',{name:'테스트 그룹',exact:true}).waitFor();
       await page.screenshot({ path: `${shots}/editor-${width}.png`, fullPage: true });
       await page.evaluate(() => window.remount('profile'));
-      await page.getByRole('heading', { name: '내 페이지', exact: true }).waitFor();
+      await page.getByRole('heading', { name: '내 프로필', exact: true }).waitFor();
       assert.equal(await page.getByRole('heading', { name: '비공개 활동지', exact: true }).count(), 0);
       assert.equal(await page.getByRole('link', { name: '공개 미리보기' }).getAttribute('href'), '/teachers/teacher-fixture');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);

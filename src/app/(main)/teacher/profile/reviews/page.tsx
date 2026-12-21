@@ -82,7 +82,7 @@ export default function TeacherReviewRepliesPage() {
           <Link href="/teacher/profile" className="flex h-10 w-10 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container" aria-label="뒤로가기">
             <span className="material-symbols-outlined">arrow_back</span>
           </Link>
-          <h1 className="font-headline-lg text-headline-lg text-on-surface">리뷰 답변 관리</h1>
+          <h1 className="font-headline-lg text-headline-lg text-on-surface">받은 후기</h1>
         </div>
         <p className="text-body-md text-on-surface-variant">학생들이 남긴 소중한 피드백에 답변을 달고 소통하세요.</p>
       </section>
@@ -113,7 +113,7 @@ export default function TeacherReviewRepliesPage() {
       </section>
 
       {loading && <p className="py-16 text-center font-body-md text-on-surface-variant">불러오는 중...</p>}
-      {error && <div role="alert"><p>{error}</p><button className="min-h-11 text-primary" onClick={() => setRevision(x => x+1)}>다시 시도</button></div>}
+      {error && <div role="alert"><p>{error}</p><button className="min-h-11 text-primary" onClick={() => setRevision(x => x+1)}><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">refresh</span>다시 시도</button></div>}
       {!loading && !error && reviews.length === 0 && <p className="py-16 text-center font-body-md text-on-surface-variant">아직 받은 후기가 없습니다.</p>}
 
       <section className="space-y-6">
@@ -166,6 +166,7 @@ export default function TeacherReviewRepliesPage() {
                   <ReplyBox
                     key={`${review.id}-${editing}`}
                     busy={busy}
+                    editing={editing}
                     initialValue={editing ? review.teacherReply ?? '' : ''}
                     onCancel={() => setEditingId(null)}
                     onSubmit={(value) => void submitAnswer(review.id, value)}
@@ -203,7 +204,7 @@ function Stars({ count }: { count: number }) {
   );
 }
 
-function ReplyBox({ initialValue, onCancel, onSubmit, busy }: { initialValue: string; onCancel: () => void; onSubmit: (value: string) => void; busy: boolean }) {
+function ReplyBox({ initialValue, editing, onCancel, onSubmit, busy }: { initialValue: string; editing: boolean; onCancel: () => void; onSubmit: (value: string) => void; busy: boolean }) {
   const [value, setValue] = useState(initialValue);
 
   return (
@@ -219,7 +220,8 @@ function ReplyBox({ initialValue, onCancel, onSubmit, busy }: { initialValue: st
       />
       <p className="text-xs text-slate-500">{value.length}/2,000자 · 학생과 공개 페이지에 표시됩니다.</p>
       <div className="flex justify-end gap-2">
-        <button type="button" disabled={busy} onClick={onCancel} className="min-h-11 px-4 py-2 text-label-lg text-on-surface-variant">
+        {/* Editing an answer: back to the answer as it was. A new answer: there is nothing to go back to, so this empties what was typed. */}
+        <button type="button" disabled={busy || (!editing && !value)} onClick={() => { setValue(initialValue); onCancel(); }} className="min-h-11 px-4 py-2 text-label-lg text-on-surface-variant disabled:opacity-40"><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">close</span>
           취소
         </button>
         <button
@@ -228,7 +230,7 @@ function ReplyBox({ initialValue, onCancel, onSubmit, busy }: { initialValue: st
           onClick={() => onSubmit(value)}
           className="rounded-lg bg-primary px-6 py-2 text-label-lg font-bold text-on-primary shadow-md shadow-primary/20"
         >
-          {busy ? '등록 중…' : '등록하기'}
+          <span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">send</span>{busy ? '등록 중…' : '답변 등록'}
         </button>
       </div>
     </div></UiCopy>

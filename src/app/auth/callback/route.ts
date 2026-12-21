@@ -69,7 +69,8 @@ export async function GET(request: Request) {
   }
 
   const loginUrl = new URL('/login', origin);
-  loginUrl.searchParams.set('error', searchParams.get('error') === 'access_denied' ? 'auth_cancelled' : 'auth_callback_failed');
+  // A mail link works once. It is also "used" when a mail scanner opened it first, and then the address is already confirmed.
+  loginUrl.searchParams.set('error', searchParams.get('error') === 'access_denied' ? 'auth_cancelled' : verifiable ? 'link_used' : 'auth_callback_failed');
   loginUrl.searchParams.set('next', next);
   if (requestedRole) loginUrl.searchParams.set('role', requestedRole);
   return NextResponse.redirect(loginUrl);

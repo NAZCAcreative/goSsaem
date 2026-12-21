@@ -64,7 +64,7 @@ export function StudentFeedbackList({ studentId }: { studentId: string }) {
           <button
             onClick={() => setRevision((x) => x + 1)}
             className="min-h-11 text-primary"
-          >
+          ><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">refresh</span>
             다시 시도
           </button>
         </div>
@@ -84,7 +84,7 @@ export function StudentFeedbackList({ studentId }: { studentId: string }) {
               disabled={page === 1}
               onClick={() => setPage((x) => x - 1)}
               className="min-h-11 px-3"
-            >
+            ><span translate="no" aria-hidden="true" className="material-symbols-outlined mr-1.5 align-[-5px] text-[20px]">chevron_left</span>
               이전
             </button>
             <span className="self-center">{page}페이지</span>
@@ -94,7 +94,7 @@ export function StudentFeedbackList({ studentId }: { studentId: string }) {
               className="min-h-11 px-3"
             >
               다음
-            </button>
+            <span translate="no" aria-hidden="true" className="material-symbols-outlined ml-1.5 align-[-5px] text-[20px]">chevron_right</span></button>
           </div>
         </>
       )}
