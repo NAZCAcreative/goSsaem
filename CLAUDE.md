@@ -16,7 +16,7 @@
 - **Mobile**: `apps/mobile` — 선생님용 Expo 앱 (별도 package)
 - **MCP**: Google Stitch (`stitch` server in `.mcp.json`)
 - **Validation**: Zod + react-hook-form
-- **Deployment**: Vercel (운영 주소 `https://vora-bice.vercel.app`, `main`만 배포)
+- **Deployment**: Vercel (운영 주소 `https://gossaem.com`, 이전 주소 `https://vora-bice.vercel.app`, `main`만 배포)
 
 ## Domain Concepts
 
