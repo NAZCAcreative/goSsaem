@@ -11,6 +11,7 @@ export function errorMessage(error: unknown, fallback = '요청을 처리하지 
   if (code === 'weak_password' || /password should be at least/i.test(message)) return '비밀번호가 보안 조건을 충족하지 않습니다. 8자 이상으로 입력하고 영문 대문자·소문자, 숫자, 특수문자를 섞어 설정해주세요.';
   if (code === 'email_address_invalid' || (code === 'validation_failed' && /email/i.test(message)) || /invalid email|email address (?:.* )?invalid/i.test(message)) return '이메일 주소 형식이 올바르지 않습니다. 주소와 도메인에 오타가 없는지 확인해주세요.';
   if (['over_email_send_rate_limit', 'over_request_rate_limit'].includes(code) || details.status === 429 || /rate limit|too many requests|for security purposes.*seconds/i.test(message)) return '요청이 잠시 몰려 이용이 제한되었습니다. 잠시 기다린 뒤 다시 시도해주세요.';
+  if (code === 'captcha_failed' || /captcha/i.test(message)) return '보안 확인을 통과하지 못했습니다. 잠시 후 다시 시도해주세요.';
   if (code === 'signup_disabled') return '현재 회원가입을 일시적으로 받지 않고 있습니다. 잠시 후 다시 확인하거나 고객센터에 문의해주세요.';
   if (code === 'user_banned') return '이용이 제한된 계정입니다. 자세한 내용은 고객센터에 문의해주세요.';
   if (['session_expired', 'session_not_found', 'refresh_token_not_found', 'refresh_token_already_used'].includes(code) || /jwt expired|refresh token.*(?:invalid|not found)|not authenticated/i.test(message)) return '로그인 정보가 만료되었거나 확인되지 않습니다. 다시 로그인한 뒤 이용해주세요.';

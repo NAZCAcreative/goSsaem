@@ -2,7 +2,8 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { createClient } from '@/lib/supabase/client';
 import { safeAuthNext } from '@/lib/auth-redirect';
-import { errorMessage } from '@/lib/error-message';
+import { errorMessage } from '@/lib/error-message';
+import { captchaToken } from '@/lib/captcha';
 import type { Profile, LanguageLevel } from '@/types';
 
 interface RegisterData {
@@ -37,6 +38,8 @@ function passwordLoginError(error: { code?: string; status?: number }): string {
       return '현재 이메일 로그인을 사용할 수 없습니다. 고객센터에 문의해주세요.';
     case 'user_banned':
       return '로그인이 제한된 계정입니다. 고객센터에 문의해주세요.';
+    case 'captcha_failed':
+      return '보안 확인을 통과하지 못했습니다. 잠시 후 다시 시도해주세요.';
     case 'over_request_rate_limit':
       return '로그인 시도가 너무 많습니다. 잠시 후 다시 시도해주세요.';
     default:
@@ -115,7 +118,8 @@ export const useAuthStore = create<AuthState>()(
         set({ isLoading: true });
         try {
           const supabase = createClient();
-          const { data, error } = await withAuthTimeout(supabase.auth.signInWithPassword({ email: email.trim(), password }));
+          const captcha = await captchaToken('login');
+          const { data, error } = await withAuthTimeout(supabase.auth.signInWithPassword({ email: email.trim(), password, options: { captchaToken: captcha } }));
           if (error) throw new Error(passwordLoginError(error));
           if (!data.user) throw new Error('로그인 정보를 확인하지 못했습니다. 다시 로그인해주세요.');
 
@@ -163,10 +167,12 @@ export const useAuthStore = create<AuthState>()(
           const supabase = createClient();
           const schoolNext = data.role === 'student' && data.studentNext ? safeAuthNext(data.studentNext) : null;
           const confirmationNext = schoolNext ?? `/${data.role}/home`;
+          const captcha = await captchaToken('signup');
           const { data: signUpData, error } = await supabase.auth.signUp({
             email: data.email.trim(),
             password: data.password,
             options: {
+              captchaToken: captcha,
               emailRedirectTo: typeof window === 'undefined' ? undefined : `${window.location.origin}/auth/callback?next=${encodeURIComponent(confirmationNext)}${schoolNext ? '&role=student' : ''}`,
               data: {
                 name: data.name,

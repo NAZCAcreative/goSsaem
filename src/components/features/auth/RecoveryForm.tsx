@@ -4,6 +4,7 @@ import { UiCopy } from '@/lib/i18n/UiCopy';
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { captchaToken } from "@/lib/captcha";
 import {
   ServicePage,
   actionClass,
@@ -76,15 +77,17 @@ export function RecoveryForm({
         );
       } else {
         const callback = `${window.location.origin}/auth/callback?next=${encodeURIComponent(mode === "forgot" ? "/reset-password" : "/account")}`;
+        const captcha = await captchaToken(mode === "forgot" ? "recover" : "resend");
         const result =
           mode === "forgot"
             ? await client.auth.resetPasswordForEmail(email.trim(), {
                 redirectTo: callback,
+                captchaToken: captcha,
               })
             : await client.auth.resend({
                 type: "signup",
                 email: email.trim(),
-                options: { emailRedirectTo: callback },
+                options: { emailRedirectTo: callback, captchaToken: captcha },
               });
         if (result.error)
           throw new Error(

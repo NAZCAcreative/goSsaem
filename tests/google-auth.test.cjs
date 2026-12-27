@@ -7,7 +7,7 @@ const ts = require('typescript');
 function compile(file, imports, globals = {}) {
   // These isolated auth fixtures exercise the Korean interface.
   imports = { '@/lib/i18n/UiCopy': { UiCopy: ({ children }) => children }, '@/lib/i18n/language': { useUiLanguage: () => ({ lang: 'ko', t: (_en, ko) => ko }) }, '@/components/school/SchoolUI': { SchoolLanguageSelect: () => null }, ...imports };
-  if (file === 'src/stores/auth-store.ts') imports = { ...imports, '@/lib/error-message': compile('src/lib/error-message.ts', {}) };
+  if (file === 'src/stores/auth-store.ts') imports = { ...imports, '@/lib/error-message': compile('src/lib/error-message.ts', {}), '@/lib/captcha': { captchaToken: async () => undefined } };
   if (file === 'src/app/auth/callback/route.ts') imports = { ...imports,
     '@/lib/profile-flag': profileFlags,
     '@/lib/queries/signupCountry': compile('src/lib/queries/signupCountry.ts', { '@/lib/profile-flag': profileFlags }),

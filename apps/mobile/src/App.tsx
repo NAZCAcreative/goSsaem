@@ -21,6 +21,7 @@ import {
 } from "./lib/navigation";
 import { disconnectPush, registerPush } from "./lib/push";
 import { ChatScreen } from "./ChatScreen";
+import { useSecurityCheck } from "./SecurityCheck";
 import {
   BookingsScreen,
   HomeScreen,
@@ -386,20 +387,31 @@ function Login() {
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
   const lock = useRef(false);
+  const security = useSecurityCheck(webOrigin);
   const login = async () => {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
     setMessage("");
     try {
+      let captchaToken: string | undefined;
+      try {
+        captchaToken = await security.check();
+      } catch {
+        setMessage("보안 확인을 완료하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해주세요.");
+        return;
+      }
       const { error } = await backend().auth.signInWithPassword({
         email: email.trim(),
         password,
+        options: { captchaToken },
       });
       if (error) throw error;
-    } catch {
+    } catch (error) {
       setMessage(
-        "로그인하지 못했습니다. 이메일·비밀번호와 이메일 인증 여부를 확인해주세요.",
+        (error as { code?: string } | null)?.code === "captcha_failed"
+          ? "보안 확인을 통과하지 못했습니다. 잠시 후 다시 시도해주세요."
+          : "로그인하지 못했습니다. 이메일·비밀번호와 이메일 인증 여부를 확인해주세요.",
       );
     } finally {
       lock.current = false;
@@ -462,6 +474,7 @@ function Login() {
           }}
         />
       </Card>
+      {security.layer}
     </ScrollView>
   );
 }

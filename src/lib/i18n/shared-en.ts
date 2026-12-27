@@ -1,6 +1,8 @@
 const messages: Record<string, string> = {
   "현재 계정의 일부 이용이 제한되어 있습니다.": "Some features are restricted on this account.",
   "문의·이의 신청": "Contact support or appeal",
+  "보안 확인을 통과하지 못했습니다. 잠시 후 다시 시도해주세요.": "The security check didn’t pass. Please try again in a moment.",
+  "보안 확인을 완료하지 못했습니다. 페이지를 새로 고친 뒤 다시 시도해주세요.": "The security check couldn’t be completed. Refresh the page and try again.",
   "로그아웃하지 못했습니다. 잠시 후 다시 시도해주세요.": "We couldn’t sign you out. Please try again in a moment.",
   "처리 중...": "Processing…",
   "다른 계정으로 로그인": "Sign in with another account",
