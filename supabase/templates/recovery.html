@@ -1,0 +1,11 @@
+<div style="max-width:520px;margin:0 auto;padding:24px;font-family:-apple-system,'Segoe UI','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#0f172a;line-height:1.6">
+<p style="font-size:20px;font-weight:800;margin:0 0 20px">goSsaem 고쌤</p>
+<h2 style="font-size:18px;margin:0 0 8px">비밀번호 재설정</h2>
+<p style="margin:0 0 16px">비밀번호 재설정 요청을 받았습니다. 아래 버튼을 눌러 새 비밀번호를 정해 주세요. 이 링크는 한 번만 쓸 수 있습니다.</p>
+<p style="margin:0 0 28px"><a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password" style="display:inline-block;padding:12px 22px;border-radius:10px;background:#2563eb;color:#ffffff;font-weight:700;text-decoration:none">새 비밀번호 설정</a></p>
+<hr style="border:0;border-top:1px solid #e2e8f0;margin:0 0 24px">
+<h2 style="font-size:18px;margin:0 0 8px">Reset your password</h2>
+<p style="margin:0 0 16px">We received a request to reset your password. Press the button below to choose a new one. This link works once.</p>
+<p style="margin:0 0 28px"><a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password" style="display:inline-block;padding:12px 22px;border-radius:10px;background:#2563eb;color:#ffffff;font-weight:700;text-decoration:none">Choose a new password</a></p>
+<p style="font-size:13px;color:#64748b;margin:0">요청한 적이 없다면 이 메일을 무시하셔도 됩니다. 비밀번호는 바뀌지 않습니다.<br>If you did not ask for this, you can ignore this email. Your password stays the same.</p>
+</div>
