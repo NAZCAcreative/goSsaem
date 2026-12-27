@@ -109,7 +109,7 @@ PAYMENTS_ENABLED=false          # Toss 키가 준비될 때까지 유료 결제 
 
 - 유료 결제: Toss 계약·키 → `PAYMENTS_ENABLED=true`, 0068 적용
 - Apple 소셜 로그인: Apple 개발자 계정에 OAuth 앱 등록
-- 메일: Supabase 기본 발송기(시간당 2통) 사용 중 → 자체 SMTP 연결, 비밀번호 재설정 템플릿을 `token_hash` 링크로 변경
+- 메일: Supabase Auth 메일은 Resend SMTP(`no-reply@gossaem.com`, 도쿄 리전, Free 요금제 하루 100통)로 나간다. 앱이 직접 보내는 메일은 Vercel에 `RESEND_API_KEY`·`EMAIL_FROM`을 넣어야 켜진다
 - 모바일 앱: Expo 프로젝트·Firebase 연결, 실기기 푸시 검증
 - 캠퍼스 1차 오픈 잔여: `docs/01-plan/campus-world-v1/index.html`의 "1차 오픈까지 남은 일"
 - 보류 버그: `docs/03-build/deferred-bugs-2026-12-04.md`
