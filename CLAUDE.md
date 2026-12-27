@@ -97,6 +97,10 @@ SUPABASE_SERVICE_ROLE_KEY=...   # 서버 전용
 PAYMENTS_ENABLED=false          # Toss 키가 준비될 때까지 유료 결제 차단
 ```
 
+## 봇 방지 (Cloudflare Turnstile)
+
+이메일 로그인·가입·재설정 메일 요청은 Turnstile 토큰을 함께 보낸다(`src/lib/captcha.ts`, 폼에는 위젯이 없고 전송할 때 확인한다). 선생님 앱은 `/api/mobile/captcha` 페이지를 웹뷰로 열어 토큰을 받는다. `NEXT_PUBLIC_TURNSTILE_SITE_KEY`가 없으면 확인 없이 동작한다. 비밀 키는 Supabase Auth의 CAPTCHA 설정에만 들어간다. 위젯의 허용 호스트는 `gossaem.com`과 `localhost`다.
+
 ## DB 마이그레이션 적용
 
 저장소에 Supabase CLI 링크가 없다. 새 마이그레이션은 Management API로 파일 단위로 적용하고 `supabase_migrations.schema_migrations`에 기록한다. 운영 장부에 0067·0068이 비어 있으므로 `supabase db push --linked`는 쓰지 않는다(0068은 유료 결제 배포 때 함께 적용).
