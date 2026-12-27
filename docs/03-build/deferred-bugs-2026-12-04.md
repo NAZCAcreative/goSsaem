@@ -7,6 +7,7 @@
 - **해결(운영 Auth 설정, 2026-12-28 적용):** P2-3. 비밀번호 변경 재인증을 켜고, 재설정 메일 템플릿을 `token_hash` 링크로 바꾸고, 최소 비밀번호 길이를 12자로, Site URL을 `https://gossaem.com`으로 맞췄다. 임시 계정으로 재설정 링크 → `/reset-password` 이동 → 새 비밀번호 저장까지 확인하고 계정을 지웠다. 이전 값: `supabase/snapshots/auth-config-before-2026-12-28.json`.
 - **남음:** P3-4(학생 계정 관리자의 `/admin` 리다이렉트 브라우저 확인).
 - **해결(2026-12-28):** 메일 발송 한도. Resend에 `gossaem.com`을 도쿄 리전으로 등록하고 Vercel DNS에 DKIM·SPF·DMARC 레코드를 넣었다. Supabase Auth의 SMTP를 `smtp.resend.com`으로 바꾸고 시간당 한도를 2통에서 30통으로 올렸다. 실제 재설정 메일 한 통이 `delivered`로 기록됐다.
+- **알림 메일(2026-12-28):** Vercel에 `RESEND_API_KEY`·`EMAIL_FROM`을 넣고 `APP_ORIGIN`을 `https://gossaem.com`으로 바꿔 `/api/jobs/maintenance`의 알림 메일 발송을 켰다. 켜기 전에 `delivery_outbox`에 쌓여 있던 12월 5~20일분 48건(예약 23, 결제 13, 리마인더 12)은 `skipped`로 표시했다. 그중 35건은 `example.com` 테스트 주소였다. 재설정 메일은 한국어·영어 병기(`supabase/templates/recovery.html`), `www.gossaem.com`은 `gossaem.com`으로 308 이동한다.
 
 2026-12-04에 코드 전체를 점검한 결과다. 고친 항목은 맨 아래에 정리했다. 위쪽은 정책 결정이 필요하거나 범위가 커서 보류한 버그다.
 
