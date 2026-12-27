@@ -8,6 +8,7 @@
 - **남음:** P3-4(학생 계정 관리자의 `/admin` 리다이렉트 브라우저 확인).
 - **해결(2026-12-28):** 메일 발송 한도. Resend에 `gossaem.com`을 도쿄 리전으로 등록하고 Vercel DNS에 DKIM·SPF·DMARC 레코드를 넣었다. Supabase Auth의 SMTP를 `smtp.resend.com`으로 바꾸고 시간당 한도를 2통에서 30통으로 올렸다. 실제 재설정 메일 한 통이 `delivered`로 기록됐다.
 - **알림 메일(2026-12-28):** Vercel에 `RESEND_API_KEY`·`EMAIL_FROM`을 넣고 `APP_ORIGIN`을 `https://gossaem.com`으로 바꿔 `/api/jobs/maintenance`의 알림 메일 발송을 켰다. 켜기 전에 `delivery_outbox`에 쌓여 있던 12월 5~20일분 48건(예약 23, 결제 13, 리마인더 12)은 `skipped`로 표시했다. 그중 35건은 `example.com` 테스트 주소였다. 재설정 메일은 한국어·영어 병기(`supabase/templates/recovery.html`), `www.gossaem.com`은 `gossaem.com`으로 308 이동한다.
+- **봇 방지(2026-12-28 적용):** 운영 Supabase Auth의 CAPTCHA(Cloudflare Turnstile)를 켰다. 토큰 없는 비밀번호 로그인·가입·재설정 메일 요청은 `captcha_failed`로 거절된다. 임시 계정으로 토큰 없이 거절, 실제 토큰으로 로그인 성공을 확인했고 운영 `/forgot-password` 폼도 통과했다. 끄려면 Auth 설정의 `security_captcha_enabled`를 `false`로 되돌린다. 운영 DB에 비밀번호로 로그인하는 스크립트·자동 브라우저 테스트는 이제 토큰이 필요하다(서비스 롤의 `generateLink` + `verifyOtp`로 대체). 선생님 앱은 새 빌드부터 보안 확인을 거친다.
 
 2026-12-04에 코드 전체를 점검한 결과다. 고친 항목은 맨 아래에 정리했다. 위쪽은 정책 결정이 필요하거나 범위가 커서 보류한 버그다.
 
