@@ -45,7 +45,8 @@ const ROLES: Record<string, [string, string]> = { student: ['student', '학생']
 const field = 'min-h-11 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
 const button = 'inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50 disabled:opacity-40';
 
-export function MessageWatchPanel() {
+/** `onDecided` runs after a message is judged, so the menu's count of waiting messages can be read again. */
+export function MessageWatchPanel({ onDecided }: { onDecided?: () => void }) {
   const { lang, t } = useUiLanguage();
   const [status, setStatus] = useState<Status>('open'), [category, setCategory] = useState<Category | ''>(''), [language, setLanguage] = useState(''), [byLanguage, setByLanguage] = useState<Record<string, number>>({}), [words, setWords] = useState(''), [query, setQuery] = useState(''), [page, setPage] = useState(1);
   const [rows, setRows] = useState<Flag[] | null>(null), [counts, setCounts] = useState<Partial<Record<Status, number>>>({}), [reading, setReading] = useState(false), [bad, setBad] = useState(false), [turn, setTurn] = useState(0);
@@ -83,7 +84,7 @@ export function MessageWatchPanel() {
     const { error } = await createClient().rpc('admin_message_flag_set', { p_id: flag.id, p_status: next, p_note: note.trim() });
     setBusy(false);
     if (error) { setSaid(t('The decision could not be saved.', '판정을 저장하지 못했습니다.')); return; }
-    setOpen(null); setTurn(value => value + 1);
+    setOpen(null); setTurn(value => value + 1); onDecided?.();
   }
 
   const tabs: [Status, string][] = [['open', t('To read', '확인 대기')], ['confirmed', t('Problem found', '문제 확인')], ['dismissed', t('No problem', '문제 없음')]];

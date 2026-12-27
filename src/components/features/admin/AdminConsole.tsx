@@ -331,7 +331,7 @@ export function AdminConsole() {
           {section === 'presence' && <PresencePanel />}
           {section === 'calls' && <CallPathsPanel />}
           {section === 'policies' && !closed && <PolicyManager />}
-          {section === 'messages' && !closed && <MessageWatchPanel />}
+          {section === 'messages' && !closed && <MessageWatchPanel onDecided={() => setRefresh(value => value + 1)} />}
           {closed && <p role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm font-semibold text-amber-900" data-admin-closed="">{t('Your administrator grade does not open this menu. Ask an owner if you need it.', '내 관리자 등급으로는 이 메뉴를 열 수 없습니다. 필요하면 최고 관리자에게 요청하세요.')}</p>}
           {section === 'errors' && <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"><ErrorLogPanel limit={200} bare /></section>}
           {!loading && list && section !== 'dashboard' && section !== 'home' && section !== 'menus' && section !== 'lesson_config' && section !== 'presence' && section !== 'errors' && section !== 'operations' && section !== 'settings' && section !== 'calls' && section !== 'messages' && section !== 'policies' && <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
