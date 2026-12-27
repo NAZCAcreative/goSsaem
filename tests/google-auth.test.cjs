@@ -68,7 +68,7 @@ test('campus preview requires both feature flags and a recognized non-production
   assert.equal(permits({ NODE_ENV: 'development', NEXT_PUBLIC_CAMPUS_PREVIEW: 'false' }), false);
 });
 
-test('student landing never sends a teacher session to teacher workspace', () => {
+test('student landing sends a teacher session to the teacher workspace only from the logo', () => {
   const React = require('react');
   const { renderToStaticMarkup } = require('react-dom/server');
   let state = { user: null, isHydrated: true };
@@ -100,7 +100,9 @@ test('student landing never sends a teacher session to teacher workspace', () =>
   for (const role of [null,'student','teacher']) {
     state.user = role ? {role} : null;
     const markup = renderToStaticMarkup(React.createElement(StudentLanding));
-    assert.doesNotMatch(markup,/href="\/teacher(?:\/|\?|")/);
+    // The logo alone leads a teacher back to their dashboard; the menu still drops every teacher link.
+    assert.equal((markup.match(/href="\/teacher(?:\/|\?|")/g)??[]).length, role==='teacher'?1:0);
+    if(role==='teacher') assert.match(markup,/<a[^>]*href="\/teacher\/home"[^>]*aria-label="홈으로 이동"|aria-label="홈으로 이동"[^>]*href="\/teacher\/home"/);
     if(role==='student') assert.match(markup,/href="\/student\/home"/);
     else assert.match(markup,/href="\/login\?role=student/);
   }

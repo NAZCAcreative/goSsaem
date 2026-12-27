@@ -212,12 +212,14 @@ export function subscribeToMessages(roomId: string, onInsert: (message: ChatMess
 
 export async function markRoomRead(roomId: string, userId: string): Promise<void> {
   const supabase = createClient();
-  await supabase
+  const mark = () => supabase
     .from('chat_messages')
     .update({ read_at: new Date().toISOString() })
     .eq('room_id', roomId)
     .neq('sender_id', userId)
     .is('read_at', null);
+  // One more try on a failure, so a dropped request does not leave the unread badge behind.
+  if ((await mark()).error) await mark();
   // The menus' count of unread messages is taken again at once (see useUnreadMessages).
   if (typeof window !== 'undefined') window.dispatchEvent(new Event('gossaem:unread-changed'));
 }

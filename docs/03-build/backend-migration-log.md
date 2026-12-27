@@ -84,6 +84,4 @@
 
 ## 알려진 남은 과제
 
-- `src/app/(main)/dashboard/page.tsx`, `src/app/(main)/student/booking/confirm/results/page.tsx` — 라우트 재구성 이후 어디서도 참조되지 않는 고아 페이지. 삭제 명령이 Claude Code 자동 모드 분류기에 의해 차단되어, 완전 삭제 대신 `.attic/`로 이동시켜 라우팅에서만 제외한 상태. 완전 삭제는 사용자가 직접 `git rm` 실행 필요.
-- `/auth/callback` 라우트 미구현 — 현재 이메일/비밀번호 인증만 배선되어 있어 매직링크/OAuth 콜백 라우트가 없음.
-- `/signup`의 Google/Apple 소셜 로그인 버튼은 토스트만 뜨는 자리표시자 — 실제 연동에는 사용자가 Google Cloud Console / Apple Developer에서 OAuth 앱을 등록하고 Supabase Auth 대시보드에 client id/secret을 입력하는 절차가 필요(외부 자격 증명이 필요해 에이전트가 대신 진행 불가).
+2026-12-28 갱신: 고아 페이지(`.attic/`)는 `git rm`으로 삭제했고, `/auth/callback`과 Google 로그인은 배선이 끝났다. 남은 것은 Apple 소셜 로그인(Apple Developer에 OAuth 앱 등록 필요)이다. 최신 남은 과제는 저장소 루트 `CLAUDE.md`의 Status를 본다.

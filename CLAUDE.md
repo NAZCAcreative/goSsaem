@@ -1,19 +1,22 @@
-# VORA (KoreaLingoBridge)
+# VORA / goSsaem (KoreaLingoBridge)
 
-외국인을 위한 한국어 튜터 예약/매칭 플랫폼 (Korean tutor booking & matching marketplace for foreigners)
+외국인을 위한 한국어 튜터 예약/매칭 플랫폼 (Korean tutor booking & matching marketplace for foreigners). 예약·결제·정산 위에 자체 화상 교실과 학생 캠퍼스(광장·기숙사 방)가 올라가 있다.
 
 ## Project Level
 
-**Dynamic** — Next.js 14 + Supabase (Postgres + Auth + Realtime + Storage) + Google Stitch MCP
+**Dynamic** — Next.js 15 + Supabase (Postgres + Auth + Realtime + Storage) + Google Stitch MCP
 
 ## Tech Stack
 
-- **Frontend**: Next.js 14 (App Router), TypeScript, Tailwind CSS
-- **State**: Zustand (auth), TanStack Query (server state)
-- **Backend**: Supabase — Postgres(RLS) + Auth + Realtime + Storage + Edge Functions
+- **Frontend**: Next.js 15 (App Router), React 18, TypeScript, Tailwind CSS
+- **State**: Zustand (auth, 알림, 수업 초안 등), TanStack Query (server state)
+- **Backend**: Supabase — Postgres(RLS, RPC) + Auth + Realtime + Storage, `pg_cron`
+- **3D/캠퍼스**: three.js (교실·기숙사 방), 캔버스 광장
+- **화상**: WebRTC 자체 교실 (`/api/call`, 릴레이 경로 포함), MediaPipe 배경
+- **Mobile**: `apps/mobile` — 선생님용 Expo 앱 (별도 package)
 - **MCP**: Google Stitch (`stitch` server in `.mcp.json`)
 - **Validation**: Zod + react-hook-form
-- **Deployment**: Vercel
+- **Deployment**: Vercel (운영 주소 `https://vora-bice.vercel.app`, `main`만 배포)
 
 ## Domain Concepts
 
@@ -33,33 +36,54 @@ VORA는 강의 콘텐츠형 LMS가 아니라 **선생님-학생 예약/매칭 �
 | Settlement / WithdrawalRequest | 선생님 정산 및 출금 |
 | LanguageLevel | beginner / elementary / intermediate / advanced / topik1 / topik2 |
 
-전체 스키마: `supabase/migrations/0001_init.sql`. TypeScript 타입: `src/types/index.ts`.
+초기 스키마: `supabase/migrations/0001_init.sql`, 이후 변경은 번호순 마이그레이션(현재 0168까지). TypeScript 타입: `src/types/index.ts`(도메인), `src/types/database.generated.ts`(`npm run db:types`로 생성).
 
 ## Folder Structure
 
 ```
 src/
 ├── app/
-│   ├── (auth)/          # signup, register
-│   └── (main)/
-│       ├── student/     # home, search, booking, booking/confirm, payment, confirmation, chat, profile, ...
-│       ├── teacher/     # home, lessons(+edit,+attendance), register(+details,+confirm,+complete), chat, profile(+edit,+account,+materials,+reviews,+withdraw)
-│       ├── teachers/[id]      # 공용 — 선생님 공개 프로필
-│       ├── notifications, notification-settings, support   # 공용
+│   ├── (auth)/          # login, signup, register, forgot-password, reset-password, verify-email
+│   ├── (onboarding)/
+│   ├── (main)/
+│   │   ├── student/     # 대시보드, 검색, 예약, 결제, 채팅, 캠퍼스(광장·내 방) ...
+│   │   ├── teacher/     # 홈, 수업 등록·관리, 출석, 채팅, 프로필, 정산·출금, 공유 허브 ...
+│   │   ├── admin/       # 관리자 콘솔
+│   │   ├── teachers/[id], lessons, sessions, account, awards   # 공용
+│   │   └── notifications, notification-settings, support
+│   ├── api/             # call, campus, geo, jobs, mobile, payments
+│   ├── auth/callback    # 매직링크/OAuth/비밀번호 재설정 콜백
+│   └── policies, guide, faq, teach
 ├── components/
-│   ├── shared/          # TopNavigation, BottomNavigation, NotificationLayer, Toast
-│   └── features/        # auth (RegisterForm, RoleSwitcher)
-├── hooks/               # useAuth
+│   ├── shared/          # 내비게이션, 알림, Toast 등
+│   ├── features/        # admin, auth, chat, lesson, teacher + 수업 탐색 컴포넌트
+│   ├── campus/          # 광장·아바타·교실 장면
+│   └── school/
+├── hooks/
 ├── lib/
 │   ├── supabase/        # client.ts(브라우저), server.ts(RSC/Route Handler)
-│   └── utils.ts
-├── stores/
-│   └── auth-store.ts    # Zustand auth store (Supabase Auth 연동, persisted)
+│   ├── queries/         # Supabase 조회·RPC 래퍼
+│   ├── server/          # 서버 전용(결제, 아바타 등)
+│   ├── campus/          # 광장 서버·3D 방
+│   └── i18n/            # 영어 문구(한국어 원문 → 영어)
+├── stores/              # Zustand 스토어
 └── types/
-    └── index.ts         # 예약/매칭 도메인 타입 (스키마와 1:1 대응)
 
-supabase/
-└── migrations/          # SQL 마이그레이션 (0001_init.sql: 전체 스키마 + RLS)
+supabase/migrations/     # SQL 마이그레이션 (번호순)
+tests/                   # node:test (*.test.cjs), 브라우저 검수 (*.browser.cjs)
+apps/mobile/             # 선생님용 Expo 앱
+docs/                    # 계획·구현 기록·검수 증거
+```
+
+## Commands
+
+```
+npm run dev          # 포트 3005
+npm run type-check
+npm run lint
+npm test             # tests/*.test.cjs
+npm run db:types     # database.generated.ts 재생성
+npm run release:check  # 출시 전 환경 변수 준비 상태
 ```
 
 ## Key Env Vars
@@ -69,27 +93,27 @@ supabase/
 ```
 NEXT_PUBLIC_SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=...
-SUPABASE_SERVICE_ROLE_KEY=...   # 서버 전용 (Edge Function/정산 배치)
+SUPABASE_SERVICE_ROLE_KEY=...   # 서버 전용
+PAYMENTS_ENABLED=false          # Toss 키가 준비될 때까지 유료 결제 차단
 ```
 
-## PDCA Status
+## DB 마이그레이션 적용
 
-프론트엔드 화면(학생/선생님 전 플로우) + Supabase 백엔드 연동 로드맵 7단계 전부 완료(스키마+인증 → 검색 → 예약 → 채팅/알림 → 정산/자료). 브라우저로 전 흐름 검증 및 테스트 데이터 정리 완료. 작업 상세 기록은 `docs/03-build/backend-migration-log.md` 참고.
+저장소에 Supabase CLI 링크가 없다. 새 마이그레이션은 Management API로 파일 단위로 적용하고 `supabase_migrations.schema_migrations`에 기록한다. 운영 장부에 0067·0068이 비어 있으므로 `supabase db push --linked`는 쓰지 않는다(0068은 유료 결제 배포 때 함께 적용).
 
-`/auth/callback` 라우트(매직링크/OAuth/비밀번호 재설정)와 Google 로그인은 배선 완료(`src/app/auth/callback/route.ts`, `tests/google-auth.test.cjs`).
+## Status
 
-남은 과제: Apple 소셜 로그인(Apple 개발자 계정에 OAuth 앱 등록 필요, 사용자 액션 대기), 고아 페이지 `.attic/` 정리(삭제 명령이 자동 모드 분류기에 막혀 이동만 해둔 상태, 사용자가 직접 `git rm` 필요).
+예약·결제(무료/테스트)·채팅·알림·정산·수업자료, 자체 화상 교실, 캠퍼스 광장·기숙사, 관리자 콘솔, 선생님 공유 허브·레벨까지 구현돼 운영 DB(0168)와 `main`에 반영돼 있다. Google 로그인과 `/auth/callback`은 배선 완료.
+
+남은 과제(외부 계정·결정 필요):
+
+- 유료 결제: Toss 계약·키 → `PAYMENTS_ENABLED=true`, 0068 적용
+- Apple 소셜 로그인: Apple 개발자 계정에 OAuth 앱 등록
+- 메일: Supabase 기본 발송기(시간당 2통) 사용 중 → 자체 SMTP 연결, 비밀번호 재설정 템플릿을 `token_hash` 링크로 변경
+- 모바일 앱: Expo 프로젝트·Firebase 연결, 실기기 푸시 검증
+- 캠퍼스 1차 오픈 잔여: `docs/01-plan/campus-world-v1/index.html`의 "1차 오픈까지 남은 일"
+- 보류 버그: `docs/03-build/deferred-bugs-2026-12-04.md`
 
 ## Mandatory Design Rule
 
 Before any UI, layout, responsive, navigation, modal, button, form, notification, booking, chat, lesson-management, attendance, settlement, or profile design work, read and follow `designRule.skill` in the repository root. Treat it as the project-level design skill and keep new screens consistent with those rules.
-
-## 백엔드 연동 로드맵 (순서)
-
-1. `auth` — 회원가입/로그인/역할전환을 Supabase Auth로 연결 (완료)
-2. `teacher-search` — 선생님 검색/프로필/찜하기를 `teacher_profiles`/`wishlists` 실 데이터로 연결
-3. `booking` — 예약 플로우(`teacher_availability` → `lesson_sessions` → `enrollments` → `payments`), 이중예약 방지
-4. `chat` — Supabase Realtime으로 `chat_messages` 실시간화
-5. `notifications` — 필수 알림 5종 서버 트리거
-6. `settlement` — 주간 정산 배치(Edge Function + `pg_cron`), 결제 웹훅
-7. `materials` — 선생님 수업자료를 Storage 버킷에 연결
