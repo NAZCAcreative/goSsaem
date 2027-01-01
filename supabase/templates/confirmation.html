@@ -4,16 +4,29 @@
      <origin>/auth/callback?next=...
      The if/else wraps the whole <a>, never sits inside the href: Supabase renders this with Go's html/template,
      which refuses a URL whose branches leave it unsure whether it is before or after the "?"
-     ("appears in an ambiguous context within a URL") and then every sign-up fails with a 500. -->
-<div style="font-family:-apple-system,'Segoe UI','Malgun Gothic',sans-serif;max-width:520px;margin:0 auto;padding:32px 24px;color:#1d2b1f">
-  <h2 style="margin:0 0 16px;font-size:22px">고쌤 가입을 마무리해 주세요</h2>
-  <p style="margin:0 0 8px;line-height:1.7">아래 버튼을 누르면 이메일 주소가 확인되고 바로 로그인됩니다.</p>
-  <p style="margin:0 0 24px;line-height:1.7;color:#55615a">Press the button below to confirm your email address and sign in to GoSsaem.</p>
-  <p style="margin:0 0 24px">
-    {{ if .RedirectTo }}<a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=signup"
-       style="display:inline-block;background:#234d3a;color:#ffffff;text-decoration:none;font-weight:700;padding:14px 28px;border-radius:10px">이메일 인증하기 · Confirm email</a>{{ else }}<a href="{{ .SiteURL }}/auth/callback?next=%2F&token_hash={{ .TokenHash }}&type=signup"
-       style="display:inline-block;background:#234d3a;color:#ffffff;text-decoration:none;font-weight:700;padding:14px 28px;border-radius:10px">이메일 인증하기 · Confirm email</a>{{ end }}
-  </p>
-  <p style="margin:0 0 8px;font-size:13px;line-height:1.7;color:#55615a">이 링크는 1시간 동안 한 번만 쓸 수 있습니다. 가입한 적이 없다면 이 메일은 무시하셔도 됩니다.</p>
-  <p style="margin:0;font-size:13px;line-height:1.7;color:#55615a">The link works once, for one hour. If you did not sign up, you can ignore this mail.</p>
-</div>
+     ("appears in an ambiguous context within a URL") and then every sign-up fails with a 500.
+     Layout: a white card on a cream band, in tables with bgcolor so mail clients keep it. Same shell as recovery.html. -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f3eee2" style="background:#f3eee2;margin:0;padding:0">
+  <tr>
+    <td align="center" style="padding:32px 16px">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px">
+        <tr>
+          <td style="padding:0 4px 16px;font-family:-apple-system,'Segoe UI','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:20px;font-weight:800;color:#234d3a">goSsaem 고쌤</td>
+        </tr>
+        <tr>
+          <td bgcolor="#ffffff" style="background:#ffffff;border:1px solid #e4dcc8;border-radius:16px;padding:32px 28px;font-family:-apple-system,'Segoe UI','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#1d2b1f;line-height:1.7;text-align:left">
+            <h2 style="margin:0 0 14px;font-size:22px;line-height:1.35">고쌤 가입을 마무리해 주세요</h2>
+            <p style="margin:0 0 6px">아래 버튼을 누르면 이메일 주소가 확인되고 바로 로그인됩니다.</p>
+            <p style="margin:0 0 24px;color:#55615a">Press the button below to confirm your email address and sign in to goSsaem.</p>
+            <p style="margin:0 0 24px">{{ if .RedirectTo }}<a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=signup" style="display:inline-block;background:#234d3a;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:14px 28px;border-radius:10px">이메일 인증하기 · Confirm email</a>{{ else }}<a href="{{ .SiteURL }}/auth/callback?next=%2F&token_hash={{ .TokenHash }}&type=signup" style="display:inline-block;background:#234d3a;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:14px 28px;border-radius:10px">이메일 인증하기 · Confirm email</a>{{ end }}</p>
+            <p style="margin:0 0 6px;font-size:13px;color:#55615a">이 링크는 1시간 동안 한 번만 쓸 수 있습니다. 가입한 적이 없다면 이 메일은 무시하셔도 됩니다.</p>
+            <p style="margin:0;font-size:13px;color:#55615a">The link works once, for one hour. If you did not sign up, you can ignore this mail.</p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:16px 4px 0;font-family:-apple-system,'Segoe UI','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:12px;line-height:1.6;color:#7a7462">고쌤 · 외국인을 위한 한국어 학교 · <a href="https://gossaem.com" style="color:#7a7462">gossaem.com</a></td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
