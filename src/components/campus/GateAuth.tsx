@@ -3,14 +3,14 @@ import { UiCopy } from '@/lib/i18n/UiCopy';
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Eye, EyeOff, Mail, X } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, GraduationCap, Mail, X } from 'lucide-react';
 import { CountryOptions } from '@/components/features/CountryOptions';
 import { GoogleAuthButton } from '@/components/shared/GoogleAuthButton';
 import { showToast } from '@/components/shared/Toast';
 import { englishAuthError } from '@/components/school/AuthPanel';
 import { LocalStudentEntry } from '@/components/school/LocalStudentEntry';
 import { useSchoolLanguage } from '@/components/school/SchoolUI';
-import { loginAuthNext, TEACHER_AT_STUDENT_ENTRY } from '@/lib/auth-redirect';
+import { ownSideNext } from '@/lib/auth-redirect';
 import { isCountryCode } from '@/lib/profile-flag';
 import { useCountryGuess } from '@/lib/use-country-guess';
 import { useAuthStore } from '@/stores/auth-store';
@@ -33,7 +33,6 @@ export function GateAuth({ mode, next, onMode, onClose, problem }: { mode: GateA
   useEffect(() => { setLive(true); }, []);
   const login = useAuthStore(state => state.login);
   const register = useAuthStore(state => state.register);
-  const logout = useAuthStore(state => state.logout);
   const busy = useAuthStore(state => state.isLoading);
   const [name, setName] = useState(''), [country, setCountry] = useState('');
   const guessed = useCountryGuess(country, setCountry);
@@ -53,9 +52,12 @@ export function GateAuth({ mode, next, onMode, onClose, problem }: { mode: GateA
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  // A teacher who signs in at the students' gate is told so and taken to the teacher's pages.
+  const [teacher, setTeacher] = useState(false);
   function enter(role: string) {
+    setTeacher(role === 'teacher');
     setEntering(true);
-    window.location.replace(loginAuthNext(next, role, 'student'));
+    window.location.replace(ownSideNext(next, role));
   }
   async function submit() {
     if (disabled) return;
@@ -64,11 +66,6 @@ export function GateAuth({ mode, next, onMode, onClose, problem }: { mode: GateA
       if (!signup) {
         if (!email.trim() || !password) return setError('이메일과 비밀번호를 입력해주세요.');
         const { role } = await login(email, password);
-        if (role === 'teacher') {
-          // A teacher account is refused here with a message, not sent to another login page.
-          await logout().catch(() => {});
-          return setError(TEACHER_AT_STUDENT_ENTRY);
-        }
         enter(role);
         return;
       }
@@ -98,7 +95,7 @@ export function GateAuth({ mode, next, onMode, onClose, problem }: { mode: GateA
           <button type="button" role="tab" aria-selected={signup} onClick={() => { setError(null); onMode('signup'); }}>{t('Enrol', '입학하기')}</button>
         </div>
         {error && <p className={styles.error} role="alert">{error === CARRIED ? carried : lang === 'ko' ? error : englishAuthError(error)}</p>}
-        {entering && <p className={styles.entering} role="status">{t('The gate is opening…', '교문이 열리고 있어요…')}</p>}
+        {entering && <p className={styles.entering} role="status">{teacher ? t('This is a teacher’s account. Taking you to the teacher’s pages…', '쌤 계정이에요. 쌤 화면으로 이동하고 있어요…') : t('The gate is opening…', '교문이 열리고 있어요…')}</p>}
         <form className={styles.form} method="post" noValidate aria-busy={disabled} onSubmit={event => {
           event.preventDefault();
           const field = event.currentTarget.elements.namedItem('email');
@@ -129,7 +126,13 @@ export function GateAuth({ mode, next, onMode, onClose, problem }: { mode: GateA
         <GoogleAuthButton next={next} entryRole="student" signupCountry={signup ? country : undefined} onError={setError}
           label={t('Continue with Google', 'Google로 계속하기')} busyLabel={t('Connecting…', '연결 중…')} />
         {!signup && <LocalStudentEntry next={next} />}
-        <p className={styles.teacher}>{t('Are you a teacher?', '쌤이신가요?')} <Link href="/login?role=teacher&next=%2Fteacher%2Fhome">{t('Teacher sign in', '쌤 로그인')}</Link></p>
+        {/* Teachers join on their own form: the way there is a row of its own, not a line of small print. */}
+        {signup && <Link href="/signup?role=teacher" className={styles.teach} data-gate-teacher-signup="">
+          <GraduationCap size={20} aria-hidden />
+          <span><b>{t('Sign up as a teacher', '쌤으로 가입하기')}</b><small>{t('For those who teach Korean', '한국어를 가르치는 분은 여기로')}</small></span>
+          <ArrowRight size={17} aria-hidden />
+        </Link>}
+        {!signup && <p className={styles.teacher}>{t('Teachers can log in here too: you will be taken to the teacher’s pages.', '쌤도 여기서 로그인하면 쌤 화면으로 이동해요.')}</p>}
       </>}
     </div>
   </div></UiCopy>;

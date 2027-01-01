@@ -42,6 +42,15 @@ export function loginAuthNext(value: string | null, role: string, entryRole?: st
   return roleAuthNext(value, role);
 }
 
+/** After a password sign-in the account decides where to go, whichever entrance it was typed at:
+ *  a teacher lands in the teacher's pages and everyone else in the student's, with no second sign-in. */
+export function ownSideNext(value: string | null, role: string): string {
+  if (role === 'teacher') return loginAuthNext(value, role);
+  const pathname = safeAuthNext(value).split(/[?#]/)[0];
+  if (pathname === '/teacher' || pathname.startsWith('/teacher/')) return '/student/home';
+  return roleAuthNext(value, role);
+}
+
 export function roleAuthNext(value: string | null, role: string): string {
   const home = role === 'teacher' ? '/teacher/home' : '/student/home';
   if (!value) return home;

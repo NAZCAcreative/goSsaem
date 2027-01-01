@@ -5,7 +5,7 @@ import { PageLoading } from '@/components/shared/PageLoading';
 import { SchoolLogo } from '@/components/shared/SchoolBrand';
 import { SchoolLanguageSelect } from '@/components/school/SchoolUI';
 import Link from 'next/link';
-import { loginAuthNext, TEACHER_AT_STUDENT_ENTRY } from '@/lib/auth-redirect';
+import { loginAuthNext, ownSideNext, TEACHER_AT_STUDENT_ENTRY } from '@/lib/auth-redirect';
 import { Suspense, useEffect, useState } from 'react';
 import { showError, useAlertState } from '@/components/shared/AlertDialog';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -17,7 +17,6 @@ function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const login = useAuthStore((s) => s.login);
-  const logout = useAuthStore((s) => s.logout);
   const isLoading = useAuthStore((s) => s.isLoading);
   const user = useAuthStore((s) => s.user);
   const isHydrated = useAuthStore((s) => s.isHydrated);
@@ -74,13 +73,8 @@ function LoginContent() {
     }
     try {
       const profile = await login(email, password);
-      if (entryRole === 'student' && profile.role === 'teacher') {
-        // A teacher account is refused here with a message, not sent round to this page again.
-        await logout().catch(() => {});
-        reportError(TEACHER_AT_STUDENT_ENTRY);
-        return;
-      }
-      window.location.replace(loginAuthNext(destination, profile.role, entryRole));
+      // The account decides the side: a student at the teacher's form, or a teacher at the student's, goes to their own pages.
+      window.location.replace(ownSideNext(destination, profile.role));
     } catch (err) {
       reportError(err instanceof Error ? err.message : '로그인에 실패했습니다.');
     }
