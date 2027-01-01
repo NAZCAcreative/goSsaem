@@ -33,7 +33,7 @@ export function CampusMinimap<Id extends string>({ map, controller, lockedDoors,
     setScene(view.current!.closest('[data-campus-plaza]'));
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      if (event.key.toLowerCase() !== 'm' || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+      if ((event.key ?? '').toLowerCase() !== 'm' || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
       if (target?.closest('input, textarea, select, [contenteditable], [role=dialog]')) return;
       setWorld(open => !open);
     };

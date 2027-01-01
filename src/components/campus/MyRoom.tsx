@@ -175,9 +175,9 @@ export function MyRoom({ student, initialCharacter, classroom }: { student: Scho
     if (!arranging || !picked) return;
     const KEYS: Record<string, [number, number]> = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] };
     const press = (event: KeyboardEvent) => {
-      const step = KEYS[event.key.toLowerCase()];
+      const step = KEYS[(event.key ?? '').toLowerCase()];
       if (event.ctrlKey || event.metaKey || event.altKey) return;
-      if (event.key.toLowerCase() === 'r') { room.current?.turn(picked); return; }
+      if ((event.key ?? '').toLowerCase() === 'r') { room.current?.turn(picked); return; }
       if (!step) return;
       event.preventDefault(); room.current?.nudge(picked, step[0], step[1]);
     };
@@ -198,7 +198,7 @@ export function MyRoom({ student, initialCharacter, classroom }: { student: Scho
     const held = new Set<string>(), KEYS: Record<string, [number, number]> = { arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0], arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1] };
     const steer = () => { let x = 0, z = 0; for (const key of held) { x += KEYS[key][0]; z += KEYS[key][1]; } room.current?.steer(Math.sign(x), Math.sign(z)); };
     const press = (event: KeyboardEvent) => {
-      const key = event.key.toLowerCase();
+      const key = (event.key ?? '').toLowerCase();
       // C sits down or gets up; 1, 2 and 3 wave, bow and dance, as on the plaza.
       const quick = event.type === 'keydown' && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey && !(event.target as Element).closest?.('input, textarea, select, [contenteditable], dialog');
       const gesture = ({ Digit1: 'wave', Digit2: 'bow', Digit3: 'dance', Numpad1: 'wave', Numpad2: 'bow', Numpad3: 'dance' } as const)[event.code as 'Digit1'];

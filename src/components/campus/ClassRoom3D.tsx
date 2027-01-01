@@ -165,7 +165,7 @@ export function ClassRoom3D({ roomKey, seats, name, displayFlag, character, spee
     // Where the figure stands now becomes its spot, so the others see it and it stays there when the keys are let go.
     const settle = () => { const at = room.current?.where(ME); if (at) setSpot(at); };
     const down = (event: KeyboardEvent) => {
-      const key = event.key.toLowerCase(), target = event.target as HTMLElement | null;
+      const key = (event.key ?? '').toLowerCase(), target = event.target as HTMLElement | null;
       if (event.code === 'KeyC' && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey && !target?.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], dialog')) { standUp.current(true); return; }
       if (!keys[key] || event.ctrlKey || event.metaKey || event.altKey || target?.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return;
       event.preventDefault();
@@ -173,7 +173,7 @@ export function ClassRoom3D({ roomKey, seats, name, displayFlag, character, spee
       if (!held.size) settle();
       held.add(key); steer();
     };
-    const up = (event: KeyboardEvent) => { if (held.delete(event.key.toLowerCase())) { steer(); settle(); } };
+    const up = (event: KeyboardEvent) => { if (held.delete((event.key ?? '').toLowerCase())) { steer(); settle(); } };
     const drop = () => { if (held.size) { held.clear(); steer(); settle(); } };
     const tell = window.setInterval(() => { if (held.size) settle(); }, 400);
     window.addEventListener('keydown', down); window.addEventListener('keyup', up); window.addEventListener('blur', drop);

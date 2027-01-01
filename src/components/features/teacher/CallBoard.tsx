@@ -187,7 +187,7 @@ export function CallBoard({ board, onClose }: { board: Board; onClose: () => voi
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || (event.target as Element | null)?.closest?.('input, textarea')) return;
-      const letter = event.key.toLowerCase();
+      const letter = (event.key ?? '').toLowerCase();
       if (letter === 'z' && !event.shiftKey) { event.preventDefault(); undo(); }
       else if (letter === 'y' || (letter === 'z' && event.shiftKey)) { event.preventDefault(); redo(); }
     };
