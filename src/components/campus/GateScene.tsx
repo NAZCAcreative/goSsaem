@@ -141,6 +141,7 @@ export function GateScene({ next, season, auth: initialAuth = null, authProblem,
         </div>
       </> : <>
         <span className={styles.spacer} />
+        <Link href="/signup?role=teacher" className={styles.teachLink} data-gate-teach="">{t('Sign up as a teacher', '쌤 가입')}</Link>
         <CampusMusic map="gate" className={plaza.iconButton + ' ' + styles.sound} />
         <div className={plaza.brandGroup + ' ' + styles.language}><SchoolLanguageSelect /></div>
         <button type="button" className={styles.login} onClick={() => setAuth('login')} data-gate-login=""><LogIn size={16} aria-hidden />{t('Log in', '로그인')}</button>
