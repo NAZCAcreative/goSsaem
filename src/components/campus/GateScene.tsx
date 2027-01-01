@@ -7,7 +7,7 @@ import { GateAwards } from '@/components/features/teacher/SsaemAwards';
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BookOpen, DoorOpen, Footprints, GraduationCap, LogIn, LogOut, Sparkles, UsersRound, X } from 'lucide-react';
+import { BookOpen, DoorOpen, Footprints, ArrowRight, GraduationCap, LogIn, LogOut, Sparkles, UsersRound, X } from 'lucide-react';
 import { SchoolBrand, SchoolLanguageSelect, useSchoolLanguage } from '@/components/school/SchoolUI';
 import { gateLeaves, gateScene, type GateDoorId } from '@/lib/campus/gate-map';
 import type { Season } from '@/lib/campus/season';
@@ -124,7 +124,7 @@ export function GateScene({ next, season, auth: initialAuth = null, authProblem,
       <div className={plaza.walkHint + ' ' + styles.hint}><Footprints size={15} />{student ? t('Walk through the gate to the plaza', '교문을 지나 광장으로 들어가요') : t('Follow the arrows to the gate', '화살표를 따라 교문으로 가 보세요')}</div>
     </section>
 
-    <header className={plaza.top}>
+    <header className={plaza.top} data-guest={student ? undefined : ''}>
       <div className={plaza.brandGroup}><SchoolBrand href="/student" />
         <GateAwards />
       </div>
@@ -141,7 +141,7 @@ export function GateScene({ next, season, auth: initialAuth = null, authProblem,
         </div>
       </> : <>
         <span className={styles.spacer} />
-        <CampusMusic map="gate" className={plaza.iconButton} />
+        <CampusMusic map="gate" className={plaza.iconButton + ' ' + styles.sound} />
         <div className={plaza.brandGroup + ' ' + styles.language}><SchoolLanguageSelect /></div>
         <button type="button" className={styles.login} onClick={() => setAuth('login')} data-gate-login=""><LogIn size={16} aria-hidden />{t('Log in', '로그인')}</button>
         <button type="button" className={styles.join} onClick={() => setAuth('signup')} data-gate-join=""><GraduationCap size={17} aria-hidden />{t('Enrol', '입학하기')}</button>
@@ -180,14 +180,16 @@ export function GateScene({ next, season, auth: initialAuth = null, authProblem,
           <button type="button" className={hud.ghost} onClick={() => setAuth('login')}><LogIn size={16} aria-hidden />{t('I’m already a student', '이미 학생이에요')}</button>
         </div>
       </>}
-    </section> : <nav className={plaza.actionBar + ' ' + styles.bar} aria-label={t('At the gate', '교문 앞 메뉴')}>
+    </section> : <>{!student && !auth && <button type="button" className={styles.enrol} onClick={() => setAuth('signup')} data-gate-enrol="">
+      {t('Enrol for free', '무료로 입학하기')}<span aria-hidden="true"><ArrowRight size={19} /></span></button>}
+    <nav className={plaza.actionBar + ' ' + styles.bar} data-guest={student ? undefined : ''} aria-label={t('At the gate', '교문 앞 메뉴')}>
       <button type="button" className={styles.go} onClick={walkToGate} data-walk-gate="">
         <DoorOpen size={18} aria-hidden />{t('Walk to the gate', '교문으로 가기')}</button>
       {student ? menu.map((item, index) => <Link key={item.key} href={item.href} prefetch={false} className={styles.dup + (index > 2 ? ' ' + styles.optional : index > 1 ? ' ' + styles.wide : '')}>{item.label}</Link>) : <>
         <Link href="/student/teachers"><UsersRound size={16} aria-hidden />{t('Find teachers', '쌤 찾기')}</Link>
         <Link href="/guide" className={styles.optional}>{t('School guide', '이용 안내')}</Link>
       </>}
-    </nav>}
+    </nav></>}
     {!auth && !student && <QuestBoard className={styles.quests} title={t('First-day quests', '첫 등교 퀘스트')} quests={quests} startOpen={wide}
       reward={t('All set — enrol to step into the plaza!', '준비 끝! 입학하면 광장으로 들어갈 수 있어요.')} />}
     {!auth && <div hidden={showCard && !wide}>

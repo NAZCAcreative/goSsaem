@@ -256,43 +256,43 @@ span.nameChip { cursor: default; }
   }
   .chatBody { overflow-y: auto; overscroll-behavior: contain; }
 }
-@container plaza (max-width: 575px) {
-  .gate .hint { bottom: calc(var(--gate-footer-space) + min(26dvh, 196px) + 10px); }
-  .gate .chat {
-    --chat-clearance: calc(var(--gate-footer-space) + min(26dvh, 196px) + 8px);
-    max-width: calc(100% - var(--hud-gap) * 2);
-  }
-  /* A phone opens the chat across the screen, tall enough for a few lines above the message field. */
-  .gate .chat[data-open=true]:not([data-sized]) { width: calc(100% - var(--hud-gap) * 2); height: min(21.5rem, 40dvh, var(--chat-room)); }
-  .gate .chatBody { padding: 6px 8px 10px; gap: 4px; }
-  .gate .phrases { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
-  .gate [data-campus-minimap] { width: 100px; }
-  .gate .quests { top: auto; bottom: var(--gate-footer-space); left: var(--hud-gap); right: auto; width: min(228px, calc(100% - 100px - 3 * var(--hud-gap))); max-height: min(26dvh, 196px); }
-  .quests > ol { min-height: 0; overflow-y: auto; }
-  .quests > [role=status] { top: auto; bottom: 100%; translate: -50% -8px; }
-}
-/* On a short phone the gate itself is in the upper half of the map. */
-@media (max-height: 760px) {
-  @container plaza (max-width: 575px) {
-    .gate .chat {
-      --chat-top: max(calc(var(--hud-top) + var(--gate-shift, 0px)), min(calc(50% - 12px), calc(100% - 300px - var(--campus-keyboard-inset, 0px))));
-      --chat-clearance: var(--gate-footer-space);
-      width: min(17rem, calc(100% - 100px - 3 * var(--hud-gap)));
-      max-width: min(560px, calc(100% - 100px - 3 * var(--hud-gap)));
-    }
-    .gate .chat[data-open=true]:not([data-sized]) { width: min(17rem, calc(100% - 100px - 3 * var(--hud-gap))); height: auto; }
-    .gate .log { flex: 1 1 auto; height: clamp(40px, 6dvh, 54px); }
-    .gate .chat[data-open=true] [data-gate-chat-toggle] { padding: 7px 45px 7px 8px; gap: 3px; }
-    .gate .chat [data-gate-chat-toggle] > span:first-child > svg { display: none; }
-    .gate .quests { top: calc(var(--hud-top) + var(--gate-shift, 0px)); bottom: auto; width: min(175px, calc(100% - 138px)); max-height: clamp(76px, 15dvh, 115px); }
-    .gate .quests > button { gap: 4px; }
-    .quests > [role=status] { top: 100%; bottom: auto; translate: -50% 8px; }
-    .gate .hint {
-      top: calc(var(--hud-top) + var(--gate-shift, 0px)); bottom: auto; left: auto; right: var(--hud-gap); translate: none;
-      max-width: calc(100% - min(175px, 100% - 138px) - 3 * var(--hud-gap)); padding-inline: 8px; white-space: normal; word-break: keep-all;
-    }
-    .gate .hint svg { flex: none; }
-  }
-}
 /* The chat's small print is larger on a phone. */
 @media (max-width: 860px) { .log li, .gate .chat .log li { font-size: .94rem; } .log b { font-size: .8rem; } .log .empty { font-size: .88rem; } }
+
+/* A phone's gate is the map with very little on it: no chat, minimap, quests, bottom bar or awards.
+   A visitor gets the logo, sound, language and log in along the top, and one large enrol button at the bottom,
+   so the way in is the loudest thing on the screen. The button gives way to the gate card once they walk up. */
+.enrol { display: none; }
+@container plaza (max-width: 575px) {
+  .gate .chat, .gate .quests, .gate [data-campus-minimap], .bar .go, .bar[data-guest] { display: none; }
+  /* The walking hint sits under the header, clear of the avatars. */
+  .gate .hint { top: calc(var(--hud-top) + 2px); bottom: auto; }
+  .gate > header { gap: 8px; }
+  .gate > header[data-guest] > :first-child { height: 46px; padding: 0 12px; }
+  .gate > header[data-guest] :global(.school-brand) { width: auto; }
+  .gate > header[data-guest] :global(.school-brand img) { width: 104px; height: auto; object-fit: contain; }
+  .gate > header[data-guest] a[href="/awards"], .gate > header[data-guest] .join { display: none; }
+  .gate .sound, .gate .language { position: relative; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; }
+  .gate .language :global(.school-language) { position: static; }
+  .gate .language :global(.school-language svg) { display: block; }
+  .gate .language :global(.school-language select) { position: absolute; inset: 0; width: 100%; min-height: 0; opacity: 0; cursor: pointer; }
+  .gate .language:focus-within { outline: 2px solid var(--pine); outline-offset: 2px; }
+  .gate .login { height: 46px; padding: 0 14px; border-radius: 15px; font-size: .86rem; }
+  .gate button.login svg { display: none; }
+  /* A plain pill: one flat colour, a soft shadow, the arrow in its own small disc. */
+  .gate .enrol {
+    position: absolute; z-index: 5; left: 50%; translate: -50% 0; bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+    display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 8px 0 26px;
+    border-radius: 27px; background: #1f4a37; color: #fff; white-space: nowrap;
+    font-size: 1.02rem; font-weight: 750; letter-spacing: -.005em;
+    box-shadow: 0 1px 0 #ffffff2e inset, 0 10px 28px rgb(16 36 24 / 42%);
+    transition: scale .12s, background .15s;
+  }
+  .gate .enrol:active { scale: .97; background: #183b2c; }
+  .gate .enrol span { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #fffdf3; color: #1f4a37; }
+  .gate .live { bottom: 100px; }
+}
+@container plaza (max-width: 400px) {
+  .gate > header a[href="/awards"] { min-width: 34px; }
+  .gate > header a[href="/awards"] span { display: none; }
+}
