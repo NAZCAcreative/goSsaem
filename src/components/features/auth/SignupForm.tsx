@@ -20,7 +20,8 @@ import { isCountryCode } from '@/lib/profile-flag';
 import { useCountryGuess } from '@/lib/use-country-guess';
 import { CountryOptions } from '@/components/features/CountryOptions';
 
-export function SignupForm({ role, next }: { role: 'student' | 'teacher'; next?: string }) {
+/** `onRole` puts both kinds of account on one page: a switch at the top of the form changes which one is being made. */
+export function SignupForm({ role, next, onRole }: { role: 'student' | 'teacher'; next?: string; onRole?: (role: 'student' | 'teacher') => void }) {
   const router = useRouter();
   const { t } = useUiLanguage();
   const register = useAuthStore((s) => s.register);
@@ -34,8 +35,10 @@ export function SignupForm({ role, next }: { role: 'student' | 'teacher'; next?:
   useCountryGuess(country, setCountry);
   const [errorMessage, setErrorMessage] = useAlertState<string | null>(null);
   const [schoolError, setSchoolError] = useState<string | null>(null);
-  const school = schoolEnabled && role === 'student';
-  const studentNext = school ? next || '/student' : undefined;
+  const schoolStudent = schoolEnabled && role === 'student';
+  // The page with the switch keeps one form for both; the school's own admission panel is for a student-only entrance.
+  const school = schoolStudent && !onRole;
+  const studentNext = schoolStudent ? next || '/student' : undefined;
   const reportError = school ? setSchoolError : setErrorMessage;
 
   const handleSubmit = async (language?: 'en' | 'ko') => {
@@ -96,7 +99,7 @@ export function SignupForm({ role, next }: { role: 'student' | 'teacher'; next?:
           </div>
 
           {/* Teacher guidance banner for students */}
-          {role === 'student' && (
+          {role === 'student' && !onRole && (
             <div className="flex items-center justify-between gap-3 rounded-2xl border border-secondary/20 bg-secondary/5 px-4 py-3 sm:px-5 shadow-sm">
               <div className="flex items-center gap-2.5 min-w-0">
                 <span className="text-2xl flex-shrink-0" role="img" aria-label="쌤">👩‍🏫</span>
@@ -125,6 +128,16 @@ export function SignupForm({ role, next }: { role: 'student' | 'teacher'; next?:
               }}
             >
 
+              {onRole && <div role="group" aria-label="가입 유형" className="grid grid-cols-2 gap-1 rounded-xl bg-surface-container-low p-1">
+                {(['student', 'teacher'] as const).map(kind => (
+                  <button key={kind} type="button" aria-pressed={role === kind} disabled={isLoading}
+                    onClick={() => { setErrorMessage(null); onRole(kind); }}
+                    className={`flex min-h-16 flex-col items-center justify-center rounded-lg px-3 py-2 transition-colors disabled:opacity-60 ${role === kind ? 'bg-white text-primary shadow-sm ring-1 ring-primary/20' : 'text-on-surface-variant hover:bg-white/60'}`}>
+                    <span className="text-base font-bold">{kind === 'student' ? '학생' : '쌤'}</span>
+                    <span className="text-xs">{kind === 'student' ? '한국어를 배워요' : '한국어를 가르쳐요'}</span>
+                  </button>
+                ))}
+              </div>}
               <p className="text-sm text-on-surface-variant">가입한 계정의 역할은 변경할 수 없습니다. 다른 역할로도 이용하려면 별도의 이메일로 가입해주세요.</p>
               {role === 'student' && <div className="grid gap-2 text-sm font-semibold">
                 <label htmlFor="signup-country">{t('Nationality', '국적')}</label>
@@ -213,7 +226,7 @@ export function SignupForm({ role, next }: { role: 'student' | 'teacher'; next?:
               </div>
 
               {/* Cross-role guidance */}
-              <div className="mt-2 border-t border-outline-variant/60 pt-3 text-center">
+              {!onRole && <div className="mt-2 border-t border-outline-variant/60 pt-3 text-center">
                 {role === 'student' ? (
                   <p className="text-xs text-on-surface-variant">
                     한국어 쌤으로 활동하고 싶으신가요?{' '}
@@ -229,7 +242,7 @@ export function SignupForm({ role, next }: { role: 'student' | 'teacher'; next?:
                     </Link>
                   </p>
                 )}
-              </div>
+              </div>}
 
             </form>
           </div>

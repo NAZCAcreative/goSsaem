@@ -1,11 +1,6 @@
-import { localizedMetadata } from '@/lib/i18n/server';
-import type { Metadata } from 'next';
-import { SignupForm } from '@/components/features/auth/SignupForm';
+import { redirect } from 'next/navigation';
 
-export async function generateMetadata(): Promise<Metadata> {
-  return localizedMetadata({ title: '쌤 회원가입 | GoSsaem' });
-}
-
+/** Teachers sign up on the shared sign-up page; this address only forwards old links there. */
 export default function TeacherSignupPage() {
-  return <SignupForm role="teacher" />;
+  redirect('/signup?role=teacher');
 }
