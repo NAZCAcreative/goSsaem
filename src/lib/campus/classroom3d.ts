@@ -3,6 +3,7 @@ import { modelLook } from './character-stage';
 import type { ClassroomStyle } from './classroom-styles';
 import type { CharacterObject } from './character3d/clay3d';
 import type { Point } from './plaza-map';
+import { roomCraft } from './room-craft';
 
 /**
  * The classroom of one lesson, built in 3D after the painted one and seen from behind the back row: the green board,
@@ -93,19 +94,28 @@ export function mountClassroom3D(kit: Kit, canvas: HTMLCanvasElement, seats: num
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.22; // a bright, sunny day: the filmic curve alone leaves the scene dim
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 200);
+  // How far the view is turned to the right of the back row; a phone turns less: the room must still fill its narrow screen.
+  const YAW = (phone ? 7 : 25) * Math.PI / 180;
   scene.add(new THREE.HemisphereLight(T.sky[0], T.sky[1], T.sky[2]));
   // Lit like the campus figures: the key from the upper front left, a cool fill and a warm rim from behind.
-  const key = new THREE.DirectionalLight(T.sun[0], T.sun[1]); key.position.set(W / 2 + 7, 22, D / 2 + 9); key.target.position.set(W / 2, 1.5, D / 2);
+  // By day one strong sun and little else, so the room has light and shade; the moonlit room keeps its soft light.
+  const key = new THREE.DirectionalLight(T.sun[0], T.night ? T.sun[1] : T.sun[1] * 1.2); key.position.set(W / 2 + 9, 21, D / 2 + 12); key.target.position.set(W / 2, 1.5, D / 2);
   key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 7; key.shadow.bias = -.0006; key.shadow.normalBias = .03;
   Object.assign(key.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, far: 80 });
-  const fill = new THREE.DirectionalLight(0xdfe9ff, .45); fill.position.set(-4, 3, D + 5);
-  const rim = new THREE.DirectionalLight(0xffe2c4, .7); rim.position.set(W / 2 + 2, 5, -8);
+  const fill = new THREE.DirectionalLight(0xdfe9ff, T.night ? .45 : .35); fill.position.set(-4, 3, D + 5);
+  const rim = new THREE.DirectionalLight(0xffe2c4, T.night ? .7 : .5); rim.position.set(W / 2 + 2, 5, -8);
   scene.add(key, key.target, fill, rim);
 
   // ---- small makers ----
   const made: { dispose(): void }[] = [];
   const keep = <T extends { dispose(): void }>(thing: T) => { made.push(thing); return thing; };
+  // The finer handiwork shared with the student's room (grain, tiles, leaves, grass) keeps its own count, so what was drawn before falls where it always did.
+  let craftSeed = 23;
+  const craft = roomCraft(kit, renderer, keep, () => (craftSeed = craftSeed * 16807 % 2147483647) / 2147483647, phone, { x: Math.sin(YAW) * Math.cos(PITCH), y: Math.sin(PITCH), z: Math.cos(YAW) * Math.cos(PITCH) });
   const clay = (color: number, more: Record<string, unknown> = {}) => keep(new THREE.MeshStandardMaterial({ color, roughness: .86, ...more }));
+  // Wood has a grain, laid along the longest side of each piece, and holds a little of the light.
+  const timber = new Set<unknown>();
+  const wood = (color: number, roughness: number, shine: number) => { const made = clay(color, { map: craft.grain, ...(phone ? {} : { bumpMap: craft.grain, bumpScale: .6 }), roughness, ...craft.shiny(shine) }); craft.polish(made, shine); timber.add(made); return made; };
   /** A box with rounded edges, standing on y = 0 and centred on x and z. */
   function block(w: number, h: number, d: number, round = .06) {
     const r = Math.min(round, w / 2 - .001, h / 2 - .001, d / 2 - .001), a = w / 2 - r, b = d / 2 - r, outline = new THREE.Shape();
@@ -116,6 +126,7 @@ export function mountClassroom3D(kit: Kit, canvas: HTMLCanvasElement, seats: num
   }
   const post = (top: number, bottom: number, h: number, sides = 16) => keep(new THREE.CylinderGeometry(top, bottom, h, sides).translate(0, h / 2, 0));
   function shaped(geometry: unknown, material: unknown, x = 0, y = 0, z = 0) {
+    if (timber.has(material)) craft.along(geometry as Parameters<typeof craft.along>[0]);
     const mesh = new THREE.Mesh(geometry, material); mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true;
     return mesh;
   }
@@ -138,28 +149,15 @@ export function mountClassroom3D(kit: Kit, canvas: HTMLCanvasElement, seats: num
     return new THREE.Mesh(geometry, keep(new THREE.MeshBasicMaterial({ map: fade, color: T.night ? 0x0a0c1c : 0x3a2413, transparent: true, depthWrite: false, opacity: strength })));
   }
 
-  const WOOD = clay(T.wood), WOOD_DARK = clay(T.dark), PLASTER = clay(T.plaster), LINEN = clay(T.linen), FRAME = clay(T.frame), CUSHION = clay(T.cushion, { roughness: .95 });
-  const BRASS = clay(0xd9a441, { metalness: .5, roughness: .4 }), STONE = clay(T.night ? 0x6f6c78 : 0xbbb4a6, { roughness: .95 }), GLAZE = clay(T.glaze, { roughness: .28 }), PAGE = clay(0xfbf6ea);
+  const WOOD = wood(T.wood, .5, .35), WOOD_DARK = wood(T.dark, .42, .4), PLASTER = clay(T.plaster), LINEN = clay(T.linen), FRAME = wood(T.frame, .46, .36), CUSHION = clay(T.cushion, { roughness: .95 });
+  const BRASS = clay(0xe0ad4a, { metalness: .85, roughness: .28, envMap: craft.reflections, envMapIntensity: T.night ? .4 : 1.1 }), STONE = clay(T.night ? 0x6f6c78 : 0xbbb4a6, { roughness: .95 }), GLAZE = clay(T.glaze, { roughness: .2, envMap: craft.reflections, envMapIntensity: T.night ? .15 : .5 }), PAGE = clay(0xfbf6ea);
   const room = new THREE.Group(); scene.add(room);
   const still3d = <M extends { castShadow: boolean }>(mesh: M) => { mesh.castShadow = false; return mesh; };
 
   // ---- the room: a boarded floor, paper walls between wooden posts, rafters over the beam ----
-  // The floor is laid the old way: short boards let into long rails.
-  const floor = new THREE.Mesh(keep(new THREE.PlaneGeometry(W, D).rotateX(-Math.PI / 2)), clay(0xffffff, { roughness: .62, map: painted(512, 512, (ctx, w, h) => {
-    const boards = 8, tall = h / boards, rail = 44;
-    for (let row = 0; row < boards; row++) {
-      ctx.fillStyle = T.planks[(row * 3 + 1) % 4]; ctx.fillRect(0, row * tall, w, tall);
-      ctx.lineWidth = 1;
-      for (let line = 0; line < 10; line++) {
-        const y = row * tall + 4 + rnd() * (tall - 8); ctx.strokeStyle = T.seam + (line % 3 ? '18' : '2a');
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.bezierCurveTo(w * .3, y + rnd() * 8 - 4, w * .7, y + rnd() * 8 - 4, w, y); ctx.stroke();
-      }
-      ctx.fillStyle = T.seam + 'aa'; ctx.fillRect(0, row * tall, w, 1.5); ctx.fillStyle = '#ffffff1c'; ctx.fillRect(0, row * tall + 1.5, w, 1);
-    }
-    ctx.fillStyle = T.planks[0]; ctx.fillRect(0, 0, rail, h);
-    for (let line = 0; line < 7; line++) { const x = 4 + rnd() * (rail - 8); ctx.strokeStyle = T.seam + '20'; ctx.beginPath(); ctx.moveTo(x, 0); ctx.bezierCurveTo(x + rnd() * 6 - 3, h * .3, x + rnd() * 6 - 3, h * .7, x, h); ctx.stroke(); }
-    ctx.fillStyle = T.seam + 'aa'; ctx.fillRect(0, 0, 1.5, h); ctx.fillRect(rail, 0, 1.5, h);
-  }, W / 3.5, D / 3.6) }));
+  // Oiled boards, as in the student's room, stained to the room's own wood: the boards are drawn pale, so the stain is the wanted colour over theirs.
+  const stain = new THREE.Color(T.planks[0]).convertLinearToSRGB(), oak = new THREE.Color('#d6b694').convertLinearToSRGB();
+  const floor = new THREE.Mesh(keep(new THREE.PlaneGeometry(W, D).rotateX(-Math.PI / 2)), clay(0xffffff, { ...craft.boards(W, D), color: new THREE.Color().setRGB(Math.min(1, stain.r / oak.r), Math.min(1, stain.g / oak.g), Math.min(1, stain.b / oak.b), THREE.SRGBColorSpace), envMap: craft.reflections, envMapIntensity: T.night ? .08 : .3 }));
   floor.position.set(W / 2, 0, D / 2); floor.receiveShadow = true;
   // The room stands on a dark sill, with a soft shadow on the ground around it.
   const halo = new THREE.Mesh(keep(new THREE.PlaneGeometry((W + .56) / .6, (D + .56) / .6).rotateX(-Math.PI / 2)), keep(new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: T.night ? .5 : .32, map: painted(256, 256, (ctx, s) => {
@@ -167,19 +165,24 @@ export function mountClassroom3D(kit: Kit, canvas: HTMLCanvasElement, seats: num
   }) })));
   halo.position.set(W / 2 - .28, -.37, D / 2 - .1);
   room.add(halo, floor, shaped(block(W + .56, .34, D + .56, .1), FRAME, W / 2 - .28, -.35, D / 2 - .28));
-  // Outside, as round a student's room: a chequered lawn, and round trees behind the two walls whose crowns show over them.
+  // Outside, as round a student's room: a lawn with grass and small flowers, leafy trees behind the two walls whose crowns show over the roof, and clipped bushes off to the side.
   {
     const garden = new THREE.Group(); garden.position.y = -.4; scene.add(garden);
     const dark = Boolean(T.night), round = (rx: number, ry = rx, rz = rx) => keep(new THREE.SphereGeometry(1, 16, 12).scale(rx, ry, rz));
-    const lawn = new THREE.Mesh(keep(new THREE.PlaneGeometry(240, 240).rotateX(-Math.PI / 2)), clay(0xffffff, { roughness: 1, map: painted(64, 64, (ctx, w) => {
-      ctx.fillStyle = dark ? '#34503f' : '#bfdc9f'; ctx.fillRect(0, 0, w, w); ctx.fillStyle = dark ? '#2e4838' : '#b3d493'; ctx.fillRect(0, 0, w / 2, w / 2); ctx.fillRect(w / 2, w / 2, w / 2, w / 2);
-    }, 60, 60) }));
+    const lawn = new THREE.Mesh(keep(new THREE.PlaneGeometry(240, 240).rotateX(-Math.PI / 2)), clay(dark ? 0x7f95b8 : 0xffffff, { roughness: 1, map: craft.lawn() }));
     lawn.receiveShadow = true; lawn.position.set(W / 2, 0, D / 2); garden.add(lawn);
-    const LEAVES = (dark ? [0x3f6b55, 0x355f52, 0x8a6a86, 0x4a7658] : [0x7fbf7a, 0x5fa873, 0xf7a8b8, 0x9ccf7e]).map(color => clay(color, { roughness: 1 })), TRUNK = clay(dark ? 0x2f2019 : 0x5a3a22);
+    const HEARTS = craft.hearts.map(heart => heart.paint), TRUNK = wood(dark ? 0x2f2019 : 0x5a3a22, .7, .1);
+    // Under the leaves each crown is a plain dark round, so no light shows through it.
     const tree = (x: number, z: number, tall: number, kind: number) => { const crown = tall * .3;
-      garden.add(shaped(post(.16, .24, tall * .62, 10), TRUNK, x, 0, z), shaped(round(crown, crown * .92, crown), LEAVES[kind], x, tall * .72, z), shaped(round(crown * .66), LEAVES[kind], x - crown * .6, tall * .58, z + crown * .3), shaped(round(crown * .6), LEAVES[kind], x + crown * .62, tall * .62, z - crown * .1)); };
-    [[-2.6, -2.8, 7.8, 1], [W * .22, -2.8, 6.8, 0], [W * .5, -3.2, 7.6, 2], [W * .78, -2.8, 6.6, 3], [W + 2.8, -2.2, 7.2, 1], [-2.9, D * .25, 6.4, 2], [-3.2, D * .58, 7, 0], [-2.8, D * .92, 5.8, 3]].forEach(([x, z, tall, kind]) => tree(x, z, tall, kind));
-    for (let i = 0; i < 6; i++) garden.add(shaped(round(.5, .42, .5), LEAVES[i % 2 ? 3 : 0], W + 1.6 + (i % 2) * .9, .3, .4 + i * (D / 6)));
+      garden.add(shaped(post(.16, .24, tall * .62, 10), TRUNK, x, 0, z));
+      for (const [cx, cy, cz, r, flat] of [[x, tall * .72, z, crown, .92], [x - crown * .6, tall * .58, z + crown * .3, crown * .66, 1], [x + crown * .62, tall * .62, z - crown * .1, crown * .6, 1]]) { garden.add(shaped(round(r * .84, r * .84 * flat, r * .84), HEARTS[kind], cx, cy, cz)); craft.crown(cx, cy, cz, r, kind, flat, .2); } };
+    [[-3.4, -3.6, 7.8, 1], [W * .22, -3.6, 6.8, 0], [W * .5, -4, 7.6, 2], [W * .78, -3.6, 6.6, 3], [W + 3, -2.4, 7.2, 1], [-3.9, D * .25, 6.4, 2], [-4.3, D * .58, 7, 0], [-3.7, D * .92, 5.8, 3]].forEach(([x, z, tall, kind]) => tree(x, z, tall, kind));
+    for (let i = 0; i < 6; i++) { const x = W + 1.7 + (i % 2) * 1, z = .4 + i * (D / 6), r = .62 + (i % 3) * .06, kind = i % 2 ? 3 : 0; craft.crown(x, r * .55, z, r, kind, .84, .105); garden.add(shaped(round(r * .84, r * .7, r * .84), HEARTS[kind], x, r * .5, z)); }
+    garden.add(craft.leaves());
+    // Grass wherever the ground is open: not under the room.
+    craft.grass(garden, { x: -9, z: -7, w: W + 20, d: D + 15 }, (x, z) => !(x > -.75 && x < W + .4 && z > -.75 && z < D + .4));
+    craft.gardenLight(dark);
+    if (dark) for (const shine of craft.polished) shine.material.envMapIntensity = shine.by * .22;
   }
   // Walls of paper over plaster: fibres show in it.
   const hanji = clay(0xffffff, { roughness: .95, map: painted(512, 512, (ctx, w, h) => {
@@ -207,6 +210,9 @@ export function mountClassroom3D(kit: Kit, canvas: HTMLCanvasElement, seats: num
   const RAFTER = T.painted ? clay(parseInt(T.painted.slice(1), 16)) : WOOD_DARK, RAFTER_END = T.painted ? clay(0xf4ead2) : WOOD;
   room.add(shaped(keep(new THREE.CylinderGeometry(.15, .15, W + .3, 16).rotateZ(Math.PI / 2)), FRAME, W / 2 - .1, HEIGHT + .03, .15));
   for (let x = .42; x < W; x += .68) { const end = new THREE.Mesh(rafterEnd, RAFTER_END); end.position.set(x, HEIGHT + .2, .801); room.add(shaped(rafter, RAFTER, x, HEIGHT + .2, .3), end); }
+  // A tiled roof edge over the back wall, and on a wide screen over the side wall too; on a phone the side roof would hide the windows.
+  const roof = craft.eaves(W + (phone ? .9 : 1.72), phone ? 0 : 1.72); roof.position.set(phone ? -.5 : -1.32, HEIGHT + .34, .04); room.add(roof);
+  if (!phone) { const sideRoof = craft.eaves(D + .78, 0, D - .95); sideRoof.position.set(-.64, HEIGHT + .34, D + .14); sideRoof.rotation.y = Math.PI / 2; room.add(sideRoof); }
   if (!T.hall) {
     // Under the rail the wall is boarded: a panel between every two stiles.
     for (let i = 0; i < POSTS.length - 1; i++) {
@@ -522,7 +528,7 @@ export function mountClassroom3D(kit: Kit, canvas: HTMLCanvasElement, seats: num
   // ---- the view, from behind the back row ----
   let size = { width: 1, height: 1 };
   // Seen from the right of the back row, so the windowed side wall shows and the room has depth. A phone turns less: the room must still fill its narrow screen.
-  const YAW = (phone ? 7 : 25) * Math.PI / 180, corner = new THREE.Vector3();
+  const corner = new THREE.Vector3();
   function resize() {
     size = { width: canvas.clientWidth || 1, height: canvas.clientHeight || 1 };
     renderer.setSize(size.width, size.height, false);
@@ -530,7 +536,7 @@ export function mountClassroom3D(kit: Kit, canvas: HTMLCanvasElement, seats: num
     camera.position.set(aim.x + Math.sin(YAW) * up * 40, aim.y + away * 40, aim.z + Math.cos(YAW) * up * 40); camera.lookAt(aim); camera.updateMatrixWorld();
     // The picture holds the whole room, from the rafters to the near edge of the floor; a little is left for the bar above.
     let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
-    for (const x of [-.6, W + .1]) for (const y of [-.35, HEIGHT + .3]) for (const z of [-.3, D + .3]) {
+    for (const x of [-.6, W + .1]) for (const y of [-.35, HEIGHT + 1.15]) for (const z of [-.3, D + .3]) {
       corner.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
       left = Math.min(left, corner.x); right = Math.max(right, corner.x); bottom = Math.min(bottom, corner.y); top = Math.max(top, corner.y);
     }
@@ -564,6 +570,7 @@ export function mountClassroom3D(kit: Kit, canvas: HTMLCanvasElement, seats: num
       cast.clear(); made.forEach(thing => thing.dispose()); renderer.dispose();
     },
   };
+  const air = kit.atmosphere;
   function draw() {
     if (stopped) return;
     frame = requestAnimationFrame(draw);
@@ -601,7 +608,11 @@ export function mountClassroom3D(kit: Kit, canvas: HTMLCanvasElement, seats: num
       }
       body.position.x = actor.x; body.position.z = actor.z;
     }
+    // In the moonlit room the figures take the blue of the night and the warm light of the lanterns by the board.
+    // The light of the place is shared by every screen that draws a figure: it is set for this picture and put back after it.
+    if (T.night) { air.tint.value.setRGB(.74, .74, .88); air.lamp.value.setRGB(.55, .33, .13); air.from.value.set(0, 1.1, -2.2).normalize(); }
     renderer.render(scene, camera);
+    if (T.night) { air.tint.value.setRGB(1, 1, 1); air.lamp.value.setRGB(0, 0, 0); }
     api.onFrame?.(spot);
   }
   frame = requestAnimationFrame(draw);
