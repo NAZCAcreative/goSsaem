@@ -28,7 +28,7 @@ export function PlantStages({ now }: { /** The stage the reader's own plant has 
     : shown <= PLANT_LESSON_STAGES ? t('Reached after ' + shown + (shown === 1 ? ' lesson.' : ' lessons.'), '수업을 ' + shown + '번 들으면 여기까지 자라요.')
     : t('Reached with ' + PLANT_LESSON_STAGES + ' lessons and ' + (shown - PLANT_LESSON_STAGES) + (shown - PLANT_LESSON_STAGES === 1 ? ' test. Tests are not open yet.' : ' tests. Tests are not open yet.'), '수업 ' + PLANT_LESSON_STAGES + '번에 테스트 ' + (shown - PLANT_LESSON_STAGES) + '번을 더하면 여기까지 자라요. 테스트는 아직 준비 중이에요.');
   return <main className={styles.page} data-plant-stages="">
-    <Link href={MY_ROOM} prefetch={false} className={styles.back}><ArrowLeft size={18} aria-hidden />{t('Dorm', '기숙사')}</Link>
+    <Link href={MY_ROOM} prefetch={false} className={styles.back}><ArrowLeft size={18} aria-hidden />{t('My Dorm', '기숙사')}</Link>
     <div className={styles.head}>
       <h1>{t('How the plant grows', '화분이 자라는 30단계')}</h1>
       <p>{t('The plant in your room grows one stage with each lesson up to stage ' + PLANT_LESSON_STAGES + ', and the last ' + PLANT_TEST_STAGES + ' stages with tests. Friends who visit see it too.', '기숙사 화분은 수업을 들을 때마다 한 단계씩 ' + PLANT_LESSON_STAGES + '단계까지 자라고, 마지막 ' + PLANT_TEST_STAGES + '단계는 테스트로 자라요. 놀러 온 친구도 볼 수 있어요.')}</p>

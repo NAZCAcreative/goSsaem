@@ -24,6 +24,7 @@ import { RoomBoard, RoomDoor, RoomLetters } from './RoomDoor';
 import { SheetDialog } from './CampusLessonCall';
 import { useCampusLessons } from './CampusLessonPanel';
 import { RoomGuide } from './RoomGuide';
+import { CampusMusic } from './CampusMusic';
 import { ROOM_PAGE_KEYS, RoomPageLayer, useRoomPage } from './RoomPages';
 import { BlockedFriends } from './BlockedFriends';
 import { PlantGrew, PlantSheet } from './RoomPlant';
@@ -230,7 +231,7 @@ export function MyRoom({ student, initialCharacter, classroom }: { student: Scho
     if (plantSeen !== undefined && stageNow > plantSeen) setGrew({ from: plantSeen, to: stageNow });
     if (plantSeen !== stageNow) remember(before => ({ ...before, plant: stageNow }));
   }, [plantKnown, plantSeen, stageNow, remember]);
-  const title = t('Dorm', '기숙사'), when = (at: string) => formatLessonTime(at, zone);
+  const title = t('My Dorm', '기숙사'), when = (at: string) => formatLessonTime(at, zone);
 
   return <UiCopy><main className={'school-v2 ' + plaza.app} data-campus-plaza="" data-campus-myroom="">
     <section className={plaza.mapCard} aria-label={title}>
@@ -300,6 +301,7 @@ export function MyRoom({ student, initialCharacter, classroom }: { student: Scho
       <nav className={plaza.menuBar + ' ' + styles.menu} aria-label={t('Student menu', '학생 메뉴')}>{menu.filter(item => item.key !== 'me').map(item => <Link key={item.key} href={item.href} prefetch={false} aria-current={item.active ? 'page' : undefined}
         onClick={(ROOM_PAGE_KEYS as readonly string[]).includes(item.key) ? event => { if (event.metaKey || event.ctrlKey || event.shiftKey) return; event.preventDefault(); setPage({ href: item.href, title: item.label }); } : undefined}>{item.label}</Link>)}</nav>
       <span className={styles.gap} />
+      <CampusMusic map="dorm" className={plaza.iconButton} />
       {!arranging && <RoomGuide mine closer={closer} classroom={rooms.length > 0 || Boolean(classroom)} className={styles.tool} caption={t('Guide', '안내')} />}
       {closer && !arranging && <button type="button" className={world.back + ' ' + styles.tool} onClick={() => setWhole(now => !now)} aria-pressed={whole} data-room-whole="" data-cap={whole ? t('Near', '가까이') : t('All', '전체')} aria-label={whole ? t('Closer view', '가까이 보기') : t('Whole room', '방 전체 보기')}>{whole ? <Maximize2 size={17} aria-hidden /> : <Minimize2 size={17} aria-hidden />}<span>{whole ? t('Closer', '가까이') : t('Whole room', '전체 보기')}</span></button>}
       {/* Each lesson has a classroom of its own: with several, the student chooses which one to go to. */}

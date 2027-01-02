@@ -28,7 +28,7 @@ export function RoomGuide({ mine, closer, classroom, className, caption }: {
       [<UserRound key="i" size={18} aria-hidden />, t('My things', '내 정보·기록'), t('Your lesson record, profile, coupons and settings.', '수업 기록, 내 정보, 쿠폰, 설정으로 가요.')],
       [<Mail key="i" size={18} aria-hidden />, t('Letter box', '편지함'), t('The red letter box at the edge of the room. Letters from your teachers arrive here, and only you can read them.', '방 끝의 빨간 우체통이에요. 선생님이 보낸 편지가 도착하고, 나만 읽을 수 있어요.')],
     ] as [ReactNode, string, string][] : [
-      [<Home key="i" size={18} aria-hidden />, t('Dorm', '기숙사로'), t('Goes back to your own room.', '기숙사로 돌아가요.')],
+      [<Home key="i" size={18} aria-hidden />, t('My Dorm', '기숙사로'), t('Goes back to your own room.', '기숙사로 돌아가요.')],
     ] as [ReactNode, string, string][]),
     [<UserRound key="p" size={18} aria-hidden />, t('Profile photo', '프로필 사진'), t('Opens the profile: a few words, hobbies, and today’s and all visits.', '소개, 취미, 오늘·전체 방문 수가 담긴 프로필을 열어요.')],
     [<Waves key="i" size={18} aria-hidden />, t('FRIEND WAVE', '파도타기'), t('Hops to the rooms of classmates and of friends who came by.', '같은 반 친구나 다녀간 친구의 방으로 건너가요.')],

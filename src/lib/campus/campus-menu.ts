@@ -15,7 +15,7 @@ export const PLAZA = '/student/campus/plaza', MY_ROOM = '/student/campus/room/mi
 /** Where a student's logo and "back" lead. */
 export const studentHomeFor = (plazaOpen: boolean) => plazaOpen ? PLAZA : MY_ROOM;
 export const STUDENT_MENU: StudentMenuItem[] = [
-  { key: 'me', en: 'Dorm', ko: '기숙사', href: MY_ROOM, members: true },
+  { key: 'me', en: 'My Dorm', ko: '기숙사', href: MY_ROOM, members: true },
   { key: 'find', en: 'Find Classes', ko: '수업 찾기', href: '/student/search' },
   { key: 'lessons', en: 'My Lessons', ko: '내 수업', href: '/student/bookings', members: true },
   { key: 'chat', en: 'Messages', ko: '메시지', href: '/student/chat', members: true },

@@ -1,7 +1,7 @@
 import type { RoomId } from './room-maps';
 
 /** Background music for the campus maps. The files live in public/gossaem_music_up. */
-export type MusicMap = 'gate' | 'plaza' | RoomId;
+export type MusicMap = 'gate' | 'plaza' | 'dorm' | RoomId;
 export type MusicTrack = { id: string; title: string; file: string };
 
 const FOLDER = '/gossaem_music_up/';
@@ -23,6 +23,8 @@ export const MUSIC_TRACKS: readonly MusicTrack[] = [
 export const MAP_MUSIC: Record<MusicMap, string> = {
   gate: 'spring-morning-welcome',
   plaza: 'fountain-greeting',
+  // A student's own room: most of them come in just before a lesson and leave after it, so the room has a quiet tune of its own.
+  dorm: 'quietly-magical',
   cafe: 'campus-cafe-groove',
   library: 'sunlit-hanok-library',
   hall: 'sunlit-school-lobby',
