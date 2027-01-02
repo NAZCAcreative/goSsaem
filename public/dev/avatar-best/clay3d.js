@@ -1328,10 +1328,11 @@ export const SIGNATURE = { king: 14, prince: 15, queen: 16, sillaWarrior: 17, jo
 
 /** Body builds. chibi is the round two-heads-tall doll; idol has long legs, a small head and a slim jaw. */
 // rise is how far the hips go up for the longer legs: .3 for each whole leg length added.
-const SLENDER = { cute: { leg: 1.90, arm: 1.35, rise: .27, torso: 1.16, slim: .85, head: 1.0 }, idol: { leg: 2.6, arm: 1.56, rise: .48, slim: .88, head: .72 } };
+// limb: how thick arms and legs are; oval: the face drawn narrower and longer; ankle: where the leg ends and the shoe, which keeps its shape, begins.
+const SLENDER = { cute: { leg: 1.90, arm: 1.35, rise: .27, torso: 1.16, slim: .85, head: 1.0 }, idol: { leg: 3.3, arm: 1.68, rise: .69, torso: 1.22, slim: .79, head: .645, limb: .85, oval: [.9, 1.03], ankle: -.2 } };
 const BODIES = {
   cute: { leg: 1.68, arm: 1.25, rise: .204, torso: 1.12, slim: .9, head: 1.03 },
-  idol: { leg: 2.4, arm: 1.5, rise: .42, torso: 1.28, slim: .92, head: .74 },
+  idol: { leg: 3.16, arm: 1.66, rise: .648, torso: 1.25, slim: .82, head: .655, limb: .87, oval: [.9, 1.03], ankle: -.2 },
 };
 /** Lengthens a limb above `pivot` (ankle or wrist) and carries what is below it (shoe or hand) along unchanged. */
 function lengthen(mesh, pivot, factor) {
@@ -1429,12 +1430,15 @@ export function makeCharacter(look) {
     renormal(chestMesh.geometry); for (const arm of rig.arms) arm.group.position.x *= kind.shoulders;
   }
   for (const limb of [...rig.arms, ...rig.legs]) { limb.mesh = limb.sculpt.build(); limb.group.add(limb.mesh); }
+  // A full skirt or robe needs the arms held further out, or the hands sink into it.
+  hips.geometry.computeBoundingBox();
+  const skirted = smooth(.50, .74, hips.geometry.boundingBox.max.x);
   const drop = body ? body.rise : 0;
   if (body) {
-    for (const leg of rig.legs) { lengthen(leg.mesh, -.3, body.leg); leg.group.position.y += body.rise; leg.group.scale.set(kind.leg, 1, kind.leg); }
+    for (const leg of rig.legs) { const at = body.ankle ?? -.3, thick = kind.leg * (body.limb ?? 1); lengthen(leg.mesh, at, 1 + body.rise / -at); leg.group.position.y += body.rise; leg.group.position.x *= body.limb ?? 1; leg.group.scale.set(thick, 1, thick); }
     for (const arm of rig.arms) lengthen(arm.mesh, -.36, body.arm);
     { const p = hips.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y < .34) p.setY(i, .34 - (.34 - y) * (1 + body.rise / .29)); } renormal(hips.geometry); }   // long skirts and robes still reach the ankles
-    hips.position.y = body.rise; hips.scale.set(.94, 1, .94); rig.waist.position.y += body.rise; rig.waist.scale.set(body.slim, body.torso, body.slim);
+    hips.position.y = body.rise; hips.scale.set(body.limb ? .85 : .94, 1, body.limb ? .85 : .94); rig.waist.position.y += body.rise; rig.waist.scale.set(body.slim, body.torso, body.slim);
     rig.head.position.y = frame === 'cute' ? 2.01 : 1.9; rig.head.scale.set(body.head / body.slim, body.head / body.torso, body.head / body.slim);
   }
   rig.attachOrnament?.(hips);
@@ -1443,6 +1447,7 @@ export function makeCharacter(look) {
   // knees and elbows, placed where the limb's length puts them
   for (const leg of rig.legs) { const long = body ? body.leg : 1; leg.bend = joint(leg.mesh, -.19 * long, .07 * Math.sqrt(long)); }
   for (const arm of rig.arms) { const long = body ? body.arm : 1; arm.bend = joint(arm.mesh, -.21 * long, .07 * Math.sqrt(long)); arm.poseHand = fitHand(arm, rig.skin, long); arm.group.scale.set(kind.arm, 1, kind.arm); }
+  if (body.oval) { rig.head.scale.x *= body.oval[0]; rig.head.scale.y *= body.oval[1]; }
   const stretch = face.head;
   if (stretch) { rig.head.scale.x *= stretch[0]; rig.head.scale.z *= stretch[0]; rig.head.scale.y *= stretch[1]; }
   const { root, waist, head, arms, legs } = rig, offset = Math.random() * 5;
@@ -1479,7 +1484,7 @@ export function makeCharacter(look) {
     if (motion === 'walk') { const [s, bounce] = stride(p); Object.assign(t, { legL: s * .7, legR: -s * .7, armLx: -s * .7, armRx: s * .7, armLz: -.38, armRz: .38, y: bounce * .07, lean: s * .045, headZ: -s * .05, squash: -(1 - bounce) * .04 }); }
     if (motion === 'run') { const [s, bounce] = stride(time * 14); Object.assign(t, { legL: s * 1.05, legR: -s * 1.05, armLx: -s * 1.1, armRx: s * 1.1, armLz: -.55, armRz: .55, y: bounce * .14, waist: .08, headX: t.headX - .05, lean: s * .05, squash: -(1 - bounce) * .06 }); face = 'happy'; }
     if (motion === 'wave') { Object.assign(t, { armRz: 2.5 + Math.sin(time * 12) * .32, armRx: -.1, headZ: .1, lean: -.04, y: Math.abs(Math.sin(time * 6)) * .03 }); face = 'happy'; }
-    if (motion === 'sit') Object.assign(t, { legL: -1.5, legR: -1.5, legSpread: .22, y: -.36 - drop, armLz: -.5, armRz: .5, armLx: -.5, armRx: -.5, squash: local < .25 ? -.08 * Math.sin(local / .25 * Math.PI) : breath * .008 });
+    if (motion === 'sit') Object.assign(t, { legL: -1.5, legR: -1.5, legSpread: .22, y: -.36 - drop * (body?.limb ? .86 : 1), armLz: -.5, armRz: .5, armLx: -.5, armRx: -.5, squash: local < .25 ? -.08 * Math.sin(local / .25 * Math.PI) : breath * .008 });
     if (motion === 'bow') { Object.assign(t, { waist: .78, headX: .25, headY: 0, armLz: -.12, armRz: .12, armLx: -.25, armRx: -.25, gx: 0, gy: -.6 }); face = 'closed'; }
     if (motion === 'dance') {
       const s = Math.sin(time * 7), hop = Math.abs(s), index = Math.floor(time * 7 / Math.PI); if (index !== beat) { beat = index; events.push('beat'); }
@@ -1520,7 +1525,7 @@ export function makeCharacter(look) {
     if (motion === 'pose') { t.armRz = 2.2; t.armLz = -.75; Object.assign(j, { elbRz: .7, elbLz: 1.5, elbLx: -.2, kneeL: .25 }); }
     if (motion === 'shock') Object.assign(j, { elbLz: -.7, elbRz: .7, kneeL: .2, kneeR: .2 });
     Object.assign(t, j);
-    edition.pose(motion, time, t);
+    edition.pose(motion, time, t, frame === 'idol', skirted);
     if (holdingBook) {
       Object.assign(t, bookGrip);
       if (motion !== 'wave') Object.assign(t, bookRightGrip);
@@ -1552,3 +1557,4 @@ export function makeCharacter(look) {
   return root;
 }
 export { THREE };
+export { atmosphere } from './illustration.js';

@@ -1,6 +1,7 @@
 import { defaultCharacterLook, type CharacterLook } from './character-look';
 import { modelLook } from './character-stage';
 import { buildPlant } from './plant3d';
+import { roomCraft } from './room-craft';
 import type { CharacterObject } from './character3d/clay3d';
 
 /**
@@ -74,40 +75,44 @@ export type MyRoom3D = {
   grid(on: boolean): void;
   /** On a narrow screen the room is shown large and the view follows the one walking; `true` steps back to show the whole room. Says whether there is a closer view at all. */
   overview(on: boolean): boolean;
+  /** Day or night in the room. `null`, as it starts, goes by the viewer's own clock. */
+  mood(kind: 'day' | 'night' | null): void;
   resize(): void;
   /** Called after every picture with a way to turn a place in the room into a place on the canvas, in CSS pixels. */
   onFrame?: (spot: (place: RoomPlace) => { x: number; y: number }) => void;
   dispose(): void;
 };
 
-const SPEED = 3.8, SMALL = .55, HEIGHT = 4.8, PITCH = 24 * Math.PI / 180, FRAME_GAP = 1.05, FRAME_Y = 3.15;
+const SPEED = 3.8, SMALL = .6, HEIGHT = 4.8, PITCH = 24 * Math.PI / 180, FRAME_GAP = 1.05, FRAME_Y = 3.15;
 const BOOKS = [0xc4573d, 0x2f6a50, 0xe2a21c, 0x5b7fa6, 0x9a6bb0, 0xd98a6a, 0x6f9a63, 0x3f6f8f];
 const hash = (text: string) => { let sum = 7; for (let i = 0; i < text.length; i++) sum = (sum * 31 + text.charCodeAt(i)) >>> 0; return sum; };
 
 /** How the room is furnished to begin with: the bedding, the rug and the cushion take the owner's colours. */
 const ROOMS = {
   // The bedding is dyed in Korean traditional colours: rouge red (yeonji), indigo (jjok) or jade (okseak), turned down in pine-pollen yellow (songhwa) or undyed silk (sosaek), with a band at the foot.
-  f: { cloth: 0xe59aac, pale: 0xf9dde2, rug: [0xf0c2cb, 0xfbe9ec], flower: 0xf3a3b8, bed: { quilt: 0xc9506a, fold: 0xf0cf6e, band: 0x7dbba8, dot: 0xfbe9c8 } },
-  m: { cloth: 0x5b7791, pale: 0xc3d1dd, rug: [0xa9bccd, 0xdde6ee], flower: 0xf2c14e, bed: { quilt: 0x2f5f8f, fold: 0xf3ead6, band: 0x8e3a59, dot: 0xf0cf6e } },
-  none: { cloth: 0x7fa27a, pale: 0xdcebd2, rug: [0xb9d3b0, 0xdcebd2], flower: 0xf6a9bd, bed: { quilt: 0x7dbba8, fold: 0xf3ead6, band: 0x8e3a59, dot: 0xf0cf6e } },
+  f: { cloth: 0xe59aac, pale: 0xf9dde2, rug: [0xd98a9c, 0xf7dfe3], flower: 0xf3a3b8, bed: { quilt: 0xc9506a, fold: 0xf0cf6e, band: 0x7dbba8, dot: 0xfbe9c8 } },
+  m: { cloth: 0x5b7791, pale: 0xc3d1dd, rug: [0x56758c, 0xdfe5e6], flower: 0xf2c14e, bed: { quilt: 0x2f5f8f, fold: 0xf3ead6, band: 0x8e3a59, dot: 0xf0cf6e } },
+  none: { cloth: 0x7fa27a, pale: 0xdcebd2, rug: [0x6f9a7c, 0xe2ecd9], flower: 0xf6a9bd, bed: { quilt: 0x7dbba8, fold: 0xf3ead6, band: 0x8e3a59, dot: 0xf0cf6e } },
 };
 
 export function mountMyRoom3D(kit: Kit, canvas: HTMLCanvasElement, owner: 'm' | 'f' | null = null): MyRoom3D {
   const { THREE } = kit, R = ROOMS[owner ?? 'none'];
   // A phone gets a narrower room with three places on the wall; a wide screen five and a window.
   const narrow = canvas.clientWidth < 720, W = narrow ? 7.5 : 14, D = narrow ? 13 : 11, slots = narrow ? 3 : 5;
+  // How far the view is turned to the right of the open side; a phone turns less.
+  const YAW = (narrow ? 7 : 25) * Math.PI / 180;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   // A phone draws fewer points, and its picture is looked at closely: it may be as sharp as the screen.
   renderer.setPixelRatio(Math.min(narrow ? 3 : 2, window.devicePixelRatio || 1));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.22; // a bright, sunny day: the filmic curve alone leaves the scene dim
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 200);
-  scene.add(new THREE.HemisphereLight(0xfff1dc, 0xc9a67e, .95));
-  const key = new THREE.DirectionalLight(0xffe4bd, 2.0); key.position.set(W / 2 + 7, 22, D / 2 + 9); key.target.position.set(W / 2, 1.5, D / 2);
+  const sky = new THREE.HemisphereLight(0xe9eefc, 0xb08a62, .8); scene.add(sky);
+  const key = new THREE.DirectionalLight(0xffe2b8, 2.75); key.position.set(W / 2 + 9, 19, D / 2 + 12); key.target.position.set(W / 2, 1.5, D / 2);
   key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 6; key.shadow.bias = -.0006; key.shadow.normalBias = .03;
-  Object.assign(key.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, far: 80 });
-  const fill = new THREE.DirectionalLight(0xdfe9ff, .7); fill.position.set(-4, 3, D + 5);
-  const rim = new THREE.DirectionalLight(0xffe2c4, .8); rim.position.set(W / 2 + 2, 5, -8);
+  Object.assign(key.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, far: 80 });
+  const fill = new THREE.DirectionalLight(0xdfe9ff, .35); fill.position.set(-4, 3, D + 5);
+  const rim = new THREE.DirectionalLight(0xffe2c4, .5); rim.position.set(W / 2 + 2, 5, -8);
   scene.add(key, key.target, fill, rim);
 
   // ---- small makers. What they make is kept in a bin, so a part that is rebuilt can free its own things. ----
@@ -115,18 +120,24 @@ export function mountMyRoom3D(kit: Kit, canvas: HTMLCanvasElement, owner: 'm' | 
   const made: Bin = [];
   let bin = made;
   const keep = <T extends { dispose(): void }>(thing: T) => { bin.push(thing); return thing; };
+  // The finer handiwork (grain, tiles, leaves, grass) keeps its own count, so what was drawn before falls where it always did.
+  let craftSeed = 23;
+  const craft = roomCraft(kit, renderer, thing => { made.push(thing); return thing; }, () => (craftSeed = craftSeed * 16807 % 2147483647) / 2147483647, narrow, { x: Math.sin(YAW) * Math.cos(PITCH), y: Math.sin(PITCH), z: Math.cos(YAW) * Math.cos(PITCH) });
   const clay = (color: number, more: Record<string, unknown> = {}) => keep(new THREE.MeshStandardMaterial({ color, roughness: .86, ...more }));
   /** A box with rounded edges, standing on y = 0 and centred on x and z. */
   function block(w: number, h: number, d: number, round = .06) {
     const r = Math.min(round, w / 2 - .001, h / 2 - .001, d / 2 - .001), a = w / 2 - r, b = d / 2 - r, outline = new THREE.Shape();
     outline.moveTo(-a, -b); outline.lineTo(a, -b); outline.lineTo(a, b); outline.lineTo(-a, b); outline.lineTo(-a, -b);
-    const shape = new THREE.ExtrudeGeometry(outline, { depth: h - 2 * r, bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelSegments: 3 });
+    const shape = new THREE.ExtrudeGeometry(outline, { depth: h - 2 * r, bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelSegments: 4 });
     shape.rotateX(-Math.PI / 2); shape.translate(0, r, 0);
     return keep(shape);
   }
   const post = (top: number, bottom: number, h: number, sides = 16) => keep(new THREE.CylinderGeometry(top, bottom, h, sides).translate(0, h / 2, 0));
-  const ball = (rx: number, ry = rx, rz = rx) => keep(new THREE.SphereGeometry(1, 16, 12).scale(rx, ry, rz));
+  const ball = (rx: number, ry = rx, rz = rx) => keep(new THREE.SphereGeometry(1, 24, 16).scale(rx, ry, rz));
+  /** The materials that are wood: what is made of them gets its grain laid along its length. */
+  const timber = new Set<unknown>();
   function shaped(geometry: unknown, material: unknown, x = 0, y = 0, z = 0) {
+    if (timber.has(material)) craft.along(geometry as Parameters<typeof craft.along>[0]);
     const mesh = new THREE.Mesh(geometry, material); mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true;
     return mesh;
   }
@@ -140,10 +151,11 @@ export function mountMyRoom3D(kit: Kit, canvas: HTMLCanvasElement, owner: 'm' | 
   const picture = (w: number, h: number, texture: unknown, more: Record<string, unknown> = {}) => new THREE.Mesh(keep(new THREE.PlaneGeometry(w, h)),
     keep(new THREE.MeshStandardMaterial({ map: texture, roughness: .8, ...more })));
 
-  const WOOD = clay(0xb98a5c), WOOD_DARK = clay(0x5f3f2b), FRAME = clay(0x6b4630), PLASTER = clay(0xf8f0e0), LINEN = clay(0xf2e9d6), CLOTH = clay(R.cloth, { roughness: .95 }), PALE = clay(R.pale, { roughness: .95 }), BRASS = clay(0xd9a441, { metalness: .5, roughness: .4 });
+  const wood = (color: number, roughness: number, shine: number) => { const made = clay(color, { map: craft.grain, ...(narrow ? {} : { bumpMap: craft.grain, bumpScale: .6 }), roughness, ...craft.shiny(shine) }); craft.polish(made, shine); timber.add(made); return made; };
+  const WOOD = wood(0xae8055, .5, .35), WOOD_DARK = wood(0x66402a, .42, .4), FRAME = wood(0x5c3b28, .46, .36), PLASTER = clay(0xf8f0e0), LINEN = clay(0xf2e9d6), CLOTH = clay(R.cloth, { roughness: .95 }), PALE = clay(R.pale, { roughness: .95 }), BRASS = clay(0xe0ad4a, { metalness: .85, roughness: .28, envMap: craft.reflections, envMapIntensity: 1.1 });
   const room = new THREE.Group(); scene.add(room);
 
-  // ---- the room: an oiled-paper floor, paper walls between wooden posts, rafters over the beam ----
+  // ---- the room: a boarded floor, paper walls between wooden posts, rafters over the beam ----
   // Grain, fibres and petals fall in the same places every time the room is built.
   let seed = 11;
   const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
@@ -154,24 +166,19 @@ export function mountMyRoom3D(kit: Kit, canvas: HTMLCanvasElement, owner: 'm' | 
     const geometry = keep(new THREE.PlaneGeometry(w, d)); if (lying) geometry.rotateX(-Math.PI / 2);
     return new THREE.Mesh(geometry, keep(new THREE.MeshBasicMaterial({ map: fade, color: 0x3a2413, transparent: true, depthWrite: false, opacity: strength })));
   }
-  const STONE = clay(0xbbb4a6, { roughness: .95 }), GLAZE = clay(0xf6f1e6, { roughness: .28 });
-  // Sheets of oiled paper, their seams barely showing.
-  const floor = new THREE.Mesh(keep(new THREE.PlaneGeometry(W, D).rotateX(-Math.PI / 2)), clay(0xffffff, { roughness: .5, map: painted(512, 512, (ctx, s) => {
-    ctx.fillStyle = '#ecd09a'; ctx.fillRect(0, 0, s, s);
-    for (let i = 0; i < 26; i++) { const x = rnd() * s, y = rnd() * s, cloud = ctx.createRadialGradient(x, y, 0, x, y, 90 + rnd() * 60); cloud.addColorStop(0, i % 2 ? '#fff4d21f' : '#c9a25a1c'); cloud.addColorStop(1, '#ffffff00'); ctx.fillStyle = cloud; ctx.fillRect(0, 0, s, s); }
-    ctx.lineWidth = 1; for (let i = 0; i < 260; i++) { const x = rnd() * s, y = rnd() * s, turn = rnd() * Math.PI, long = 5 + rnd() * 12; ctx.strokeStyle = i % 2 ? '#ffffff1a' : '#8a6a3a12'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(turn) * long, y + Math.sin(turn) * long); ctx.stroke(); }
-    ctx.fillStyle = '#c9a05a88'; ctx.fillRect(0, 0, s, 2); ctx.fillRect(0, 0, 2, s); ctx.fillStyle = '#fff6dc55'; ctx.fillRect(0, 2, s, 1.5); ctx.fillRect(2, 0, 1.5, s);
-  }, W / 2, D / 2) }));
+  const STONE = clay(0xbbb4a6, { roughness: .95 }), GLAZE = clay(0xf6f1e6, { roughness: .2, envMap: craft.reflections, envMapIntensity: .5 });
+  // Boards of pale oak, oiled until they hold a little of the light.
+  const floor = new THREE.Mesh(keep(new THREE.PlaneGeometry(W, D).rotateX(-Math.PI / 2)), clay(0xffffff, { ...craft.boards(W, D), color: 0xccab88, envMap: craft.reflections, envMapIntensity: .3 }));
   floor.position.set(W / 2, 0, D / 2); floor.receiveShadow = true;
   // The room stands on a dark sill, with a soft shadow on the ground around it.
   const halo = new THREE.Mesh(keep(new THREE.PlaneGeometry((W + .56) / .6, (D + .56) / .6).rotateX(-Math.PI / 2)), keep(new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: .32, map: painted(256, 256, (ctx, s) => {
     ctx.shadowColor = '#2a1a0e'; ctx.shadowBlur = 34; ctx.fillStyle = '#2a1a0e'; ctx.fillRect(s * .2, s * .2, s * .6, s * .6);
   }) })));
   halo.position.set(W / 2 - .28, -.37, D / 2 - .1);
-  room.add(halo, floor, shaped(block(W + .56, .34, D + .56, .1), FRAME, W / 2 - .28, -.35, D / 2 - .28));
+  room.add(flat(shaped(block(W + 1, .19, D + 1, .05), STONE, W / 2 - .1, -.37, D / 2 - .1)), halo, floor, shaped(block(W + .56, .34, D + .56, .1), FRAME, W / 2 - .28, -.35, D / 2 - .28));
   // Walls of paper over plaster: fibres show in it.
   const hanji = clay(0xffffff, { roughness: .95, map: painted(512, 512, (ctx, w, h) => {
-    ctx.fillStyle = '#f8f0e0'; ctx.fillRect(0, 0, w, h); ctx.lineWidth = 1;
+    ctx.fillStyle = '#efe7da'; ctx.fillRect(0, 0, w, h); ctx.lineWidth = 1;
     for (let i = 0; i < 620; i++) { const x = rnd() * w, y = rnd() * h, turn = rnd() * Math.PI, long = 6 + rnd() * 14; ctx.strokeStyle = i % 2 ? '#ffffff16' : '#3a24130b'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(turn) * long, y + Math.sin(turn) * long); ctx.stroke(); }
   }, 3, 1.2) });
   const back = new THREE.Mesh(keep(new THREE.PlaneGeometry(W, HEIGHT)), hanji); back.position.set(W / 2, HEIGHT / 2, 0); back.receiveShadow = true;
@@ -210,6 +217,9 @@ export function mountMyRoom3D(kit: Kit, canvas: HTMLCanvasElement, owner: 'm' | 
   const rafter = keep(new THREE.CylinderGeometry(.085, .085, 1, 12).rotateX(Math.PI / 2)), rafterEnd = keep(new THREE.CircleGeometry(.068, 14));
   room.add(shaped(keep(new THREE.CylinderGeometry(.15, .15, W + .3, 16).rotateZ(Math.PI / 2)), FRAME, W / 2 - .1, HEIGHT + .03, .15));
   for (let x = .42; x < W; x += .68) { const end = new THREE.Mesh(rafterEnd, WOOD); end.position.set(x, HEIGHT + .2, .801); room.add(shaped(rafter, WOOD_DARK, x, HEIGHT + .2, .3), end); }
+  // Over them the edge of a tiled roof, meeting in a valley at the corner. A phone sees the side wall almost edge-on, where a roof would only hide its windows.
+  const roof = craft.eaves(W + (narrow ? .9 : 1.72), narrow ? 0 : 1.72); roof.position.set(narrow ? -.5 : -1.32, HEIGHT + .3, .04); room.add(roof);
+  if (!narrow) { const sideRoof = craft.eaves(D + .78, 0, D - .95); sideRoof.position.set(-.64, HEIGHT + .3, D + .14); sideRoof.rotation.y = Math.PI / 2; room.add(sideRoof); }
 
   /** A paper window with a wooden lattice: upright bars crossed by three bands of rails. `branch` lets a flowering branch outside show through the paper. */
   const lattice = (leaves = 1, branch = false) => painted(512, 512, (ctx, s) => {
@@ -225,29 +235,41 @@ export function mountMyRoom3D(kit: Kit, canvas: HTMLCanvasElement, owner: 'm' | 
       };
       twig(s * 1.02, s * .92, -2.5, s * .42, 11);
     }
-    ctx.strokeStyle = '#5f3f2b'; ctx.lineWidth = 4;
-    for (let i = 1; i < 9; i++) { ctx.beginPath(); ctx.moveTo(i * s / 9, 0); ctx.lineTo(i * s / 9, s); ctx.stroke(); }
-    for (const at of [.1, .15, .2, .45, .5, .55, .8, .85, .9]) { ctx.beginPath(); ctx.moveTo(0, at * s); ctx.lineTo(s, at * s); ctx.stroke(); }
+    // The bars themselves are wood, set before the paper; here is only the soft shadow they throw on it.
+    ctx.strokeStyle = '#7a5c4260'; ctx.lineWidth = 15; ctx.filter = 'blur(4px)';
+    for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(i * s / 4 + 9, 0); ctx.lineTo(i * s / 4 + 9, s); ctx.stroke(); }
+    for (let i = 1; i < 6; i++) { ctx.beginPath(); ctx.moveTo(0, i * s / 6 + 11); ctx.lineTo(s, i * s / 6 + 11); ctx.stroke(); }
+    ctx.filter = 'none';
+    ctx.strokeStyle = '#4a2f20';
     ctx.lineWidth = 20; ctx.strokeRect(0, 0, s, s);
   }, leaves, 1);
   // Two-leaved windows along the side wall, each in its wooden frame.
-  const sideWindow = lattice(2);
+  const bars: { x: number; y: number; z: number; w: number; h: number; d: number }[] = [];
+  /** The lattice of a two-leaved window `wide` by `tall`, its middle at the place given: on the back wall, or `aside` on the side wall. */
+  const latticeBars = (x: number, y: number, z: number, wide: number, tall: number, aside: boolean) => {
+    const bar = (across: number, up: number, w: number, h: number, d: number) => bars.push(aside ? { x: x + d / 2, y: y + up, z: z + across, w: d, h, d: w } : { x: x + across, y: y + up, z: z + d / 2, w, h, d });
+    for (let i = 1; i < 8; i++) bar((i / 8 - .5) * wide, 0, i === 4 ? .06 : .019, tall, i === 4 ? .05 : .028);
+    for (let i = 1; i < 6; i++) bar(0, (i / 6 - .5) * tall, wide, .019, .024);
+  };
+  const panes: { material: { emissive: { setHex(c: number): void }; color: { setHex(c: number): void }; emissiveIntensity: number } }[] = [], sideWindow = lattice(2);
   for (let i = 0; i < sidePosts.length - 1; i++) {
-    const z = (sidePosts[i] + sidePosts[i + 1]) / 2, wide = Math.min(2.4, sidePosts[i + 1] - sidePosts[i] - 1), pane = picture(wide, 2, sideWindow, { emissive: 0xffffff, emissiveMap: sideWindow, emissiveIntensity: .5 });
+    const z = (sidePosts[i] + sidePosts[i + 1]) / 2, wide = Math.min(2.4, sidePosts[i + 1] - sidePosts[i] - 1), pane = picture(wide, 2, sideWindow, { emissive: 0xffffff, emissiveMap: sideWindow, emissiveIntensity: .32 });
     pane.position.set(.05, 3, z); pane.rotation.y = Math.PI / 2;
-    room.add(pane, flat(shaped(block(.16, .12, wide + .24, .02), FRAME, .07, 4, z)), flat(shaped(block(.2, .12, wide + .34, .02), FRAME, .09, 1.88, z)));
+    latticeBars(.05, 3, z, wide, 2, true);
+    panes.push(pane); room.add(pane, flat(shaped(block(.16, .12, wide + .24, .02), FRAME, .07, 4, z)), flat(shaped(block(.2, .12, wide + .34, .02), FRAME, .09, 1.88, z)));
     for (const end of [-1, 1]) room.add(flat(shaped(block(.16, 2, .12, .02), FRAME, .07, 2, z + end * (wide / 2 + .06))));
   }
   // Light through the lattice, lying soft and slanted across the floor.
-  const sunShape = keep(new THREE.PlaneGeometry(3.4, 3).rotateX(-Math.PI / 2)), corners = sunShape.attributes.position;
-  for (let i = 0; i < corners.count; i++) corners.setZ(i, corners.getZ(i) + corners.getX(i) * .45);
-  const sun = new THREE.Mesh(sunShape, keep(new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .36, map: painted(256, 256, (ctx, s) => {
-    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, s, s); ctx.filter = 'blur(5px)'; ctx.fillStyle = '#6b4a1c';
-    for (let x = 0; x < 4; x++) for (let y = 0; y < 4; y++) ctx.fillRect(x * 54 + 26, y * 54 + 26, 42, 42);
+  const sunShape = keep(new THREE.PlaneGeometry(3.2, 2.5).rotateX(-Math.PI / 2)), corners = sunShape.attributes.position;
+  for (let i = 0; i < corners.count; i++) corners.setZ(i, corners.getZ(i) + corners.getX(i) * .42);
+  const sunPaint = keep(new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .5, map: painted(256, 256, (ctx, s) => {
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, s, s); ctx.filter = 'blur(2.5px)'; ctx.fillStyle = '#a8763a';
+    for (let x = 0; x < 6; x++) for (let y = 0; y < 8; y++) ctx.fillRect(x * 38 + 17, y * 28 + 17, 32, y === 3 ? 20 : 23);
     ctx.filter = 'none';
-    const dim = ctx.createLinearGradient(0, 0, s, 0); dim.addColorStop(0, '#00000000'); dim.addColorStop(1, '#000000b0'); ctx.fillStyle = dim; ctx.fillRect(0, 0, s, s);
-  }) })));
-  sun.position.set(2.6, .02, (sidePosts[0] + sidePosts[1]) / 2 + .9); room.add(sun);
+    const dim = ctx.createLinearGradient(0, 0, s, 0); dim.addColorStop(0, '#00000030'); dim.addColorStop(.55, '#00000066'); dim.addColorStop(1, '#000000f0'); ctx.fillStyle = dim; ctx.fillRect(0, 0, s, s);
+  }) }));
+  const sun = new THREE.Group(); room.add(sun);
+  for (let i = 0; i < sidePosts.length - 1; i++) { const patch = new THREE.Mesh(sunShape, sunPaint); patch.position.set(2.3, .02, (sidePosts[i] + sidePosts[i + 1]) / 2 + .55); sun.add(patch); }
 
   /** A paper lantern, round as an egg, with split bamboo ribs under the paper. */
   function lantern(size = .4) {
@@ -280,9 +302,10 @@ export function mountMyRoom3D(kit: Kit, canvas: HTMLCanvasElement, owner: 'm' | 
   for (const lean of [-.2, 0, .2]) { const brush = shaped(post(.014, .014, .3, 6), clay(0xe9c58a), wallMid + chestWidth / 2 - .32 + lean * .2, 1.02, .62); brush.rotation.z = -lean; room.add(brush); }
   if (!narrow) {
     // A window on the far wall with a blossoming branch outside it.
-    const WINDOW_X = (wallEnd + .2 + W - .35) / 2, blossom = lattice(2, true), pane = picture(2.2, 1.8, blossom, { emissive: 0xffffff, emissiveMap: blossom, emissiveIntensity: .5 });
+    const WINDOW_X = (wallEnd + .2 + W - .35) / 2, blossom = lattice(2, true), pane = picture(2.2, 1.8, blossom, { emissive: 0xffffff, emissiveMap: blossom, emissiveIntensity: .32 });
     pane.position.set(WINDOW_X, 3.1, .05);
-    room.add(pane, flat(shaped(block(2.44, .12, .16, .02), FRAME, WINDOW_X, 4, .07)), flat(shaped(block(2.54, .12, .22, .02), FRAME, WINDOW_X, 2.08, .1)));
+    latticeBars(WINDOW_X, 3.1, .05, 2.2, 1.8, false);
+    panes.push(pane); room.add(pane, flat(shaped(block(2.44, .12, .16, .02), FRAME, WINDOW_X, 4, .07)), flat(shaped(block(2.54, .12, .22, .02), FRAME, WINDOW_X, 2.08, .1)));
     for (const end of [-1, 1]) room.add(flat(shaped(block(.12, 1.8, .16, .02), FRAME, WINDOW_X + end * 1.16, 2.2, .07)));
   }
 
@@ -291,6 +314,19 @@ export function mountMyRoom3D(kit: Kit, canvas: HTMLCanvasElement, owner: 'm' | 
   room.add(shaped(block(SHELF_W, SHELF_TOP, .06, .02), clay(0xe4cfa6, { roughness: .95 }), SHELF_X, 0, .1));
   for (const x of [-1, 1]) room.add(shaped(block(.1, SHELF_TOP, .52, .03), WOOD, SHELF_X + x * (SHELF_W / 2 - .05), 0, SHELF_Z));
   for (const y of [...BOARDS, SHELF_TOP - .08]) room.add(shaped(block(SHELF_W, .08, .52, .03), WOOD, SHELF_X, y - .08, SHELF_Z));
+  for (const [x, w] of [[SHELF_X, SHELF_W], [wallMid, chestWidth]]) { const dark = craft.footing(w, .8, .45); dark.position.x = x; dark.position.z = .5; room.add(dark); }
+  // Shade gathered in the corners, painted once: beside the posts, under the beams and on every board of the shelf.
+  const nooks: Parameters<typeof craft.nooks>[0] = [];
+  for (const x of posts) for (const way of [-1, 1]) { const at = x + way * .15; if (at > .1 && at < W - .1) nooks.push({ x: at, y: HEIGHT / 2, z: .014, w: HEIGHT, d: .42, face: 'back', turn: way > 0 ? 1 : 3 }); }
+  for (const z of sidePosts) for (const way of [-1, 1]) { const at = z + way * .15; if (at > .2 && at < D - .2) nooks.push({ x: .014, y: HEIGHT / 2, z: at, w: HEIGHT, d: .42, face: 'side', turn: way > 0 ? 3 : 1 }); }
+  nooks.push({ x: W / 2, y: HEIGHT - .36, z: .016, w: W, d: .75, face: 'back', turn: 0 }, { x: .016, y: HEIGHT - .36, z: D / 2, w: D, d: .75, face: 'side', turn: 0 });
+  for (const y of [...BOARDS.slice(1), SHELF_TOP]) nooks.push({ x: SHELF_X, y: y - .08, z: .135, w: SHELF_W - .2, d: .62, face: 'back', turn: 0, deep: true });
+  for (const y of BOARDS) { nooks.push({ x: SHELF_X, y: y + .004, z: .13, w: SHELF_W - .2, d: .46, face: 'floor', turn: 0, deep: true }); for (const way of [-1, 1]) nooks.push({ x: SHELF_X + way * (SHELF_W / 2 - .1), y: y + .42, z: .137, w: .84, d: .3, face: 'back', turn: way < 0 ? 1 : 3, deep: true }); }
+  // The sides of the shelf and the chest darken the wall and the floor beside them.
+  for (const way of [-1, 1]) { nooks.push({ x: SHELF_X + way * SHELF_W / 2, y: SHELF_TOP / 2, z: .018, w: SHELF_TOP, d: .4, face: 'back', turn: way > 0 ? 1 : 3, deep: true }); }
+  nooks.push({ x: wallMid, y: .019, z: .93, w: chestWidth, d: .5, face: 'floor', turn: 0, deep: true }, { x: SHELF_X, y: .019, z: .62, w: SHELF_W, d: .5, face: 'floor', turn: 0, deep: true });
+  for (const mesh of craft.nooks(nooks, fade)) room.add(mesh);
+  room.add(craft.sticks(bars, WOOD_DARK));
   const perBoard = Math.floor((SHELF_W - .3) / .17);
   // On top of the shelf: a small jar and a lidded box, so a shelf that has no books yet is not bare.
   room.add(shaped(keep(new THREE.SphereGeometry(.2, 20, 14)), GLAZE, SHELF_X - SHELF_W / 2 + .5, SHELF_TOP + .18, SHELF_Z), shaped(post(.08, .1, .07, 14), GLAZE, SHELF_X - SHELF_W / 2 + .5, SHELF_TOP + .34, SHELF_Z),
@@ -312,42 +348,42 @@ export function mountMyRoom3D(kit: Kit, canvas: HTMLCanvasElement, owner: 'm' | 
   // The rug, and on it the tea table with the friends' seats: in the middle of the open floor.
   const SET = { x: snap(narrow ? W / 2 + .5 : W / 2 + 1.5), z: snap(narrow ? 6.5 : 6) }, GUEST_SEATS = [[1.43, -.46], [.88, 1.21], [-.88, 1.21], [-1.43, -.46]];
   const things: Record<RoomThing, Thing> = {
-    rug: { ...thing(SET, [5, 5], [], flat(shaped(post(2.5, 2.5, .04, 64), clay(R.rug[0]), 0, .001, 0)), flat(shaped(post(2.3, 2.3, .045, 64), clay(R.rug[1]), 0, .002, 0)),
+    rug: { ...thing(SET, [5, 5], [], flat(shaped(post(2.5, 2.5, .04, 64), clay(R.rug[0], { roughness: 1 }), 0, .001, 0)), flat(shaped(post(2.34, 2.34, .045, 64), clay(R.rug[1], { roughness: 1 }), 0, .002, 0)),
       // A ring where the cushions lie, a paler round under the table, and five petals between the cushions.
-      flat(shaped(keep(new THREE.RingGeometry(1.02, 1.98, 64).rotateX(-Math.PI / 2)), clay(R.rug[0], { roughness: 1 }), 0, .05, 0)), flat(shaped(keep(new THREE.TorusGeometry(2.14, .014, 6, 80).rotateX(Math.PI / 2)), clay(R.rug[0]), 0, .05, 0)),
+      flat(shaped(keep(new THREE.RingGeometry(1.0, 2.26, 72).rotateX(-Math.PI / 2)), clay(R.rug[0], { roughness: 1 }), 0, .05, 0)), flat(shaped(keep(new THREE.TorusGeometry(2.12, .012, 6, 80).rotateX(Math.PI / 2)), clay(R.rug[1]), 0, .05, 0)),
       ...[0, 1, 2, 3, 4].map(i => flat(shaped(ball(.11, .012, .11), clay(R.rug[1]), Math.cos((i * 72 - 54) * Math.PI / 180) * 1.5, .052, Math.sin((i * 72 - 54) * Math.PI / 180) * 1.5)))), under: true },
     // The tea table with four round cushions about it: where friends who come by sit down.
     table: thing(SET, [4, 4], [{ x: 0, z: 0, r: .95 }], shaped(post(.74, .74, .07, 36), WOOD, 0, .34, 0), shaped(post(.68, .62, .05, 36), WOOD_DARK, 0, .29, 0), shaped(post(.18, .4, .3, 18), WOOD_DARK),
       shaped(post(.09, .07, .1, 14), clay(0xf7f1e4, { roughness: .4 }), -.14, .41, .1), shaped(post(.11, .11, .015, 16), clay(0xf7f1e4, { roughness: .4 }), -.14, .41, .1), shaped(block(.3, .05, .22, .02), clay(0xc4573d), .15, .41, -.08),
-      ...GUEST_SEATS.flatMap(([x, z]) => [shaped(post(.42, .44, .13, 28), PALE, x, 0, z), flat(shaped(post(.33, .33, .02, 28), CLOTH, x, .125, z)), flat(shaped(ball(.045, .025, .045), PALE, x, .14, z))])),
+      ...GUEST_SEATS.flatMap(([x, z]) => [shaped(craft.cushion(.45, .15), PALE, x, .04, z), flat(shaped(keep(new THREE.TorusGeometry(.445, .014, 6, 40).rotateX(Math.PI / 2)), CLOTH, x, .11, z)), flat(shaped(ball(.045, .025, .045), CLOTH, x, .18, z))])),
     // The owner's own cushion: the fifth round the table, in the deeper colour with a brass button. It lies flat, so it may be put anywhere.
-    cushion: { ...thing({ x: SET.x, z: SET.z - 1.5 }, [1, 1], [], shaped(post(.42, .44, .17, 28), CLOTH), flat(shaped(post(.33, .33, .02, 28), PALE, 0, .165, 0)), flat(shaped(keep(new THREE.TorusGeometry(.33, .018, 6, 28).rotateX(Math.PI / 2)), CLOTH, 0, .185, 0)),
+    cushion: { ...thing({ x: SET.x, z: SET.z - 1.5 }, [1, 1], [], shaped(craft.cushion(.46, .19), clay(R.bed.fold, { roughness: .95 })), flat(shaped(keep(new THREE.TorusGeometry(.455, .016, 6, 40).rotateX(Math.PI / 2)), CLOTH, 0, .09, 0)),
       flat(shaped(ball(.05, .025, .05), BRASS, 0, .19, 0))), under: true },
     // A low wooden bed: a padded headboard, a white mattress and pillow, and a quilt in a Korean traditional colour turned down at the top.
     bed: thing({ x: 1.5, z: D - 2, }, [2, 3], [-1, 0, 1].map(part => ({ x: 0, z: part * .95, r: 1.15 })),
       shaped(block(1.92, .2, 2.9, .05), WOOD, 0, .14, 0), ...legs(1.92, 2.9, .16, WOOD_DARK),
       shaped(block(1.94, 1.15, .14, .06), WOOD_DARK, 0, 0, -1.4), shaped(block(1.62, .62, .07, .03), CLOTH, 0, .46, -1.31), shaped(block(1.94, .52, .1, .04), WOOD_DARK, 0, 0, 1.42),
-      shaped(block(1.76, .2, 2.62, .09), WHITE, 0, .33, .02),
-      shaped(block(1.06, .15, .5, .07), WHITE, 0, .5, -.98), shaped(block(.52, .17, .4, .08), clay(R.bed.band), .34, .58, -.72),
-      shaped(block(1.86, .15, 1.72, .07), clay(R.bed.quilt), 0, .45, .44), shaped(block(1.86, .17, .34, .08), clay(R.bed.fold), 0, .45, -.52), shaped(block(1.88, .16, .26, .06), clay(R.bed.band), 0, .455, 1.02),
-      ...[0, 1, 2, 3, 4].map(i => flat(shaped(ball(.07, .02, .07), clay(R.bed.dot), -.55 + (i % 3) * .55, .605, -.02 + Math.floor(i / 3) * .5 + (i % 2) * .22)))),
+      craft.footing(1.94, 2.9), shaped(craft.stuffed(1.78, .24, 2.66, .3, .004), WHITE, 0, .31, .02),
+      shaped(craft.stuffed(1.2, .26, .56, .75), WHITE, -.05, .5, -.98), shaped(craft.stuffed(.56, .24, .42, .75), clay(R.bed.band), .34, .6, -.74),
+      shaped(craft.stuffed(1.9, .24, 1.82, .4, .012), clay(R.bed.quilt), 0, .4, .46), shaped(craft.stuffed(1.92, .2, .42, .5, .012), clay(R.bed.fold), 0, .46, -.5), shaped(craft.stuffed(1.94, .225, .3, .3, .002), clay(R.bed.band), 0, .455, 1.04),
+      ...[0, 1, 2, 3, 4].map(i => flat(shaped(ball(.07, .02, .07), clay(R.bed.dot), -.55 + (i % 3) * .55, .652, -.02 + Math.floor(i / 3) * .5 + (i % 2) * .22)))),
     // A bedside chest with a lamp and a book.
-    lamp: thing({ x: 3, z: D - 3 }, [1, 1], [{ x: 0, z: 0, r: .7 }], shaped(block(.86, .62, .86, .05), WOOD, 0, .08, 0), ...legs(.86, .86, .1, WOOD_DARK), shaped(block(.9, .06, .9, .02), WOOD_DARK, 0, .7, 0),
+    lamp: thing({ x: 3, z: D - 3 }, [1, 1], [{ x: 0, z: 0, r: .7 }], craft.footing(.86, .86), shaped(block(.86, .62, .86, .05), WOOD, 0, .08, 0), ...legs(.86, .86, .1, WOOD_DARK), shaped(block(.9, .06, .9, .02), WOOD_DARK, 0, .7, 0),
       flat(shaped(block(.66, .2, .03, .01), WOOD_DARK, 0, .42, .435)), flat(shaped(block(.66, .2, .03, .01), WOOD_DARK, 0, .16, .435)), shaped(ball(.035), BRASS, 0, .52, .46), shaped(ball(.035), BRASS, 0, .26, .46),
       shaped(post(.12, .15, .05, 16), WOOD_DARK, -.15, .76, -.1), shaped(post(.02, .02, .3, 8), BRASS, -.15, .8, -.1), shaped(post(.15, .25, .3, 20), GLOW, -.15, 1.06, -.1),
       shaped(block(.34, .05, .25, .015), clay(R.cloth), .2, .76, .16)),
     // A writing desk against the wall with a chair: a shelf of books, a pencil cup and an open notebook.
     desk: thing({ x: 1.5, z: narrow ? 3.5 : 4, r: 1 }, [2, 2], [{ x: -.45, z: -.4, r: .85 }, { x: .45, z: -.4, r: .85 }, { x: 0, z: .45, r: .6 }],
-      shaped(block(1.9, .08, .86, .03), WOOD, 0, .74, -.5), ...legs(1.9, .86, .74, WOOD_DARK, 0, -.5), shaped(block(1.7, .16, .04, .01), WOOD_DARK, 0, .58, -.1),
+      (() => { const dark = craft.footing(1.9, .9, .62); dark.position.z = -.5; return dark; })(), shaped(block(1.9, .08, .86, .03), WOOD, 0, .74, -.5), ...legs(1.9, .86, .74, WOOD_DARK, 0, -.5), shaped(block(1.7, .16, .04, .01), WOOD_DARK, 0, .58, -.1),
       shaped(block(1.9, .34, .06, .02), WOOD_DARK, 0, .82, -.9), shaped(block(.8, .05, .22, .02), WOOD, -.45, 1.05, -.8),
       ...[0xc4573d, 0x2f6a50, 0xe2a21c, 0x5b7fa6].map((color, i) => shaped(block(.09, .26 + (i % 2) * .04, .18, .015), clay(color), -.72 + i * .11, 1.1, -.8)),
       shaped(post(.07, .06, .15, 12), clay(0xf7f1e4, { roughness: .4 }), .7, .82, -.7), ...[-.2, .2].map(lean => { const pen = shaped(post(.011, .011, .2, 6), clay(lean > 0 ? 0xe2a21c : 0x5b7fa6), .7 + lean * .15, .9, -.7); pen.rotation.z = -lean; return pen; }),
       flat(shaped(block(.3, .02, .4, .008), WHITE, -.16, .82, -.42)), flat(shaped(block(.3, .02, .4, .008), WHITE, .16, .82, -.42)), flat(shaped(block(.64, .012, .42, .005), CLOTH, 0, .815, -.42)),
       shaped(block(.62, .07, .6, .03), WOOD, 0, .42, .42), ...legs(.62, .6, .42, WOOD_DARK, 0, .42), shaped(block(.62, .6, .06, .03), WOOD, 0, .5, .72), flat(shaped(block(.5, .06, .48, .03), CLOTH, 0, .49, .4))),
-    plant: thing(narrow ? { x: W - 1, z: 2.5 } : { x: snap((wallEnd + .2 + W - .35) / 2), z: 2 }, [1, 1], [{ x: 0, z: 0, r: .7 }], shaped(post(.4, .34, .5, 20), WOOD_DARK), shaped(post(.44, .44, .04, 20), WOOD, 0, .5, 0)),
+    plant: thing(narrow ? { x: W - 1, z: 2.5 } : { x: snap((wallEnd + .2 + W - .35) / 2), z: 2 }, [1, 1], [{ x: 0, z: 0, r: .7 }], craft.footing(.74, .74), shaped(post(.4, .34, .5, 20), WOOD_DARK), shaped(post(.44, .44, .04, 20), WOOD, 0, .5, 0)),
   };
   // The squares of the floor, drawn only while arranging, and the outline of the chosen thing's own squares.
-  // While arranging, a plain floor is laid over the papered one, so its seams do not cross the squares: a fine line every half step, a firmer one every step.
+  // While arranging, a plain floor is laid over the boarded one, so its seams do not cross the squares: a fine line every half step, a firmer one every step.
   const lines = new THREE.Mesh(keep(new THREE.PlaneGeometry(W, D).rotateX(-Math.PI / 2)), clay(0xffffff, { roughness: .6, map: painted(128, 128, (ctx, s) => {
     ctx.fillStyle = '#eccf93'; ctx.fillRect(0, 0, s, s);
     ctx.fillStyle = '#ffffff59'; ctx.fillRect(s / 2 - .5, 0, 1, s); ctx.fillRect(0, s / 2 - .5, s, 1);
@@ -391,64 +427,38 @@ export function mountMyRoom3D(kit: Kit, canvas: HTMLCanvasElement, owner: 'm' | 
   }
   for (const id of ROOM_THINGS) stand(id, things[id].home.x, things[id].home.z, things[id].home.r, true);
 
-  // ---- outside: a porch round the open sides, a garden behind the walls, and sand running down to the sea ----
+  // ---- outside: a porch at the open end, and a garden all round ----
   // What stands before the open sides is kept low, so nothing outside hides the room.
   const GROUND = -.36, PORCH = 1.7, outside = new THREE.Group(); outside.position.y = GROUND; scene.add(outside);
-  const lawn = new THREE.Mesh(keep(new THREE.PlaneGeometry(240, 240).rotateX(-Math.PI / 2)), clay(0xffffff, { roughness: 1, map: painted(64, 64, (ctx, w) => {
-    ctx.fillStyle = '#bfdc9f'; ctx.fillRect(0, 0, w, w); ctx.fillStyle = '#b3d493'; ctx.fillRect(0, 0, w / 2, w / 2); ctx.fillRect(w / 2, w / 2, w / 2, w / 2);
-  }, 60, 60) }));
+  const lawn = new THREE.Mesh(keep(new THREE.PlaneGeometry(240, 240).rotateX(-Math.PI / 2)), clay(0xffffff, { roughness: 1, map: craft.lawn() }));
   lawn.receiveShadow = true; lawn.position.set(W / 2, -.01, D / 2); outside.add(lawn);
   // The porch: boards along the front and round the open end, a step down from the room.
   const boards = (w: number, d: number, along: boolean) => clay(0xffffff, { roughness: .8, map: painted(128, 128, (ctx, size) => {
-    ctx.fillStyle = '#c99a68'; ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = '#b08459'; ctx.fillRect(0, 0, size, size);
     for (let i = 0; i < 4; i++) { ctx.fillStyle = i % 2 ? '#00000010' : '#ffffff14'; if (along) ctx.fillRect(0, i * size / 4, size, size / 4); else ctx.fillRect(i * size / 4, 0, size / 4, size); ctx.fillStyle = '#7a52308c'; if (along) ctx.fillRect(0, i * size / 4, size, 2); else ctx.fillRect(i * size / 4, 0, 2, size); }
   }, along ? w / 2.4 : w / 1.2, along ? d / 1.2 : d / 2.4) });
-  const front = shaped(block(W + .56 + PORCH, .2, PORCH, .04), boards(W + PORCH, PORCH, true), W / 2 - .28 + PORCH / 2, 0, D + PORCH / 2), end = shaped(block(PORCH, .2, D + .56, .04), boards(PORCH, D, false), W + PORCH / 2, 0, D / 2 - .28);
-  outside.add(front, end, shaped(block(W + .56 + PORCH, .2, .14, .03), WOOD_DARK, W / 2 - .28 + PORCH / 2, -.02, D + PORCH + .02), shaped(block(.14, .2, D + .56 + PORCH, .03), WOOD_DARK, W + PORCH + .02, -.02, D / 2 - .28 + PORCH / 2));
-  // Sand and sea lie off the near corner of the porch, the shore running away to the right: each a wide sheet with a wandering edge.
-  const sea = new THREE.Group(), toSea = { x: -.6, z: .8 };
-  sea.position.set(1.2, 0, D + PORCH); sea.rotation.y = Math.atan2(-toSea.x, -toSea.z); outside.add(sea);
-  const wander = (u: number) => Math.sin(u * .55) * .3 + Math.sin(u * .21 + 1) * .45;
-  function strand(from: number, to: number | null, color: number, y: number, more: Record<string, unknown> = {}) {
-    const edge = new THREE.Shape();
-    for (let u = -70; u <= 70; u += .5) { if (u === -70) edge.moveTo(u, from + wander(u)); else edge.lineTo(u, from + wander(u)); }
-    if (to === null) { edge.lineTo(70, 90); edge.lineTo(-70, 90); } else for (let u = 70; u >= -70; u -= .5) edge.lineTo(u, to + wander(u));
-    const mesh = new THREE.Mesh(keep(new THREE.ShapeGeometry(edge).rotateX(-Math.PI / 2)), clay(color, { roughness: .9, ...more })); mesh.position.y = y; mesh.receiveShadow = true;
-    sea.add(mesh);
-    return mesh;
-  }
-  strand(.3, null, 0xf3dfb4, .004); strand(1.7, null, 0xe6cf9c, .008);
-  const shallows = strand(2.2, null, 0x9fe3d6, .014, { roughness: .35 }), foam = strand(2.05, 2.35, 0xffffff, .02, { roughness: 1, transparent: true, opacity: .92 }), foam2 = strand(3.4, 3.56, 0xffffff, .024, { roughness: 1, transparent: true, opacity: .55 });
-  const deep = strand(4.2, null, 0x58c4dc, .018, { roughness: .3 });
-  /** A place on the sand: so far along the shore, so far down towards the water. */
-  const ashore = (u: number, v: number, ...parts: { position: { x: number; z: number } }[]) => { const group = new THREE.Group(); group.position.set(-u, 0, -v); group.add(...parts); sea.add(group); return group; };
-  const HOT = clay(0xff6b5e), SUN = clay(0xffc94d), MINT = clay(0x62c7b5), INK = clay(0x35405a), SNOW = clay(0xfffdf6);
-  // A striped parasol over a mat, with a ball beside it.
-  const shadeTop = shaped(keep(new THREE.ConeGeometry(1.25, .5, 12).translate(0, .25, 0)), clay(0xffffff, { roughness: .9, flatShading: true, map: painted(192, 8, (ctx, w, h) => { for (let i = 0; i < 12; i++) { ctx.fillStyle = i % 2 ? '#fffdf6' : '#ff6b5e'; ctx.fillRect(i * w / 12, 0, w / 12 + 1, h); } }) }), 0, 1.55, 0);
-  ashore(1.5, 1.05, shaped(post(.035, .035, 1.75, 8), SNOW), shadeTop, shaped(ball(.06), SUN, 0, 2.05, 0),
-    flat(shaped(block(1.9, .04, 1.1, .02), MINT, .35, .02, .75)), flat(shaped(block(1.9, .045, .16, .02), SNOW, .35, .02, .75)), shaped(block(.5, .12, .36, .05), SUN, -.2, .05, .72), shaped(ball(.26), SNOW, 1.75, .26, .2), flat(shaped(ball(.262, .262, .09), HOT, 1.75, .26, .2)));
-  // Surfboards stood in the sand, one lying by the water.
-  const board = (color: unknown, stripe: unknown) => { const group = new THREE.Group(); group.add(shaped(keep(new THREE.SphereGeometry(1, 20, 10).scale(.26, 1, .05)), color), flat(shaped(block(.05, 1.6, .012, .005), stripe, 0, -.8, .05))); return group; };
-  [[-1.5, .75, HOT, SNOW, .16], [-.95, .9, SUN, INK, -.1], [-.4, .7, MINT, SNOW, .06]].forEach(([u, v, color, stripe, lean]) => { const one = board(color, stripe); one.position.y = .85; one.rotation.set(-.12, .5, lean as number); ashore(u as number, v as number, one); });
-  const lying = board(INK, SUN); lying.rotation.set(Math.PI / 2, 0, .9); lying.position.y = .06; ashore(4.2, 1.45, lying);
-  // Shells, a starfish and a sand castle with a flag.
-  for (let i = 0; i < 9; i++) ashore(-9 + i * 1.7 + rnd() * 1.2, .6 + rnd() * 1.3, flat(shaped(ball(.09, .05, .07), i % 3 ? SNOW : clay(0xf7b8a6), 0, .03, 0)));
-  ashore(3.2, 1.6, ...[0, 1, 2, 3, 4].map(i => { const arm = flat(shaped(ball(.17, .035, .055), HOT, Math.cos(i * 1.257) * .12, .03, Math.sin(i * 1.257) * .12)); arm.rotation.y = -i * 1.257; return arm; }));
-  const SAND = clay(0xe2c588, { roughness: 1 });
-  ashore(-3, 1.1, shaped(post(.42, .5, .3, 14), SAND), shaped(post(.24, .3, .32, 12), SAND, 0, .3, 0), ...[[-.34, -.2], [.34, -.2], [0, .38]].map(([x, z]) => shaped(post(.1, .13, .42, 10), SAND, x, 0, z)), shaped(post(.012, .012, .34, 6), INK, 0, .62, 0), shaped(block(.2, .12, .015, .004), HOT, .1, .82, 0));
-  // Stepping stones from the porch down to the sand, and a pair of slippers left on the step.
-  [[3.4, .55], [3.05, 1.3], [3.3, 2.05]].forEach(([x, z]) => outside.add(flat(shaped(post(.4, .44, .07, 9), STONE, x, 0, D + PORCH + z - .35))));
-  outside.add(...[-.13, .13].map(x => shaped(block(.16, .06, .36, .03), HOT, 3.4 + x, .2, D + PORCH - .35)));
+  const end = shaped(block(PORCH, .24, D + .56, .04), boards(PORCH, D, false), W + PORCH / 2, 0, D / 2 - .28);
+  outside.add(end, shaped(block(.14, .24, D + .7, .03), WOOD_DARK, W + PORCH + .02, -.01, D / 2 - .25), shaped(block(PORCH + .1, .24, .14, .03), WOOD_DARK, W + PORCH / 2 + .05, -.01, D + .05));
+  const SLIPPER = clay(0xe9dfcc), SUN = clay(0xffc94d), SNOW = clay(0xfffdf6);
+  // Stepping stones from the garden up to the room, and a pair of slippers left on the porch.
+  [[3.2, 1.1, .5], [2.75, 1.95, .56], [1.75, 2.3, .5], [1.35, 3.2, .54], [.3, 3.7, .6]].forEach(([x, z, r], i) => { const slab = flat(shaped(keep(new THREE.CylinderGeometry(r, r * 1.04, .09, 18).scale(1, 1, .72)), STONE, x, .03, D + z)); slab.rotation.y = i * 1.3; outside.add(slab); });
+  outside.add(...[-.13, .13].map(x => shaped(block(.17, .06, .36, .03), SLIPPER, W + PORCH / 2 - .1 + x, .24, D - .5)));
+  // A stone lantern in the garden before the room, low enough to hide nothing.
+  const FLAME = clay(0xfff0cf, { emissive: 0xffc36b, emissiveIntensity: .7 }), stoneLamp = new THREE.Group(), STONE_LAMP = { x: W * .46, z: D + 1.7 };
+  stoneLamp.add(shaped(block(.72, .16, .72, .05), STONE), shaped(block(.3, .36, .3, .05), STONE, 0, .14, 0), shaped(block(.64, .1, .64, .04), STONE, 0, .48, 0), shaped(block(.34, .32, .34, .02), FLAME, 0, .57, 0),
+    ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => shaped(block(.08, .34, .08, .015), STONE, x * .19, .57, z * .19)), shaped(keep(new THREE.CylinderGeometry(.13, .56, .26, 4).rotateY(Math.PI / 4)), STONE, 0, 1.03, 0), shaped(ball(.1, .12, .1), STONE, 0, 1.22, 0));
+  stoneLamp.position.set(STONE_LAMP.x, -.01, STONE_LAMP.z); outside.add(stoneLamp);
   // Low planters on the porch, and a paper lantern on its boards.
-  const BLOOMS = [0xff8fa3, 0xffc94d, 0xffffff, 0xff6b5e];
   function planter(x: number, z: number, long: number, along: boolean) {
     const group = new THREE.Group(); group.position.set(x, .2, z); if (!along) group.rotation.y = Math.PI / 2;
     group.add(shaped(block(long, .3, .42, .05), SNOW), flat(shaped(block(long - .1, .04, .32, .01), clay(0x6b4a2f), 0, .27, 0)));
-    for (let at = -long / 2 + .22; at < long / 2 - .1; at += .3) group.add(shaped(ball(.17, .15, .17), clay(0x6fae6a), at, .38 + rnd() * .04, 0), flat(shaped(ball(.06, .05, .06), clay(BLOOMS[Math.floor(rnd() * BLOOMS.length)]), at + .05, .52, .06)));
+    for (let at = -long / 2 + .24; at < long / 2 - .1; at += .24) {
+      const px = along ? x + at : x, pz = along ? z : z - at, high = .55 + rnd() * .1; craft.crown(px, high, pz, .2, 1, .9, .085);
+      for (let n = 0; n < 3; n++) { const bloom = flat(shaped(ball(.05, .035, .05), SNOW, px + (rnd() - .5) * .3, high + .17 + rnd() * .04, pz + (rnd() - .5) * .3)); outside.add(bloom); }
+    }
     outside.add(group);
   }
-  planter(narrow ? 5.4 : 6.2, D + PORCH - .34, 2.4, true); planter(W - 2.2, D + PORCH - .34, 2.4, true); planter(W + PORCH - .34, 2.6, 2.4, false); planter(W + PORCH - .34, D - 2.4, 2.4, false);
-  outside.add(shaped(post(.16, .13, .34, 14), clay(0xfff0cf, { emissive: 0xffc36b, emissiveIntensity: .8 }), W + .7, .22, D + .8), shaped(post(.17, .17, .04, 14), WOOD_DARK, W + .7, .2, D + .8), shaped(post(.12, .17, .04, 14), WOOD_DARK, W + .7, .56, D + .8));
+  planter(W + PORCH - .42, 2.7, 2.2, false);
   // A red letter box on the porch, its flag up: where a teacher's letters arrive.
   // On a phone the porch is mostly off the screen, so the letter box stands right at the edge of the floor, towards the front, where it shows.
   const MAIL = narrow ? { x: W + .55, z: D - 4.5 } : { x: W + PORCH - .6, z: 5 }, MAIL_SIZE = 1.4, POST_RED = clay(0xd8483a, { roughness: .5 });
@@ -457,22 +467,34 @@ export function mountMyRoom3D(kit: Kit, canvas: HTMLCanvasElement, owner: 'm' | 
     flat(shaped(block(.03, .16, .24, .01), SNOW, -.21, 1.16, -.12)));
   mailbox.position.set(MAIL.x, .2 * (1 - MAIL_SIZE), MAIL.z); mailbox.scale.setScalar(MAIL_SIZE); outside.add(mailbox);
   // Behind the walls, round trees and clipped bushes: their crowns show over the roof.
-  const LEAVES = [clay(0x7fbf7a, { roughness: 1 }), clay(0x5fa873, { roughness: 1 }), clay(0xf7a8b8, { roughness: 1 }), clay(0x9ccf7e, { roughness: 1 })];
+  const LEAVES = craft.hearts.map(heart => heart.paint);
   function tree(x: number, z: number, tall: number, kind: number) {
     const crown = tall * .3;
-    outside.add(shaped(post(.16, .24, tall * .62, 10), WOOD_DARK, x, 0, z), shaped(ball(crown, crown * .92, crown), LEAVES[kind], x, tall * .72, z), shaped(ball(crown * .66), LEAVES[kind], x - crown * .6, tall * .58, z + crown * .3), shaped(ball(crown * .6), LEAVES[kind], x + crown * .62, tall * .62, z - crown * .1));
+    outside.add(shaped(post(.16, .24, tall * .62, 12), WOOD_DARK, x, 0, z));
+    // Under the leaves each crown is a plain dark round, so no light shows through it.
+    for (const [cx, cy, cz, r, flat] of [[x, tall * .72, z, crown, .92], [x - crown * .6, tall * .58, z + crown * .3, crown * .66, 1], [x + crown * .62, tall * .62, z - crown * .1, crown * .6, 1]]) { outside.add(shaped(ball(r * .84, r * .84 * flat, r * .84), LEAVES[kind], cx, cy, cz)); craft.crown(cx, cy, cz, r, kind, flat, .2); }
   }
-  [[-2.4, -2.6, 7.8, 1], [2.2, -2.4, 6.8, 0], [6.2, -3, 7.5, 2], [10, -2.4, 6.6, 3], [13.6, -3, 7.6, 1], [W + 3.4, -1.6, 6, 0], [-2.6, 2.4, 6.4, 2], [-3, 6, 7, 0], [-2.6, D - 2.6, 5.6, 3]].forEach(([x, z, tall, kind]) => { if (x < W + 4) tree(x, z, tall, kind); });
-  for (let i = 0; i < 7; i++) outside.add(shaped(ball(.5, .42, .5), LEAVES[i % 2 ? 3 : 0], W + PORCH + 1.2 + (i % 2) * .9, .3, -1 + i * 1.5), flat(shaped(ball(.07), clay(BLOOMS[i % 4]), W + PORCH + 1.2 + (i % 2) * .9 + .2, .7, -1 + i * 1.5 + .2)));
+  [[-3.4, -3.4, 7.8, 1], [2.2, -3.6, 6.8, 0], [6.2, -4, 7.5, 2], [10, -3.6, 6.6, 3], [13.6, -4, 7.6, 1], [W + 3.4, -1.6, 6, 0], [-3.9, 2.4, 6.4, 2], [-4.3, 6, 7, 0], [-3.7, D - 2.6, 5.6, 3]].forEach(([x, z, tall, kind]) => { if (x < W + 4) tree(x, z, tall, kind); });
+  // Clipped bushes about the lawn, most of them off to the side.
+  for (const [x, z, r, kind] of [[W + PORCH + 1.3, .6, .7, 1], [W + PORCH + 2.4, 2.6, .8, 0], [W + PORCH + 1.5, 4.9, .74, 3], [W + PORCH + 2.6, 7, .8, 1], [W + PORCH + 1.3, 9.2, .76, 0], [W + .9, D + 2.3, .74, 1], [W * .66, D + 2.9, .66, 3], [1.4, D + 1.2, .64, 1], [-1.9, D - .6, .66, 0], [-2.4, D + 1.4, .6, 1]]) { craft.crown(x, r * .55, z, r, kind, .84, .105); outside.add(shaped(ball(r * .84, r * .7, r * .84), LEAVES[kind], x, r * .55, z)); }
+  outside.add(craft.leaves());
+  // Grass wherever the ground is open: not under the room or its porch, and not down on the sand.
+  craft.grass(outside, { x: -9, z: -7, w: W + 20, d: D + 15 }, (x, z) => !(x > -.7 && x < W + PORCH + .12 && z > -.7 && z < D + .45));
   // A string of lamps under the beams, sagging between the posts.
-  const BULBS = [clay(0xfff3c4, { emissive: 0xffc94d, emissiveIntensity: 1.1 }), clay(0xffd0d6, { emissive: 0xff8fa3, emissiveIntensity: .9 }), clay(0xc9f3ea, { emissive: 0x62c7b5, emissiveIntensity: .9 })];
-  const festoon = (count: number, place: (part: number, drop: number) => [number, number, number]) => { for (let i = 0; i <= count; i++) { const part = i / count, drop = Math.abs(Math.sin(part * Math.PI * Math.max(2, Math.round(count / 7)))) * .22; room.add(flat(shaped(ball(.07, .09, .07), BULBS[i % 3], ...place(part, drop))), flat(shaped(ball(.02, .02, .02), WOOD_DARK, ...place(part + .5 / count, drop * .9 - .1)))); } };
+  const BULB = clay(0xfff6dc, { emissive: 0xffd48a, emissiveIntensity: .9 }), WIRE = clay(0x3a2a20);
+  const festoon = (count: number, place: (part: number, drop: number) => [number, number, number]) => {
+    const waves = Math.max(2, Math.round(count / 7)), at = (part: number) => place(part, Math.abs(Math.sin(part * Math.PI * waves)) * .24), line: unknown[] = [];
+    for (let i = 0; i <= waves * 8; i++) line.push(new THREE.Vector3(...at(i / waves / 8)));
+    room.add(flat(shaped(keep(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line), waves * 12, .011, 5)), WIRE)));
+    for (let i = 0; i <= count; i++) { const [x, y, z] = at(i / count); room.add(flat(shaped(ball(.055, .07, .055), BULB, x, y - .09, z)), flat(shaped(ball(.024, .03, .024), WIRE, x, y - .015, z))); }
+  };
   festoon(Math.round(W * 1.6), (part, drop) => [.5 + part * (W - .9), HEIGHT - .62 - drop, .42]);
   festoon(Math.round(D * 1.6), (part, drop) => [.44, HEIGHT - .62 - drop, .5 + part * (D - .9)]);
   // What is outside throws no shadows: there is a great deal of it, and the room is what the light is for.
   outside.traverse((piece: { isMesh?: boolean; castShadow?: boolean }) => { if (piece.isMesh) piece.castShadow = false; });
   // ---- soft light: every lamp in the room glows, and warms what is near it ----
   const halo2 = painted(128, 128, (ctx, w) => { const fire = ctx.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); fire.addColorStop(0, '#ffffffff'); fire.addColorStop(.25, '#ffffff88'); fire.addColorStop(.6, '#ffffff22'); fire.addColorStop(1, '#ffffff00'); ctx.fillStyle = fire; ctx.fillRect(0, 0, w, w); });
+  let shining = 1;
   const breathing: { material: { opacity: number }; base: number; at: number }[] = [];
   /** A soft ball of light that always faces the eye. */
   function glow(wide: number, color: number, strength: number) {
@@ -486,20 +508,42 @@ export function mountMyRoom3D(kit: Kit, canvas: HTMLCanvasElement, owner: 'm' | 
     if (lying) mesh.rotation.x = -Math.PI / 2;
     return mesh;
   }
-  function lamplight(strength: number, reach: number) { const light = new THREE.PointLight(0xffc27a, strength, reach, 1.6); light.castShadow = false; return light; }
+  const lamps: { light: { intensity: number; visible: boolean }; day: number; night: number }[] = [];
+  function lamplight(day: number, reach: number, night = day) { const light = new THREE.PointLight(0xffb566, day, reach, 1.6); light.castShadow = false; lamps.push({ light, day, night }); return light; }
   // The bedside lamp goes where its chest goes.
-  { const light = lamplight(5, 6), ball = glow(1.5, 0xffd9a0, .5), floor = pool(3.4, .2); light.position.set(-.15, 1.25, -.1); ball.position.set(-.15, 1.2, -.1); floor.position.set(-.15, -.06, -.1); things.lamp.group.add(light, ball, floor); }
+  { const light = lamplight(3, 6, 12), ball = glow(1.5, 0xffd9a0, .5), floor = pool(3.4, .2); light.position.set(-.15, 1.25, -.1); ball.position.set(-.15, 1.2, -.1); floor.position.set(-.15, -.06, -.1); things.lamp.group.add(light, ball, floor); }
   // The paper lantern on the chest lights the wall behind it and the floor before it.
-  { const x = wallMid - chestWidth / 2 + .45, light = lamplight(4, 5.5), ball = glow(1.3, 0xffd9a0, .45), wall = pool(2.6, .2, false), floor = pool(2.8, .14); light.position.set(x, 1.2, .9); ball.position.set(x, 1.18, .62); wall.position.set(x, 1.5, .02); floor.position.set(x, .02, 1.6); room.add(light, ball, wall, floor); }
+  { const x = wallMid - chestWidth / 2 + .45, light = lamplight(2.4, 5.5, 9), ball = glow(1.3, 0xffd9a0, .45), wall = pool(2.6, .2, false), floor = pool(2.8, .14); light.position.set(x, 1.2, .9); ball.position.set(x, 1.18, .62); wall.position.set(x, 1.5, .02); floor.position.set(x, .02, 1.6); room.add(light, ball, wall, floor); }
   // The string of lamps: a small glow on every other bulb.
-  for (let i = 0; i <= Math.round(W * .8); i++) { const dot = glow(.42, [0xffe08a, 0xffb3c0, 0x9fe6d8][i % 3], .5); dot.position.set(.5 + i / Math.round(W * .8) * (W - .9), HEIGHT - .74, .46); room.add(dot); }
-  for (let i = 0; i <= Math.round(D * .8); i++) { const dot = glow(.42, [0xffe08a, 0xffb3c0, 0x9fe6d8][i % 3], .5); dot.position.set(.48, HEIGHT - .74, .5 + i / Math.round(D * .8) * (D - .9)); room.add(dot); }
-  // The lantern on the porch.
-  { const ball = glow(1.1, 0xffd9a0, .45); ball.position.set(W + .7, GROUND + .45, D + .8); scene.add(ball); }
-  const glimmer = (now: number) => { for (const lamp of breathing) lamp.material.opacity = lamp.base * (.86 + Math.sin(now * 1.3 + lamp.at) * .14); };
+  for (let i = 0; i <= Math.round(W * .8); i++) { const dot = glow(.42, 0xffdc9a, .5); dot.position.set(.5 + i / Math.round(W * .8) * (W - .9), HEIGHT - .74, .46); room.add(dot); }
+  for (let i = 0; i <= Math.round(D * .8); i++) { const dot = glow(.42, 0xffdc9a, .5); dot.position.set(.48, HEIGHT - .74, .5 + i / Math.round(D * .8) * (D - .9)); room.add(dot); }
+  // The stone lantern.
+  { const ball = glow(1.3, 0xffd9a0, .35); ball.position.set(STONE_LAMP.x, GROUND + .74, STONE_LAMP.z); scene.add(ball); }
+  const glimmer = (now: number) => { for (const lamp of breathing) lamp.material.opacity = lamp.base * shining * (.86 + Math.sin(now * 1.3 + lamp.at) * .14); };
 
-  // The water comes and goes.
-  const tide = (now: number) => { const out = Math.sin(now * .9) * .16; foam.position.z = -out; shallows.position.z = -out * .8; foam2.position.z = -Math.sin(now * .9 + 1.4) * .22; deep.position.z = -Math.sin(now * .6) * .1; };
+  // After dark the string of lamps lights the walls, and the stone lantern the grass about it. By day these lights are off, and cost nothing.
+  for (let i = 0; i < (narrow ? 2 : 4); i++) { const light = lamplight(0, 8, 9.5); light.position.set(W * (i + .5) / (narrow ? 2 : 4), HEIGHT - 1.1, 1.5); room.add(light); }
+  for (let i = 0; i < 2; i++) { const light = lamplight(0, 7.5, 8); light.position.set(1.5, HEIGHT - 1.1, D * (.35 + i * .4)); room.add(light); }
+  { const light = lamplight(0, 5.5, 9); light.position.set(STONE_LAMP.x, GROUND + .9, STONE_LAMP.z + .55); scene.add(light); }
+  // One over the tea table, where people sit.
+  { const light = lamplight(0, 6.5, 9); light.position.set(0, 3.2, .6); things.table.group.add(light); }
+  let evening: boolean | null = null, looked = 0;
+  function mood(night: boolean) {
+    if (night === evening) return;
+    evening = night; shining = night ? 1.5 : .7;
+    sky.color.setHex(night ? 0x7c8bb0 : 0xe9eefc); sky.groundColor.setHex(night ? 0x2a2230 : 0xb08a62); sky.intensity = night ? .42 : .8;
+    key.color.setHex(night ? 0xa3b5dc : 0xffe2b8); key.intensity = night ? .38 : 2.75; fill.intensity = night ? .1 : .35; rim.intensity = night ? .12 : .5;
+    for (const one of lamps) { one.light.intensity = night ? one.night : one.day; one.light.visible = one.light.intensity > 0; }
+    for (const pane of panes) { pane.material.color.setHex(night ? 0x8fa3d6 : 0xffffff); pane.material.emissive.setHex(night ? 0x9fb4ea : 0xffffff); pane.material.emissiveIntensity = night ? .3 : .32; }
+    BULB.emissiveIntensity = night ? 2.6 : .9; FLAME.emissiveIntensity = night ? 2.2 : .7; GLOW.emissiveIntensity = night ? 1.5 : .9;
+    for (const shine of craft.polished) shine.material.envMapIntensity = shine.by * (night ? .22 : 1);
+    sun.visible = !night; craft.gardenLight(night);
+    for (const lamp of breathing) lamp.material.opacity = lamp.base * shining;
+  }
+  /** Evening comes to the room when it comes to the one looking: from seven to six by their own clock. */
+  const byClock = () => { const hour = new Date().getHours(); return hour >= 19 || hour < 6; };
+  let told: 'day' | 'night' | null = null;
+  const dusk = () => mood(told ? told === 'night' : byClock());
 
   // Where the owner can walk: the open floor, around the things that stand on it.
   const pos = { x: SET.x - 2.2, z: SET.z + 2.4 }, drive = { x: 0, z: 0 };
@@ -524,6 +568,9 @@ export function mountMyRoom3D(kit: Kit, canvas: HTMLCanvasElement, owner: 'm' | 
   }
   // The owner starts in front of the rug, clear of whatever stands there.
   Object.assign(pos, onFloor(pos.x, pos.z));
+  // The soft dark at the feet of whoever is in the room: lamps throw no shadow, and without it a figure would float in the evening.
+  const feet = [0, 1].map(() => { const dark = craft.underfoot(.95); dark.visible = false; room.add(dark); return dark; });
+  const underfoot = (dark: typeof feet[number], x: number, y: number, z: number, sitting: boolean) => { dark.visible = true; dark.position.set(x, y + .056, z); dark.scale.setScalar(sitting ? 1.5 : 1); dark.material.opacity = evening ? .72 : .42; };
   const marker = new THREE.Mesh(keep(new THREE.RingGeometry(.17, .26, 28).rotateX(-Math.PI / 2)), keep(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .85, depthWrite: false })));
   marker.position.y = .03; marker.visible = false; room.add(marker);
 
@@ -638,7 +685,7 @@ export function mountMyRoom3D(kit: Kit, canvas: HTMLCanvasElement, owner: 'm' | 
   // ---- the view, from the open side of the room ----
   let size = { width: 1, height: 1 };
   // Seen from the right of the open side, as the classroom is, so the windowed side wall shows. A phone turns less: the room must still fill its narrow screen.
-  const YAW = (narrow ? 7 : 25) * Math.PI / 180, corner = new THREE.Vector3();
+  const corner = new THREE.Vector3();
   let fit = { across: 0, middle: 0, half: 1, wide: 1, close: 1 }, whole = false;
   const view = { x: 0, y: 0, zoom: 1 };
   function resize() {
@@ -695,7 +742,9 @@ export function mountMyRoom3D(kit: Kit, canvas: HTMLCanvasElement, owner: 'm' | 
 
   const still = window.matchMedia('(prefers-reduced-motion: reduce)');
   let frame = 0, last = performance.now() / 1000, stopped = false, shelfKey: string | null = null, plantKey = -1, wallKey = '';
+  dusk();
   const api: MyRoom3D = {
+    mood(kind) { told = kind; dusk(); },
     shown: slots - 1, seats: GUEST_SEATS.length, cushions: GUEST_SEATS.length + 1, resize,
     host: seatHost,
     cushionAt(x, y) {
@@ -796,6 +845,12 @@ export function mountMyRoom3D(kit: Kit, canvas: HTMLCanvasElement, owner: 'm' | 
       renderer.dispose();
     },
   };
+  const air = kit.atmosphere;
+  /** The evening's light comes from the wall with the lamps, and from the bedside when one is near it. */
+  function lampWay() {
+    const bed = things.lamp.group.position, dx = bed.x - pos.x, dz = bed.z - pos.z, near = Math.max(0, 1 - Math.hypot(dx, dz) / 4);
+    air.from.value.set((wallMid - pos.x) * .12 * (1 - near) + dx * near, 1.1, -2.2 * (1 - near) + dz * near).normalize();
+  }
   function draw() {
     if (stopped) return;
     frame = requestAnimationFrame(draw);
@@ -826,9 +881,15 @@ export function mountMyRoom3D(kit: Kit, canvas: HTMLCanvasElement, owner: 'm' | 
       if (!measured) measured = now; else if (measured > 0 && now - measured > .4) { top = bounds.setFromObject(me).max.y; measured = -1; }
     }
     follow(still.matches ? 1 : Math.min(1, passed * 5));
-    if (host) { const at = seat(GUEST_SEATS.length); host.position.x = at.x; host.position.y = at.y; host.position.z = at.z; host.rotation.y = at.facing; host.userData.pose('sit', still.matches ? 2 : now + 1.3); }
-    if (!still.matches) { tide(now); glimmer(now); }
+    if (me) underfoot(feet[0], pos.x, me.position.y, pos.z, seated !== null);
+    feet[1].visible = false;
+    if (host) { const at = seat(GUEST_SEATS.length); underfoot(feet[1], at.x, at.y, at.z, true); host.position.x = at.x; host.position.y = at.y; host.position.z = at.z; host.rotation.y = at.facing; host.userData.pose('sit', still.matches ? 2 : now + 1.3); }
+    if (now - looked > 30) { looked = now; dusk(); }
+    if (!still.matches) glimmer(now);
+    // The characters' painted light is shared with every other picture of them on the page, so it is set for this one and put back.
+    if (evening) { air.tint.value.setRGB(.80, .69, .60); air.lamp.value.setRGB(.62, .36, .14); lampWay(); }
     renderer.render(scene, camera);
+    if (evening) { air.tint.value.setRGB(1, 1, 1); air.lamp.value.setRGB(0, 0, 0); }
     api.onFrame?.(spot);
   }
   frame = requestAnimationFrame(draw);

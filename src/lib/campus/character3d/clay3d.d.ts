@@ -23,3 +23,6 @@ export function makeCharacter(look: ModelLook): CharacterObject;
 export const STRIDE: number;
 // three ships without type declarations in this project; the stage code keeps its use of it small.
 export const THREE: any;
+/** The light of the place figures stand in; see illustration.js. Set it before drawing and put it back after. */
+export const atmosphere: { tint: { value: THREEColor }; lamp: { value: THREEColor }; from: { value: { set(x: number, y: number, z: number): { normalize(): void } } } };
+type THREEColor = { setRGB(r: number, g: number, b: number): void };

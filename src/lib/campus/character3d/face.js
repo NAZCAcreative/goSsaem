@@ -93,8 +93,23 @@ export function openMouth(rig) {
   return new THREE.Mesh(smiles.get(face), lipPaint);
 }
 
-export function pose(motion, time, target) {
-  if (motion === 'idle') {
+export function pose(motion, time, target, tall = false, skirted = 0) {
+  if (motion === 'idle' && tall) {
+    // The long figure stands easy: arms near the body, its weight on one leg and the other knee loose.
+    target.lean += .016;
+    target.headZ -= .05;
+    target.headX -= .02;
+    target.armLz += .10 - .36 * skirted;
+    target.armRz -= .07 - .36 * skirted;
+    target.armLx += .05;
+    target.armRx -= .12;
+    target.elbLx -= .10;
+    target.elbRx -= .24;
+    target.elbRz -= .10;
+    target.legR -= .10;
+    target.kneeR += .20;
+    target.legSpread += .012;
+  } else if (motion === 'idle') {
     target.lean += .023;
     target.headZ -= .057;
     target.headX -= .022;

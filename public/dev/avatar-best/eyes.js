@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { atmosphere } from './illustration.js';
 
 // The lens, upper lash and its outer tip share one surface so the outline
 // stays attached even when seen from the side or compressed during a blink.
@@ -55,7 +56,7 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
 }`;
 const fragmentShader = `
-uniform vec3 tone, honey, white;
+uniform vec3 tone, honey, white, airTint;
 uniform vec2 gaze, radius;
 uniform float pupil, lash, sparkle, side;
 varying vec2 eye;
@@ -103,7 +104,8 @@ void main() {
   // The lower lash: a fine line along the outer half only.
   float lower = .052 * smoothstep(-.05, .75, outer) * smoothstep(.02, -.30, eye.y);
   paint = mix(paint, mix(ink, tone * .30, .35), smoothstep(1. - lower - fwidth(edge), 1. - lower + fwidth(edge), edge) * step(.004, lower));
-  gl_FragColor = vec4(paint, 1.);
+  // In dim light the eyes darken less than the face, so they stay the liveliest part of it.
+  gl_FragColor = vec4(paint * mix(vec3(1.), airTint, .6), 1.);
   #include <colorspace_fragment>
 }`;
 
@@ -114,7 +116,8 @@ export function makeFinalEye(kind, color, side) {
     vertexShader, fragmentShader,
     uniforms: {
       tone: { value: tone },
-      honey: { value: tone.clone().multiplyScalar(2.7).lerp(new THREE.Color(0xffdcae), .15) },
+      honey: { value: tone.clone().multiplyScalar(3.0).lerp(new THREE.Color(0xffc98a), .2) },
+      airTint: atmosphere.tint,
       white: { value: new THREE.Color(kind.dark ? 0x4a3841 : 0xfff5ed) },
       gaze: { value: new THREE.Vector2() },
       radius: { value: new THREE.Vector2(Math.min(.87, size * 1.015), Math.min(1.08, size * 1.27)) },
